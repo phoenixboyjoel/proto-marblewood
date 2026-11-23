@@ -1,0 +1,7 @@
+# Studio convention (C:\PFS\library\docs\conventions.md): LF everywhere, set here, not by autocrlf.
+* text=auto eol=lf
+*.sh text eol=lf
+*.ps1 text eol=crlf
+
+*.glb binary
+*.png binary
