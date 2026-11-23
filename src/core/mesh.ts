@@ -83,6 +83,25 @@ export function shapeStops(stops: [number, Shape][]): (distance: number) => Shap
   };
 }
 
+/** Linear blend between sets of numbers pinned at distances along the path. Any shape of record. */
+export function blendStops<T extends Record<string, number>>(stops: [number, T][]): (distance: number) => T {
+  const sorted = stops.slice().sort((a, b) => a[0] - b[0]);
+  return (d) => {
+    if (d <= sorted[0][0]) return sorted[0][1];
+    for (let i = 1; i < sorted.length; i++) {
+      if (d <= sorted[i][0]) {
+        const [d0, a] = sorted[i - 1];
+        const [d1, b] = sorted[i];
+        const t = d1 > d0 ? (d - d0) / (d1 - d0) : 1;
+        const out: Record<string, number> = {};
+        for (const key of Object.keys(a)) out[key] = a[key] + (b[key] - a[key]) * t;
+        return out as T;
+      }
+    }
+    return sorted[sorted.length - 1][1];
+  };
+}
+
 /** Length of a polyline. */
 export function pathLength(path: V3[]): number {
   let l = 0;
@@ -106,6 +125,40 @@ export const tubeProfile =
 export interface SweepOptions {
   /** 'up' keeps the section level with the world; 'transport' carries it round a loop. */
   frame?: 'up' | 'transport';
+  /**
+   * Roll of the section about the direction of travel, in radians, by distance along the path.
+   * Positive lifts the +side edge. Used to bank wide curves so the field does not pile on the
+   * outside wall.
+   */
+  bank?: (distance: number) => number;
+}
+
+export interface WideShape {
+  half: number;
+  wallL: number;
+  wallR: number;
+  /** How far a wall's top leans outward. Lets a lower deck's wall reach up to the deck above. */
+  reachL?: number;
+  reachR?: number;
+}
+
+/**
+ * A flat floor several marbles wide with upright walls. `at` is given the distance along the
+ * path. This is the race-track section; the Kenney-shaped trough is for single-file features.
+ */
+export function wideProfile(length: number, at: (distance: number) => WideShape): Profile {
+  return (s) => {
+    const w = at(s * length);
+    const fillet = Math.min(0.3, w.half * 0.4);
+    return [
+      [-w.half - (w.reachL ?? 0), w.wallL],
+      [-w.half, Math.min(0.05, w.wallL)],
+      [-w.half + fillet, 0],
+      [w.half - fillet, 0],
+      [w.half, Math.min(0.05, w.wallR)],
+      [w.half + (w.reachR ?? 0), w.wallR],
+    ];
+  };
 }
 
 export interface Frame {
@@ -123,7 +176,9 @@ export function pathFrames(path: V3[], options: SweepOptions = {}): Frame[] {
   const out: Frame[] = [];
   let prevUp: V3 = [0, 1, 0];
   let prevTan: V3 | null = null;
+  let distance = 0;
   for (let i = 0; i < n; i++) {
+    if (i > 0) distance += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1], path[i][2] - path[i - 1][2]);
     const tan = norm(sub(path[Math.min(n - 1, i + 1)], path[Math.max(0, i - 1)]));
     let up: V3 = [0, 1, 0];
     if (frame === 'transport' && prevTan !== null) {
@@ -137,7 +192,14 @@ export function pathFrames(path: V3[], options: SweepOptions = {}): Frame[] {
     const nrm = norm(cross(tan, side));
     prevUp = nrm;
     prevTan = tan;
-    out.push({ tan, side, nrm });
+    const roll = options.bank ? options.bank(distance) : 0;
+    if (roll === 0) {
+      out.push({ tan, side, nrm });
+    } else {
+      const c = Math.cos(roll);
+      const s = Math.sin(roll);
+      out.push({ tan, side: add(scale(side, c), scale(nrm, s)), nrm: sub(scale(nrm, c), scale(side, s)) });
+    }
   }
   return out;
 }

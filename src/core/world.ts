@@ -95,6 +95,14 @@ export class Race {
   private readonly trackCollider: Collider;
   private readonly bodies: RigidBody[] = [];
   private readonly colliders: Collider[] = [];
+  private readonly marbleHandles = new Set<number>();
+  private readonly gateColliders: Collider[] = [];
+  private readonly gateFirstArrival: number[] = [];
+  /** Whether each of the track's gates has lifted. */
+  readonly gateOpen: boolean[] = [];
+  /** The tick each gate lifted on, and how many marbles were at it. */
+  readonly gateOpenedAt: number[] = [];
+  readonly gateWaiting: number[] = [];
   private readonly rules: Rules;
   private readonly substeps: number;
   private readonly nudges: boolean;
@@ -110,6 +118,28 @@ export class Race {
     this.substeps = options.substeps ?? TUNING.substeps;
     this.world = newWorld(R, this.substeps);
     this.trackCollider = trimeshCollider(R, this.world, track.collider, options.fixInternalEdges ?? true);
+    for (const gate of track.gates) {
+      const half = gate.yaw / 2;
+      this.gateColliders.push(
+        this.world.createCollider(
+          R.ColliderDesc.cuboid(gate.half + 0.3, 0.6, 0.06)
+            .setTranslation(gate.pos[0], gate.pos[1], gate.pos[2])
+            .setRotation({ x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) })
+            .setFriction(TUNING.trackFriction)
+            .setRestitution(0),
+        ),
+      );
+      this.gateOpen.push(false);
+      this.gateFirstArrival.push(-1);
+    }
+    for (const peg of track.pegs) {
+      this.world.createCollider(
+        R.ColliderDesc.cylinder(peg.halfHeight, peg.radius)
+          .setTranslation(peg.pos[0], peg.pos[1], peg.pos[2])
+          .setFriction(TUNING.trackFriction)
+          .setRestitution(TUNING.pegRestitution),
+      );
+    }
     this.positions = new Float32Array(this.count * 3);
     this.rotations = new Float32Array(this.count * 4);
     this.states = [];
@@ -132,6 +162,7 @@ export class Race {
       const { body, collider } = marbleBody(R, this.world, p, options.ccd ?? TUNING.ccd);
       this.bodies.push(body);
       this.colliders.push(collider);
+      this.marbleHandles.add(collider.handle);
       this.states.push(newMarbleState(track));
     }
     this.read();
@@ -140,6 +171,7 @@ export class Race {
   step(): void {
     for (let s = 0; s < this.substeps; s++) this.world.step();
     this.tick++;
+    this.updateGates();
     for (let i = 0; i < this.count; i++) {
       const st = this.states[i];
       if (st.finishedTick >= 0) continue;
@@ -156,12 +188,18 @@ export class Race {
         if (manifold.numContacts() > 0) touching = true;
       });
       let event: ProgressEvent = updateProgress(this.track, st, [t.x, t.y, t.z], [v.x, v.y, v.z], touching, this.tick, this.rules);
+      if (this.waitingAtGate(st.remaining)) {
+        // Held at a closed gate: not stalled, and not to be shaken.
+        st.noGainTicks = 0;
+        if (event === 'stuck') event = 'none';
+      }
       if (event === 'stuck') {
         // A marble pressed against other marbles is waiting in a queue, not stuck. Sending a
         // whole queue back to its checkpoint would make the jam worse; the shake clears jams.
         let queued = false;
         this.world.contactPairsWith(this.colliders[i], (other) => {
-          if (other.handle !== this.trackCollider.handle) queued = true;
+          // Only another marble makes a queue. A marble wedged against a peg is stuck.
+          if (this.marbleHandles.has(other.handle)) queued = true;
         });
         if (queued) {
           st.noGainTicks -= TUNING.simHz;
@@ -191,7 +229,7 @@ export class Race {
         this.finishOrder.push(i);
         body.setEnabled(false);
       } else if (event !== 'none') {
-        const hang = applyReset(this.track, st, event);
+        const hang = applyReset(this.track, st, event, this.rng.next() * 2 - 1);
         body.setTranslation({ x: hang[0], y: hang[1], z: hang[2] }, true);
         body.setLinvel({ x: 0, y: 0, z: 0 }, true);
         body.setAngvel({ x: 0, y: 0, z: 0 }, true);
@@ -223,6 +261,37 @@ export class Race {
 
   free(): void {
     this.world.free();
+  }
+
+  private waitingAtGate(remaining: number): boolean {
+    for (let g = 0; g < this.track.gates.length; g++) {
+      const gate = this.track.gates[g];
+      if (!this.gateOpen[g] && remaining >= gate.remainingAt - 0.5 && remaining <= gate.remainingBack + 6) return true;
+    }
+    return false;
+  }
+
+  /** Lift a gate once enough of the field has caught up to it, or it has waited long enough. */
+  private updateGates(): void {
+    for (let g = 0; g < this.track.gates.length; g++) {
+      if (this.gateOpen[g]) continue;
+      const gate = this.track.gates[g];
+      let racing = 0;
+      let arrived = 0;
+      for (const st of this.states) {
+        if (st.finishedTick >= 0) continue;
+        racing++;
+        if (st.sample >= 0 && st.remaining <= gate.remainingBack) arrived++;
+      }
+      if (arrived > 0 && this.gateFirstArrival[g] < 0) this.gateFirstArrival[g] = this.tick;
+      const waited = this.gateFirstArrival[g] < 0 ? 0 : (this.tick - this.gateFirstArrival[g]) / TUNING.simHz;
+      if (racing === 0 || arrived >= racing * gate.share || waited >= gate.maxWait) {
+        this.gateOpen[g] = true;
+        this.gateOpenedAt[g] = this.tick;
+        this.gateWaiting[g] = arrived;
+        this.gateColliders[g].setEnabled(false);
+      }
+    }
   }
 
   private read(): void {

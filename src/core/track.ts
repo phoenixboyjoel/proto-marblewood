@@ -21,6 +21,48 @@ export interface SegmentDef {
    * marble is pushed along, so a pack that has lost its momentum still gets round a loop.
    */
   assist?: (distance: number) => number;
+  /**
+   * Half-width of the floor, by distance along this segment. Progress needs it to know a marble
+   * two units from the centre line of a wide track is still on it. Defaults to a trough's 0.35.
+   */
+  halfAt?: (distance: number) => number;
+}
+
+/** A post standing on the floor. Marbles bounce off it and the field gets shuffled. */
+export interface Peg {
+  /** Centre of the post. */
+  pos: V3;
+  radius: number;
+  halfHeight: number;
+}
+
+/**
+ * A regroup gate: a bar across the track that holds the leaders until most of the field has
+ * caught up, then lifts for the rest of the race. It turns a long procession back into a pack.
+ */
+export interface GateDef {
+  segment: string;
+  /** Distance along the segment where the bar stands. */
+  distance: number;
+  /** How far back up the track counts as waiting at the gate. */
+  holdBack: number;
+  /** Lifts when this share of the marbles still racing has reached the gate. */
+  share: number;
+  /** Lifts this many seconds after the first arrival regardless. */
+  maxWait: number;
+}
+
+export interface Gate {
+  pos: V3;
+  tan: V3;
+  /** Rotation about Y that lines the bar up across the track. */
+  yaw: number;
+  half: number;
+  /** `remaining` at the bar, and at the back of the waiting area. */
+  remainingAt: number;
+  remainingBack: number;
+  share: number;
+  maxWait: number;
 }
 
 export interface TrackDef {
@@ -32,6 +74,10 @@ export interface TrackDef {
   spawn: Spawn;
   /** Extra collision that is not part of any segment. */
   extra?: Mesh[];
+  pegs?: Peg[];
+  gates?: GateDef[];
+  /** Named places along a single-segment course, as distance from its start. For reports. */
+  marks?: Record<string, number>;
 }
 
 export interface Spawn {
@@ -54,6 +100,10 @@ export interface Sample {
   tan: V3;
   /** Out of the track surface here. */
   nrm: V3;
+  /** Across the track. */
+  side: V3;
+  /** Half-width of the floor here. */
+  half: number;
   /** Least speed along the track here; 0 for no assist. */
   assist: number;
   /** Track distance from here to the finish, by the shortest branch. */
@@ -68,6 +118,11 @@ export interface Track {
   /** For each segment, the segments it feeds and is fed by. */
   neighbours: number[][];
   samples: Sample[];
+  /** For each segment, the first and one-past-last index of its samples. */
+  ranges: [number, number][];
+  pegs: Peg[];
+  gates: Gate[];
+  marks: Record<string, number>;
   collider: Mesh;
   finish: Box;
   killY: number;
@@ -77,7 +132,6 @@ export interface Track {
   near(p: V3): number[];
 }
 
-const CELL = 1;
 const cellKey = (x: number, y: number, z: number): string => `${x},${y},${z}`;
 
 export function buildTrack(def: TrackDef): Track {
@@ -105,15 +159,21 @@ export function buildTrack(def: TrackDef): Track {
   };
 
   const samples: Sample[] = [];
+  const ranges: [number, number][] = [];
   const every = Math.max(1, Math.round(TUNING.checkpointSpacing / TUNING.sampleSpacing));
+  let widest = 0.35;
   paths.forEach((path, seg) => {
     let along = 0;
     let checkpoint = samples.length;
+    const first = samples.length;
     const frames = pathFrames(path, def.segments[seg].sweep);
     const assist = def.segments[seg].assist;
+    const halfAt = def.segments[seg].halfAt;
     for (let i = 0; i < path.length; i++) {
       if (i > 0) along += dist(path[i - 1], path[i]);
       const push = assist ? assist(along) : 0;
+      const half = halfAt ? halfAt(along) : 0.35;
+      widest = Math.max(widest, half);
       // No checkpoints inside an assisted stretch: a marble dropped into a loop has no run-up.
       if (i % every === 0 && push === 0) checkpoint = samples.length;
       samples.push({
@@ -121,12 +181,38 @@ export function buildTrack(def: TrackDef): Track {
         pos: path[i],
         tan: frames[i].tan,
         nrm: frames[i].nrm,
+        side: frames[i].side,
+        half,
         assist: push,
         remaining: remainingAfter(seg) + (lengths[seg] - along),
         checkpoint,
       });
     }
+    ranges.push([first, samples.length]);
   });
+  const gates: Gate[] = (def.gates ?? []).map((g) => {
+    const seg = index.get(g.segment);
+    if (seg === undefined) throw new Error(`Gate on unknown segment ${g.segment}`);
+    const [first, end] = ranges[seg];
+    const top = samples[first].remaining;
+    const at = (distance: number): Sample => {
+      const i = first + Math.round(distance / TUNING.sampleSpacing);
+      return samples[Math.max(first, Math.min(end - 1, i))];
+    };
+    const s = at(g.distance);
+    return {
+      pos: [s.pos[0] + s.nrm[0] * 0.45, s.pos[1] + s.nrm[1] * 0.45, s.pos[2] + s.nrm[2] * 0.45],
+      tan: s.tan,
+      yaw: Math.atan2(s.tan[0], s.tan[2]),
+      half: s.half,
+      remainingAt: top - g.distance,
+      remainingBack: top - g.distance + g.holdBack,
+      share: g.share,
+      maxWait: g.maxWait,
+    };
+  });
+  // One grid cell must reach from a marble at the edge of the widest floor to its centre line.
+  const CELL = Math.max(1, widest + TUNING.grabRadius);
 
   const neighbours: number[][] = def.segments.map(() => []);
   def.segments.forEach((s, i) => {
@@ -168,6 +254,10 @@ export function buildTrack(def: TrackDef): Track {
     segmentIds: def.segments.map((s) => s.id),
     neighbours,
     samples,
+    ranges,
+    pegs: def.pegs ?? [],
+    gates,
+    marks: def.marks ?? {},
     collider,
     finish: def.finish,
     killY: def.killY,

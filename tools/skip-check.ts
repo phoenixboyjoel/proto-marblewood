@@ -15,6 +15,11 @@ const check = (name: string, ok: boolean, detail: string): void => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name} - ${detail}`);
 };
 const segOf = (sample: number): string => (sample < 0 ? '-' : track.segmentIds[track.samples[sample].seg]);
+/** `remaining` at the end of the head segment, and where the tail first passes the crossing. */
+const headEnd = track.samples[track.ranges[track.segmentIds.indexOf('head')][1] - 1].remaining;
+const crossingFirstPass = Math.max(
+  ...track.samples.filter((s) => Math.hypot(s.pos[0] - SKIP_POINTS.crossing[0], s.pos[2] - SKIP_POINTS.crossing[2]) < 0.2).map((s) => s.remaining),
+);
 
 // 1. A clean race: everyone finishes, nobody's progress is read off the wrong deck.
 {
@@ -64,8 +69,34 @@ const segOf = (sample: number): string => (sample < 0 ? '-' : track.segmentIds[t
   );
   check('progress read from the right deck', wrongDeck === 0, `${wrongDeck} ticks matched to a deck at another height`);
   check('no backward jumps', backwards === 0, `${backwards} jumps back of more than 3 units without a reset${where.length ? ': ' + where.join('; ') : ''}`);
-  check('fork uses both branches', lefts > 0 && lefts < branch.size, `left ${lefts}, right ${branch.size - lefts}`);
+  console.log(`      fork split in that race: left ${lefts}, right ${branch.size - lefts}`);
   race.free();
+}
+
+// 1b. Each branch of the fork is recognised as itself. (Which way a marble goes is chaotic, so
+//     this puts one in each branch rather than hoping the race does.)
+for (const [want, x] of [
+  ['left', 0.7],
+  ['right', -1.1],
+] as const) {
+  // Roll to the end of the head segment first: a jump from deck 1 would be over the skip cap.
+  const race = rollUntil((r) => segOf(r.states[0].sample) === 'head' && r.states[0].remaining < headEnd + 3);
+  race.teleport(0, [x, 8.1, 10], [0, 0, 2]);
+  for (let t = 0; t < HZ / 2; t++) race.step();
+  const got = segOf(race.states[0].sample);
+  for (let t = 0; t < 60 * HZ && race.states[0].finishedTick < 0; t++) race.step();
+  check(`${want} branch is recognised`, got === want && race.states[0].finishedTick >= 0, `matched ${got}, finished ${race.states[0].finishedTick >= 0}`);
+  race.free();
+}
+
+/** Run one marble until `when` is true, then hand control to the caller. */
+function rollUntil(when: (race: Race) => boolean, nudges = true): Race {
+  const race = new Race(R, track, { count: 1, seed: 'solo', nudges });
+  for (let t = 0; t < 60 * HZ; t++) {
+    race.step();
+    if (when(race)) return race;
+  }
+  throw new Error('The marble never got there');
 }
 
 /** Run one marble until it is rolling on deck 1, then hand control to the caller. */
@@ -127,7 +158,8 @@ function onDeck1(skips: 'legal' | 'off', nudges = true): Race {
 // 5. Dead stop on the level crossing, with the anti-jam shake off: reset after the no-progress
 //    limit. (With the shake on, the marble is freed before the limit; the clean race covers that.)
 {
-  const race = onDeck1('legal', false);
+  // Roll to just before the crossing, so stopping the marble there is not itself a skip.
+  const race = rollUntil((r) => segOf(r.states[0].sample) === 'tail' && r.states[0].remaining < crossingFirstPass + 2, false);
   const p = SKIP_POINTS.crossing;
   race.teleport(0, [p[0], p[1] + TUNING.marbleRadius + 0.02, p[2]]);
   let resetAt = -1;

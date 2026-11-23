@@ -1,10 +1,11 @@
+import { wideCourse } from './courses.ts';
 import { pathLength, shapeStops, shapedProfile, troughProfile, tubeProfile, type Shape } from './mesh.ts';
 import { arc, buildTrack, joined, line, type Track } from './track.ts';
 import { norm, type V3 } from './vec.ts';
 
 /** Test tracks for the Phase 0 spikes. None of these is a course; they exist to break things. */
-export type ScenarioName = 'pileup' | 'jam' | 'loop-tube' | 'loop-open' | 'loop-tube-unassisted' | 'loop-open-unassisted' | 'skip';
-export const SCENARIOS: ScenarioName[] = ['pileup', 'jam', 'loop-tube', 'loop-open', 'skip'];
+export type ScenarioName = 'wide' | 'pileup' | 'jam' | 'loop-tube' | 'loop-open' | 'loop-tube-unassisted' | 'loop-open-unassisted' | 'skip';
+export const SCENARIOS: ScenarioName[] = ['wide', 'pileup', 'jam', 'loop-tube', 'loop-open', 'skip'];
 
 const shape = (half: number, wall: number): Shape => ({ half, wallL: wall, wallR: wall });
 
@@ -187,6 +188,8 @@ function skip(): Track {
 
 export function buildScenario(name: ScenarioName): Track {
   switch (name) {
+    case 'wide':
+      return wideCourse();
     case 'pileup':
       return pileup(false);
     case 'jam':

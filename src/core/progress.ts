@@ -1,5 +1,5 @@
 import { TUNING } from './tuning.ts';
-import { inBox, type Track } from './track.ts';
+import { inBox, type Sample, type Track } from './track.ts';
 import { dot, len, type V3 } from './vec.ts';
 
 /**
@@ -20,11 +20,15 @@ export interface MarbleState {
   finishedTick: number;
   resets: number;
   skips: number;
+  /** Skips that came from a fall and a landing, as opposed to cutting across on the ground. */
+  airSkips: number;
   skipGain: number;
+  /** Where the marble last touched the track. */
+  lastGround: V3;
   lastReset: ResetReason | null;
 }
 
-export type ResetReason = 'kill' | 'stuck' | 'skip-off';
+export type ResetReason = 'kill' | 'stuck' | 'skip-off' | 'skip-cap';
 export type ProgressEvent = 'none' | 'finished' | ResetReason;
 
 export interface Rules {
@@ -43,35 +47,66 @@ export function newMarbleState(track: Track): MarbleState {
     finishedTick: -1,
     resets: 0,
     skips: 0,
+    airSkips: 0,
     skipGain: 0,
+    lastGround: [0, 0, 0],
     lastReset: null,
   };
 }
 
 /** The path sample a marble on the track surface belongs to, or -1 if none is close enough. */
-export function matchSample(track: Track, pos: V3, vel: V3, st: MarbleState): number {
-  const weight = TUNING.grabVerticalWeight - 1;
+/**
+ * How far a marble is from belonging to a path sample. Measured from where a marble resting on
+ * the sample would be, in the track's own axes: anywhere across the floor's width is free,
+ * distance along the track counts once, and distance off the surface counts extra, so a deck
+ * above or below is never mistaken for this one. Using the track's own normal keeps this right
+ * upside down in a loop.
+ */
+function sampleDistance(s: Sample, pos: V3): number {
   const r = TUNING.marbleRadius;
+  const dx = pos[0] - (s.pos[0] + s.nrm[0] * r);
+  const dy = pos[1] - (s.pos[1] + s.nrm[1] * r);
+  const dz = pos[2] - (s.pos[2] + s.nrm[2] * r);
+  const along = dx * s.tan[0] + dy * s.tan[1] + dz * s.tan[2];
+  const off = dx * s.nrm[0] + dy * s.nrm[1] + dz * s.nrm[2];
+  const lateral = Math.abs(dx * s.side[0] + dy * s.side[1] + dz * s.side[2]);
+  // A trough's own 0.35 is covered by the grab radius; only wider floors need the allowance.
+  const across = Math.max(0, lateral - Math.max(0, s.half - 0.35));
+  return Math.hypot(along, across, off * TUNING.grabVerticalWeight);
+}
+
+export function matchSample(track: Track, pos: V3, vel: V3, st: MarbleState): number {
   const continuing = st.sample >= 0 && st.airTicks < TUNING.airTicksForLanding;
   const prevSeg = continuing ? track.samples[st.sample].seg : -1;
+  const speed = len(vel);
+
+  // A marble rolling along is almost always a few samples on from where it was. Look there
+  // first; the wide search below is for landings and for moving between segments.
+  if (continuing) {
+    const [first, end] = track.ranges[prevSeg];
+    let best = -1;
+    let bestD = Infinity;
+    for (let i = Math.max(first, st.sample - 8); i < Math.min(end, st.sample + 14); i++) {
+      const s = track.samples[i];
+      if (Math.abs(s.remaining - st.remaining) > TUNING.continuityWindow) continue;
+      const d = sampleDistance(s, pos);
+      if (d <= TUNING.grabRadius && d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    if (best >= 0) return best;
+  }
 
   let bestAny = -1;
   let bestAnyD = Infinity;
   let bestCont = -1;
   let bestContD = Infinity;
-  const speed = len(vel);
+  const candidates = track.near(pos);
 
-  for (const i of track.near(pos)) {
+  for (const i of candidates) {
     const s = track.samples[i];
-    // Offset from where a marble resting on this sample would be. Distance along the surface
-    // normal counts extra, so a deck above or below is never mistaken for this one, and it is
-    // the track's own normal, so this still works upside down in a loop.
-    const dx = pos[0] - (s.pos[0] + s.nrm[0] * r);
-    const dy = pos[1] - (s.pos[1] + s.nrm[1] * r);
-    const dz = pos[2] - (s.pos[2] + s.nrm[2] * r);
-    const off = dx * s.nrm[0] + dy * s.nrm[1] + dz * s.nrm[2];
-    const k = off * weight;
-    let d = Math.hypot(dx + s.nrm[0] * k, dy + s.nrm[1] * k, dz + s.nrm[2] * k);
+    let d = sampleDistance(s, pos);
     if (d > TUNING.grabRadius) continue;
     // Where two runs share ground, lean towards the one the marble is travelling along.
     if (speed > 0.5) d -= 0.1 * (dot(vel, s.tan) / speed);
@@ -95,16 +130,11 @@ export function matchSample(track: Track, pos: V3, vel: V3, st: MarbleState): nu
   // closest to where this marble already was in the race, so a hop on a crossing changes nothing.
   let pick = bestAny;
   let pickGap = Math.abs(track.samples[bestAny].remaining - st.remaining);
-  for (const i of track.near(pos)) {
+  for (const i of candidates) {
     const s = track.samples[i];
     const gap = Math.abs(s.remaining - st.remaining);
     if (gap >= pickGap) continue;
-    const dx = pos[0] - (s.pos[0] + s.nrm[0] * r);
-    const dy = pos[1] - (s.pos[1] + s.nrm[1] * r);
-    const dz = pos[2] - (s.pos[2] + s.nrm[2] * r);
-    const off = dx * s.nrm[0] + dy * s.nrm[1] + dz * s.nrm[2];
-    const k = off * weight;
-    if (Math.hypot(dx + s.nrm[0] * k, dy + s.nrm[1] * k, dz + s.nrm[2] * k) <= bestAnyD + 0.25) {
+    if (sampleDistance(s, pos) <= bestAnyD + 0.25) {
       pick = i;
       pickGap = gap;
     }
@@ -144,11 +174,19 @@ export function updateProgress(
 
   const s = track.samples[match];
   const gain = st.remaining - s.remaining;
-  if (st.sample >= 0 && gain > TUNING.skipOffThreshold) {
+  // A skip gains far more track than the marble actually travelled: it left the course and
+  // rejoined further on. A jump off a step also lands ahead, but it covered that ground.
+  const moved = Math.hypot(pos[0] - st.lastGround[0], pos[1] - st.lastGround[1], pos[2] - st.lastGround[2]);
+  if (st.sample >= 0 && gain > TUNING.skipOffThreshold && gain > moved * 1.5) {
     if (rules.skips === 'off') return 'skip-off';
+    // One fall may not skip more than a set share of the course. Without this a marble that
+    // spilled off the start pad landed on the last straight and won in 12 seconds.
+    if (gain > track.length * TUNING.skipCapShare) return 'skip-cap';
     st.skips++;
     st.skipGain += gain;
+    if (st.airTicks >= TUNING.airTicksForLanding) st.airSkips++;
   }
+  st.lastGround = pos;
   st.airTicks = 0;
   st.sample = match;
   st.remaining = s.remaining;
@@ -162,10 +200,16 @@ export function updateProgress(
   return st.noGainTicks > limit ? 'stuck' : 'none';
 }
 
-/** Put a marble's state back at its checkpoint. Returns where the body should hang. */
-export function applyReset(track: Track, st: MarbleState, reason: ResetReason): V3 {
+/**
+ * Put a marble's state back at its checkpoint. Returns where the body should hang. `spread`
+ * (-1 to 1) places it across the floor's width, so marbles reset together do not all drop onto
+ * the same spot.
+ */
+export function applyReset(track: Track, st: MarbleState, reason: ResetReason, spread = 0): V3 {
   const cp = track.samples[st.checkpoint];
+  const across = spread * Math.max(0, cp.half - 0.3);
   st.sample = st.checkpoint;
+  st.lastGround = cp.pos;
   st.remaining = cp.remaining;
   st.best = cp.remaining;
   st.airTicks = 0;
@@ -173,5 +217,5 @@ export function applyReset(track: Track, st: MarbleState, reason: ResetReason): 
   st.hoverTicks = Math.round(TUNING.hoverSeconds * TUNING.simHz);
   st.resets++;
   st.lastReset = reason;
-  return [cp.pos[0], cp.pos[1] + TUNING.hoverHeight, cp.pos[2]];
+  return [cp.pos[0] + cp.side[0] * across, cp.pos[1] + cp.side[1] * across + TUNING.hoverHeight, cp.pos[2] + cp.side[2] * across];
 }

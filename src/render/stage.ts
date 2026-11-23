@@ -18,6 +18,7 @@ export class Stage {
   private readonly dummy = new THREE.Object3D();
   private readonly qa = new THREE.Quaternion();
   private readonly qb = new THREE.Quaternion();
+  private readonly gates: THREE.Mesh[] = [];
 
   constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string) {
     this.count = count;
@@ -70,6 +71,29 @@ export class Stage {
     }
     this.scene.add(this.marbles);
 
+    if (track.pegs.length > 0) {
+      const first = track.pegs[0];
+      const posts = new THREE.InstancedMesh(
+        new THREE.CylinderGeometry(first.radius, first.radius, first.halfHeight * 2, 14),
+        new THREE.MeshStandardMaterial({ color: 0xc8553d, roughness: 0.6 }),
+        track.pegs.length,
+      );
+      track.pegs.forEach((peg, i) => {
+        this.dummy.position.set(peg.pos[0], peg.pos[1], peg.pos[2]);
+        this.dummy.quaternion.identity();
+        this.dummy.updateMatrix();
+        posts.setMatrixAt(i, this.dummy.matrix);
+      });
+      this.scene.add(posts);
+    }
+    for (const gate of track.gates) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry((gate.half + 0.3) * 2, 1.2, 0.12), new THREE.MeshStandardMaterial({ color: 0x3d6fc8, roughness: 0.6 }));
+      bar.position.set(gate.pos[0], gate.pos[1], gate.pos[2]);
+      bar.rotation.y = gate.yaw;
+      this.scene.add(bar);
+      this.gates.push(bar);
+    }
+
     const s = track.spawn.origin;
     this.look.set(s[0], s[1], s[2]);
     this.camera.position.set(s[0] + 8, s[1] + 7, s[2] + 9);
@@ -79,6 +103,13 @@ export class Stage {
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+  }
+
+  /** Show each gate's bar while it is down. */
+  setGates(open: boolean[]): void {
+    this.gates.forEach((bar, i) => {
+      bar.visible = !open[i];
+    });
   }
 
   /** Draw a moment `alpha` of the way from the previous tick to the latest one. */

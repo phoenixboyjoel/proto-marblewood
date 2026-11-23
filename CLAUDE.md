@@ -22,15 +22,20 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 3. **Every tuning number lives in `src/core/tuning.ts`.**
 4. **Collision surfaces are welded and use `FIX_INTERNAL_EDGES`.** Kit tiles need
    `withoutEndCaps` first. The measurements behind both are in `docs/spikes/RESULTS.md`.
+5. **A race track is never narrower than six marbles, and has no gap between half a marble and
+   1.7 marbles wide.** A change to a course is checked with `npm run race`, not by eye.
 
 ## Commands
 
 - `npm run dev` serves the Stage on http://localhost:5192
-  (`?scenario=pileup|jam|loop-tube|loop-open|skip`, `?n=300`, `?seed=TEXT`,
+  (`?scenario=wide|pileup|jam|loop-tube|loop-open|skip`, `?n=300`, `?seed=TEXT`,
   `?engine=compat|simd|deterministic`, `?hud=0`)
 - `npm run typecheck` before calling anything done
 - `npm run bench -- --marbles 300` physics under load, seams, loops; writes `docs/spikes/bench-latest.json`
 - `npm run skip` the progress, skip and reset rules on the confusing track
+- `npm run race -- --marbles 300 --races 5` does a full field actually race on a course: finish
+  times, resets, skips, and how far finish order is from start order. `--census` shows where the
+  field is every ten seconds and where anything is stuck. Writes `docs/spikes/race-latest.json`
 - `npm run kit` rewrites `docs/spikes/kit-inventory.md` from `public/kit`
 
 Tools run straight from TypeScript on Node 24 (type stripping), so imports carry `.ts` and the

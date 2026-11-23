@@ -20,6 +20,15 @@ export const TUNING = {
    */
   trackRestitution: 0.1,
   trackFriction: 0.6,
+  /** A regroup gate lifts when this share of the field has reached it, or after this long. */
+  gateShare: 0.6,
+  gateMaxWait: 14,
+  /** Banking of wide curves, radians. */
+  curveBank: 0.2,
+  /** Height of the low wall on a balcony deck. Lower means more marbles go over it. */
+  balconyWall: 0.08,
+  /** Pegs are the bouncy thing on a track; they average with the marble's own bounce. */
+  pegRestitution: 0.6,
   /** Spacing of the collision surface's rings along the track. */
   meshSpacing: 0.5,
   /** How hard an assisted stretch pushes a marble that is below its least speed, per second. */
@@ -56,6 +65,8 @@ export const TUNING = {
   hoverHeight: 0.6,
   /** With skips off, a landing that gains more than this is sent back. */
   skipOffThreshold: 2,
+  /** The most of a course one skip may gain. Further than this and the marble is sent back. */
+  skipCapShare: 0.25,
 } as const;
 
 export type Tuning = { -readonly [K in keyof typeof TUNING]: (typeof TUNING)[K] };

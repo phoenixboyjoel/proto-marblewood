@@ -11,7 +11,7 @@ import type { StartMessage, TickMessage } from './sim/worker.ts';
  * ?engine=compat|simd|deterministic  ?hud=0 to hide the readout.
  */
 const params = new URLSearchParams(location.search);
-const scenario = (SCENARIOS as string[]).includes(params.get('scenario') ?? '') ? (params.get('scenario') as ScenarioName) : 'pileup';
+const scenario = (SCENARIOS as string[]).includes(params.get('scenario') ?? '') ? (params.get('scenario') as ScenarioName) : 'wide';
 const count = Math.max(1, Math.min(1000, Number(params.get('n') ?? 300) || 300));
 const seed = params.get('seed') ?? makeRandomSeedString();
 const engine = (params.get('engine') ?? 'compat') in ENGINES ? ((params.get('engine') ?? 'compat') as EngineName) : 'compat';
@@ -92,6 +92,7 @@ const frame = (now: number): void => {
 
   if (last) {
     const alpha = Math.min(1, (now - currAt) / (1000 / TUNING.simHz));
+    stage.setGates(last.gateOpen);
     stage.draw(prevP, prevR, currP, currR, alpha, last.leaders, dt);
     // Mean speed of the field, from the last two ticks.
     let moved = 0;
@@ -107,7 +108,7 @@ const frame = (now: number): void => {
       `${scenario}  ${count} marbles  seed ${seed}  ${engine}`,
       `sim step  p50 ${pct(stepTimes, 0.5).toFixed(2)}  p95 ${pct(stepTimes, 0.95).toFixed(2)}  max ${Math.max(...stepTimes).toFixed(2)} ms  (budget ${(500 / TUNING.simHz).toFixed(1)})`,
       `render ${fps.toFixed(0)} fps  worst frame ${Math.max(...frameTimes).toFixed(0)} ms  late ticks ${lateTicks}/${ticksSeen}`,
-      `finished ${last.finished}  resets ${last.resets}  nudges ${last.nudges}  t ${(last.tick / TUNING.simHz).toFixed(1)} s`,
+      `finished ${last.finished}  resets ${last.resets}  skipped ${last.skippers}  nudges ${last.nudges}  t ${(last.tick / TUNING.simHz).toFixed(1)} s`,
       `gpu ${stage.gpu.name}`,
       `audio ${audio.state}${audio.state === 'suspended' ? ' (click the page for sound)' : ''}`,
     ].join('\n');

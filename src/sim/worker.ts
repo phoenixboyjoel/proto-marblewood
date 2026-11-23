@@ -26,6 +26,9 @@ export interface TickMessage {
   finished: number;
   resets: number;
   nudges: number;
+  skippers: number;
+  /** Whether each of the track's gates has lifted. */
+  gateOpen: boolean[];
 }
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
@@ -66,6 +69,8 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
         finished: race.finishOrder.length,
         resets: race.states.reduce((n, s) => n + s.resets, 0),
         nudges: race.nudgeCount,
+        skippers: race.states.reduce((n, s) => n + (s.skips > 0 ? 1 : 0), 0),
+        gateOpen: race.gateOpen.slice(),
       };
       ctx.postMessage(out, [positions.buffer, rotations.buffer]);
     }
