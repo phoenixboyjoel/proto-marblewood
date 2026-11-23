@@ -4,6 +4,8 @@
  *   --marbles N       default 300
  *   --races N         seeds to run, default 5
  *   --cap S           give up after this many simulated seconds, default 180
+ *   --census          where the field is every ten seconds, and what never finished
+ * Also prints, piece by piece, how much of the finishing order is already decided there.
  * Writes docs/spikes/race-latest.json.
  */
 import { writeFileSync } from 'node:fs';
@@ -39,11 +41,21 @@ function rankCorrelation(a: number[], b: number[]): number {
 const R = await loadRapier('simd');
 const track = buildScenario(scenario);
 console.log(`${scenario}: ${r1(track.length)} units long, ${track.pegs.length} pegs, ${track.collider.indices.length / 3} triangles`);
+for (const warning of track.warnings) console.log(`RULE  ${warning}`);
 
 const census = process.argv.includes('--census');
 const sections = Object.entries(track.marks).sort((a, b) => a[1] - b[1]);
 
-const rows = [];
+const rows: Record<string, number | string | null>[] = [];
+/**
+ * For each mark, per race: how the order of passing it compares with the finish and with the
+ * mark before, how many of the first ten past it finish in the first ten, and where the
+ * eventual winner was.
+ */
+const settled: number[][] = sections.map(() => []);
+const kept: number[][] = sections.map(() => []);
+const frontKept: number[][] = sections.map(() => []);
+const winnerWas: number[][] = sections.map(() => []);
 for (let run = 0; run < races; run++) {
   const race = new Race(R, track, { count: marbles, seed: `report-${run}` });
   // Grid order: the order marbles were placed in, front row first.
@@ -54,6 +66,8 @@ for (let run = 0; run < races; run++) {
   let quarter: number[] | null = null;
   let atFirstFinish: number[] | null = null;
   let maxSpeed = 0;
+  // The tick each marble first got past each mark.
+  const passed = sections.map(() => new Array<number>(marbles).fill(Infinity));
 
   for (let t = 0; t < cap * HZ && race.finishOrder.length < marbles; t++) {
     const t0 = performance.now();
@@ -70,6 +84,10 @@ for (let run = 0; run < races; run++) {
         counts[k]++;
       }
       console.log(`${String(t / HZ).padStart(4)}s  ${sections.map(([name], k) => `${name} ${counts[k]}`).join('  ')}  | finished ${race.finishOrder.length}`);
+    }
+    for (let i = 0; i < marbles; i++) {
+      const done = track.length - race.states[i].remaining;
+      for (let k = 0; k < sections.length && sections[k][1] <= done; k++) if (passed[k][i] === Infinity) passed[k][i] = t;
     }
     if (t % 6 !== 0) continue;
     const order = race.standings();
@@ -99,6 +117,16 @@ for (let run = 0; run < races; run++) {
   const sorted = times.slice().sort((a, b) => a - b);
   const finalOrder = race.standings();
   const skippers = race.states.filter((s) => s.skips > 0).length;
+  const passOrder = passed.map((ticks) => grid.slice().sort((a, b) => ticks[a] - ticks[b] || a - b));
+  const podium = new Set(finalOrder.slice(0, 10));
+  passOrder.forEach((order, k) => {
+    // The start, which everyone passes at once, and the end, which nobody passes, say nothing.
+    if (passed[k].every((tick) => tick === passed[k][0])) return;
+    settled[k].push(rankCorrelation(order, finalOrder));
+    if (k > 0) kept[k].push(rankCorrelation(passOrder[k - 1], order));
+    frontKept[k].push(order.slice(0, 10).filter((i) => podium.has(i)).length);
+    winnerWas[k].push(order.indexOf(finalOrder[0]) + 1);
+  });
   rows.push({
     seed: `report-${run}`,
     first: at(1 / marbles),
@@ -111,6 +139,7 @@ for (let run = 0; run < races; run++) {
     skippers,
     fallSkippers: race.states.filter((s) => s.airSkips > 0).length,
     capped: race.states.filter((s) => s.lastReset === 'skip-cap').length,
+    winnerSkipped: race.states[finalOrder[0]].skips > 0 ? 'yes' : 'no',
     gate: race.gateOpenedAt.map((tick, g) => `${r1(tick / HZ)}s/${race.gateWaiting[g]}`).join(' '),
     nudges: race.nudgeCount,
     queueWaits: race.queueWaits,
@@ -128,4 +157,25 @@ for (let run = 0; run < races; run++) {
 }
 
 console.table(rows);
-writeFileSync(new URL('../docs/spikes/race-latest.json', import.meta.url), JSON.stringify({ when: new Date().toISOString(), scenario, marbles, length: track.length, rows }, null, 2));
+
+// Where the finishing order is decided, by the order marbles first pass each mark.
+//   settled       how close that order is to the finishing order (1 = already decided)
+//   kept          how much of the order survived the piece before the mark (1 = it mixed nothing)
+//   frontTenKept  of the first ten past the mark, how many finish in the first ten
+//   winnerWas     the eventual winner's place at the mark, averaged over the races
+const mean = (values: number[]): number | null => (values.length ? r2(values.reduce((a, b) => a + b, 0) / values.length) : null);
+const pieces = sections
+  .map(([name, at], k) => ({ mark: name, at: r1(at), settled: mean(settled[k]), kept: mean(kept[k]), frontTenKept: mean(frontKept[k]), winnerWas: mean(winnerWas[k]) }))
+  .filter((piece) => piece.settled !== null);
+if (pieces.length > 0) console.table(pieces);
+const range = (key: 'first' | 'ninety' | 'all' | 'resets' | 'skippers' | 'gridToFinish' | 'quarterToFinish'): string => {
+  const values = rows.map((row) => row[key]).filter((v): v is number => typeof v === 'number');
+  return values.length ? `${Math.min(...values)} to ${Math.max(...values)}, mean ${r2(values.reduce((a, b) => a + b, 0) / values.length)}` : 'none';
+};
+console.log(`first ${range('first')} | 90% ${range('ninety')} | last ${range('all')}`);
+console.log(`resets ${range('resets')} | skippers ${range('skippers')} | unfinished ${rows.reduce((n, row) => n + Number(row.unfinished), 0)}`);
+console.log(`start order kept ${range('gridToFinish')} | quarter-way order kept ${range('quarterToFinish')}`);
+writeFileSync(
+  new URL('../docs/spikes/race-latest.json', import.meta.url),
+  JSON.stringify({ when: new Date().toISOString(), scenario, marbles, length: track.length, warnings: track.warnings, rows, pieces }, null, 2),
+);
