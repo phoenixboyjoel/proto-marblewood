@@ -78,6 +78,8 @@ export interface TrackDef {
   gates?: GateDef[];
   /** Named places along a single-segment course, as distance from its start. For reports. */
   marks?: Record<string, number>;
+  /** Course rules this track breaks, found while it was built. For reports. */
+  warnings?: string[];
 }
 
 export interface Spawn {
@@ -123,6 +125,7 @@ export interface Track {
   pegs: Peg[];
   gates: Gate[];
   marks: Record<string, number>;
+  warnings: string[];
   collider: Mesh;
   finish: Box;
   killY: number;
@@ -258,6 +261,7 @@ export function buildTrack(def: TrackDef): Track {
     pegs: def.pegs ?? [],
     gates,
     marks: def.marks ?? {},
+    warnings: def.warnings ?? [],
     collider,
     finish: def.finish,
     killY: def.killY,

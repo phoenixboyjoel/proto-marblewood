@@ -23,8 +23,21 @@ export const TUNING = {
   /** A regroup gate lifts when this share of the field has reached it, or after this long. */
   gateShare: 0.6,
   gateMaxWait: 14,
-  /** Banking of wide curves, radians. */
+  /** Banking of wide curves, radians. Eased in and out over curveBankEase; tighter turns stay flat. */
   curveBank: 0.2,
+  curveBankEase: 2,
+  curveBankMinRadius: 3,
+  /** Track piece dimensions (src/core/pieces.ts). Walls, and the taller wall outside a fast curve. */
+  wallHeight: 0.6,
+  outsideWallHeight: 1.1,
+  pegRadius: 0.12,
+  pegHalfHeight: 0.35,
+  /** The low ridges that split a floor into lanes. */
+  dividerHeight: 0.45,
+  dividerHalfWidth: 0.07,
+  /** Course rules: the least width of the main flow, and the band of gap widths that wedges, in marbles. */
+  minWidthMarbles: 6,
+  wedgeGapMarbles: [0.5, 1.7],
   /** Height of the low wall on a balcony deck. Lower means more marbles go over it. */
   balconyWall: 0.08,
   /** Pegs are the bouncy thing on a track; they average with the marble's own bounce. */
