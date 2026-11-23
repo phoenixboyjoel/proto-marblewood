@@ -130,16 +130,24 @@ in brackets.
 | Resets | under 5% of the field | 2 to 4% |
 | Marbles taking a skip | 3 to 15% | about 5% |
 | Start order vs finish order | under 0.4 | 0.22 to 0.31 |
-| Quarter-way order vs finish order | under 0.5 | 0.50 to 0.61 (just misses) |
-| Step time, 99th percentile | under 8.3 ms | under 4 ms |
+| Quarter-way order vs finish order | under 0.5 | 0.51 to 0.67 (misses; see below) |
+| Of the first ten into the finale, how many finish top ten | `TODO(joel)`: proposed under 5 | 3.7 |
+| Step time, 99th percentile | under 8.3 ms | 3.3 to 6.1 ms |
+
+Step A changed what the last rows mean. Measured piece by piece, the whole-field order is made
+in the first 15% of a course and nothing after it changes it, so the quarter-way bound cannot be
+met by adding pieces. What a late piece can do is keep the win open, which is the new row. The
+other "Now" values predate the finale: the first finisher is now 59 to 63 s, 90% are home 28 s
+after the first, resets are 1 to 4% and skips 4 to 7%. Detail in `spikes/RESULTS.md`, step A.
 
 ### What to build next for tracks
 
-1. **Piece library.** Turn what `courses.ts` does by hand into named pieces with a width, a
-   length, a drop, and entry and exit frames: ramp, sweeper, hairpin, helix, lanes, cascade,
-   balcony pair, squeeze, peg field, gate, loop, corkscrew, funnel bowl, jump. A course becomes a
-   list of pieces.
-2. **A second mixer late in the course**, to get the quarter-way number under 0.5.
+1. **Piece library.** Done 2026-11-22: `src/core/pieces.ts`, and the wide course is a list of
+   pieces. Still to add: loop, corkscrew, funnel bowl and jump, which need the builder to join
+   separate stretches of track (a break for the jump, a tube for the loop).
+2. **A second mixer late in the course.** Done, as a finale: a six-second gate and a peg field.
+   It reopened the race for the win and did not move the quarter-way number. Pegs alone, and a
+   second balcony, did nothing: both need a pack, and a late field is strung out.
 3. **Moving pieces:** spinner, pendulum, see-saw, lift, tipping bucket. These need kinematic
    bodies, which the prototype does not have yet.
 4. **Two more courses** built from the library, each around a different feature.
@@ -277,7 +285,7 @@ Each step ends in something to run and a number to read.
 
 | Step | What | Read |
 |---|---|---|
-| A | Piece library; rebuild the wide course from it; second mixer | Race report unchanged or better |
+| A | Piece library; rebuild the wide course from it; second mixer. **Done 2026-11-22**, except the loop, corkscrew, bowl and jump pieces | Race report unchanged or better |
 | B | Kinematic pieces: spinner, pendulum, lift, tipping bucket | Race report on a course using them |
 | C | Effect system and the first six cards, driven by bots | Fairness numbers above |
 | D | Water volumes; flume, bowl, splash pool | Water spike |
@@ -314,4 +322,7 @@ still open and block nothing here, but they block putting any of it on a stream.
   but it does change the race).
 - Whether rafts deal crews at random or let viewers pick a team.
 - AI commentary: in or out.
-- The acceptance bounds in section 2.
+- The acceptance bounds in section 2, and which of the two late measures counts: the whole
+  field's order (needs a longer hold or a second start) or the race for the win (met now).
+- How long the finale gate holds. Six seconds keeps the win open and costs the balcony skippers
+  most of their lead; shorter gives the skip back.
