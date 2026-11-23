@@ -74,7 +74,7 @@ The gate as a whole is still open on OBS and Twitch.
 
 ## Spike 2: progress, skip and reset
 
-`npm run skip`: 10 of 10 checks pass on a track with a switchback tower whose third deck sits
+`npm run skip`: 11 of 11 checks pass on a track with a switchback tower whose third deck sits
 1.4 units under its first, a fork that rejoins, and a level loop that crosses itself at grade.
 
 - 24 of 24 finish. Progress was never read off a deck at another height.
@@ -125,8 +125,54 @@ To run it in OBS: add a Browser Source, URL `http://localhost:5192/?scenario=pil
 off. Read the HUD: render fps, late ticks, the gpu line (it must not say SwiftShader), and
 whether the noise bed shows on the source's audio meter. Then the same on the creator's PC.
 
+## A course a full field can race on
+
+`npm run race -- --marbles 300 --races 5` on the `wide` course (`src/core/courses.ts`, 145 units:
+start heap, peg field, banked sweeper, three lanes, regroup gate, cascade of steps, balcony
+switchback, squeeze, banked helix, home straight). Five seeds, simd build. Raw: `race-latest.json`.
+
+| Measure | Result |
+|---|---|
+| All 300 finish | Yes, every run |
+| First finisher | 46 to 53 s |
+| Half the field home | 68 to 70 s |
+| 90% home | 79 to 81 s |
+| Last marble | 83 to 96 s |
+| Resets per race | 6 to 13 (1 to 3 of them falls) |
+| Marbles that took a skip | 13 to 17 |
+| Lead changes | 15 to 59 |
+| Start order vs finish order (1 = identical) | 0.22 to 0.31 |
+| Order a quarter in vs finish order | 0.50 to 0.61 |
+| Step time, 99th percentile | 3.3 to 3.8 ms |
+
+On the Stage in the app's browser pane, pane visible: 60 fps, worst frame 17 ms, step p95 4.6 ms.
+That is Chromium on Joel's PC, not OBS.
+
+How it got there, in the order the report forced it:
+
+1. **Width.** Nowhere under 2.4 units (six marbles). The first version finished everyone, but
+   took 110 s and left six marbles wedged for good.
+2. **No gap of about one marble.** Those six were jammed between the outer pegs and the wall,
+   a 0.38 gap for a 0.4 marble. Every gap a marble can enter is now at least 1.7 marbles; pegs
+   0.9 apart also arched like the funnel did.
+3. **Only a marble makes a queue.** The stall rule treated a peg as a neighbour, so wedged
+   marbles were never reset.
+4. **A long grid is a procession.** 28 rows on the pad finished in start order: correlation
+   0.96. A heap three deep on the same pad, plus the gate, brought it to about 0.3.
+5. **The regroup gate.** A bar at 45% holds the leaders until 60% of the field arrives or 14 s
+   pass. In practice the 14 s runs out first, with about 80 marbles waiting. It is what turns a
+   50 s time spread back into a pack.
+6. **A skip is not a jump.** Counting any landing more than 2 units ahead called 227 marbles
+   skippers for hopping down the cascade. A skip now has to gain 1.5 times the ground covered.
+7. **Skips need a cap.** A marble spilled off the start pad, landed on the home straight 14
+   units below, and won in 11.7 s. One skip may now gain at most a quarter of the course.
+8. **The balcony.** The upper deck's wall on the side over the lower deck is 0.08 high. At 0.3
+   nobody went over; at 0.08 about 5% do.
+
+Still true: after the first quarter the order is half settled (0.5 to 0.6). More mixing later in
+the course is the next lever, and it is a design choice how much.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
 - The Kenney Toy Car, Train, Watercraft and Pirate kits are not downloaded; nothing here uses them.
-- No commit has been made. Everything is uncommitted on branch `proto/phase-0-spikes`.
