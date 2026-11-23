@@ -127,6 +127,8 @@ whether the noise bed shows on the source's audio meter. Then the same on the cr
 
 ## A course a full field can race on
 
+This is the course before the finale was added. The step A section below has the current numbers.
+
 `npm run race -- --marbles 300 --races 5` on the `wide` course (`src/core/courses.ts`, 145 units:
 start heap, peg field, banked sweeper, three lanes, regroup gate, cascade of steps, balcony
 switchback, squeeze, banked helix, home straight). Five seeds, simd build. Raw: `race-latest.json`.
@@ -171,6 +173,96 @@ How it got there, in the order the report forced it:
 
 Still true: after the first quarter the order is half settled (0.5 to 0.6). More mixing later in
 the course is the next lever, and it is a design choice how much.
+
+## Step A: the piece library, and a finale (2026-11-22)
+
+**The library.** `src/core/pieces.ts`. A course is now a list of pieces: `startPad`, `ramp`,
+`squeeze`, `sweeper`, `helix`, `hairpin`, `pegField`, `lanes`, `regroupGate`, `cascade`,
+`balcony`, `finishLine`. Each lays its stretch of the one continuous floor and adds what stands
+on it. The wide course in `courses.ts` went from 140 lines of hand-placed geometry to 20.
+
+- **Rebuilt, not redesigned.** Before anything was changed, the course built from pieces was
+  compared with the hand-built one: 3,086 of 3,088 collision triangles identical to the last
+  bit (the other two are the start pad's back wall, different in the last decimal place), and
+  every peg, gate, progress sample, the spawn and the finish identical. Five races matched the
+  old ones to the second until the first gate opened, then drifted apart inside the old ranges.
+- **The builder checks rule 5** (six marbles wide, no gap between 0.5 and 1.7 marbles) and
+  `npm run race` prints what it finds. It found one thing nobody had: the four pegs in the middle
+  lane stood 0.58 marbles from a divider. They are moved 0.03 out, so the gap is half a marble.
+- **Not built:** loop, corkscrew, funnel bowl and jump. The builder lays one unbroken wide floor.
+  A jump needs a break in it, a loop or corkscrew needs the tube section the spike tracks use,
+  and a bowl is not a strip of track at all. Each needs the builder to join separate stretches.
+
+**A new reading: where the order is decided.** The race report now prints, for each piece, the
+order marbles first pass it. `settled` is how close that order is to the finish (1 = decided).
+`kept` is how much of the order survived the piece before (1 = it mixed nothing). Ten seeds on
+the course as it was:
+
+| Reaching | Settled | Kept through the piece before | Of the first ten here, finish top ten | Winner's place here |
+|---|---|---|---|---|
+| peg field (10%) | 0.62 | 0.65 (start pad) | 3.3 | 64th |
+| sweeper | 0.89 | 0.68 (peg field) | 4.5 | 31st |
+| lanes | 0.89 | 1.00 (sweeper) | 4.5 | 31st |
+| cascade | 0.92 | 0.96 (lanes and gate) | 5.2 | 32nd |
+| upper deck | 0.92 | 1.00 (cascade) | 5.2 | 31st |
+| lower deck (59%) | 1.00 | 0.93 (balcony) | 9.6 | 1st or 2nd |
+| squeeze, helix, home | 1.00 | 1.00 | 9.8 to 10 | 1st |
+
+1. **The order is made at the start.** Only the pad and the first peg field mix the whole
+   field, because only there is the whole field in one heap.
+2. **The sweeper, the cascade, the squeeze and the helix mix nothing.** Every marble is the same
+   marble on the same slope, so a strung-out field runs through them in order.
+3. **The balcony decided the race.** The winner had taken the skip in 8 of 10 races.
+4. **The last 40% of the course decided nothing at all.** Past the lower deck no place changed.
+
+**What a late piece can and cannot do.** Added after the helix; five seeds each, except the
+last row, which is the ten-seed run below:
+
+| Added late | Whole-field order kept across it | Of the first ten into it, finish top ten | Cost |
+|---|---|---|---|
+| Peg field | 0.99 | 7.8 | Last marble 16 s later: it throttles the field |
+| Second balcony | 0.97 | 10 | About 10 s longer; almost nobody went over it |
+| Gate (14 s) then pegs, no middle gate | 1.00 | 4.8 | Quarter-way number worse, 0.67 |
+| Gate (14 s) then pegs, both gates | 0.99 | 5.8 | First finisher 20 s later |
+| **Gate (6 s) then wider pegs, both gates** | 0.98 | 3.7 | First finisher 9 s later |
+
+- **A peg field does nothing to a field that is already strung out.** It needs a pack.
+- **A balcony needs a pack too.** Marbles go over a low wall when a crowd shoves them.
+- **A short hold and then pegs reopens the race for the win.** Six seconds collects the first
+  16 to 35 marbles, and the pegs straight after decide which of them wins.
+
+**The finale now on the wide course:** an 8 unit pen that widens to 5.2, a gate that holds for
+`finaleGateMaxWait` (6 s), a 10 unit peg field, and 12 units to the line. Ten seeds each side:
+
+| Measure | Before | With the finale |
+|---|---|---|
+| Course length | 145 | 163 |
+| Everyone finishes | 10 of 10 races | 10 of 10 races |
+| First finisher | 49.8 to 52.5 s | 58.6 to 63.3 s |
+| 90% home, after the first | 28.8 s | 28.4 s |
+| Last marble | 83.7 to 102.6 s | 93.4 to 106.1 s |
+| Resets | 4 to 13 | 3 to 12 |
+| Marbles that took a skip | 9 to 24 | 11 to 22 |
+| Lead changes | 17 to 50 | 26 to 76 |
+| Of the first ten past the helix, finish top ten | 10 | 3.7 |
+| Winner's place leaving the helix | 1st | 11th |
+| Winner had taken the balcony skip | 8 of 10 | 2 of 10 |
+| Start order vs finish order | 0.23 to 0.32 | 0.23 to 0.32 |
+| Quarter-way order vs finish order | 0.51 to 0.63 | 0.51 to 0.67 |
+| Step time, 99th percentile | up to 5.2 ms | 3.3 to 6.1 ms |
+
+- **The quarter-way number did not move, and no late piece will move it.** It is a rank
+  correlation over all 300, and it only falls when most of the field is held in one heap. A
+  finale reorders the twenty or thirty marbles it holds. Getting it under 0.5 means a longer
+  hold at the middle gate or a second start, and both are a choice about how the race feels.
+- **The finale takes back most of what the balcony skip earned.** A skipper now reaches the
+  last gate first and waits for the pack. Whether the skip should still win races is a design
+  choice; the hold length is the dial.
+- Step times were taken with a browser running the same race on the same machine for part of
+  the run. At most 4 of about 5,900 steps in a race went over half a frame.
+
+**Not verified:** frame rate with the finale (the app's browser pane was hidden, which throttles
+it; the finale was seen drawing correctly), anything in OBS, and how the six-second hold looks.
 
 ## Not done
 
