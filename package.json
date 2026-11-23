@@ -1,0 +1,31 @@
+{
+  "name": "proto-marblewood",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "description": "Marblewood - Phase 0 risk spikes. Vite + three.js + Rapier.",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview",
+    "bench": "node tools/bench.ts",
+    "skip": "node tools/skip-check.ts",
+    "kit": "node tools/kit-inventory.ts"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "@dimforge/rapier3d-deterministic-compat": "0.21.0",
+    "@dimforge/rapier3d-simd-compat": "0.21.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/three": "^0.187.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.7"
+  }
+}

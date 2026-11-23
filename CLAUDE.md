@@ -1,0 +1,47 @@
+# Marblewood (prototype)
+
+Browser marble racing for Twitch streamers: a streamer captures the Stage page in OBS and viewers
+race from chat, an extension or the website. Design and phases: `docs/design.md`. This repo is
+Phase 0, the risk spikes. Results against the gate: `docs/spikes/RESULTS.md`.
+
+Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
+
+## Prototype rules (studio)
+
+- No test suite, no CI, no release pipeline. Do not refactor for elegance.
+- Strict TypeScript. Every new dependency is justified in its commit message.
+- One concern per commit.
+- Player-facing names, dates and copy are never invented. Leave `TODO(joel):`.
+
+## The rules this codebase depends on
+
+1. **`src/core/` never imports three.js or the DOM.** It runs in a Web Worker and in Node, and
+   it is what becomes `packages/sim`. Rendering only reads the arrays it produces.
+2. **Tracks, layouts and names are our own.** Kenney kit pieces are parts; no course, UI or sound
+   is derived from an existing marble game.
+3. **Every tuning number lives in `src/core/tuning.ts`.**
+4. **Collision surfaces are welded and use `FIX_INTERNAL_EDGES`.** Kit tiles need
+   `withoutEndCaps` first. The measurements behind both are in `docs/spikes/RESULTS.md`.
+
+## Commands
+
+- `npm run dev` serves the Stage on http://localhost:5192
+  (`?scenario=pileup|jam|loop-tube|loop-open|skip`, `?n=300`, `?seed=TEXT`,
+  `?engine=compat|simd|deterministic`, `?hud=0`)
+- `npm run typecheck` before calling anything done
+- `npm run bench -- --marbles 300` physics under load, seams, loops; writes `docs/spikes/bench-latest.json`
+- `npm run skip` the progress, skip and reset rules on the confusing track
+- `npm run kit` rewrites `docs/spikes/kit-inventory.md` from `public/kit`
+
+Tools run straight from TypeScript on Node 24 (type stripping), so imports carry `.ts` and the
+code uses no enums or parameter properties.
+
+## Debugging
+
+`window.game.stats()` on the Stage returns step times, frame rate, late ticks, the GPU string and
+the audio state. The HUD shows the same. A red bar means software rendering or a lost context.
+
+## Assets
+
+`public/kit/` is the Kenney Marble Kit 2.0 (CC0), GLBs as shipped. The source zip and its
+provenance are at `Q:\PFS-Media\source\_thirdparty\kenney\marble_kit\`. Nothing raw goes on C:.
