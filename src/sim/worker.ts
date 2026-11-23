@@ -1,0 +1,75 @@
+/// <reference lib="webworker" />
+import { buildScenario, type ScenarioName } from '../core/scenarios.ts';
+import { TUNING } from '../core/tuning.ts';
+import { loadRapier, Race, type EngineName } from '../core/world.ts';
+
+/**
+ * The simulation runs here on its own 60 Hz clock, so a throttled or stalled renderer never
+ * slows a race. The page only draws what this sends.
+ */
+export interface StartMessage {
+  type: 'start';
+  scenario: ScenarioName;
+  count: number;
+  seed: string;
+  engine: EngineName;
+}
+
+export interface TickMessage {
+  type: 'tick';
+  tick: number;
+  stepMs: number;
+  positions: Float32Array;
+  rotations: Float32Array;
+  /** Leading marbles still racing, leader first. */
+  leaders: number[];
+  finished: number;
+  resets: number;
+  nudges: number;
+}
+
+const ctx = self as unknown as DedicatedWorkerGlobalScope;
+const TICK_MS = 1000 / TUNING.simHz;
+
+ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
+  const msg = event.data;
+  if (msg.type !== 'start') return;
+  const R = await loadRapier(msg.engine);
+  const race = new Race(R, buildScenario(msg.scenario), { count: msg.count, seed: msg.seed });
+  ctx.postMessage({ type: 'ready' });
+
+  let next = performance.now();
+  const loop = (): void => {
+    const now = performance.now();
+    // After a long stall, do not try to catch up; carry on from now.
+    if (now - next > 250) next = now;
+    let steps = 0;
+    while (now >= next && steps < 3) {
+      const t0 = performance.now();
+      race.step();
+      const stepMs = performance.now() - t0;
+      next += TICK_MS;
+      steps++;
+      const positions = race.positions.slice();
+      const rotations = race.rotations.slice();
+      const leaders = race
+        .standings()
+        .filter((i) => race.states[i].finishedTick < 0)
+        .slice(0, 8);
+      const out: TickMessage = {
+        type: 'tick',
+        tick: race.tick,
+        stepMs,
+        positions,
+        rotations,
+        leaders,
+        finished: race.finishOrder.length,
+        resets: race.states.reduce((n, s) => n + s.resets, 0),
+        nudges: race.nudgeCount,
+      };
+      ctx.postMessage(out, [positions.buffer, rotations.buffer]);
+    }
+    setTimeout(loop, 1);
+  };
+  loop();
+};

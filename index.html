@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Marblewood stage (Phase 0)</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #f3e9d8;
+      }
+      #stage {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+      }
+      #hud {
+        position: fixed;
+        left: 12px;
+        top: 12px;
+        margin: 0;
+        padding: 8px 10px;
+        font: 13px/1.45 ui-monospace, Consolas, monospace;
+        color: #fff;
+        background: rgba(40, 28, 16, 0.72);
+        border-radius: 6px;
+        white-space: pre;
+      }
+      #warn {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 10px 14px;
+        font: 600 15px/1.4 system-ui, sans-serif;
+        color: #fff;
+        background: #b3261e;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+    <pre id="hud" hidden></pre>
+    <div id="warn" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
