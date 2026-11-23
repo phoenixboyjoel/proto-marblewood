@@ -1,5 +1,6 @@
-import { balcony, buildCourse, cascade, finishLine, helix, lanes, pegField, regroupGate, squeeze, startPad, sweeper } from './pieces.ts';
+import { balcony, buildCourse, cascade, finishLine, helix, lanes, pegField, ramp, regroupGate, squeeze, startPad, sweeper } from './pieces.ts';
 import type { Track } from './track.ts';
+import { TUNING } from './tuning.ts';
 
 /**
  * The first course built for a full field: 300 marbles start together and race. Nowhere is it
@@ -21,6 +22,12 @@ export function wideCourse(): Track {
     balcony({ run: 14, drop: 1, degrees: 180, radius: 1.5, turnDrop: 0.5 }),
     squeeze({ run: 8, drop: 0.9, half: 1.2, ease: 7 }),
     helix({ degrees: -360, radius: 4, drop: 4, half: 1.6, ease: 4 }),
+    // The finale. Without it nothing changes place after the balcony. A short second hold bunches
+    // the leaders, and the pegs straight after it decide which of them wins. Pegs alone do
+    // nothing here: the field arrives strung out and passes through them in order.
+    ramp({ name: 'pen', run: 8, drop: 0.7, half: 2.6, ease: 4 }),
+    regroupGate({ holdBack: 9, maxWait: TUNING.finaleGateMaxWait }),
+    pegField({ run: 10, drop: 1.4, first: 2, rowGap: 1.6, count: 4, rows: [[-1.56, -0.52, 0.52, 1.56], [-1.04, 0, 1.04]] }),
     finishLine({ run: 12, drop: 0.8 }),
   ]);
 }

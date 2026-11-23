@@ -23,6 +23,8 @@ export const TUNING = {
   /** A regroup gate lifts when this share of the field has reached it, or after this long. */
   gateShare: 0.6,
   gateMaxWait: 14,
+  /** The hold before a finale is short: long enough to bunch the leaders, not the field. */
+  finaleGateMaxWait: 6,
   /** Banking of wide curves, radians. Eased in and out over curveBankEase; tighter turns stay flat. */
   curveBank: 0.2,
   curveBankEase: 2,
