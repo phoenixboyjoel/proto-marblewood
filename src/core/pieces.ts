@@ -850,6 +850,38 @@ export const fans =
   };
 
 /**
+ * Risk: a jump. A run-up that brings every marble to take-off speed, a level lip, a break in the
+ * floor, and a landing lower down. A marble that does not make it falls off the course and goes
+ * back to the checkpoint before the run-up, so it comes again at full speed.
+ */
+export const jump =
+  (o: { run: number; drop: number; landing: number; landingDrop: number; gap?: number; fall?: number; speed?: number; half?: number; ease?: number }): Piece =>
+  (l) => {
+    const from = l.begin('runup');
+    l.widen(o.half, o.ease);
+    l.c.straight(o.run, o.drop);
+    // A level lip, so the take-off is flat whatever the run-up's slope.
+    l.c.straight(1, 0);
+    const lip = l.c.distance;
+    const gap = o.gap ?? TUNING.jumpGap;
+    const fall = o.fall ?? TUNING.jumpFall;
+    const speed = o.speed ?? TUNING.jumpSpeed;
+    l.begin('jump');
+    l.c.straight(gap, fall);
+    const down = l.c.distance;
+    l.begin('landing');
+    l.c.straight(o.landing, o.landingDrop);
+    l.gaps.push([lip, down]);
+    // Assist through the gap too: it does nothing in the air, but no checkpoint may sit there.
+    l.assists.push([from, down, speed]);
+    l.tallWalls(from, l.c.distance, TUNING.jumpWall);
+    // How far a marble at the least speed flies while it falls to the landing.
+    const carry = speed * Math.sqrt((2 * fall) / -TUNING.gravity);
+    if (carry < gap + 2 * TUNING.marbleRadius) l.warnings.push(`A jump of ${gap} is not cleared at ${speed}: a marble that slow carries ${carry.toFixed(2)}`);
+    if (carry > gap + o.landing) l.warnings.push(`A jump's landing is ${o.landing} long and a marble at ${speed} carries ${carry.toFixed(2)} past the lip`);
+  };
+
+/**
  * A card marker `ahead` units on from the pen. A card a viewer has armed fires when their marble
  * next rolls over one, so markers go where the effect can do something: the top of a straight,
  * the approach to a risky line, the run to the finish.

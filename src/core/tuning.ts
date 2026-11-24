@@ -285,6 +285,14 @@ export const TUNING = {
    * it the assist and reads as a landing.
    */
   loopMeshSpacing: 0.125,
+  /**
+   * A jump: a break in the floor jumpGap long, the landing jumpFall lower. The run-up brings
+   * every marble to at least jumpSpeed, which carries it well past the gap.
+   */
+  jumpSpeed: 5.5,
+  jumpGap: 1.5,
+  jumpFall: 0.8,
+  jumpWall: 1.1,
   /** Height of the low wall on a balcony deck. Lower means more marbles go over it. */
   balconyWall: 0.08,
   /** Pegs are the bouncy thing on a track; they average with the marble's own bounce. */
