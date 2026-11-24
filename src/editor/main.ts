@@ -1,13 +1,15 @@
 import { KINDS, courseProblems, crossings, layCourse, type CourseData, type KindName, type Laid } from '../core/course-data.ts';
 import { COURSES } from '../core/courses.ts';
+import type { RaceMeasure } from '../core/measure.ts';
 import { TUNING } from '../core/tuning.ts';
+import type { MeasureMessage, MeasureStart } from './measure-worker.ts';
 import { EditorView } from './view.ts';
 
 /**
  * The dev course editor: http://localhost:5192/edit.html while `npm run dev` is up. A course is a
  * list of pieces; this adds, removes, reorders and tunes them, shows what the builder makes of it
- * and what rules it breaks, races it on the Stage, and saves it to courses/NAME.json. It is a dev
- * tool and is not in a build. `?course=NAME` opens a saved course, or a built-in one by its id.
+ * and what rules it breaks, races it on the Stage, measures it over a few races with nothing
+ * drawn, and saves it to courses/NAME.json. It is a dev tool and is not in a build. `?course=NAME` opens a saved course, or a built-in one by its id.
  */
 type Loose = { piece: string } & Record<string, unknown>;
 interface Draft {
@@ -54,6 +56,11 @@ const undoButton = el('button', { title: 'Ctrl+Z outside a field' }, 'Undo');
 const raceButton = el('button', {}, 'Race it');
 const marblesBox = el('input', { type: 'number', value: '300', min: '1', max: '1000', title: 'Marbles in the race' });
 marblesBox.style.width = '64px';
+const measureButton = el('button', { title: 'Race it flat out, with nothing drawn, and mark the numbers against the bounds' }, 'Measure');
+const racesBox = el('input', { type: 'number', value: '3', min: '1', max: '20', title: 'Races to measure. The first is seed report-0, as in npm run race' });
+racesBox.style.width = '48px';
+const measuredNote = el('div', { className: 'hint' }, 'Not measured yet. Measure races the course with nothing drawn: about twenty seconds a race for 300 marbles.');
+const measuredBox = el('div', { id: 'measured' });
 const status = el('div', { id: 'status' });
 const summary = el('div', { className: 'hint' });
 const problemsBox = el('div', { id: 'problems' });
@@ -71,10 +78,14 @@ panel.append(
   el('div', { className: 'row' }, 'Start from', fromBox),
   el('div', { className: 'row' }, 'Name', nameBox, saveButton, undoButton),
   el('div', { className: 'row' }, raceButton, 'with', marblesBox, 'marbles', el('button', { onclick: () => view.fit() }, 'See it all')),
+  el('div', { className: 'row' }, measureButton, 'over', racesBox, 'races'),
   status,
   summary,
   el('h2', {}, 'Checks'),
   problemsBox,
+  el('h2', {}, 'Measured'),
+  measuredNote,
+  measuredBox,
   el('h2', {}, 'Pieces'),
   list,
   addRow,
@@ -151,8 +162,121 @@ function rebuild(): void {
   saveButton.textContent = dirty ? 'Save *' : 'Save';
   undoButton.disabled = undo.length === 0;
   raceButton.disabled = !fresh;
+  buildable = fresh !== null;
+  measureButton.disabled = !buildable && !measuring;
+  renderMeasured();
   renderList(fresh !== null);
 }
+
+// Measuring: a worker races the course flat out and sends each race's numbers as it ends.
+let buildable = false;
+let measuring: Worker | null = null;
+let measured: RaceMeasure[] = [];
+/** What was measured: the course as text, how many marbles and how many races were asked for. */
+let measuredOf = { course: '', count: 0, races: 0 };
+let measuringNow = '';
+
+const spread = (values: number[], digits: number, unit = ''): string => {
+  if (values.length === 0) return 'never';
+  const low = Math.min(...values).toFixed(digits);
+  const high = Math.max(...values).toFixed(digits);
+  return low === high ? `${low}${unit}` : `${low} to ${high}${unit}`;
+};
+const meanOf = (values: number[]): number => values.reduce((a, b) => a + b, 0) / Math.max(1, values.length);
+
+function renderMeasured(): void {
+  if (measuredOf.races === 0) return;
+  const stale = JSON.stringify(course) !== measuredOf.course;
+  measuredNote.textContent =
+    `${measured.length} of ${measuredOf.races} ${measuredOf.races === 1 ? 'race' : 'races'}, ${measuredOf.count} marbles, seeds report-0 on.` +
+    (measuring ? `  ${measuringNow}` : measured.length < measuredOf.races ? '  Stopped.' : '') +
+    (stale ? '  The course has changed since: these are for the course as it was.' : '') +
+    (measuredOf.count === 300 ? '' : '  The bounds are for 300 marbles.');
+  if (measured.length === 0) return void measuredBox.replaceChildren();
+  const n = measuredOf.count;
+  const numbers = (pick: (m: RaceMeasure) => number | null): number[] => measured.map(pick).filter((v): v is number => v !== null);
+  const [skipLow, skipHigh] = TUNING.boundSkipShare;
+  const within = (values: number[], low: number, high: number): string => (values.length < measured.length ? 'misses' : values.every((v) => v >= low && v < high) ? 'pass' : values.some((v) => v >= high) ? 'over' : 'under');
+  const after = numbers((m) => (m.first === null || m.ninety === null ? null : Math.round((m.ninety - m.first) * 10) / 10));
+  const resets = measured.map((m) => (m.resets / n) * 100);
+  const skips = measured.map((m) => (m.skippers / n) * 100);
+  const quarter = numbers((m) => m.quarterToFinish);
+  const steps = measured.map((m) => m.stepP99);
+  const budget = 500 / TUNING.simHz;
+  const rows: [string, string, string, string][] = [
+    ['Everyone finishes', '100%', measured.every((m) => m.unfinished === 0) ? 'all home' : `${spread(measured.map((m) => m.unfinished), 0)} not home`, measured.every((m) => m.unfinished === 0) ? 'pass' : 'misses'],
+    // How long a race should feel is TODO(joel): there is no bound to mark this against.
+    ['First finisher', 'not set', spread(numbers((m) => m.first), 1, ' s'), ''],
+    ['90% home after the first', `under ${TUNING.boundSpreadSeconds} s`, spread(after, 1, ' s'), within(after, -Infinity, TUNING.boundSpreadSeconds)],
+    ['Resets', `under ${TUNING.boundResetShare * 100}% of the field`, spread(resets, 1, '%'), within(resets, -Infinity, TUNING.boundResetShare * 100)],
+    ['Marbles taking a skip', `${skipLow * 100} to ${skipHigh * 100}%`, spread(skips, 1, '%'), within(skips, skipLow * 100, skipHigh * 100)],
+    ['Start order kept', `under ${TUNING.boundStartOrder}`, spread(measured.map((m) => m.gridToFinish), 2), within(measured.map((m) => m.gridToFinish), -Infinity, TUNING.boundStartOrder)],
+    ['Quarter-way order kept', `under ${TUNING.boundQuarterOrder}`, spread(quarter, 2), within(quarter, -Infinity, TUNING.boundQuarterOrder)],
+    ['Step time, 99th percentile', `under ${budget.toFixed(1)} ms`, `${spread(steps, 1, ' ms')} here`, within(steps, -Infinity, budget)],
+  ];
+  const table = (head: string[], body: (string | number)[][], verdicts = false): HTMLTableElement =>
+    el(
+      'table',
+      {},
+      el('tr', {}, ...head.map((h) => el('th', {}, h))),
+      ...body.map((cells) => el('tr', {}, ...cells.map((c, k) => el('td', verdicts && k === cells.length - 1 ? { className: c === 'pass' ? 'pass' : c === '' ? '' : 'miss' } : {}, String(c))))),
+    );
+  const parts: HTMLElement[] = [table(['Measure', 'Bound', 'Measured', ''], rows, true)];
+
+  // Piece by piece, by the order marbles first pass each mark, averaged over the races.
+  const marks = measured[0].marks.map((first) => {
+    const all = measured.map((m) => m.marks.find((k) => k.mark === first.mark)).filter((k) => k !== undefined);
+    const kept = all.map((k) => k.kept).filter((v): v is number => v !== null);
+    return [first.mark, first.at.toFixed(1), meanOf(all.map((k) => k.settled)).toFixed(2), kept.length ? meanOf(kept).toFixed(2) : '', meanOf(all.map((k) => k.frontTen)).toFixed(1), meanOf(all.map((k) => k.winnerWas)).toFixed(1)];
+  });
+  if (marks.length > 0) {
+    parts.push(
+      el('p', { className: 'hint' }, 'By the order marbles pass the start of each piece. Settled: how close that order is to the finish (1 is decided). Kept: how much of the order the piece before left alone (1 mixed nothing). Front ten: how many of the first ten there finish top ten.'),
+      table(['From', 'At', 'Settled', 'Kept', 'Front ten', 'Winner was'], marks),
+    );
+  }
+  const tally = (pick: (m: RaceMeasure) => Record<string, number>): [string, number][] => {
+    const sum: Record<string, number> = {};
+    for (const m of measured) for (const [key, count] of Object.entries(pick(m))) sum[key] = (sum[key] ?? 0) + count;
+    return Object.entries(sum).sort((a, b) => b[1] - a[1]);
+  };
+  const lost = tally((m) => m.resetsAt);
+  if (lost.length > 0) parts.push(el('p', { className: 'hint' }, `Resets over ${measured.length} ${measured.length === 1 ? 'race' : 'races'}, by where: ${lost.map(([where, count]) => `${where} ${count}`).join(', ')}.`));
+  const stuck = tally((m) => m.stuckAt);
+  if (stuck.length > 0) parts.push(el('p', { className: 'hint' }, `Never home, by where they were left: ${stuck.map(([where, count]) => `${where} ${count}`).join(', ')}.`));
+  measuredBox.replaceChildren(...parts);
+}
+
+const stopMeasuring = (): void => {
+  measuring?.terminate();
+  measuring = null;
+  measureButton.textContent = 'Measure';
+  measureButton.disabled = !buildable;
+};
+measureButton.addEventListener('click', () => {
+  if (measuring) {
+    stopMeasuring();
+    return renderMeasured();
+  }
+  const count = Math.max(1, Math.min(1000, Number(marblesBox.value) || 300));
+  const races = Math.max(1, Math.min(20, Math.round(Number(racesBox.value)) || 3));
+  measured = [];
+  measuredOf = { course: JSON.stringify(course), count, races };
+  measuringNow = 'Starting.';
+  measuring = new Worker(new URL('./measure-worker.ts', import.meta.url), { type: 'module' });
+  measureButton.textContent = 'Stop';
+  measuring.onmessage = (event: MessageEvent<MeasureMessage>) => {
+    const msg = event.data;
+    if (msg.type === 'progress') measuringNow = `Race ${msg.run + 1}: ${msg.seconds.toFixed(0)} s in, ${msg.home} home.`;
+    if (msg.type === 'race') measured.push(msg.measure);
+    if (msg.type === 'failed') say(`Measuring stopped: ${msg.why}`);
+    if (msg.type === 'done' || msg.type === 'failed') stopMeasuring();
+    renderMeasured();
+  };
+  const start: MeasureStart = { course: copy(course) as CourseData, count, races, cap: 180 };
+  measuring.postMessage(start);
+  renderMeasured();
+});
 
 function renderList(current: boolean): void {
   list.replaceChildren(
