@@ -990,6 +990,90 @@ view and stopped drawing when it was not. Where the stands fall in the picture w
 climb and sprint only; on wide they fill the bottom left as the leaders come home. Not run in
 OBS.
 
+## The pieces step A left: jump, loop, corkscrew (2026-11-24)
+
+**What was built.** Three pieces in `src/core/pieces.ts`, and a course of them, `stunt`.
+
+- **Jump.** A run-up that brings every marble to at least 5.5, a level lip, a break in the floor
+  1.5 long, and a landing 0.8 lower.
+- **Loop.** One turn of radius 2.5 about a level axis, the floor on the inside. Each turn moves
+  the track 3.4 along the axis, which is what carries the way out past the way in.
+- **Corkscrew.** The same thing wound tighter: radius 1.6, two turns, 3.7 along the axis each.
+- Under them the course builder can wind about a level axis (`Course.orbit`), a floor can face
+  somewhere other than the sky, and the collision surface can have its rings closer together
+  where it curves hard.
+
+**Each piece alone.** 300 marbles, three races, the piece 12 units after the start pad, so it
+takes the field as a dense pack.
+
+| Piece | Home | Resets | Fell inside it and landed further on |
+|---|---|---|---|
+| Jump | 300 of 300 | 0 | 0 |
+| Loop | 300 of 300 | 0 | 1 to 6 |
+| Corkscrew | 300 of 300 | 0 or 1 | 25 to 34 |
+
+**What it took to get there.** Each of these is a number in `tuning.ts` now.
+
+1. **A loop made of flat pieces throws marbles off.** With a ring every 0.5, the usual spacing,
+   a loop of radius 2.5 is 31 flat pieces. One marble alone hopped off every join, lost the
+   assist while it was in the air, and was read as landing: 79 to 91 "skips" and 12 to 19 resets
+   a race. With a ring every 0.125 inside the turn: 18 to 26 and 0 to 2.
+2. **Holding speed has to be well over the least.** The least speed is what keeps one marble on
+   the floor at the top. At 1.3 times that, a quarter of a pack dropped off the top of the
+   corkscrew. At 1.7 times, about one in ten of a dense pack; on the course, where the field
+   arrives as a stream, 5 to 9 marbles a race.
+3. **A corkscrew stretched to 30 degrees does not work, and the reason is physical.** A ball
+   rolling inside a cylinder does not travel steadily along it: it swings back along the axis.
+   One marble alone drifted to the wall in half a turn and was thrown out at the top. A field
+   lost 10 to 18% off the course each pass, some of them more than once, because what falls from
+   the top lands beside the floor and not on it. The finer surface and a leaning floor together
+   cut the losses from 200 a race to 30; a grip that bled off sideways speed did not help and is
+   not in the code. Wound at 20 degrees the same piece loses one marble a race at most.
+4. **The floor leans.** In a turn about a level axis that also travels along it, the floor
+   slopes sideways on the way up and the way down. It is rolled so that the turn and gravity
+   together press straight into it at the speed the piece holds.
+
+**The course.** `stunt`: pad, pegs, a bend, the jump, the loop, a bend, the corkscrew, then the
+short hold and the pegs before the line. 160.8 units, 300 marbles, five races.
+
+| Measure | Bound | stunt | with a gate before the loop |
+|---|---|---|---|
+| Everyone finishes | 100% | 100% | 100% |
+| First finisher | TODO(joel) | 33 to 37 s | 49 to 52 s |
+| 90% home after the first | under 35 s | 29 to 32 s | 23 to 24 s |
+| Resets | under 5% | 0.3 to 2% | 0.7 to 1.3% |
+| Marbles taking a skip | 3 to 15% | 1.7 to 3%: under | 5 to 10% |
+| Start order vs finish order | under 0.4 | 0.29 to 0.34 | 0.29 to 0.30 |
+| Quarter-way order vs finish order | under 0.5 | 0.65 to 0.70: misses | 0.59 to 0.68: misses |
+| First ten into the last pegs who finish top ten | proposed under 5 | 5.0 | 3.2 |
+| Step time, 99th percentile | under 8.3 ms | 5.1 to 6.2 ms | 7.3 to 9.3 ms: over in one race |
+
+- **A loop and a corkscrew want a stream, not a pack.** It is the opposite of rule 10. With a
+  gate after the jump the field went through them as a pack: three times as many fell (15 to 30
+  a race against 5 to 9) and the steps while the pack was in the corkscrew went over budget. So
+  the course has no gate in the middle, and still gets 90% home inside the bound.
+- **None of the three changes who is winning.** Piece by piece, the order going into each is the
+  order coming out (1.00 for all three). They are things to watch, not mixers. The winner was
+  about 16th through all of them and 5th into the last pegs.
+- **Nobody fails the jump.** The run-up guarantees the speed, so it is a sight and not a gamble.
+  A longer gap or a lower take-off speed would make it one; neither was tried.
+- **It is a short race**: the first marble is home in 35 s, against 60 on the wide course.
+
+**The older courses.** Unchanged. The builder's new paths are only taken by a course that winds about a level axis: wide (five races) and river (three) came out identical, race for race, to their recorded reports. The other courses were not re-run.
+
+**On the Stage.** Four stills of one race: the break in the floor at the jump, the loop standing
+over the run-in with the field coming out of it round the bend, and the corkscrew's two turns.
+
+**Not built:** a jump anyone can miss; a loop that is not a circle (a real one is tighter at the
+top than at the bottom); a corkscrew as a closed tube, which is what a steep one would need,
+along with progress rules for a marble on a tube's wall and a way to draw a tube you can see
+into; cards, wood and events on this course.
+
+**Not verified:** nothing was watched moving. From where the camera sat in the stills the
+outside of the loop's floor and walls hid the marbles inside it, so whether a viewer can follow a
+marble round a loop is unjudged. The frame rate is not measured (the loop and the corkscrew are about
+3,300 of the course's 5,662 triangles). Not run in OBS. The piece tests were three races each.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
