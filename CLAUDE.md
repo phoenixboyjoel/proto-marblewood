@@ -31,12 +31,15 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
    go where their `pose` says and nothing pushes back, so a marble caught between one and a wall
    or the floor is forced through it. A piece must leave room or move away from what it could
    pin. A new one is checked by the `fell` and `resets` columns of `npm run race`.
+8. **A card fires at a marker, never at the moment it is played** (`src/core/cards.ts`). Viewers
+   see the race seconds late. A card's effect lives in `world.ts`, its numbers in `tuning.ts`,
+   and a new or changed card is raced by the bots (`npm run race -- --cards`) before it is kept.
 
 ## Commands
 
 - `npm run dev` serves the Stage on http://localhost:5192
   (`?scenario=wide|machines|pileup|jam|loop-tube|loop-open|skip`, `?n=300`, `?seed=TEXT`,
-  `?engine=compat|simd|deterministic`, `?hud=0`)
+  `?engine=compat|simd|deterministic`, `?hud=0`, `?cards=1` for bots playing cards)
 - `npm run typecheck` before calling anything done
 - `npm run bench -- --marbles 300` physics under load, seams, loops; writes `docs/spikes/bench-latest.json`
 - `npm run skip` the progress, skip and reset rules on the confusing track
@@ -44,8 +47,11 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   times, resets, skips, and how far finish order is from start order, then piece by piece how
   much of the finishing order is already decided there. `--census` shows where the field is
   every ten seconds and where anything is stuck. `--scenario machines` races the course with the
-  moving pieces; `--without spinner,pendulum,bucket` leaves kinds of them out. Writes
-  `docs/spikes/race-latest.json` for the wide course and `race-latest-NAME.json` for any other
+  moving pieces; `--without spinner,pendulum,bucket` leaves kinds of them out. `--cards` has
+  every marble play two cards at random and adds a table of how each card's holders finished
+  (`--flat`: no card worth more at the back; `--deal boost,hop`: only those cards). Writes
+  `docs/spikes/race-latest.json` for the wide course and `race-latest-NAME.json` for any other,
+  with `-cards` on the end when cards are played
 - `npm run kit` rewrites `docs/spikes/kit-inventory.md` from `public/kit`
 
 Tools run straight from TypeScript on Node 24 (type stripping), so imports carry `.ts` and the
