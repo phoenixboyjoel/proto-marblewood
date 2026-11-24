@@ -1,6 +1,7 @@
 /**
  * How a race ends. `npm run finish -- --scenario wide --races 10`.
  *   --scenario NAME   default wide
+ *   --course NAME     courses/NAME.json, a course saved from the editor, in place of a scenario
  *   --marbles N       default 300
  *   --races N         seeds to run, default 10; the same seeds as `npm run race`
  * For each race: by how much it was won, in seconds and in marble widths, and whether that is a
@@ -15,12 +16,14 @@ import { buildScenario, type ScenarioName } from '../src/core/scenarios.ts';
 import { standRows } from '../src/core/stands.ts';
 import { TUNING } from '../src/core/tuning.ts';
 import { loadRapier, Race } from '../src/core/world.ts';
+import { courseTrack } from './course-file.ts';
 
 const arg = (name: string, fallback: string): string => {
   const i = process.argv.indexOf(`--${name}`);
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
 };
-const scenario = arg('scenario', 'wide') as ScenarioName;
+const saved = arg('course', '');
+const scenario = saved ? `course-${saved}` : arg('scenario', 'wide');
 const marbles = Number(arg('marbles', '300'));
 const races = Number(arg('races', '10'));
 const HZ = TUNING.simHz;
@@ -29,7 +32,7 @@ const r2 = (n: number): number => Math.round(n * 100) / 100;
 const r3 = (n: number): number => Math.round(n * 1000) / 1000;
 
 const R = await loadRapier('simd');
-const track = buildScenario(scenario);
+const track = saved ? courseTrack(saved) : buildScenario(scenario as ScenarioName);
 console.log(`${scenario}: ${r1(track.length)} units long, ${marbles} marbles; a win by under ${TUNING.photoFinishSeconds} s is a photo finish`);
 for (const warning of track.warnings) console.log(`RULE ${warning}`);
 if (!track.line) console.log('this track has no finish line, only a box: finishes are timed to the tick');

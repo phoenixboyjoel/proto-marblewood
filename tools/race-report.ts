@@ -1,6 +1,7 @@
 /**
  * Does a full field actually race on a course? Run with `npm run race -- --marbles 300 --races 5`.
  *   --scenario NAME   default wide
+ *   --course NAME     race courses/NAME.json, a course saved from the editor, in place of a scenario
  *   --marbles N       default 300
  *   --races N         seeds to run, default 5
  *   --cap S           give up after this many simulated seconds, default 180
@@ -16,7 +17,8 @@
  *   --deal CARDS      with --cards: deal only these (comma separated), to see what one card does
  * Also prints, piece by piece, how much of the finishing order is already decided there.
  * Writes docs/spikes/race-latest.json for the wide course, race-latest-NAME.json for any other,
- * with -cards or -cards-flat on the end when cards are played.
+ * with -cards or -cards-flat on the end when cards are played. A saved course writes
+ * race-latest-course-NAME.json.
  */
 import { writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
@@ -27,12 +29,15 @@ import { buildScenario, type ScenarioName } from '../src/core/scenarios.ts';
 import type { MoverKind } from '../src/core/track.ts';
 import { TUNING } from '../src/core/tuning.ts';
 import { loadRapier, Race } from '../src/core/world.ts';
+import { courseTrack } from './course-file.ts';
 
 const arg = (name: string, fallback: string): string => {
   const i = process.argv.indexOf(`--${name}`);
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
 };
-const scenario = arg('scenario', 'wide') as ScenarioName;
+const saved = arg('course', '');
+// In the printout and the file's name a saved course is course-NAME, so it cannot be taken for a scenario.
+const scenario = saved ? `course-${saved}` : arg('scenario', 'wide');
 const marbles = Number(arg('marbles', '300'));
 const races = Number(arg('races', '5'));
 const cap = Number(arg('cap', '180'));
@@ -62,7 +67,7 @@ function rankCorrelation(a: number[], b: number[]): number {
 }
 
 const R = await loadRapier('simd');
-const track = buildScenario(scenario);
+const track = saved ? courseTrack(saved) : buildScenario(scenario as ScenarioName);
 console.log(
   `${scenario}: ${r1(track.length)} units long, ${track.pegs.length} pegs, ${track.movers.length} moving pieces, ${track.collider.indices.length / 3} triangles`,
 );
