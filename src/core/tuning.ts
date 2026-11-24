@@ -280,6 +280,22 @@ export const TUNING = {
   photoFinishSeconds: 0.1,
   photoShowSeconds: 8,
   /**
+   * A loop is one turn about a level axis, and a corkscrew is the same thing wound tighter,
+   * stretched along its axis and turned more than once. Each turn moves the track loopAdvance
+   * (or corkscrewAdvance) along the axis, which is what takes the way out past the way in. Both
+   * carry assist from loopLead before the first turn, because a pack loses its speed to
+   * collisions: the least speed is what holds a marble to the floor at the top, times loopMargin.
+   * At a margin of 1.3 a quarter of a pack dropped off the top of a corkscrew; at 1.7, one in ten.
+   */
+  loopRadius: 2.5,
+  loopAdvance: 3.4,
+  corkscrewRadius: 1.6,
+  corkscrewAdvance: 3.7,
+  corkscrewTurns: 2,
+  loopMargin: 1.7,
+  loopLead: 3,
+  loopWall: 0.9,
+  /**
    * Inside a loop the collision surface has a ring this often, not every meshSpacing. At 0.5 a
    * loop of radius 2.5 is 31 flat pieces and a marble at speed hops off every join, which loses
    * it the assist and reads as a landing.

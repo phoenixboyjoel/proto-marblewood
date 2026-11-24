@@ -881,6 +881,37 @@ export const jump =
     if (carry > gap + o.landing) l.warnings.push(`A jump's landing is ${o.landing} long and a marble at ${speed} carries ${carry.toFixed(2)} past the lip`);
   };
 
+/** What a loop and a corkscrew share: turns about a level axis, with assist and taller walls. */
+const orbitPiece =
+  (name: string, o: { radius: number; advance: number; turns: number; side?: 1 | -1; drop?: number; speed?: number; lead?: number }): Piece =>
+  (l) => {
+    const from = l.begin(name);
+    const pitch = Math.atan(o.advance / (2 * Math.PI * o.radius));
+    // At the top the floor must push down on a marble: speed squared over the turn's radius, more than gravity.
+    const least = Math.sqrt(-TUNING.gravity * o.radius) / Math.cos(pitch);
+    const speed = o.speed ?? least * TUNING.loopMargin;
+    l.c.orbit(o.radius, (o.side ?? 1) * o.advance, o.turns, o.drop ?? 0, (speed / least) ** 2);
+    const to = l.c.distance;
+    l.assists.push([from - (o.lead ?? TUNING.loopLead), to, speed]);
+    l.tallWalls(from - 1, to + 1, TUNING.loopWall);
+    // One turn on, the floor is `advance` along the axis. Measured across the floor that must clear its own width.
+    const clear = o.advance * Math.cos(pitch) - 2 * l.half;
+    if (clear < 0.4) l.warnings.push(`A ${name} moves ${o.advance} a turn, which leaves ${clear.toFixed(2)} between one turn of the floor and the next`);
+  };
+
+/** Feature: a vertical loop, the floor on the inside. It leaves beside where it came in. */
+export const loop = (o: { radius?: number; advance?: number; side?: 1 | -1; drop?: number; speed?: number; lead?: number } = {}): Piece =>
+  orbitPiece('loop', { ...o, radius: o.radius ?? TUNING.loopRadius, advance: o.advance ?? TUNING.loopAdvance, turns: 1 });
+
+/**
+ * Feature: a corkscrew, lying on its side: tighter than a loop and more than one turn. It is
+ * wound gently. Stretched to 30 degrees a rolling marble will not follow it (a ball in a cylinder
+ * swings back along the axis and ends against a wall) and what falls from the top lands beside
+ * the floor, not on it: 10 to 18% of a field went off the course each pass.
+ */
+export const corkscrew = (o: { radius?: number; advance?: number; turns?: number; side?: 1 | -1; drop?: number; speed?: number; lead?: number } = {}): Piece =>
+  orbitPiece('corkscrew', { ...o, radius: o.radius ?? TUNING.corkscrewRadius, advance: o.advance ?? TUNING.corkscrewAdvance, turns: o.turns ?? TUNING.corkscrewTurns });
+
 /**
  * A card marker `ahead` units on from the pen. A card a viewer has armed fires when their marble
  * next rolls over one, so markers go where the effect can do something: the top of a straight,
