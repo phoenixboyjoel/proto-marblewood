@@ -4,6 +4,7 @@ import {
   buildCourse,
   cardMarker,
   cascade,
+  fans,
   finishLine,
   flume,
   helix,
@@ -11,6 +12,7 @@ import {
   lift,
   pegField,
   pendulums,
+  pickup,
   ramp,
   regroupGate,
   spinners,
@@ -134,8 +136,9 @@ export function bowlTrack(): Track {
 
 /**
  * A dry course built round the lift: down, up again, and down a second time, so it is as long as
- * the wide course in two thirds of the height. The tipping bucket is the finale, because it was
- * the one moving piece that changed who won. Working id only; the player-facing name is TODO(joel).
+ * the wide course in two thirds of the height. The balcony comes straight after the gate, because
+ * it needs a pack; the tipping bucket is the finale, because it was the one moving piece that
+ * changed who won. Working id only; the player-facing name is TODO(joel).
  */
 export function climbCourse(): Track {
   return buildCourse('climb', [0, 30, 0], [
@@ -145,14 +148,22 @@ export function climbCourse(): Track {
     sweeper({ degrees: 180, radius: 6, drop: 2 }),
     cardMarker(),
     lanes({ run: 14, drop: 1.6, dividers: [-0.67, 0.67], pegs: { first: 3, gap: 2.4, count: 4, across: [-0.28, 0.28] } }),
+    // A speed strip down the left lane: the fast line is a choice a marble makes by where it rolls.
+    pickup('speed', { back: 11, length: 8, across: [-1.9, -0.8] }),
     regroupGate({ holdBack: 9 }),
-    ramp({ name: 'queue', run: 4, drop: 0.4 }),
-    lift({ run: 8, climb: 3, landing: 1.5 }),
     ramp({ name: 'narrows', run: 5, drop: 0.7, half: 1.4, ease: 4 }),
+    fans({ back: 5, length: 5, towards: 1 }),
     cardMarker({ ahead: 3 }),
     balcony({ run: 14, drop: 1, degrees: 180, radius: 1.5, turnDrop: 0.5 }),
+    // A trampoline on the upper deck, beside its low wall: a bounce here may clear it.
+    pickup('trampoline', { back: 28.7, length: 2, across: [0.4, 1.2] }),
     cardMarker(),
     sweeper({ degrees: -180, radius: 6, drop: 2, half: 2, ease: 4 }),
+    // Felt on the inside of the bend, so the short way round is the slow one.
+    pickup('felt', { back: 13, length: 7, across: [-1.8, -0.5] }),
+    ramp({ name: 'queue', run: 4, drop: 0.4 }),
+    pickup('paint', { back: 3, length: 1.2, across: [-1.9, 1.9] }),
+    lift({ run: 8, climb: 3, landing: 1.5 }),
     cardMarker(),
     tippingBucket({ run: 10, drop: 1.2, at: 4, load: 30 }),
     pegField({ run: 10, drop: 1.4, half: 2.6, ease: 2, first: 3, rowGap: 1.6, count: 4, rows: [[-1.56, -0.52, 0.52, 1.56], [-1.04, 0, 1.04]] }),
@@ -162,9 +173,9 @@ export function climbCourse(): Track {
 }
 
 /**
- * A water course: a slide round the first bend, a pool with a sluice, a steep speed slide into
- * rapids, the balcony for the gamble, and the bowl as the last thing before the line. Working id
- * only; the player-facing name is TODO(joel).
+ * A water course: a slide round the first bend, a pool with a sluice, the balcony straight after
+ * it while the field is still a pack, a second wet bend into a steep speed slide and rapids, then
+ * a short hold and the bowl before the line. Working id only; the player-facing name is TODO(joel).
  */
 export function riverCourse(): Track {
   return buildCourse('river', [0, 30, 0], [
@@ -174,19 +185,25 @@ export function riverCourse(): Track {
     wet({ depth: TUNING.flumeDepth, flow: TUNING.flumeFlow }, sweeper({ degrees: 180, radius: 6, drop: 2 })),
     splashPool({ run: 10, drop: 0.3 }),
     regroupGate({ holdBack: 9 }),
+    ramp({ name: 'narrows', run: 5, drop: 0.7, half: 1.4, ease: 4 }),
+    cardMarker({ ahead: 3 }),
+    balcony({ run: 14, drop: 1, degrees: 180, radius: 1.5, turnDrop: 0.5 }),
+    pickup('paint', { back: 3, length: 1.2, across: [-1.3, 1.3] }),
     cardMarker(),
+    wet({ depth: TUNING.flumeDepth, flow: TUNING.flumeFlow }, sweeper({ degrees: -180, radius: 6, drop: 2, half: 2, ease: 4 })),
     // The speed slide: steep, straight and wet. Tall walls, because nothing on a course is faster.
     wet({ depth: TUNING.flumeDepth, flow: 8, wall: TUNING.outsideWallHeight }, ramp({ name: 'slide', run: 12, drop: 3 })),
+    pickup('speed', { back: 11, length: 6, across: [-0.7, 0.7] }),
     // Rapids: pegs in running water, to take the speed off again.
     wet(
       { depth: TUNING.flumeDepth, flow: 4, wall: TUNING.outsideWallHeight },
       pegField({ name: 'rapids', run: 10, drop: 0.8, first: 2.5, rowGap: 1.8, count: 4, rows: [[-1.2, 0, 1.2], [-0.6, 0.6]] }),
     ),
-    ramp({ name: 'narrows', run: 5, drop: 0.7, half: 1.4, ease: 4 }),
-    cardMarker({ ahead: 3 }),
-    balcony({ run: 14, drop: 1, degrees: 180, radius: 1.5, turnDrop: 0.5 }),
+    fans({ back: 8, length: 6, towards: -1 }),
+    // A short hold, so the leaders go into the bowl together. Alone, a leader passes straight through it.
+    regroupGate({ holdBack: 9, maxWait: TUNING.finaleGateMaxWait }),
     cardMarker(),
-    bowl({ side: -1 }),
+    bowl({ side: 1 }),
     cardMarker(),
     finishLine({ run: 12, drop: 1, half: 2.6, ease: 4 }),
   ]);
