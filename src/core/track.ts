@@ -168,10 +168,27 @@ export interface HoldDef {
   free?: boolean;
 }
 
+/**
+ * The finish line: a line across the floor at the back edge of the finish box. A marble is home
+ * at the moment its centre crosses it, which is finer than a tick and settles close finishes.
+ */
+export interface FinishLine {
+  /** The middle of the line, on the floor. */
+  pos: V3;
+  /** The way the race runs across it, level. */
+  dir: V3;
+  /** Along the line, level. */
+  side: V3;
+  half: number;
+  /** Four corners of a strip on the floor, to draw. */
+  strip: V3[];
+}
+
 export interface TrackDef {
   name: string;
   segments: SegmentDef[];
   finish: Box;
+  line?: FinishLine;
   /** Anything below this is off the course. */
   killY: number;
   spawn: Spawn;
@@ -254,6 +271,8 @@ export interface Track {
   warnings: string[];
   collider: Mesh;
   finish: Box;
+  /** Null on a test track that has only the box: there a finish is timed to the tick. */
+  line: FinishLine | null;
   killY: number;
   spawn: Spawn;
   length: number;
@@ -450,12 +469,16 @@ export function buildTrack(def: TrackDef): Track {
     warnings: def.warnings ?? [],
     collider,
     finish: def.finish,
+    line: def.line ?? null,
     killY: def.killY,
     spawn: def.spawn,
     length: Math.max(...samples.map((s) => s.remaining)),
     near,
   };
 }
+
+/** How far past the finish line a point is, measured level; negative before it. */
+export const pastLine = (p: V3, l: FinishLine): number => (p[0] - l.pos[0]) * l.dir[0] + (p[2] - l.pos[2]) * l.dir[2];
 
 export const inBox = (p: V3, b: Box): boolean =>
   p[0] >= b.min[0] && p[0] <= b.max[0] && p[1] >= b.min[1] && p[1] <= b.max[1] && p[2] >= b.min[2] && p[2] <= b.max[2];

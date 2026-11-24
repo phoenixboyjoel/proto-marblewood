@@ -3,7 +3,7 @@ import type { EventName, EventState } from './events.ts';
 import type { Mesh } from './mesh.ts';
 import { applyReset, newMarbleState, updateProgress, type MarbleState, type ProgressEvent, type Rules } from './progress.ts';
 import { PRNG } from './rng.ts';
-import type { Mover, MoverKind, PadKind, Sample, Track } from './track.ts';
+import { pastLine, type Mover, type MoverKind, type PadKind, type Sample, type Track } from './track.ts';
 import { TUNING } from './tuning.ts';
 import { add, dist, scale, type V3 } from './vec.ts';
 import { submerged, waterPush, type Material } from './water.ts';
@@ -109,6 +109,11 @@ export class Race {
   /** xyzw per marble, refreshed every tick. */
   readonly rotations: Float32Array;
   readonly finishOrder: number[] = [];
+  /**
+   * When each marble crossed the line, in ticks and parts of a tick; -1 until it has. Marbles
+   * home in the same tick are placed by this, not by their number.
+   */
+  readonly crossed: number[] = [];
   tick = 0;
 
   private readonly world: World;
@@ -284,6 +289,7 @@ export class Race {
       this.onPad.push(-1);
       this.painted.push(false);
       this.held.push(false);
+      this.crossed.push(-1);
       this.states.push(newMarbleState(track));
       this.materials.push(materialRng.next() < woodShare ? 'wood' : 'glass');
     }
@@ -305,6 +311,8 @@ export class Race {
     // How fast the water runs: more in a flood, less as a draining funnel runs down.
     const drained = this.drainSeconds > 0 ? Math.max(TUNING.funnelFloor, 1 - this.tick / (this.drainSeconds * TUNING.simHz)) : 1;
     const flood = (this.eventRunning('flood') ? TUNING.floodFlow : 1) * drained;
+    // Marbles home this tick. They are placed once all of them are known.
+    const home: number[] = [];
     for (let i = 0; i < this.count; i++) {
       const st = this.states[i];
       if (st.finishedTick >= 0 || this.held[i]) continue;
@@ -382,7 +390,8 @@ export class Race {
         }
       }
       if (event === 'finished') {
-        this.finishOrder.push(i);
+        home.push(i);
+        this.crossed[i] = this.tick - 1 + this.crossing(i, t);
         body.setEnabled(false);
       } else if (event !== 'none') {
         const hang = applyReset(this.track, st, event, this.rng.next() * 2 - 1);
@@ -398,8 +407,28 @@ export class Race {
         body.setEnabled(false);
       }
     }
+    if (home.length > 0) this.bringHome(home);
     this.playCards();
     this.read();
+  }
+
+  /**
+   * How far through this tick a marble crossed the line, 0 to 1, from where it was a tick ago
+   * and where it is now. 1 where there is no line, or it did not come over it: when it was seen.
+   */
+  private crossing(i: number, now: { x: number; y: number; z: number }): number {
+    const line = this.track.line;
+    if (!line) return 1;
+    const before = pastLine([this.positions[i * 3], this.positions[i * 3 + 1], this.positions[i * 3 + 2]], line);
+    const after = pastLine([now.x, now.y, now.z], line);
+    if (before >= 0 || after <= before) return 1;
+    return Math.min(1, -before / (after - before));
+  }
+
+  /** Place the marbles that came home this tick, in the order they crossed. */
+  private bringHome(home: number[]): void {
+    home.sort((a, b) => this.crossed[a] - this.crossed[b]);
+    for (const i of home) this.finishOrder.push(i);
   }
 
   /** Give a marble its cards for the race. Before the start. */

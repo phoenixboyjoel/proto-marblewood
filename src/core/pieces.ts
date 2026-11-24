@@ -4,6 +4,7 @@ import {
   buildTrack,
   type Box,
   type FanDef,
+  type FinishLine,
   type GateDef,
   type HoldDef,
   type MoverDef,
@@ -36,6 +37,7 @@ export class Layout {
   half = 0;
   spawn: Spawn | null = null;
   finish: Box | null = null;
+  line: FinishLine | null = null;
   readonly widths: [number, { half: number }][] = [];
   /** Each rule may change the walls at a distance. Applied in the order the pieces were laid. */
   readonly walls: ((d: number, w: Required<WideShape>) => void)[] = [];
@@ -174,6 +176,7 @@ export class Layout {
       marks: c.marks,
       warnings: this.warnings,
       finish: this.finish,
+      line: this.line ?? undefined,
       killY: lowest - 3,
       spawn: this.spawn,
     });
@@ -852,4 +855,15 @@ export const finishLine =
       }
     }
     l.finish = { min, max };
+    // The line is the back edge of that box. Its strip lies on the floor there.
+    const g = l.frame(l.c.distance - 1.6);
+    const side = norm([f.side[0], 0, f.side[2]]);
+    const on = add(g.pos, scale(g.nrm, 0.012));
+    l.line = {
+      pos: [f.pos[0] - dir[0] * 0.8, g.pos[1], f.pos[2] - dir[2] * 0.8],
+      dir,
+      side,
+      half: l.half,
+      strip: [-0.06, 0.06].flatMap((along) => [-l.half, l.half].map((a) => add(add(on, scale(g.dir, along)), scale(g.side, a)))),
+    };
   };

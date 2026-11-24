@@ -1,5 +1,5 @@
 import { TUNING } from './tuning.ts';
-import { inBox, type Sample, type Track } from './track.ts';
+import { inBox, pastLine, type Sample, type Track } from './track.ts';
 import { dot, len, type V3 } from './vec.ts';
 
 /**
@@ -158,7 +158,9 @@ export function updateProgress(
   rules: Rules,
 ): ProgressEvent {
   if (st.finishedTick >= 0 || st.hoverTicks > 0) return 'none';
-  if (inBox(pos, track.finish)) {
+  // Home is in the box and over the line. On a finish that runs at an angle the box reaches back
+  // past the line at one side, and without the line that side would finish early.
+  if (inBox(pos, track.finish) && (!track.line || pastLine(pos, track.line) >= 0)) {
     // The line only counts for a marble that raced to it. One that falls onto it from a deck
     // above has skipped like any other: with cards on, a marble shoved off the first curve
     // landed on the line and won in 23 seconds with no skip against its name.
