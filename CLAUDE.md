@@ -80,8 +80,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`
   opens a saved course, or a copy of a built-in one). It adds, removes, reorders and tunes
-  pieces, lists what the builder and the checks find, races the course as it stands, and saves
-  it to `courses/NAME.json`. It is a dev tool: it is not in a build, and saved courses are read
+  pieces, lists what the builder and the checks find, races the course as it stands, measures it
+  over a few races against the bounds (`src/core/measure.ts`, the same numbers as `npm run race`),
+  and saves it to `courses/NAME.json`. It is a dev tool: it is not in a build, and saved courses are read
   and written through the dev server
 - `npm run typecheck` before calling anything done
 - `npm run bench -- --marbles 300` physics under load, seams, loops; writes `docs/spikes/bench-latest.json`

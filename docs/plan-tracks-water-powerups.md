@@ -160,8 +160,9 @@ after the first, resets are 1 to 4% and skips 4 to 7%. Detail in `spikes/RESULTS
 5. **The dev editor** from the design doc. A first version, 2026-11-24: `edit.html` on the dev
    server. A course is now data (a list of pieces and their options), the built-in courses are
    written that way, and the editor adds, removes, reorders and tunes pieces, shows what the
-   builder and the checks find as you type, races the course as it stands on the Stage, and
-   saves it to `courses/NAME.json`, which `npm run race -- --course NAME` measures. It is a list
+   builder and the checks find as you type, races the course as it stands on the Stage, measures
+   it over a few races against the bounds below, and saves it to `courses/NAME.json`, which
+   `npm run race -- --course NAME` also measures. It is a list
    and a form beside a picture, not pieces dragged about in 3D: a course is a chain, each piece
    beginning where the last ended, so there is nowhere to drag one to. Detail in
    `spikes/RESULTS.md`.
