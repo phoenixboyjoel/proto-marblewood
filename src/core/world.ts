@@ -1,3 +1,4 @@
+import { CARDS_PER_RACE, EFFECT, type CardName } from './cards.ts';
 import type { Mesh } from './mesh.ts';
 import { applyReset, newMarbleState, updateProgress, type MarbleState, type ProgressEvent, type Rules } from './progress.ts';
 import { PRNG } from './rng.ts';
@@ -41,6 +42,8 @@ export interface RaceOptions {
   nudges?: boolean;
   /** Kinds of moving piece to leave out, to measure what each one does. */
   without?: MoverKind[];
+  /** Off to measure what "stronger at the back" does: every card is then worth the same anywhere. */
+  cardScaling?: boolean;
 }
 
 export function trimeshCollider(R: Rapier, world: World, mesh: Mesh, fixInternalEdges: boolean): Collider {
@@ -98,6 +101,25 @@ export class Race {
   private readonly bodies: RigidBody[] = [];
   private readonly colliders: Collider[] = [];
   private readonly marbleHandles = new Set<number>();
+  private readonly marbleByHandle = new Map<number, number>();
+  /** The cards each marble holds, and which of them it has armed, in the order it armed them. */
+  readonly loadouts: CardName[][] = [];
+  private readonly armed: CardName[][] = [];
+  /** How many of the track's markers each marble has passed. */
+  readonly markersPassed: number[] = [];
+  /** Every card that fired: when, whose, which, and how much its place behind the leader was worth. */
+  readonly fired: { tick: number; marble: number; card: CardName; scale: number }[] = [];
+  /** Falls a Safety Net caught. */
+  netsUsed = 0;
+  /** EFFECT bits per marble, for drawing. Refreshed every tick. */
+  readonly effects: Uint8Array;
+  private readonly shieldUntil: number[] = [];
+  private readonly massUntil: number[] = [];
+  private readonly massKind: (CardName | null)[] = [];
+  private readonly flashUntil: number[] = [];
+  private readonly flashKind: number[] = [];
+  private readonly net: boolean[] = [];
+  private readonly cardScaling: boolean;
   private readonly gateColliders: Collider[] = [];
   private readonly gateFirstArrival: number[] = [];
   /** Whether each of the track's gates has lifted. */
@@ -192,6 +214,8 @@ export class Race {
     const rng = new PRNG(options.seed);
     this.rng = rng;
     this.nudges = options.nudges ?? true;
+    this.cardScaling = options.cardScaling ?? true;
+    this.effects = new Uint8Array(this.count);
     const sp = track.spawn;
     const up: V3 = [0, 1, 0];
     for (let i = 0; i < this.count; i++) {
@@ -208,6 +232,16 @@ export class Race {
       this.bodies.push(body);
       this.colliders.push(collider);
       this.marbleHandles.add(collider.handle);
+      this.marbleByHandle.set(collider.handle, i);
+      this.loadouts.push([]);
+      this.armed.push([]);
+      this.markersPassed.push(0);
+      this.shieldUntil.push(0);
+      this.massUntil.push(0);
+      this.massKind.push(null);
+      this.flashUntil.push(0);
+      this.flashKind.push(0);
+      this.net.push(false);
       this.states.push(newMarbleState(track));
     }
     this.read();
@@ -285,13 +319,127 @@ export class Race {
         body.setEnabled(false);
       } else if (event !== 'none') {
         const hang = applyReset(this.track, st, event, this.rng.next() * 2 - 1);
+        if (event === 'kill' && this.net[i]) {
+          // Safety Net: back on the track at once, with no time hanging over it.
+          st.hoverTicks = 1;
+          this.net[i] = false;
+          this.netsUsed++;
+        }
         body.setTranslation({ x: hang[0], y: hang[1], z: hang[2] }, true);
         body.setLinvel({ x: 0, y: 0, z: 0 }, true);
         body.setAngvel({ x: 0, y: 0, z: 0 }, true);
         body.setEnabled(false);
       }
     }
+    this.playCards();
     this.read();
+  }
+
+  /** Give a marble its cards for the race. Before the start. */
+  setLoadout(i: number, cards: CardName[]): void {
+    this.loadouts[i] = cards.slice(0, CARDS_PER_RACE);
+    this.armed[i] = [];
+  }
+
+  /** Arm one of a marble's cards. It fires at the next marker the marble rolls over. Each card is played once. */
+  arm(i: number, card: CardName): boolean {
+    const held = this.loadouts[i].indexOf(card);
+    if (held < 0) return false;
+    this.loadouts[i].splice(held, 1);
+    this.armed[i].push(card);
+    return true;
+  }
+
+  /** Fire armed cards at markers, and run the effects that last. */
+  private playCards(): void {
+    const markers = this.track.markers;
+    // The leader, for "stronger at the back". Once anyone is home the leader is at the line.
+    let lead = 0;
+    if (this.finishOrder.length === 0) {
+      lead = Infinity;
+      for (const st of this.states) lead = Math.min(lead, st.remaining);
+    }
+    for (let i = 0; i < this.count; i++) {
+      const st = this.states[i];
+      if (st.finishedTick >= 0) {
+        this.effects[i] = 0;
+        continue;
+      }
+      const racing = st.hoverTicks === 0 && st.airTicks === 0 && st.sample >= 0;
+      if (racing && this.markersPassed[i] < markers.length && st.remaining <= markers[this.markersPassed[i]]) {
+        this.markersPassed[i]++;
+        const card = this.armed[i].shift();
+        if (card) this.fire(i, card, st.remaining - lead);
+      }
+      if (this.massKind[i] && this.tick >= this.massUntil[i]) {
+        this.colliders[i].setDensity(TUNING.marbleDensity);
+        this.massKind[i] = null;
+      }
+      if (this.tick < this.shieldUntil[i]) this.shove(i);
+      this.effects[i] =
+        (this.tick < this.flashUntil[i] ? this.flashKind[i] : 0) |
+        (this.tick < this.shieldUntil[i] ? EFFECT.shield : 0) |
+        (this.massKind[i] === 'heavy' ? EFFECT.heavy : 0) |
+        (this.massKind[i] === 'feather' ? EFFECT.feather : 0) |
+        (this.net[i] ? EFFECT.net : 0);
+    }
+  }
+
+  private fire(i: number, card: CardName, behind: number): void {
+    const scale = this.cardScaling ? 1 + Math.min(1, Math.max(0, behind) / (this.track.length * TUNING.cardBackShare)) : 1;
+    const s = this.track.samples[this.states[i].sample];
+    const body = this.bodies[i];
+    const v = body.linvel();
+    const flash = Math.round(TUNING.cardFlashSeconds * TUNING.simHz);
+    if (card === 'boost') {
+      const k = TUNING.boostSpeed * scale;
+      body.setLinvel({ x: v.x + s.tan[0] * k, y: v.y + s.tan[1] * k, z: v.z + s.tan[2] * k }, true);
+      this.flashUntil[i] = this.tick + flash;
+      this.flashKind[i] = EFFECT.boost;
+    } else if (card === 'hop') {
+      // A bigger hop is not a better one, so this is the same anywhere in the field.
+      const up = TUNING.hopUp;
+      const on = TUNING.hopForward;
+      body.setLinvel({ x: v.x + s.nrm[0] * up + s.tan[0] * on, y: v.y + s.nrm[1] * up + s.tan[1] * on, z: v.z + s.nrm[2] * up + s.tan[2] * on }, true);
+      this.flashUntil[i] = this.tick + flash;
+      this.flashKind[i] = EFFECT.hop;
+    } else if (card === 'shield') {
+      this.shieldUntil[i] = this.tick + Math.round(TUNING.shieldSeconds * scale * TUNING.simHz);
+    } else if (card === 'heavy' || card === 'feather') {
+      this.colliders[i].setDensity(TUNING.marbleDensity * (card === 'heavy' ? TUNING.heavyMass : TUNING.featherMass));
+      this.massKind[i] = card;
+      this.massUntil[i] = this.tick + Math.round(TUNING.cardMassSeconds * scale * TUNING.simHz);
+    } else {
+      this.net[i] = true;
+    }
+    this.fired.push({ tick: this.tick, marble: i, card, scale });
+  }
+
+  /**
+   * Shield: any marble touching this one is sent away from it, along the floor. Sent straight
+   * away, a marble resting on top of this one was thrown up and over the wall: with every marble
+   * shielded, 21 to 39 fell off the course in a race.
+   */
+  private shove(i: number): void {
+    const a = this.bodies[i].translation();
+    const sample = this.states[i].sample;
+    const up = sample >= 0 ? this.track.samples[sample].nrm : [0, 1, 0];
+    this.world.contactPairsWith(this.colliders[i], (other) => {
+      const j = this.marbleByHandle.get(other.handle);
+      if (j === undefined || this.states[j].finishedTick >= 0) return;
+      const body = this.bodies[j];
+      const b = body.translation();
+      const off = (b.x - a.x) * up[0] + (b.y - a.y) * up[1] + (b.z - a.z) * up[2];
+      const flat = [b.x - a.x - up[0] * off, b.y - a.y - up[1] * off, b.z - a.z - up[2] * off];
+      const d = Math.hypot(flat[0], flat[1], flat[2]);
+      if (d < 1e-6) return;
+      const away = [flat[0] / d, flat[1] / d, flat[2] / d];
+      const v = body.linvel();
+      const going = v.x * away[0] + v.y * away[1] + v.z * away[2];
+      if (going >= TUNING.shieldKick) return;
+      const k = TUNING.shieldKick - going;
+      body.setLinvel({ x: v.x + away[0] * k, y: v.y + away[1] * k, z: v.z + away[2] * k }, true);
+    });
   }
 
   /** Marble indices, leader first: finishers in order, then by distance left. */

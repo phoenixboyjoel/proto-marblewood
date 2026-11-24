@@ -31,6 +31,8 @@ export class Layout {
   readonly gates: GateDef[] = [];
   readonly movers: MoverDef[] = [];
   readonly holds: HoldDef[] = [];
+  /** Distances along the course where armed cards fire. */
+  readonly markers: number[] = [];
   readonly warnings: string[] = [];
   /** Rows of obstacles, kept so the gaps between them can be checked against the wedge rule. */
   private readonly rows: { d: number; obstacles: Obstacle[] }[] = [];
@@ -139,6 +141,7 @@ export class Layout {
       gates: this.gates,
       movers: this.movers,
       holds: this.holds,
+      markers: this.markers.map((distance) => ({ segment: 'course', distance })),
       marks: c.marks,
       warnings: this.warnings,
       finish: this.finish,
@@ -547,6 +550,17 @@ export const tippingBucket =
       },
       trigger: { segment: 'course', from: hinge, to: hinge + length, load: o.load, maxWait: o.maxWait ?? TUNING.bucketMaxWait, cycle },
     });
+  };
+
+/**
+ * A card marker `ahead` units on from the pen. A card a viewer has armed fires when their marble
+ * next rolls over one, so markers go where the effect can do something: the top of a straight,
+ * the approach to a risky line, the run to the finish.
+ */
+export const cardMarker =
+  (o: { ahead?: number } = {}): Piece =>
+  (l) => {
+    l.markers.push(l.c.distance + (o.ahead ?? 0));
   };
 
 /** Finale: the run to the line. The finish is a box across the floor just before the end. */

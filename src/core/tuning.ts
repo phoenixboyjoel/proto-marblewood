@@ -80,6 +80,25 @@ export const TUNING = {
   bucketTiming: [0.35, 1.2, 0.6],
   /** A bucket tips this long after its first marble even if it is not full. */
   bucketMaxWait: 2.5,
+  /**
+   * Cards (src/core/cards.ts). A card is worth more further back: at this share of the course
+   * behind the leader, or more, it is worth twice what it is at the front.
+   */
+  cardBackShare: 0.25,
+  /** Boost: speed added along the track. */
+  boostSpeed: 3,
+  /** Hop: speed added out of the floor, and along the track. */
+  hopUp: 4,
+  hopForward: 1,
+  /** Shield: seconds it lasts, and the speed a marble touching it is sent away at. */
+  shieldSeconds: 4,
+  shieldKick: 1.5,
+  /** Heavyweight and Featherweight: seconds they last, and how many times a marble's mass. */
+  cardMassSeconds: 6,
+  heavyMass: 3,
+  featherMass: 0.4,
+  /** How long a Boost or a Hop shows on the Stage. */
+  cardFlashSeconds: 0.6,
   /** Height of the low wall on a balcony deck. Lower means more marbles go over it. */
   balconyWall: 0.08,
   /** Pegs are the bouncy thing on a track; they average with the marble's own bounce. */

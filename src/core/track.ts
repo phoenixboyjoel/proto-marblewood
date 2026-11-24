@@ -134,6 +134,8 @@ export interface TrackDef {
   gates?: GateDef[];
   movers?: MoverDef[];
   holds?: HoldDef[];
+  /** Where armed cards fire, by distance along a segment. */
+  markers?: { segment: string; distance: number }[];
   /** Named places along a single-segment course, as distance from its start. For reports. */
   marks?: Record<string, number>;
   /** Course rules this track breaks, found while it was built. For reports. */
@@ -185,6 +187,8 @@ export interface Track {
   movers: Mover[];
   /** Stretches where a marble may stand still, as `remaining` at the front and at the back. */
   holds: [number, number][];
+  /** Where armed cards fire, as `remaining`, in the order a marble meets them. */
+  markers: number[];
   marks: Record<string, number>;
   warnings: string[];
   collider: Mesh;
@@ -294,6 +298,7 @@ export function buildTrack(def: TrackDef): Track {
     },
   }));
   const holds = (def.holds ?? []).map((h): [number, number] => [remainingAt(h.segment, h.to), remainingAt(h.segment, h.from)]);
+  const markers = (def.markers ?? []).map((m) => remainingAt(m.segment, m.distance)).sort((a, b) => b - a);
   // One grid cell must reach from a marble at the edge of the widest floor to its centre line.
   const CELL = Math.max(1, widest + TUNING.grabRadius);
 
@@ -342,6 +347,7 @@ export function buildTrack(def: TrackDef): Track {
     gates,
     movers,
     holds,
+    markers,
     marks: def.marks ?? {},
     warnings: def.warnings ?? [],
     collider,
