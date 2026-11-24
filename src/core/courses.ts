@@ -1,9 +1,11 @@
 import {
   balcony,
+  bowl,
   buildCourse,
   cardMarker,
   cascade,
   finishLine,
+  flume,
   helix,
   lanes,
   lift,
@@ -12,6 +14,7 @@ import {
   ramp,
   regroupGate,
   spinners,
+  splashPool,
   squeeze,
   startPad,
   sweeper,
@@ -81,5 +84,49 @@ export function machineCourse(): Track {
     pegField({ run: 10, drop: 1.4, half: 2.6, ease: 2, first: 3, rowGap: 1.6, count: 4, rows: [[-1.56, -0.52, 0.52, 1.56], [-1.04, 0, 1.04]] }),
     cardMarker(),
     finishLine({ run: 12, drop: 0.8 }),
+  ]);
+}
+
+/**
+ * The water spike: the wide course with a flume where its lanes were, a splash pool with a sluice
+ * at its lip where its middle gate was, and a bowl where its steps were. Working id only; the
+ * player-facing name is TODO(joel).
+ */
+export function waterCourse(): Track {
+  return buildCourse('water', [0, 30, 0], [
+    startPad({ run: 14, drop: 2.4, half: 2.6, wall: 1.5, columns: 11, layers: 3 }),
+    pegField({ run: 10, drop: 1.4, half: 2, ease: 3, first: 3.5, rowGap: 1.6, count: 4, rows: [[-1.2, 0, 1.2], [-0.6, 0.6]] }),
+    cardMarker(),
+    sweeper({ degrees: 180, radius: 6, drop: 2 }),
+    cardMarker(),
+    // Nearly level: the current does the carrying.
+    flume({ run: 14, drop: 0.7 }),
+    splashPool({ run: 10, drop: 0.3 }),
+    // A sluice at the pool's lip. On its own the pool slows each marble and regroups nobody.
+    regroupGate({ holdBack: 9 }),
+    // Where the wide course has its steps. The pan narrows to the balcony's width on the way out.
+    bowl({ side: -1 }),
+    ramp({ name: 'chute', run: 6, drop: 0.8, half: 1.4, ease: 5 }),
+    cardMarker({ ahead: 3 }),
+    balcony({ run: 14, drop: 1, degrees: 180, radius: 1.5, turnDrop: 0.5 }),
+    cardMarker(),
+    squeeze({ run: 8, drop: 0.9, half: 1.2, ease: 7 }),
+    helix({ degrees: -360, radius: 4, drop: 4, half: 1.6, ease: 4 }),
+    cardMarker(),
+    ramp({ name: 'pen', run: 8, drop: 0.7, half: 2.6, ease: 4 }),
+    regroupGate({ holdBack: 9, maxWait: TUNING.finaleGateMaxWait }),
+    pegField({ run: 10, drop: 1.4, first: 2, rowGap: 1.6, count: 4, rows: [[-1.56, -0.52, 0.52, 1.56], [-1.04, 0, 1.04]] }),
+    cardMarker(),
+    finishLine({ run: 12, drop: 0.8 }),
+  ]);
+}
+
+/** The bowl on its own, to tune it. A test track, not a course. */
+export function bowlTrack(): Track {
+  return buildCourse('bowl', [0, 30, 0], [
+    startPad({ run: 14, drop: 2.4, half: 2.6, wall: 1.5, columns: 11, layers: 3 }),
+    ramp({ run: 8, drop: 1.2, half: 2, ease: 3 }),
+    bowl(),
+    finishLine({ run: 12, drop: 1, half: 2, ease: 4 }),
   ]);
 }
