@@ -192,6 +192,12 @@ width and gap rules, and the skip cap.
 **First water spike:** one flume, one bowl and one splash pool on the wide course, 300 marbles,
 through `npm run race`. Pass if the bounds in section 2 still hold and step time stays under budget.
 
+Done 2026-11-23, and it passes, with 90% home exactly on the 35 s bound. The pool needed a
+current over its lip and a sluice gate to be a regroup; the bowl needed a swirl that slows
+towards the hole. The bowl is the first piece that shuffles a whole field, when the field
+arrives together. Wood against glass decides races in a bowl. Detail in `spikes/RESULTS.md`,
+step D.
+
 ## 4. Rafts and boats
 
 Two different things, and they should not share an implementation.
@@ -295,7 +301,7 @@ Each step ends in something to run and a number to read.
 | A | Piece library; rebuild the wide course from it; second mixer. **Done 2026-11-22**, except the loop, corkscrew, bowl and jump pieces | Race report unchanged or better |
 | B | Kinematic pieces: spinner, pendulum, lift, tipping bucket. **Done 2026-11-23** | Race report on a course using them |
 | C | Effect system and the first six cards, driven by bots. **Done 2026-11-23** | Fairness numbers above |
-| D | Water volumes; flume, bowl, splash pool | Water spike |
+| D | Water volumes; flume, bowl, splash pool. **Done 2026-11-23** | Water spike |
 | E | Two more courses, one of them water | Race report each |
 | F | Pickups and crowd events | Race report with events firing |
 | G | Rafts spike, then Raft Rush or the log ride | Raft spike |
@@ -330,7 +336,11 @@ still open and block nothing here, but they block putting any of it on a stream.
 - How long a race should feel. It sets every course's length.
 - Whether the regroup gate is a standard beat or a per-track choice.
 - Whether glass sinking and wood floating in water modes counts as a stat (it is free and chosen,
-  but it does change the race).
+  but it does change the race). Measured in step D: no difference through a flume and a pool,
+  59 places of 300 in glass's favour through a bowl. Either the bowl treats both alike, or the
+  material is a stat and should be offered as one.
+- Where a bowl belongs. Alone it is a shuffle; in a stream it only reorders the front. Before
+  the line it would decide the race by itself.
 - Whether rafts deal crews at random or let viewers pick a team.
 - AI commentary: in or out.
 - The acceptance bounds in section 2, and which of the two late measures counts: the whole
