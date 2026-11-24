@@ -143,8 +143,9 @@ after the first, resets are 1 to 4% and skips 4 to 7%. Detail in `spikes/RESULTS
 ### What to build next for tracks
 
 1. **Piece library.** Done 2026-11-22: `src/core/pieces.ts`, and the wide course is a list of
-   pieces. Still to add: loop, corkscrew, funnel bowl and jump, which need the builder to join
-   separate stretches of track (a break for the jump, a tube for the loop).
+   pieces. The bowl came with water. The jump, the loop and the corkscrew were added
+   2026-11-24, on a course of their own (`stunt`). The loop is an open floor seven marbles wide,
+   not a tube: a tube that narrow would pass one marble a second.
 2. **A second mixer late in the course.** Done, as a finale: a six-second gate and a peg field.
    It reopened the race for the win and did not move the quarter-way number. Pegs alone, and a
    second balcony, did nothing: both need a pack, and a late field is strung out.
@@ -341,6 +342,8 @@ application from Phase 0 are still open, and they block putting any of this on a
   watched a whole one.
 - The stands, the split board and the photo have been seen as stills, never moving, and never
   in OBS. The frame rate with the photo up is not measured.
+- The jump, loop and corkscrew have raced in Node and been seen in four stills. From where the
+  camera sat, the loop's own floor hid the marbles inside it.
 - Research gaps: what each of Tumble Marble's 14 power-ups does, Marbles on Stream's typical race
   length, whether it has portals or checkpoints in its builder, and most of Jelle's per-event
   rules (the fan wiki blocked reading). The water-ride list is general knowledge.
@@ -368,6 +371,10 @@ application from Phase 0 are still open, and they block putting any of this on a
 - Where the splits are, and where the stands stand. Splits are at a quarter, half and three
   quarters; the stands are behind the end of the track and the camera goes to them only when
   the race is over.
+- Whether the jump should be a gamble. As built the run-up guarantees the speed and nobody
+  misses; a longer gap would change that.
+- Whether a gate may stand in front of a loop. It closes the field up (90% home 23 s after the
+  first, against 31 s) and costs falls and step time. The course is built without one.
 - What to do about the Regatta's long tail. The last boat is over a minute behind the first.
   A catch-up, a time limit after the first boat home, or a shorter course would each fix it.
 - How hard Raft Rush's catch-up current pulls. Without one, rafts finish in the order they

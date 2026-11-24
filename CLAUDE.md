@@ -60,11 +60,16 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     side of an angled finish home early, and marbles home in the same tick were placed by their
     number. The page shows splits and the photo from `Race.splitOrder`, `Race.crossed` and
     `Race.photo` and decides nothing itself.
+16. **A loop or a corkscrew is fed a stream, and nothing waits in front of one** (`loop`,
+    `corkscrew` in `pieces.ts`). Each holds a marble at 1.7 times the speed that keeps it on the
+    floor at the top, on a collision surface ringed every 0.125 inside the turn: at the usual 0.5
+    a marble hops off every join. A gate before the loop tripled the falls and put steps over
+    budget. A corkscrew is wound at about 20 degrees; at 30 a rolling marble will not follow it.
 
 ## Commands
 
 - `npm run dev` serves the Stage on http://localhost:5192
-  (`?scenario=wide|machines|water|climb|river|rush|regatta|funnel|sprint|bowl|pileup|jam|loop-tube|loop-open|skip`,
+  (`?scenario=wide|machines|water|climb|river|stunt|rush|regatta|funnel|sprint|bowl|pileup|jam|loop-tube|loop-open|skip`,
   `?n=300`, `?seed=TEXT`, `?engine=compat|simd|deterministic`, `?hud=0`, `?cards=1` for bots
   playing cards, `?events=1` for a stand-in crowd calling events, `?photo=1` to show the photo of the finish
   however wide the win, `?format=heats|endurance|relay` for a format
