@@ -766,6 +766,66 @@ on the starting water and rounding the first bend. The waterfall, a spill and th
 not seen. Frame rate is unmeasured. Whether a raft's place being six marbles' place feels fair
 to the viewers on it is a question for a stream, not a simulation.
 
+## Step H: the Regatta (2026-11-23)
+
+**The question.** The plan's worry was step time: a boat's hull is not a sphere, and 200 of
+them might cost too much. `npm run regatta`; `?scenario=regatta` on the Stage.
+
+**What was built.** `src/core/regatta.ts`, beside the race like the rafts. A lake 60 by 92, four
+buoys to round in order, and one small boat for each marble. Nobody steers: each boat sails
+itself to the next buoy. The wind is what the crowd would control. It swings 45 degrees one way
+or the other every 20 seconds (a coin stands in for the vote), and a boat cannot point closer
+than 45 degrees to it, so a buoy upwind has to be reached in zigzags. Boats are held flat on the
+water: they slide, turn and bump, and cannot tip.
+
+**Step time.** Ten races each:
+
+| Fleet | Step time, 99th percentile | Budget |
+|---|---|---|
+| 100 boats | 1.0 ms | 8.3 ms |
+| 200 boats | 1.8 to 2.1 ms | 8.3 ms |
+| 300 boats | 3.2 to 3.4 ms | 8.3 ms |
+| 200 boats with pointed bows | 2.3 to 2.6 ms | 8.3 ms |
+
+It is not a risk. Boats held flat on open water touch each other far less than 300 marbles in a
+trough do, and a pointed hull costs about a third of a millisecond more than a box.
+
+**Is it a race?** 200 boats, ten races:
+
+| Measure | Regatta |
+|---|---|
+| Every boat home | 10 of 10 races |
+| First boat | 53 to 62 s |
+| Nine boats in ten home, after the first | 36 s |
+| Last boat | 106 to 140 s |
+| Lead changes | 15 to 33 |
+| Starting rows vs finishing order | 0.08 to 0.51, mean 0.34 |
+| Luck of the sail vs finishing order | 0.09 |
+| Times the wind swung | 5 to 7 |
+| Times a boat went about | 510 to 1,370 |
+
+1. **It is a race, and the wind is why.** The lead changes hands about twenty times, the start
+   rows decide little, and the small luck each sail is given decides almost nothing.
+2. **The wind's swings help more than they hurt.** With a steady wind dead against the first
+   leg, the first boat is home 11 s later and nine in ten are home 56 s after it, not 36.
+3. **The tail is long.** The last boat is over a minute behind the first. A swing that puts the
+   wind against the back of the fleet leaves it beating while the front has finished.
+4. **Solid buoys trapped boats.** As first built, a boat that had rounded one buoy with the next
+   dead ahead through it sat pressed against it for the whole race, and with a steady wind six
+   boats ended against a buoy they could not sail round without pointing into the wind. Boats
+   now steer round a buoy close ahead, and one that has stopped bears away across the wind for
+   two and a half seconds. That happens about 74 times a race in a fleet of 200.
+
+**Not built:** the vote that swings the wind (a coin does it), sails as a cosmetic slot, any
+sign of the wind on the Stage beyond a line in the readout, and waves or current on the lake.
+Boats cannot tip, so nothing here is a spill.
+
+**Not verified:** the regatta was seen on the Stage in three screenshots: the fleet, each boat
+with its marble and a sail, working up the lake. A whole race was not watched, so whether the
+zigzags read as sailing, and whether a boat bearing away looks like a mistake or a manoeuvre, is
+unjudged. The page's readout said 30 frames a second in one of them and 12 in another; the pane
+it runs in is hidden, so neither number means anything.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
