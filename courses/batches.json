@@ -1,0 +1,22 @@
+{
+  "name": "batches",
+  "pieces": [
+    {"piece":"startPad","run":14,"drop":2.4,"half":2.6,"wall":1.5,"columns":11,"layers":3},
+    {"piece":"pendulums","run":12,"drop":1.6,"at":[3,6,9],"half":2,"ease":3},
+    {"piece":"cardMarker"},
+    {"piece":"sweeper","degrees":-180,"radius":6,"drop":2},
+    {"piece":"cardMarker"},
+    {"piece":"lanes","run":14,"drop":1.6,"dividers":[-0.67,0.67],"pegs":{"first":3,"gap":2.4,"count":4,"across":[-0.28,0.28]}},
+    {"piece":"tippingBucket","run":10,"drop":1.2,"at":4,"load":30},
+    {"piece":"ramp","name":"narrows","run":5,"drop":0.7,"half":1.4,"ease":4},
+    {"piece":"cardMarker","ahead":3},
+    {"piece":"balcony","run":14,"drop":1,"degrees":180,"radius":1.5,"turnDrop":0.5},
+    {"piece":"cardMarker"},
+    {"piece":"corkscrew","side":-1},
+    {"piece":"ramp","run":8,"drop":0.7,"name":"pen","half":2.6,"ease":4},
+    {"piece":"regroupGate","holdBack":9,"maxWait":6},
+    {"piece":"pegField","run":10,"drop":1.4,"first":2,"rowGap":1.6,"count":4,"rows":[[-1.56,-0.52,0.52,1.56],[-1.04,0,1.04]]},
+    {"piece":"cardMarker"},
+    {"piece":"finishLine","run":12,"drop":0.8}
+  ]
+}
