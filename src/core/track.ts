@@ -184,11 +184,22 @@ export interface FinishLine {
   strip: V3[];
 }
 
+/** The stands: where a marble sits once it is home. See seatAt in stands.ts. */
+export interface Stand {
+  /** Where the marbles in the middle of the front row sit. */
+  origin: V3;
+  /** Along a row, level. */
+  across: V3;
+  /** From one row to the next, level. */
+  back: V3;
+}
+
 export interface TrackDef {
   name: string;
   segments: SegmentDef[];
   finish: Box;
   line?: FinishLine;
+  stand?: Stand;
   /** Anything below this is off the course. */
   killY: number;
   spawn: Spawn;
@@ -273,6 +284,7 @@ export interface Track {
   finish: Box;
   /** Null on a test track that has only the box: there a finish is timed to the tick. */
   line: FinishLine | null;
+  stand: Stand | null;
   killY: number;
   spawn: Spawn;
   length: number;
@@ -470,6 +482,7 @@ export function buildTrack(def: TrackDef): Track {
     collider,
     finish: def.finish,
     line: def.line ?? null,
+    stand: def.stand ?? null,
     killY: def.killY,
     spawn: def.spawn,
     length: Math.max(...samples.map((s) => s.remaining)),

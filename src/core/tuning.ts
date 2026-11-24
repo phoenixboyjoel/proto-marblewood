@@ -251,6 +251,26 @@ export const TUNING = {
   /** Relay: marbles to a team. A finisher lets its team's next marble go. */
   relayLegs: 4,
   relayCapSeconds: 300,
+  /**
+   * The stands: where a marble goes once it is home. Rows of standColumns seats behind the end
+   * of the track, standGap past it, each row standDepth further back and standRise higher. A
+   * marble takes standFlightSeconds from the line to its seat, in an arc standArc high.
+   */
+  standColumns: 24,
+  standPitch: 0.44,
+  standDepth: 0.44,
+  standRise: 0.25,
+  standGap: 1.6,
+  standFlightSeconds: 0.7,
+  standArc: 1.5,
+  /**
+   * Each time a marble comes home the stands hop for standCheerSeconds, standHop high, as a wave
+   * along each row: a seat hops standWave of a hop later than the one beside it.
+   */
+  standHop: 0.18,
+  standCheerSeconds: 1.2,
+  standHopsPerSecond: 3,
+  standWave: 0.12,
   /** Height of the low wall on a balcony deck. Lower means more marbles go over it. */
   balconyWall: 0.08,
   /** Pegs are the bouncy thing on a track; they average with the marble's own bounce. */

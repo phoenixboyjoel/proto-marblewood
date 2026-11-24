@@ -3,6 +3,7 @@ import type { EventName, EventState } from './events.ts';
 import type { Mesh } from './mesh.ts';
 import { applyReset, newMarbleState, updateProgress, type MarbleState, type ProgressEvent, type Rules } from './progress.ts';
 import { PRNG } from './rng.ts';
+import { seatAt, seatPlace } from './stands.ts';
 import { pastLine, type Mover, type MoverKind, type PadKind, type Sample, type Track } from './track.ts';
 import { TUNING } from './tuning.ts';
 import { add, dist, scale, type V3 } from './vec.ts';
@@ -114,6 +115,12 @@ export class Race {
    * home in the same tick are placed by this, not by their number.
    */
   readonly crossed: number[] = [];
+  /** The seat each marble has in the stands, or -1 while it races. */
+  readonly seats: number[] = [];
+  /** Where each finished marble crossed, and where its seat is. */
+  private readonly homeAt: (V3 | null)[] = [];
+  private readonly seatPos: (V3 | null)[] = [];
+  private cheerUntil = 0;
   tick = 0;
 
   private readonly world: World;
@@ -290,6 +297,9 @@ export class Race {
       this.painted.push(false);
       this.held.push(false);
       this.crossed.push(-1);
+      this.seats.push(-1);
+      this.homeAt.push(null);
+      this.seatPos.push(null);
       this.states.push(newMarbleState(track));
       this.materials.push(materialRng.next() < woodShare ? 'wood' : 'glass');
     }
@@ -392,6 +402,7 @@ export class Race {
       if (event === 'finished') {
         home.push(i);
         this.crossed[i] = this.tick - 1 + this.crossing(i, t);
+        this.homeAt[i] = [t.x, t.y, t.z];
         body.setEnabled(false);
       } else if (event !== 'none') {
         const hang = applyReset(this.track, st, event, this.rng.next() * 2 - 1);
@@ -425,10 +436,17 @@ export class Race {
     return Math.min(1, -before / (after - before));
   }
 
-  /** Place the marbles that came home this tick, in the order they crossed. */
+  /** Place the marbles that came home this tick, in the order they crossed, and seat them. */
   private bringHome(home: number[]): void {
     home.sort((a, b) => this.crossed[a] - this.crossed[b]);
-    for (const i of home) this.finishOrder.push(i);
+    for (const i of home) {
+      if (this.track.stand) {
+        this.seats[i] = this.finishOrder.length;
+        this.seatPos[i] = seatAt(this.track.stand, this.finishOrder.length);
+      }
+      this.finishOrder.push(i);
+    }
+    this.cheerUntil = this.tick + Math.round(TUNING.standCheerSeconds * TUNING.simHz);
   }
 
   /** Give a marble its cards for the race. Before the start. */
@@ -835,6 +853,40 @@ export class Race {
       const t = this.moverBodies[m].translation();
       const r = this.moverBodies[m].rotation();
       this.moverPoses.set([t.x, t.y, t.z, r.x, r.y, r.z, r.w], m * 7);
+    }
+    this.seat();
+  }
+
+  /**
+   * Finished marbles are drawn in the stands, not where they stopped: an arc from the line to
+   * the seat, then sitting there, hopping while the stands cheer. Their bodies are out of the
+   * world, so none of this touches the race.
+   */
+  private seat(): void {
+    const flight = TUNING.standFlightSeconds * TUNING.simHz;
+    const cheer = this.cheerUntil - this.tick;
+    // The hop dies away over its last third.
+    const loud = Math.max(0, Math.min(1, (cheer / (TUNING.standCheerSeconds * TUNING.simHz)) * 3));
+    for (let i = 0; i < this.count; i++) {
+      const to = this.seatPos[i];
+      const from = this.homeAt[i];
+      if (!to || !from) continue;
+      const since = (this.tick - this.states[i].finishedTick) / flight;
+      let x = to[0];
+      let y = to[1];
+      let z = to[2];
+      if (since < 1) {
+        const k = since * since * (3 - 2 * since);
+        x = from[0] + (to[0] - from[0]) * k;
+        y = from[1] + (to[1] - from[1]) * k + Math.sin(Math.PI * since) * TUNING.standArc;
+        z = from[2] + (to[2] - from[2]) * k;
+      } else if (loud > 0) {
+        const { column } = seatPlace(this.seats[i]);
+        y += Math.abs(Math.sin(Math.PI * ((this.tick / TUNING.simHz) * TUNING.standHopsPerSecond - column * TUNING.standWave))) * TUNING.standHop * loud;
+      }
+      this.positions[i * 3] = x;
+      this.positions[i * 3 + 1] = y;
+      this.positions[i * 3 + 2] = z;
     }
   }
 }

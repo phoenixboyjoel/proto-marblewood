@@ -79,8 +79,14 @@ export class Heats implements Format {
   }
 
   step(): void {
-    if (this.over) return;
+    // A race that is over is still stepped, so its last marbles reach their seats and the stands
+    // carry on. Its result was taken when it ended and nothing after that changes it.
+    if (this.over) {
+      this.race.step();
+      return;
+    }
     if (this.pause > 0) {
+      this.race.step();
       if (--this.pause === 0) this.next();
       return;
     }
@@ -153,7 +159,11 @@ export class Endurance implements Format {
   }
 
   step(): void {
-    if (this.over) return;
+    if (this.over) {
+      // Still stepped, so the last marbles reach their seats. The result is already settled.
+      this.race.step();
+      return;
+    }
     this.race.step();
     let circling = 0;
     this.race.states.forEach((st, i) => {
@@ -228,7 +238,11 @@ export class Relay implements Format {
   }
 
   step(): void {
-    if (this.over) return;
+    if (this.over) {
+      // Still stepped, so the last marbles reach their seats. The result is already settled.
+      this.race.step();
+      return;
+    }
     this.race.step();
     this.teams.forEach((team, t) => {
       const leg = this.splits[t].length;

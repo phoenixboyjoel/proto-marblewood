@@ -12,9 +12,11 @@ import {
   type PadKind,
   type Peg,
   type Spawn,
+  type Stand,
   type Track,
   type WaterDef,
 } from './track.ts';
+import { standRows } from './stands.ts';
 import { TUNING } from './tuning.ts';
 import { add, cross, norm, quatAxis, quatBasis, quatMul, scale, sub, type V3 } from './vec.ts';
 
@@ -38,6 +40,7 @@ export class Layout {
   spawn: Spawn | null = null;
   finish: Box | null = null;
   line: FinishLine | null = null;
+  stand: Stand | null = null;
   readonly widths: [number, { half: number }][] = [];
   /** Each rule may change the walls at a distance. Applied in the order the pieces were laid. */
   readonly walls: ((d: number, w: Required<WideShape>) => void)[] = [];
@@ -146,6 +149,7 @@ export class Layout {
       return w;
     });
     this.check(halfAt, total);
+    this.checkStand(total);
     let lowest = Infinity;
     for (const p of c.points) lowest = Math.min(lowest, p[1]);
     return buildTrack({
@@ -177,9 +181,28 @@ export class Layout {
       warnings: this.warnings,
       finish: this.finish,
       line: this.line ?? undefined,
+      stand: this.stand ?? undefined,
       killY: lowest - 3,
       spawn: this.spawn,
     });
+  }
+
+  /** The stands go behind the end of the track. Say so if the course itself runs through them. */
+  private checkStand(total: number): void {
+    const stand = this.stand;
+    if (!stand) return;
+    const wide = (TUNING.standColumns * TUNING.standPitch) / 2;
+    const rows = standRows(300);
+    for (let d = 0; d < total - 4; d += 1) {
+      const p = this.c.at(d).pos;
+      const rel: V3 = [p[0] - stand.origin[0], p[1] - stand.origin[1], p[2] - stand.origin[2]];
+      const a = rel[0] * stand.across[0] + rel[2] * stand.across[2];
+      const b = rel[0] * stand.back[0] + rel[2] * stand.back[2];
+      if (Math.abs(a) < wide + 2.5 && b > -1 && b < rows * TUNING.standDepth + 1 && rel[1] > -1.5 && rel[1] < rows * TUNING.standRise + 1.5) {
+        this.warnings.push(`the stands behind the finish are in the way of the course ${d.toFixed(0)} units in`);
+        return;
+      }
+    }
   }
 
   /** The curves' own banking, unless a piece has set the roll here itself. */
@@ -866,4 +889,7 @@ export const finishLine =
       half: l.half,
       strip: [-0.06, 0.06].flatMap((along) => [-l.half, l.half].map((a) => add(add(on, scale(g.dir, along)), scale(g.side, a)))),
     };
+    // The stands: rows across, behind the end of the track, rising away from it.
+    const end = l.c.at(l.c.distance).pos;
+    l.stand = { origin: add(add(end, scale(dir, TUNING.standGap)), [0, TUNING.marbleRadius, 0]), across: side, back: dir };
   };
