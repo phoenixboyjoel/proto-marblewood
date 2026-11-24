@@ -1,6 +1,7 @@
 import {
   balcony,
   buildCourse,
+  cardMarker,
   cascade,
   finishLine,
   helix,
@@ -30,21 +31,29 @@ export function wideCourse(): Track {
     // Every gap a marble could enter is at least 1.7 marbles wide, between pegs and from peg to
     // wall. A gap of about one marble is a trap: the first layout wedged six marbles for good.
     pegField({ run: 10, drop: 1.4, half: 2, ease: 3, first: 3.5, rowGap: 1.6, count: 4, rows: [[-1.2, 0, 1.2], [-0.6, 0.6]] }),
+    cardMarker(),
     sweeper({ degrees: 180, radius: 6, drop: 2 }),
+    cardMarker(),
     lanes({ run: 14, drop: 1.6, dividers: [-0.67, 0.67], pegs: { first: 3, gap: 2.4, count: 4, across: [-0.28, 0.28] } }),
     // The dam: leaders wait at the end of the lanes until most of the field is with them.
     regroupGate({ holdBack: 9 }),
     cascade({ steps: 4, tread: 1.6, treadDrop: 0.06, riser: 0.5, riserDrop: 0.6, exitHalf: 1.4, taperFrom: 6 }),
     // The risky line: over the upper deck's low wall and onto the deck below, further on.
+    // The marker is where the low wall begins, so a Hop played for it has a chance.
+    cardMarker({ ahead: 3 }),
     balcony({ run: 14, drop: 1, degrees: 180, radius: 1.5, turnDrop: 0.5 }),
+    cardMarker(),
     squeeze({ run: 8, drop: 0.9, half: 1.2, ease: 7 }),
     helix({ degrees: -360, radius: 4, drop: 4, half: 1.6, ease: 4 }),
+    cardMarker(),
     // The finale. Without it nothing changes place after the balcony. A short second hold bunches
     // the leaders, and the pegs straight after it decide which of them wins. Pegs alone do
     // nothing here: the field arrives strung out and passes through them in order.
     ramp({ name: 'pen', run: 8, drop: 0.7, half: 2.6, ease: 4 }),
     regroupGate({ holdBack: 9, maxWait: TUNING.finaleGateMaxWait }),
     pegField({ run: 10, drop: 1.4, first: 2, rowGap: 1.6, count: 4, rows: [[-1.56, -0.52, 0.52, 1.56], [-1.04, 0, 1.04]] }),
+    // The last marker: whatever is played here is played for the line.
+    cardMarker(),
     finishLine({ run: 12, drop: 0.8 }),
   ]);
 }
@@ -59,13 +68,18 @@ export function machineCourse(): Track {
     startPad({ run: 14, drop: 2.4, half: 2.6, wall: 1.5, columns: 11, layers: 3 }),
     // Where the wide course has its first peg field. An arm's tip is 1.75 marbles from a wall.
     spinners({ run: 10, drop: 1.4, rows: [{ at: 3.5, across: [-1.3, 1.3] }, { at: 6.5, across: [0] }] }),
+    cardMarker(),
     sweeper({ degrees: 180, radius: 6, drop: 2, half: 2, ease: 3 }),
+    cardMarker(),
     ramp({ name: 'queue', run: 6, drop: 0.8 }),
     lift({ run: 8, climb: 3, landing: 1.5 }),
+    cardMarker(),
     pendulums({ run: 12, drop: 1.6, at: [3, 6, 9] }),
     sweeper({ degrees: -180, radius: 6, drop: 2 }),
+    cardMarker(),
     tippingBucket({ run: 10, drop: 1.2, at: 4, load: 30 }),
     pegField({ run: 10, drop: 1.4, half: 2.6, ease: 2, first: 3, rowGap: 1.6, count: 4, rows: [[-1.56, -0.52, 0.52, 1.56], [-1.04, 0, 1.04]] }),
+    cardMarker(),
     finishLine({ run: 12, drop: 0.8 }),
   ]);
 }
