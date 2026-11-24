@@ -157,7 +157,14 @@ after the first, resets are 1 to 4% and skips 4 to 7%. Detail in `spikes/RESULTS
    2026-11-23: `climb`, round the lift, and `river`, water with the bowl as its finale. Both pass
    on finishing, resets, skips and start order; climb's finale is weak and river sits on the
    spread bound.
-5. **The dev editor** from the design doc, once the library exists.
+5. **The dev editor** from the design doc. A first version, 2026-11-24: `edit.html` on the dev
+   server. A course is now data (a list of pieces and their options), the built-in courses are
+   written that way, and the editor adds, removes, reorders and tunes pieces, shows what the
+   builder and the checks find as you type, races the course as it stands on the Stage, and
+   saves it to `courses/NAME.json`, which `npm run race -- --course NAME` measures. It is a list
+   and a form beside a picture, not pieces dragged about in 3D: a course is a chain, each piece
+   beginning where the last ended, so there is nowhere to drag one to. Detail in
+   `spikes/RESULTS.md`.
 
 ## 3. Water
 
@@ -344,6 +351,8 @@ application from Phase 0 are still open, and they block putting any of this on a
   in OBS. The frame rate with the photo up is not measured.
 - The jump, loop and corkscrew have raced in Node and been seen in four stills. From where the
   camera sat, the loop's own floor hid the marbles inside it.
+- The editor has been driven by script in the browser pane and by nobody's hand. Whether it is
+  pleasant to build a course in is unjudged.
 - Research gaps: what each of Tumble Marble's 14 power-ups does, Marbles on Stream's typical race
   length, whether it has portals or checkpoints in its builder, and most of Jelle's per-event
   rules (the fan wiki blocked reading). The water-ride list is general knowledge.

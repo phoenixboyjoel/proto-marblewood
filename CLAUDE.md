@@ -24,9 +24,12 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
    `withoutEndCaps` first. The measurements behind both are in `docs/spikes/RESULTS.md`.
 5. **A race track is never narrower than six marbles, and has no gap between half a marble and
    1.7 marbles wide.** A change to a course is checked with `npm run race`, not by eye.
-6. **A course is a list of pieces from `src/core/pieces.ts`** (`src/core/courses.ts`). A new kind
-   of track goes in as a piece, not as hand-placed geometry in a course. The builder checks rule
-   5 and the race report prints anything it finds as a `RULE` line.
+6. **A course is a list of pieces from `src/core/pieces.ts`, written as data**
+   (`src/core/courses.ts`, `src/core/course-data.ts`). A new kind of track goes in as a piece, not
+   as hand-placed geometry in a course, and is given an entry in `KINDS`, or no course and no
+   editor can use it. The builder checks rule 5 and the race report prints anything it finds as a
+   `RULE` line. The built-in courses are not edited to try something: the recorded results were
+   measured on them. A trial is a copy, saved from the editor to `courses/NAME.json`.
 7. **A moving piece never closes a marble against the track.** Moving pieces are kinematic: they
    go where their `pose` says and nothing pushes back, so a marble caught between one and a wall
    or the floor is forced through it. A piece must leave room or move away from what it could
@@ -74,7 +77,12 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   playing cards, `?events=1` for a stand-in crowd calling events, `?photo=1` to show the photo of the finish
   however wide the win, `?format=heats|endurance|relay` for a format
   on its own course, `?wood=0.5` for that share of
-  the field in wood, which floats)
+  the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario)
+- The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`
+  opens a saved course, or a copy of a built-in one). It adds, removes, reorders and tunes
+  pieces, lists what the builder and the checks find, races the course as it stands, and saves
+  it to `courses/NAME.json`. It is a dev tool: it is not in a build, and saved courses are read
+  and written through the dev server
 - `npm run typecheck` before calling anything done
 - `npm run bench -- --marbles 300` physics under load, seams, loops; writes `docs/spikes/bench-latest.json`
 - `npm run skip` the progress, skip and reset rules on the confusing track
@@ -87,7 +95,8 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   (`--flat`: no card worth more at the back; `--deal boost,hop`: only those cards). `--wood 0.5`
   makes that share of the field wood and adds how each material finished. `--events` has a
   stand-in crowd call events (`--events tailwind,fans` for only those); `--no-pickups` races a
-  course as if it had none. Writes
+  course as if it had none. `--course NAME` races `courses/NAME.json`, a course saved from the
+  editor, and writes `race-latest-course-NAME.json`. Writes
   `docs/spikes/race-latest.json` for the wide course and `race-latest-NAME.json` for any other,
   with `-cards` on the end when cards are played
 - `npm run rafts -- --rocks wide|mid|tight|none` the raft spike: 40 rafts down a channel with
@@ -100,7 +109,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 - `npm run formats -- heats|endurance|relay` runs a format as a session: heats into a final on
   the wide course, the last marble circling a funnel, teams of four on the sprint course. Writes
   `docs/spikes/format-NAME.json`
-- `npm run finish -- --scenario NAME --races 10` how races end: the winning margin in seconds
+- `npm run finish -- --scenario NAME --races 10` (or `--course NAME`) how races end: the winning margin in seconds
   and marble widths, photo finishes, how many places the line settles, where each split's leader
   finished. Writes `docs/spikes/finish-latest.json` or `finish-latest-NAME.json`
 - `npm run kit` rewrites `docs/spikes/kit-inventory.md` from `public/kit`
