@@ -329,6 +329,17 @@ export const TUNING = {
   airTicksForLanding: 6,
   /** A grounded marble may move this far along the track per tick without it being a jump. */
   continuityWindow: 1.5,
+  /**
+   * What a course is held to in a race of 300, from the plan (proposed; Joel sets the numbers):
+   * nine in ten home this long after the first, resets and marbles taking a skip as shares of
+   * the field, and how much of the start order and of the quarter-way order the finish may keep.
+   * `npm run race` prints the measures; the editor's Measure marks each against these.
+   */
+  boundSpreadSeconds: 35,
+  boundResetShare: 0.05,
+  boundSkipShare: [0.03, 0.15],
+  boundStartOrder: 0.4,
+  boundQuarterOrder: 0.5,
   /** Spacing of path samples along a segment. */
   sampleSpacing: 0.25,
   /** A checkpoint every this many units of track. */
