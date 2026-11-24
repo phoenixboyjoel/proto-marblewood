@@ -707,15 +707,64 @@ raft must pass.
 with rocks in it every time, on two conditions that are design choices and not luck: hulls that
 do not grip, and no gap narrower than a raft is long. Raft Rush can be built on that.
 
-**Not built:** Raft Rush itself (dealing crews, a raft that tips spilling its crew, swimming to
-a checkpoint and reboarding, leaning at forks) and the log ride. Rafts are not drawn on the
-Stage: this spike is numbers only.
-
-**Not verified:** anything but a straight channel. Bends, drops, a waterfall, the pool and the
-bowl are untried with rafts, and a bend is where a long rigid body is most likely to wedge. Gaps
-between 1.05 and 1.75 are untried. One run of 80 rafts got every raft home, but the spike's
+**Not verified by the spike:** anything but a straight channel (Raft Rush, below, adds bends
+and a waterfall). Gaps between 1.05 and 1.75 are untried. One run of 80 rafts got every raft home, but the spike's
 start only has room for 40, so the back half started stacked on each other and it is not a
 clean test.
+
+## Step G: Raft Rush (2026-11-23)
+
+**What was built.** A team mode on the spike's rafts: 300 marbles dealt at random onto 50 rafts
+of six, and a raft's place is its crew's place. The course (`rush`, a working id, 168 units) is
+calm water to start on, a run, a wide bend, rapids, a waterfall, a bend the other way, more
+rapids, and the line. `npm run rafts -- --rush`; `?scenario=rush` on the Stage.
+
+- **A raft that goes over spills its crew.** They swim to the next checkpoint at 1.5 a second,
+  never less than three seconds, and reboard there.
+- **A raft that stalls for eight seconds is carried** to the next checkpoint.
+- **The current runs faster for rafts at the back**, by up to three quarters. See below.
+
+**Twenty races:**
+
+| Measure | Raft Rush |
+|---|---|
+| Every raft home | 20 of 20 races |
+| First raft | 43.5 to 45.1 s |
+| Nine rafts in ten home, after the first | 7 s |
+| Last raft | 49.6 to 58.6 s |
+| Crews spilled | 5 to 11 a race |
+| Rafts carried round a stall | one, in twenty races |
+| Rafts that left the channel | 0 |
+| Starting rows vs finishing order | 0.21 to 0.65, mean 0.45 |
+| Step time, 99th percentile | 2.0 to 2.7 ms |
+
+1. **Rafts go round bends.** The one thing the spike had not tried: two half-turns of radius 8,
+   and nothing wedged. One stall in twenty races.
+2. **The waterfall is where crews spill**, as it should be, and a spill costs a raft places
+   without ending its race.
+3. **Left alone, rafts finish in the order they started.** They start in thirteen rows of four,
+   and with a plain current the finishing order matched the starting rows at 0.75. Marbles had
+   the same fault and a heap fixed it; rafts cannot start in a heap.
+4. **The catch-up current is what makes it a race.** Ten races each:
+
+| Current for the rafts furthest back | Starting rows vs finish | Nine in ten home, after the first | Crews spilled |
+|---|---|---|---|
+| No faster | 0.75 | 15 s | 1.9 |
+| Half as fast again | 0.58 | 8 s | 3.5 |
+| Three quarters faster (adopted) | 0.46 | 7 s | 7.1 |
+| Twice as fast | 0.31 | 5.5 s | 8.3 |
+
+   It is a rubber band, and it shows in the spill count: a faster current tips more rafts. At
+   three quarters the order is still above the 0.4 that marble courses are held to.
+
+**Not built:** leaning left or right at a fork (no course has a fork), viewers choosing a team
+(crews are dealt at random, which is `TODO(joel)` to decide), swimmers shown in the water (a
+spilled crew waits on its raft where it tipped, then appears at the checkpoint), and the log ride.
+
+**Not verified:** Raft Rush was seen on the Stage in three screenshots: rafts with their crews
+on the starting water and rounding the first bend. The waterfall, a spill and the finish were
+not seen. Frame rate is unmeasured. Whether a raft's place being six marbles' place feels fair
+to the viewers on it is a question for a stream, not a simulation.
 
 ## Not done
 
