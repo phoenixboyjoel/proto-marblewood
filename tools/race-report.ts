@@ -24,6 +24,7 @@ import { writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { CardBots, EventBots } from '../src/core/bots.ts';
 import { EVENTS, type EventName } from '../src/core/events.ts';
+import { rankCorrelation } from '../src/core/measure.ts';
 import { CARDS, type CardName } from '../src/core/cards.ts';
 import { buildScenario, type ScenarioName } from '../src/core/scenarios.ts';
 import type { MoverKind } from '../src/core/track.ts';
@@ -53,18 +54,6 @@ const deal = arg('deal', '').split(',').filter(Boolean) as CardName[];
 const HZ = TUNING.simHz;
 const r1 = (n: number): number => Math.round(n * 10) / 10;
 const r2 = (n: number): number => Math.round(n * 100) / 100;
-
-/** Spearman rank correlation of two orderings of the same items. 1 means identical order. */
-function rankCorrelation(a: number[], b: number[]): number {
-  const n = a.length;
-  const rankB = new Map(b.map((id, i) => [id, i] as const));
-  let sum = 0;
-  a.forEach((id, i) => {
-    const d = i - (rankB.get(id) ?? 0);
-    sum += d * d;
-  });
-  return 1 - (6 * sum) / (n * (n * n - 1));
-}
 
 const R = await loadRapier('simd');
 const track = saved ? courseTrack(saved) : buildScenario(scenario as ScenarioName);
