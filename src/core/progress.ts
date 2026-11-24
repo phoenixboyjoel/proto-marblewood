@@ -159,6 +159,10 @@ export function updateProgress(
 ): ProgressEvent {
   if (st.finishedTick >= 0 || st.hoverTicks > 0) return 'none';
   if (inBox(pos, track.finish)) {
+    // The line only counts for a marble that raced to it. One that falls onto it from a deck
+    // above has skipped like any other: with cards on, a marble shoved off the first curve
+    // landed on the line and won in 23 seconds with no skip against its name.
+    if (st.sample >= 0 && st.remaining > track.length * TUNING.skipCapShare) return 'skip-cap';
     st.finishedTick = tick;
     st.remaining = 0;
     st.best = 0;
