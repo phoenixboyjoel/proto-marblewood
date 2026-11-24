@@ -667,6 +667,56 @@ Stage in three screenshots: the board goes up, the patches are where they were p
 chime was not heard. The signboard's words are the working ids; what a viewer reads is
 `TODO(joel)`. The step times with events were taken with other work on the machine.
 
+## Step G: the raft spike (2026-11-23)
+
+**The question.** The plan called rafts its riskiest idea: a wide rigid body in a channel may
+jam, and if it does, rafts stay a ride and never become a mode. The spike: 40 rafts of 6 down a
+straight channel with rapids, counting how many get home, how many stop for good, how many go
+over, and the step time. `npm run rafts`.
+
+**What was built.** `src/core/rafts.ts`, beside the race and not part of it. A raft is one rigid
+body, 1 wide and 1.6 long. Its crew is drawn riding and is not in the physics, so 40 rafts are
+40 bodies. The water lifts and drags each corner of the hull, which is what rights a raft or
+fails to. The channel is 78 units long and 5.2 wide, with five rows of rocks.
+
+**Do they jam?** Twenty runs of 40 rafts each. The rock layouts differ in the narrowest gap a
+raft must pass.
+
+| Hull | No rocks | Gap 2.35 | Gap 1.75 | Gap 1.05 |
+|---|---|---|---|---|
+| Grip 0.3, no keel (the first build) | 39.7 home, least 34 | 17.6 home, least 3 | 13.6 home, least 1 | not run |
+| Grip 0.3, keel | not run | 39.6 home, least 34 | 37.9 home, least 19 | 26.8 home |
+| Grip 0.05, no keel | not run | 40 in all 20 | 40 in all 20 | 6.6 home |
+| **Grip 0.05, keel (now the default)** | 40 in all 20 | 40 in all 20 | 40 in all 20 | 24.8 home, least 18 |
+
+1. **As first built, they jam badly.** A box hull that grips like wood spins in the current,
+   catches a rock or a wall corner first, and the rafts behind lock against it like logs.
+2. **Grip is what decides it.** A slippery hull slides off whatever it touches. At a grip of
+   0.05 every raft got home in 40 runs out of 40 on the two wider layouts.
+3. **A gap must be wider than a raft is long.** 1.75 against a length of 1.6 never jammed; 1.05,
+   about one raft's width, jams whatever the hull. Nothing between those two was tried.
+4. **A keel helps and is not enough on its own.** It keeps a raft pointing downstream. With it
+   the last raft is home in 34 s instead of 43 s through the 1.75 gaps.
+5. **A round hull is no cure.** With the same grip it did no better than a box (five runs: 13
+   of 40 home through the widest gaps).
+6. **They hardly ever go over.** On the default hull, 0.05 to 0.45 tips in a run of 40.
+7. **Step time is not the risk.** 3.3 ms at the 99th percentile at worst, taken with other
+   races running on the machine.
+
+**The verdict the plan asked for.** Rafts do not have to stay a ride. They get down a channel
+with rocks in it every time, on two conditions that are design choices and not luck: hulls that
+do not grip, and no gap narrower than a raft is long. Raft Rush can be built on that.
+
+**Not built:** Raft Rush itself (dealing crews, a raft that tips spilling its crew, swimming to
+a checkpoint and reboarding, leaning at forks) and the log ride. Rafts are not drawn on the
+Stage: this spike is numbers only.
+
+**Not verified:** anything but a straight channel. Bends, drops, a waterfall, the pool and the
+bowl are untried with rafts, and a bend is where a long rigid body is most likely to wedge. Gaps
+between 1.05 and 1.75 are untried. One run of 80 rafts got every raft home, but the spike's
+start only has room for 40, so the back half started stacked on each other and it is not a
+clean test.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
