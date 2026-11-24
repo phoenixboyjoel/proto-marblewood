@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
-import { CardBots } from '../core/bots.ts';
+import { CardBots, EventBots } from '../core/bots.ts';
+import type { EventName } from '../core/events.ts';
 import { buildScenario, type ScenarioName } from '../core/scenarios.ts';
 import { TUNING } from '../core/tuning.ts';
 import { loadRapier, Race, type EngineName } from '../core/world.ts';
@@ -18,6 +19,8 @@ export interface StartMessage {
   cards: boolean;
   /** Share of the field made of wood. */
   wood: number;
+  /** A stand-in crowd calls events. */
+  events: boolean;
 }
 
 export interface ReadyMessage {
@@ -45,6 +48,8 @@ export interface TickMessage {
   /** EFFECT bits per marble: which card effects are on it now. */
   effects: Uint8Array;
   cardsFired: number;
+  /** What is on the signboard, and whether it has started. */
+  event: { name: EventName; running: boolean } | null;
 }
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
@@ -56,6 +61,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
   const R = await loadRapier(msg.engine);
   const race = new Race(R, buildScenario(msg.scenario), { count: msg.count, seed: msg.seed, woodShare: msg.wood });
   const bots = msg.cards ? new CardBots(race, msg.seed) : null;
+  const crowd = msg.events ? new EventBots(race, msg.seed) : null;
   const ready: ReadyMessage = { type: 'ready', wood: race.materials.map((m) => m === 'wood') };
   ctx.postMessage(ready);
 
@@ -68,6 +74,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
     while (now >= next && steps < 3) {
       const t0 = performance.now();
       bots?.step();
+      crowd?.step();
       race.step();
       const stepMs = performance.now() - t0;
       next += TICK_MS;
@@ -95,6 +102,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
         movers,
         effects,
         cardsFired: race.fired.length,
+        event: race.event ? { name: race.event.name, running: race.tick >= race.event.starts } : null,
       };
       ctx.postMessage(out, [positions.buffer, rotations.buffer, movers.buffer, effects.buffer]);
     }

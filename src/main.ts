@@ -9,7 +9,7 @@ import type { ReadyMessage, StartMessage, TickMessage } from './sim/worker.ts';
  * The Stage page for Phase 0: the race, full window, nothing to click. Point an OBS Browser
  * Source at it. Options: ?scenario=wide|machines|water|pileup|jam|loop-tube|loop-open|skip  ?n=300  ?seed=TEXT
  * ?engine=compat|simd|deterministic  ?hud=0 to hide the readout  ?cards=1 for bots playing cards
- * ?wood=0.5 makes that share of the field wood, which floats.
+ * ?wood=0.5 makes that share of the field wood, which floats  ?events=1 for a stand-in crowd.
  */
 const params = new URLSearchParams(location.search);
 const scenario = (SCENARIOS as string[]).includes(params.get('scenario') ?? '') ? (params.get('scenario') as ScenarioName) : 'wide';
@@ -19,6 +19,7 @@ const engine = (params.get('engine') ?? 'compat') in ENGINES ? ((params.get('eng
 const showHud = params.get('hud') !== '0';
 const cards = params.get('cards') === '1';
 const wood = Math.max(0, Math.min(1, Number(params.get('wood') ?? 0) || 0));
+const events = params.get('events') === '1';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage')!;
 const hud = document.querySelector<HTMLElement>('#hud')!;
@@ -64,7 +65,7 @@ worker.onmessage = (event: MessageEvent<TickMessage | ReadyMessage>) => {
   stepTimes.push(msg.stepMs);
   if (stepTimes.length > 600) stepTimes.shift();
 };
-const start: StartMessage = { type: 'start', scenario, count, seed, engine, cards, wood };
+const start: StartMessage = { type: 'start', scenario, count, seed, engine, cards, wood, events };
 worker.postMessage(start);
 
 // A rolling-noise bed whose loudness follows the field's speed, to prove audio reaches OBS.
@@ -90,6 +91,26 @@ const pct = (values: number[], p: number): number => {
   return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))];
 };
 
+// The signboard: an event is announced here before it does anything. The words are the working
+// ids; what a viewer should read is TODO(joel).
+const sign = document.createElement('div');
+sign.style.cssText =
+  'position:fixed;left:50%;top:12%;transform:translateX(-50%);padding:10px 26px;border-radius:10px;font:700 28px system-ui,sans-serif;' +
+  'letter-spacing:.06em;color:#3a2a12;background:#f1cf8a;border:4px solid #8a5a1e;box-shadow:0 6px 0 #5e3d12;';
+sign.hidden = true;
+document.body.append(sign);
+let signed = '';
+const chime = (): void => {
+  const tone = audio.createOscillator();
+  const level = audio.createGain();
+  tone.frequency.value = 660;
+  level.gain.setValueAtTime(0.2, audio.currentTime);
+  level.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.35);
+  tone.connect(level).connect(audio.destination);
+  tone.start();
+  tone.stop(audio.currentTime + 0.4);
+};
+
 let lastFrame = performance.now();
 let hudAt = 0;
 const frame = (now: number): void => {
@@ -103,6 +124,14 @@ const frame = (now: number): void => {
     stage.setGates(last.gateOpen);
     stage.setMovers(prevM, currM, alpha);
     stage.setEffects(last.effects);
+    const showing = last.event ? `${last.event.name}${last.event.running ? '' : ' ...'}` : '';
+    if (showing !== signed) {
+      if (last.event && !signed.startsWith(last.event.name)) chime();
+      signed = showing;
+      sign.hidden = showing === '';
+      sign.textContent = showing.toUpperCase();
+      sign.style.opacity = last.event && !last.event.running ? '0.8' : '1';
+    }
     stage.draw(prevP, prevR, currP, currR, alpha, last.leaders, dt);
     // Mean speed of the field, from the last two ticks.
     let moved = 0;

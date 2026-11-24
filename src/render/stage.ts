@@ -26,6 +26,7 @@ export class Stage {
   private readonly halos: THREE.InstancedMesh;
   private effects: Uint8Array = new Uint8Array(0);
   private readonly shown: Uint8Array;
+  private readonly painted: Uint8Array;
   private readonly hidden = new THREE.Matrix4().makeScale(0, 0, 0);
 
   constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string) {
@@ -70,6 +71,15 @@ export class Stage {
       );
     }
 
+    // Pickups: a patch of colour on the floor.
+    const padPaint: Record<string, number> = { speed: 0xffd23f, felt: 0x3f7d4f, trampoline: 0xff5d8f, paint: 0x7b5cff };
+    for (const pad of track.pads) {
+      const patch = new THREE.BufferGeometry();
+      patch.setAttribute('position', new THREE.Float32BufferAttribute(pad.corners.flat(), 3));
+      patch.setIndex([0, 2, 1, 1, 2, 3]);
+      this.scene.add(new THREE.Mesh(patch, new THREE.MeshBasicMaterial({ color: padPaint[pad.kind], side: THREE.DoubleSide })));
+    }
+
     // The floor the playset stands on; anything that reaches it is off the course.
     const rug = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x9db8a4, roughness: 1 }));
     rug.rotation.x = -Math.PI / 2;
@@ -97,6 +107,7 @@ export class Stage {
     );
     this.halos.frustumCulled = false;
     this.shown = new Uint8Array(count);
+    this.painted = new Uint8Array(count);
     for (let i = 0; i < count; i++) {
       this.halos.setMatrixAt(i, this.hidden);
       this.halos.setColorAt(i, colour.set(0xffffff));
@@ -211,7 +222,14 @@ export class Stage {
       d.quaternion.slerpQuaternions(this.qa, this.qb, alpha);
       d.updateMatrix();
       this.marbles.setMatrixAt(i, d.matrix);
-      const flags = i < this.effects.length ? this.effects[i] : 0;
+      const all = i < this.effects.length ? this.effects[i] : 0;
+      if (all & EFFECT.paint && !this.painted[i]) {
+        // Rolled through paint: the marble keeps the new colour for the race.
+        this.painted[i] = 1;
+        this.marbles.setColorAt(i, this.tint.set(0x7b5cff));
+        if (this.marbles.instanceColor) this.marbles.instanceColor.needsUpdate = true;
+      }
+      const flags = all & ~EFFECT.paint;
       this.halos.setMatrixAt(i, flags ? d.matrix : this.hidden);
       if (flags !== this.shown[i]) {
         this.shown[i] = flags;
