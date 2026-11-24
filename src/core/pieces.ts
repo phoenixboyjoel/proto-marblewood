@@ -578,11 +578,12 @@ export const tippingBucket =
  * track, eased in and out over a unit at each end. `flume(...)` is the usual way in.
  */
 export const wet =
-  (o: { depth: number; flow: number }, ...pieces: Piece[]): Piece =>
+  (o: { depth: number; flow: number; wall?: number }, ...pieces: Piece[]): Piece =>
   (l) => {
     const from = l.c.distance;
     for (const piece of pieces) piece(l);
     const to = l.c.distance;
+    if (o.wall !== undefined) l.tallWalls(from, to, o.wall);
     l.water.push({ segment: 'course', from, to, depth: (d) => o.depth * Math.min(1, d - from, to - d), flow: () => o.flow });
   };
 

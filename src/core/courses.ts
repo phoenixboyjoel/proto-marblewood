@@ -19,6 +19,7 @@ import {
   startPad,
   sweeper,
   tippingBucket,
+  wet,
 } from './pieces.ts';
 import type { Track } from './track.ts';
 import { TUNING } from './tuning.ts';
@@ -128,5 +129,65 @@ export function bowlTrack(): Track {
     ramp({ run: 8, drop: 1.2, half: 2, ease: 3 }),
     bowl(),
     finishLine({ run: 12, drop: 1, half: 2, ease: 4 }),
+  ]);
+}
+
+/**
+ * A dry course built round the lift: down, up again, and down a second time, so it is as long as
+ * the wide course in two thirds of the height. The tipping bucket is the finale, because it was
+ * the one moving piece that changed who won. Working id only; the player-facing name is TODO(joel).
+ */
+export function climbCourse(): Track {
+  return buildCourse('climb', [0, 30, 0], [
+    startPad({ run: 14, drop: 2.4, half: 2.6, wall: 1.5, columns: 11, layers: 3 }),
+    pegField({ run: 10, drop: 1.4, half: 2, ease: 3, first: 3.5, rowGap: 1.6, count: 4, rows: [[-1.2, 0, 1.2], [-0.6, 0.6]] }),
+    cardMarker(),
+    sweeper({ degrees: 180, radius: 6, drop: 2 }),
+    cardMarker(),
+    lanes({ run: 14, drop: 1.6, dividers: [-0.67, 0.67], pegs: { first: 3, gap: 2.4, count: 4, across: [-0.28, 0.28] } }),
+    regroupGate({ holdBack: 9 }),
+    ramp({ name: 'queue', run: 4, drop: 0.4 }),
+    lift({ run: 8, climb: 3, landing: 1.5 }),
+    ramp({ name: 'narrows', run: 5, drop: 0.7, half: 1.4, ease: 4 }),
+    cardMarker({ ahead: 3 }),
+    balcony({ run: 14, drop: 1, degrees: 180, radius: 1.5, turnDrop: 0.5 }),
+    cardMarker(),
+    sweeper({ degrees: -180, radius: 6, drop: 2, half: 2, ease: 4 }),
+    cardMarker(),
+    tippingBucket({ run: 10, drop: 1.2, at: 4, load: 30 }),
+    pegField({ run: 10, drop: 1.4, half: 2.6, ease: 2, first: 3, rowGap: 1.6, count: 4, rows: [[-1.56, -0.52, 0.52, 1.56], [-1.04, 0, 1.04]] }),
+    cardMarker(),
+    finishLine({ run: 12, drop: 0.8 }),
+  ]);
+}
+
+/**
+ * A water course: a slide round the first bend, a pool with a sluice, a steep speed slide into
+ * rapids, the balcony for the gamble, and the bowl as the last thing before the line. Working id
+ * only; the player-facing name is TODO(joel).
+ */
+export function riverCourse(): Track {
+  return buildCourse('river', [0, 30, 0], [
+    startPad({ run: 14, drop: 2.4, half: 2.6, wall: 1.5, columns: 11, layers: 3 }),
+    pegField({ run: 10, drop: 1.4, half: 2, ease: 3, first: 3.5, rowGap: 1.6, count: 4, rows: [[-1.2, 0, 1.2], [-0.6, 0.6]] }),
+    cardMarker(),
+    wet({ depth: TUNING.flumeDepth, flow: TUNING.flumeFlow }, sweeper({ degrees: 180, radius: 6, drop: 2 })),
+    splashPool({ run: 10, drop: 0.3 }),
+    regroupGate({ holdBack: 9 }),
+    cardMarker(),
+    // The speed slide: steep, straight and wet. Tall walls, because nothing on a course is faster.
+    wet({ depth: TUNING.flumeDepth, flow: 8, wall: TUNING.outsideWallHeight }, ramp({ name: 'slide', run: 12, drop: 3 })),
+    // Rapids: pegs in running water, to take the speed off again.
+    wet(
+      { depth: TUNING.flumeDepth, flow: 4, wall: TUNING.outsideWallHeight },
+      pegField({ name: 'rapids', run: 10, drop: 0.8, first: 2.5, rowGap: 1.8, count: 4, rows: [[-1.2, 0, 1.2], [-0.6, 0.6]] }),
+    ),
+    ramp({ name: 'narrows', run: 5, drop: 0.7, half: 1.4, ease: 4 }),
+    cardMarker({ ahead: 3 }),
+    balcony({ run: 14, drop: 1, degrees: 180, radius: 1.5, turnDrop: 0.5 }),
+    cardMarker(),
+    bowl({ side: -1 }),
+    cardMarker(),
+    finishLine({ run: 12, drop: 1, half: 2.6, ease: 4 }),
   ]);
 }
