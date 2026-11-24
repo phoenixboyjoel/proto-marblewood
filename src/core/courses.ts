@@ -1,4 +1,21 @@
-import { balcony, buildCourse, cascade, finishLine, helix, lanes, pegField, ramp, regroupGate, squeeze, startPad, sweeper } from './pieces.ts';
+import {
+  balcony,
+  buildCourse,
+  cascade,
+  finishLine,
+  helix,
+  lanes,
+  lift,
+  pegField,
+  pendulums,
+  ramp,
+  regroupGate,
+  spinners,
+  squeeze,
+  startPad,
+  sweeper,
+  tippingBucket,
+} from './pieces.ts';
 import type { Track } from './track.ts';
 import { TUNING } from './tuning.ts';
 
@@ -28,6 +45,27 @@ export function wideCourse(): Track {
     ramp({ name: 'pen', run: 8, drop: 0.7, half: 2.6, ease: 4 }),
     regroupGate({ holdBack: 9, maxWait: TUNING.finaleGateMaxWait }),
     pegField({ run: 10, drop: 1.4, first: 2, rowGap: 1.6, count: 4, rows: [[-1.56, -0.52, 0.52, 1.56], [-1.04, 0, 1.04]] }),
+    finishLine({ run: 12, drop: 0.8 }),
+  ]);
+}
+
+/**
+ * The course for the moving pieces: spinners, a paddle lift, pendulums and a tipping bucket, one
+ * after another so the race report can say what each does to the field. Working id only; the
+ * player-facing name is TODO(joel).
+ */
+export function machineCourse(): Track {
+  return buildCourse('machines', [0, 30, 0], [
+    startPad({ run: 14, drop: 2.4, half: 2.6, wall: 1.5, columns: 11, layers: 3 }),
+    // Where the wide course has its first peg field. An arm's tip is 1.75 marbles from a wall.
+    spinners({ run: 10, drop: 1.4, rows: [{ at: 3.5, across: [-1.3, 1.3] }, { at: 6.5, across: [0] }] }),
+    sweeper({ degrees: 180, radius: 6, drop: 2, half: 2, ease: 3 }),
+    ramp({ name: 'queue', run: 6, drop: 0.8 }),
+    lift({ run: 8, climb: 3, landing: 1.5 }),
+    pendulums({ run: 12, drop: 1.6, at: [3, 6, 9] }),
+    sweeper({ degrees: -180, radius: 6, drop: 2 }),
+    tippingBucket({ run: 10, drop: 1.2, at: 4, load: 30 }),
+    pegField({ run: 10, drop: 1.4, half: 2.6, ease: 2, first: 3, rowGap: 1.6, count: 4, rows: [[-1.56, -0.52, 0.52, 1.56], [-1.04, 0, 1.04]] }),
     finishLine({ run: 12, drop: 0.8 }),
   ]);
 }
