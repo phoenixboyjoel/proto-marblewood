@@ -315,7 +315,7 @@ Each step ends in something to run and a number to read.
 | D | Water volumes; flume, bowl, splash pool. **Done 2026-11-23** | Water spike |
 | E | Two more courses, one of them water. **Done 2026-11-23**: `climb` and `river` | Race report each |
 | F | Pickups and crowd events. **Done 2026-11-23**: four pickups, five events | Race report with events firing |
-| G | Rafts spike, then Raft Rush or the log ride. **Spike done 2026-11-23: rafts need not jam.** Raft Rush is not built | Raft spike |
+| G | Rafts spike, then Raft Rush or the log ride. **Done 2026-11-23**: rafts need not jam, and Raft Rush runs with 50 rafts of six | Raft spike |
 | H | Regatta | 200 boats, step time |
 | I | Formats nobody has: heats into a final, funnel endurance, relay | Each as a playable round |
 | J | Stands for finished marbles, split times, photo finish | On the Stage |
@@ -335,8 +335,9 @@ still open and block nothing here, but they block putting any of it on a stream.
   is where a card could prove too strong.
 - The moving pieces have raced in Node and been seen in screenshots. Nobody has watched them at
   speed, and with 500 marbles the step time goes over budget (10 ms against 8.3).
-- Rafts as rigid bodies have been through a straight channel with rocks and nothing else. Bends
-  and drops are untried. Boats as non-spherical bodies will cost step time and have no spike yet.
+- Rafts have run a course with bends, rapids and a waterfall, in numbers and three screenshots.
+  The pool and the bowl are untried with rafts. Boats as non-spherical bodies will cost step time
+  and have no spike yet.
 - Research gaps: what each of Tumble Marble's 14 power-ups does, Marbles on Stream's typical race
   length, whether it has portals or checkpoints in its builder, and most of Jelle's per-event
   rules (the fan wiki blocked reading). The water-ride list is general knowledge.
@@ -352,7 +353,10 @@ still open and block nothing here, but they block putting any of it on a stream.
   material is a stat and should be offered as one.
 - Where a bowl belongs. Alone it is a shuffle; in a stream it only reorders the front. Before
   the line it would decide the race by itself.
-- Whether rafts deal crews at random or let viewers pick a team.
+- Whether rafts deal crews at random or let viewers pick a team. Built as random.
+- How hard Raft Rush's catch-up current pulls. Without one, rafts finish in the order they
+  started; at three quarters faster for the back it is a race, and a rubber band. It also tips
+  more rafts.
 - AI commentary: in or out.
 - The acceptance bounds in section 2, and which of the two late measures counts: the whole
   field's order (needs a longer hold or a second start) or the race for the win (met now).

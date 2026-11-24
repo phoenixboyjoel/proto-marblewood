@@ -46,12 +46,13 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     `--no-pickups` and without it to see what they do.
 12. **A raft's hull does not grip, and no gap on a raft course is narrower than a raft is long**
     (`src/core/rafts.ts`). With a grip of 0.3, forty rafts got 14 to 18 past a row of rocks; with
-    0.05, all forty every time. Rafts are a test bed beside the race, not yet part of it.
+    0.05, all forty every time. Rafts are raced by `RaftRun`, beside `Race`; the `rush` scenario
+    is theirs and marbles cannot race it.
 
 ## Commands
 
 - `npm run dev` serves the Stage on http://localhost:5192
-  (`?scenario=wide|machines|water|climb|river|bowl|pileup|jam|loop-tube|loop-open|skip`,
+  (`?scenario=wide|machines|water|climb|river|rush|bowl|pileup|jam|loop-tube|loop-open|skip`,
   `?n=300`, `?seed=TEXT`, `?engine=compat|simd|deterministic`, `?hud=0`, `?cards=1` for bots
   playing cards, `?events=1` for a stand-in crowd calling events, `?wood=0.5` for that share of
   the field in wood, which floats)
@@ -72,7 +73,8 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   with `-cards` on the end when cards are played
 - `npm run rafts -- --rocks wide|mid|tight|none` the raft spike: 40 rafts down a channel with
   rocks, how many get home, stall, or go over. `--friction 0.3 --keel 1` is the hull that jams.
-  Writes `docs/spikes/rafts-latest-HOW.json`
+  `--rush` races Raft Rush instead: 50 rafts of six on the raft course, with spills and the
+  catch-up current (`--catchup 0` turns it off). Writes `docs/spikes/rafts-latest-HOW.json`
 - `npm run kit` rewrites `docs/spikes/kit-inventory.md` from `public/kit`
 
 Tools run straight from TypeScript on Node 24 (type stripping), so imports carry `.ts` and the
