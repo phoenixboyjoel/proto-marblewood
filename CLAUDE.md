@@ -27,11 +27,15 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 6. **A course is a list of pieces from `src/core/pieces.ts`** (`src/core/courses.ts`). A new kind
    of track goes in as a piece, not as hand-placed geometry in a course. The builder checks rule
    5 and the race report prints anything it finds as a `RULE` line.
+7. **A moving piece never closes a marble against the track.** Moving pieces are kinematic: they
+   go where their `pose` says and nothing pushes back, so a marble caught between one and a wall
+   or the floor is forced through it. A piece must leave room or move away from what it could
+   pin. A new one is checked by the `fell` and `resets` columns of `npm run race`.
 
 ## Commands
 
 - `npm run dev` serves the Stage on http://localhost:5192
-  (`?scenario=wide|pileup|jam|loop-tube|loop-open|skip`, `?n=300`, `?seed=TEXT`,
+  (`?scenario=wide|machines|pileup|jam|loop-tube|loop-open|skip`, `?n=300`, `?seed=TEXT`,
   `?engine=compat|simd|deterministic`, `?hud=0`)
 - `npm run typecheck` before calling anything done
 - `npm run bench -- --marbles 300` physics under load, seams, loops; writes `docs/spikes/bench-latest.json`
@@ -39,7 +43,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 - `npm run race -- --marbles 300 --races 5` does a full field actually race on a course: finish
   times, resets, skips, and how far finish order is from start order, then piece by piece how
   much of the finishing order is already decided there. `--census` shows where the field is
-  every ten seconds and where anything is stuck. Writes `docs/spikes/race-latest.json`
+  every ten seconds and where anything is stuck. `--scenario machines` races the course with the
+  moving pieces; `--without spinner,pendulum,bucket` leaves kinds of them out. Writes
+  `docs/spikes/race-latest.json` for the wide course and `race-latest-NAME.json` for any other
 - `npm run kit` rewrites `docs/spikes/kit-inventory.md` from `public/kit`
 
 Tools run straight from TypeScript on Node 24 (type stripping), so imports carry `.ts` and the
