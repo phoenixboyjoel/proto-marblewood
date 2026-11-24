@@ -317,7 +317,7 @@ Each step ends in something to run and a number to read.
 | F | Pickups and crowd events. **Done 2026-11-23**: four pickups, five events | Race report with events firing |
 | G | Rafts spike, then Raft Rush or the log ride. **Done 2026-11-23**: rafts need not jam, and Raft Rush runs with 50 rafts of six | Raft spike |
 | H | Regatta. **Done 2026-11-23**: 200 boats cost 2 ms a step | 200 boats, step time |
-| I | Formats nobody has: heats into a final, funnel endurance, relay | Each as a playable round |
+| I | Formats nobody has: heats into a final, funnel endurance, relay. **Done 2026-11-23**: all three run as rounds | Each as a playable round |
 | J | Stands for finished marbles, split times, photo finish | On the Stage |
 
 Steps A to C need nothing from outside. The OBS run and the Twitch application from Phase 0 are
@@ -355,6 +355,11 @@ still open and block nothing here, but they block putting any of it on a stream.
 - Where a bowl belongs. Alone it is a shuffle; in a stream it only reorders the front. Before
   the line it would decide the race by itself.
 - Whether rafts deal crews at random or let viewers pick a team. Built as random.
+- What a heat should be worth. As built the final starts level: a marble's heat place says
+  nothing about its final place.
+- Whether funnel endurance is for the whole field or a few. With 300 it is a thirty-second
+  filler decided by luck; the last-marble duel only happens with a handful.
+- What makes a relay's later legs matter. As built the first leg decides most of it (0.82).
 - What to do about the Regatta's long tail. The last boat is over a minute behind the first.
   A catch-up, a time limit after the first boat home, or a shorter course would each fix it.
 - How hard Raft Rush's catch-up current pulls. Without one, rafts finish in the order they

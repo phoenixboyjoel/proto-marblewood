@@ -52,13 +52,17 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 13. **Anything that sails itself needs a way out of a dead stop** (`src/core/regatta.ts`). A boat
     cannot drive into the wind, so one pressed against a buoy or a wall with the wind ahead stays
     there for good. Boats steer round a buoy close ahead and bear away when they have stopped.
+14. **A format is a class in `src/core/formats.ts` that owns its races.** It says which entrant
+    each marble on the track is, and the page and the report ask it and nothing else. A race is
+    over by `Race.over()`, not when the last straggler is home.
 
 ## Commands
 
 - `npm run dev` serves the Stage on http://localhost:5192
-  (`?scenario=wide|machines|water|climb|river|rush|regatta|bowl|pileup|jam|loop-tube|loop-open|skip`,
+  (`?scenario=wide|machines|water|climb|river|rush|regatta|funnel|sprint|bowl|pileup|jam|loop-tube|loop-open|skip`,
   `?n=300`, `?seed=TEXT`, `?engine=compat|simd|deterministic`, `?hud=0`, `?cards=1` for bots
-  playing cards, `?events=1` for a stand-in crowd calling events, `?wood=0.5` for that share of
+  playing cards, `?events=1` for a stand-in crowd calling events, `?format=heats|endurance|relay` for a format
+  on its own course, `?wood=0.5` for that share of
   the field in wood, which floats)
 - `npm run typecheck` before calling anything done
 - `npm run bench -- --marbles 300` physics under load, seams, loops; writes `docs/spikes/bench-latest.json`
@@ -82,6 +86,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 - `npm run regatta -- --boats 200` the Regatta: boats sail themselves round buoys in a wind that
   swings. Step time, when boats get home, lead changes. `--calm` holds the wind steady,
   `--hull pointed` gives the boats bows. Writes `docs/spikes/regatta-latest.json`
+- `npm run formats -- heats|endurance|relay` runs a format as a session: heats into a final on
+  the wide course, the last marble circling a funnel, teams of four on the sprint course. Writes
+  `docs/spikes/format-NAME.json`
 - `npm run kit` rewrites `docs/spikes/kit-inventory.md` from `public/kit`
 
 Tools run straight from TypeScript on Node 24 (type stripping), so imports carry `.ts` and the
