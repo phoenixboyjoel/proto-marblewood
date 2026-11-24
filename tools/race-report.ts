@@ -74,6 +74,12 @@ const kept: number[][] = sections.map(() => []);
 const frontKept: number[][] = sections.map(() => []);
 const winnerWas: number[][] = sections.map(() => []);
 /** Per card, over every race: how the marbles that were dealt it got on. */
+/**
+ * Per card, over every race: places gained in the five seconds after it fired. `none` is every
+ * marble that rolled over a marker with nothing armed, which is what a card has to beat.
+ */
+const GAIN_TICKS = 5 * HZ;
+const gains = Object.fromEntries([...CARDS, 'none'].map((card) => [card, { uses: 0, sum: 0, squares: 0 }]));
 const dealt = Object.fromEntries(CARDS.map((card) => [card, { holders: 0, fired: 0, scale: 0, place: 0, topTen: 0, wins: 0, skippers: 0, resets: 0 }]));
 for (let run = 0; run < races; run++) {
   const race = new Race(R, track, { count: marbles, seed: `report-${run}`, without, cardScaling: !flat });
@@ -88,12 +94,39 @@ for (let run = 0; run < races; run++) {
   let maxSpeed = 0;
   // The tick each marble first got past each mark.
   const passed = sections.map(() => new Array<number>(marbles).fill(Infinity));
+  // Marbles that have just rolled over a marker, waiting for their five seconds to be up.
+  const watched: { marble: number; card: string; place: number; due: number }[] = [];
+  const markersSeen = new Array<number>(marbles).fill(0);
+  let firedSeen = 0;
+  const settle = (until: number): void => {
+    if (watched.length === 0 || watched[0].due > until) return;
+    const place = new Map(race.standings().map((marble, k) => [marble, k] as const));
+    while (watched.length > 0 && watched[0].due <= until) {
+      const w = watched.shift()!;
+      const gained = w.place - (place.get(w.marble) ?? w.place);
+      gains[w.card].uses++;
+      gains[w.card].sum += gained;
+      gains[w.card].squares += gained * gained;
+    }
+  };
 
   for (let t = 0; t < cap * HZ && race.finishOrder.length < marbles; t++) {
     const t0 = performance.now();
     bots?.step();
     race.step();
     times.push(performance.now() - t0);
+    if (bots) {
+      const firedNow = new Map<number, string>();
+      for (; firedSeen < race.fired.length; firedSeen++) firedNow.set(race.fired[firedSeen].marble, race.fired[firedSeen].card);
+      let place: Map<number, number> | null = null;
+      for (let i = 0; i < marbles; i++) {
+        if (race.markersPassed[i] === markersSeen[i]) continue;
+        markersSeen[i] = race.markersPassed[i];
+        place ??= new Map(race.standings().map((marble, k) => [marble, k] as const));
+        watched.push({ marble: i, card: firedNow.get(i) ?? 'none', place: place.get(i) ?? 0, due: t + GAIN_TICKS });
+      }
+      settle(t);
+    }
     if (census && run === 0 && t % (10 * HZ) === 0) {
       // Where the field is, section by section, every ten seconds.
       const counts = sections.map(() => 0);
@@ -140,6 +173,8 @@ for (let run = 0; run < races; run++) {
   const skippers = race.states.filter((s) => s.skips > 0).length;
   const passOrder = passed.map((ticks) => grid.slice().sort((a, b) => ticks[a] - ticks[b] || a - b));
   const podium = new Set(finalOrder.slice(0, 10));
+  // Whatever was played in the last five seconds of a marble's race is judged by where it finished.
+  settle(Infinity);
   if (bots) {
     finalOrder.forEach((marble, place) => {
       for (const card of bots.dealt[marble]) {
@@ -238,6 +273,14 @@ const cardTable = cards
     })
   : [];
 if (cards) console.table(cardTable);
+// What a card does when it fires: places gained in the next five seconds, against `none`.
+const gainTable = cards
+  ? Object.entries(gains).map(([card, g]) => {
+      const mean = g.sum / Math.max(1, g.uses);
+      return { card, uses: g.uses, placesGained: r2(mean), error: r2(Math.sqrt(Math.max(0, g.squares / Math.max(1, g.uses) - mean * mean) / Math.max(1, g.uses))) };
+    })
+  : [];
+if (cards) console.table(gainTable);
 const range = (key: 'first' | 'ninety' | 'all' | 'resets' | 'skippers' | 'gridToFinish' | 'quarterToFinish'): string => {
   const values = rows.map((row) => row[key]).filter((v): v is number => typeof v === 'number');
   return values.length ? `${Math.min(...values)} to ${Math.max(...values)}, mean ${r2(values.reduce((a, b) => a + b, 0) / values.length)}` : 'none';
@@ -248,7 +291,7 @@ console.log(`start order kept ${range('gridToFinish')} | quarter-way order kept 
 writeFileSync(
   new URL(`../docs/spikes/race-latest${scenario === 'wide' ? '' : `-${scenario}`}${cards ? (flat ? '-cards-flat' : '-cards') : ''}${deal.length > 0 ? '-trial' : ''}.json`, import.meta.url),
   JSON.stringify(
-    { when: new Date().toISOString(), scenario, marbles, without, cards, flat, length: track.length, warnings: track.warnings, rows, pieces, cardTable },
+    { when: new Date().toISOString(), scenario, marbles, without, cards, flat, length: track.length, warnings: track.warnings, rows, pieces, cardTable, gainTable },
     null,
     2,
   ),
