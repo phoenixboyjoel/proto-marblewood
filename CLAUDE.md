@@ -22,8 +22,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 3. **Every tuning number lives in `src/core/tuning.ts`.**
 4. **Collision surfaces are welded and use `FIX_INTERNAL_EDGES`.** Kit tiles need
    `withoutEndCaps` first. The measurements behind both are in `docs/spikes/RESULTS.md`.
-5. **A race track is never narrower than six marbles, and has no gap between half a marble and
-   1.7 marbles wide.** A change to a course is checked with `npm run race`, not by eye.
+5. **A race track is never narrower than six marbles, and has no gap between a tenth of a marble
+   and 1.7 marbles wide.** A gap too narrow to enter is still a pocket beside a wall or a
+   divider. A change to a course is checked with `npm run race`, not by eye.
 6. **A course is a list of pieces from `src/core/pieces.ts`, written as data**
    (`src/core/courses.ts`, `src/core/course-data.ts`). A new kind of track goes in as a piece, not
    as hand-placed geometry in a course, and is given an entry in `KINDS`, or no course and no

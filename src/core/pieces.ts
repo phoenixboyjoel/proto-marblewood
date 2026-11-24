@@ -241,7 +241,7 @@ export class Layout {
       gaps.push(h - edge);
       for (const gap of gaps) {
         if (gap > tight * marble + 1e-6 && gap < loose * marble - 1e-6) {
-          this.warnings.push(`A gap ${(gap / marble).toFixed(2)} marbles wide at ${row.d.toFixed(1)}; gaps between ${tight} and ${loose} marbles wedge`);
+          this.warnings.push(`A gap ${(gap / marble).toFixed(2)} marbles wide at ${row.d.toFixed(1)}; gaps between ${tight} and ${loose} marbles wedge or pocket`);
         }
       }
     }

@@ -37,9 +37,14 @@ export const TUNING = {
   /** The low ridges that split a floor into lanes. */
   dividerHeight: 0.45,
   dividerHalfWidth: 0.07,
-  /** Course rules: the least width of the main flow, and the band of gap widths that wedges, in marbles. */
+  /**
+   * Course rules: the least width of the main flow, and the band of gap widths that wedges, in
+   * marbles. Under a tenth of a marble a gap is shut. The band began at half a marble, as too
+   * narrow to enter; but a peg that far from a divider pushes a marble coming down the divider
+   * into the gap, and it sits there. Measured in docs/spikes/RESULTS.md.
+   */
   minWidthMarbles: 6,
-  wedgeGapMarbles: [0.5, 1.7],
+  wedgeGapMarbles: [0.1, 1.7],
   /**
    * Moving pieces (src/core/pieces.ts). They are kinematic: they push marbles and nothing pushes
    * them back, so none of them may close a marble against the track.

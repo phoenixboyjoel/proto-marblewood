@@ -93,7 +93,7 @@ names and tile shapes. The ideas above are generic; these expressions are not.
 | Rule | Why |
 |---|---|
 | Main flow never under six marbles wide (2.4 units) | One kit-width trough passes about one marble a second |
-| No gap between half a marble and 1.7 marbles | A one-marble gap between a peg and a wall wedged six marbles for the whole race |
+| No gap between a tenth of a marble and 1.7 marbles | A one-marble gap between a peg and a wall wedged six marbles for the whole race. Half a marble between a peg and a divider held four to seven a race until the stall timer freed them |
 | Start from a heap, not a long grid | 28 rows finished in start order (0.96); a heap three deep gave 0.3 |
 | One regroup gate around the middle | Leaders wait for the field; a 50 s spread becomes a pack again |
 | A skip gains 1.5 times the ground covered | Otherwise every hop down a step counts |
