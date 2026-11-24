@@ -34,12 +34,17 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 8. **A card fires at a marker, never at the moment it is played** (`src/core/cards.ts`). Viewers
    see the race seconds late. A card's effect lives in `world.ts`, its numbers in `tuning.ts`,
    and a new or changed card is raced by the bots (`npm run race -- --cards`) before it is kept.
+9. **Water is a depth and a current over a stretch of track, not a fluid** (`src/core/water.ts`),
+   **and every body of it needs a way out.** A pool's last marbles stop at the lip unless the
+   current carries them over; a swirl at one speed holds marbles in orbit for good. Both were
+   found by marbles that never finished: check `unfinished` with `--census`.
 
 ## Commands
 
 - `npm run dev` serves the Stage on http://localhost:5192
-  (`?scenario=wide|machines|pileup|jam|loop-tube|loop-open|skip`, `?n=300`, `?seed=TEXT`,
-  `?engine=compat|simd|deterministic`, `?hud=0`, `?cards=1` for bots playing cards)
+  (`?scenario=wide|machines|water|bowl|pileup|jam|loop-tube|loop-open|skip`, `?n=300`,
+  `?seed=TEXT`, `?engine=compat|simd|deterministic`, `?hud=0`, `?cards=1` for bots playing
+  cards, `?wood=0.5` for that share of the field in wood, which floats)
 - `npm run typecheck` before calling anything done
 - `npm run bench -- --marbles 300` physics under load, seams, loops; writes `docs/spikes/bench-latest.json`
 - `npm run skip` the progress, skip and reset rules on the confusing track
@@ -49,7 +54,8 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   every ten seconds and where anything is stuck. `--scenario machines` races the course with the
   moving pieces; `--without spinner,pendulum,bucket` leaves kinds of them out. `--cards` has
   every marble play two cards at random and adds a table of how each card's holders finished
-  (`--flat`: no card worth more at the back; `--deal boost,hop`: only those cards). Writes
+  (`--flat`: no card worth more at the back; `--deal boost,hop`: only those cards). `--wood 0.5`
+  makes that share of the field wood and adds how each material finished. Writes
   `docs/spikes/race-latest.json` for the wide course and `race-latest-NAME.json` for any other,
   with `-cards` on the end when cards are played
 - `npm run kit` rewrites `docs/spikes/kit-inventory.md` from `public/kit`
