@@ -132,7 +132,7 @@ in brackets.
 | Start order vs finish order | under 0.4 | 0.22 to 0.31 |
 | Quarter-way order vs finish order | under 0.5 | 0.51 to 0.67 (misses; see below) |
 | Of the first ten into the finale, how many finish top ten | `TODO(joel)`: proposed under 5 | 3.7 |
-| Step time, 99th percentile | under 8.3 ms | 3.3 to 6.1 ms |
+| Step time, 99th percentile | under 8.3 ms | 5.4 to 6.2 ms (re-measured in step B) |
 
 Step A changed what the last rows mean. Measured piece by piece, the whole-field order is made
 in the first 15% of a course and nothing after it changes it, so the quarter-way bound cannot be
@@ -148,8 +148,10 @@ after the first, resets are 1 to 4% and skips 4 to 7%. Detail in `spikes/RESULTS
 2. **A second mixer late in the course.** Done, as a finale: a six-second gate and a peg field.
    It reopened the race for the win and did not move the quarter-way number. Pegs alone, and a
    second balcony, did nothing: both need a pack, and a late field is strung out.
-3. **Moving pieces:** spinner, pendulum, see-saw, lift, tipping bucket. These need kinematic
-   bodies, which the prototype does not have yet.
+3. **Moving pieces.** Done 2026-11-23: spinner, pendulum, paddle lift and tipping bucket, on a
+   course of their own (`machines`). None of them mixes the whole field. The bucket is the one
+   that moves the winner, and the lift is what lets a course climb. The see-saw is not built: it
+   is a hinged body moved by the marbles, not a kinematic one.
 4. **Two more courses** built from the library, each around a different feature.
 5. **The dev editor** from the design doc, once the library exists.
 
@@ -286,7 +288,7 @@ Each step ends in something to run and a number to read.
 | Step | What | Read |
 |---|---|---|
 | A | Piece library; rebuild the wide course from it; second mixer. **Done 2026-11-22**, except the loop, corkscrew, bowl and jump pieces | Race report unchanged or better |
-| B | Kinematic pieces: spinner, pendulum, lift, tipping bucket | Race report on a course using them |
+| B | Kinematic pieces: spinner, pendulum, lift, tipping bucket. **Done 2026-11-23** | Race report on a course using them |
 | C | Effect system and the first six cards, driven by bots | Fairness numbers above |
 | D | Water volumes; flume, bowl, splash pool | Water spike |
 | E | Two more courses, one of them water | Race report each |
@@ -307,6 +309,8 @@ still open and block nothing here, but they block putting any of it on a stream.
 - Nobody has watched a full race and judged it by eye. The shake (about 5,000 kicks a race) and
   the regroup gate work by the numbers; whether they look right is unjudged.
 - Water, rafts, boats, cards, pickups and events are designs. None of it is built or measured.
+- The moving pieces have raced in Node and been seen in screenshots. Nobody has watched them at
+  speed, and with 500 marbles the step time goes over budget (10 ms against 8.3).
 - Rafts as rigid bodies in a channel may jam; boats as non-spherical bodies will cost step time.
   Both have a spike before anything depends on them.
 - Research gaps: what each of Tumble Marble's 14 power-ups does, Marbles on Stream's typical race
@@ -326,3 +330,5 @@ still open and block nothing here, but they block putting any of it on a stream.
   field's order (needs a longer hold or a second start) or the race for the win (met now).
 - How long the finale gate holds. Six seconds keeps the win open and costs the balcony skippers
   most of their lead; shorter gives the skip back.
+- Whether spinners earn their place. As built they slow the start and mix almost nothing; a peg
+  field in the same spot mixes more. They may still be worth it for how they look.
