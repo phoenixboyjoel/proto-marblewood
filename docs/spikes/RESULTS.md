@@ -1272,6 +1272,57 @@ bucket against a gate in the same place was not measured; what is said about it 
 piece-by-piece table and from the built-in courses. Each variant above was three races. The
 editor was driven by script, as before.
 
+## A front page, and the site on Vercel (2026-11-24)
+
+**Built.** An address with no scenario, course or format in it is now a front page
+(`src/front.ts`): a card for each course, in three rows. Tracks: wide, climb, stunt, machines and
+any saved course that is dry (batches). Water slides: river, water and any saved course with water.
+Other races: rush, regatta, heats, endurance, relay. A card is a picture of the course from above,
+drawn from the track itself with its water in blue, its working id, and what is on it. A click
+races it with 300 marbles. That race has a way back in a corner and, once three are home, who they
+were with "Race again" and "Pick another". The Stage without `?menu=1` is unchanged: nothing on
+it can be clicked.
+
+Saved courses are bundled into a build. The front page's races use the SIMD physics build where
+the browser has WebAssembly SIMD and the plain one where it has not. The front page loads without
+the physics or the renderer: 3 KB of its own and 48 KB of course-building code.
+
+**On Vercel.** Project `marblewood-proto`, https://marblewood-proto.vercel.app. It was built
+here and only the built files were sent (`vercel build`, `vercel deploy --prebuilt`), so the
+docs, the tools and the source are not on Vercel. It was meant to go up as a preview, which is
+behind a Vercel login; a project's first deployment is made its production one, so the address
+above answers anyone who has it. The two addresses with the account's name in them do ask for a
+login. Joel's to decide whether it stays open.
+
+**What it is not.** It is the Stage and nothing else: no chat, no rooms, no Twitch, no way to
+set the number of marbles or anything else but the address. The design's hosting for the real
+thing is still Cloudflare. Every word on the page is a working label: the course names are their
+ids, and "Tracks", "Water slides", "Other races" and the notes on the cards are `TODO(joel)`.
+The two courses under "Water slides" are the wide course with wet stretches and the river; a
+course that is a slide from top to bottom does not exist yet.
+
+| Check | Result |
+|---|---|
+| Front page on the dev server | 12 cards, each with its picture; no errors in the console |
+| A click on batches | The Stage, readout hidden, the way back showing |
+| First three home | The card names them (no. 116, 101, 219 in the race watched) with their colours, and offers the two ways on |
+| "Race again" | The same course from the start, on a new seed |
+| The way back | The front page |
+| `npm run build`, then the built files served locally | Front page the same; batches, a saved course, races from the build; river races on the SIMD build |
+| The deployed address | 200 for the page, its scripts, the worker, a physics build and a kit model, each the size of the local file |
+| Rush, regatta and relay, from their cards' addresses | Each starts and runs; no errors in the console |
+| `npm run typecheck` | Passes |
+
+**Not verified:** no race has been run from the deployed address itself: what was raced is the
+same build served locally. Nobody has used the page by hand, or on a phone, or in a browser
+other than the app's own pane (Chromium, 800 by 600). The frame rate could not be read: the pane
+was not drawing at full rate. The SIMD test is the one the wasm-feature-detect package makes,
+typed from memory; it says yes in this Chromium, and a browser it says no in races on the plain
+build. Rush, regatta and relay start from their cards and were not run to the end, so their
+result cards are untried; heats and endurance were not opened. Sound starts only
+after a click on the Stage. Putting a new build on the existing project
+(`vercel build --prod`, `vercel deploy --prebuilt --prod`) has not been done yet.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.

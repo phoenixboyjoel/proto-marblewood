@@ -72,20 +72,28 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 
 ## Commands
 
-- `npm run dev` serves the Stage on http://localhost:5192
+- `npm run dev` serves the front page on http://localhost:5192: a list of courses, and a click
+  races one (`src/front.ts`). The same address with a scenario, a course or a format is the Stage,
+  with nothing to click
   (`?scenario=wide|machines|water|climb|river|stunt|rush|regatta|funnel|sprint|bowl|pileup|jam|loop-tube|loop-open|skip`,
   `?n=300`, `?seed=TEXT`, `?engine=compat|simd|deterministic`, `?hud=0`, `?cards=1` for bots
   playing cards, `?events=1` for a stand-in crowd calling events, `?photo=1` to show the photo of the finish
   however wide the win, `?format=heats|endurance|relay` for a format
   on its own course, `?wood=0.5` for that share of
-  the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario)
+  the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
+  `?menu=1` for the way back and the result card the front page's races have)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`
   opens a saved course, or a copy of a built-in one). It adds, removes, reorders and tunes
   pieces, lists what the builder and the checks find, races the course as it stands, measures it
   over a few races against the bounds (`src/core/measure.ts`, the same numbers as `npm run race`),
   and saves it to `courses/NAME.json`. It is a dev tool: it is not in a build, and saved courses are read
-  and written through the dev server
+  and written through the dev server. A build has the saved courses as they were when it was built
+  (`src/saved.ts`)
 - `npm run typecheck` before calling anything done
+- The site is the Vercel project `marblewood-proto` (https://marblewood-proto.vercel.app, open to
+  anyone with the address). It is put there by hand, from built files, so nothing but the build
+  leaves this machine: `vercel build --prod` then `vercel deploy --prebuilt --prod`. `vercel
+  build` rewrites `package-lock.json`; put it back (`git checkout -- package-lock.json`)
 - `npm run bench -- --marbles 300` physics under load, seams, loops; writes `docs/spikes/bench-latest.json`
 - `npm run skip` the progress, skip and reset rules on the confusing track
 - `npm run race -- --marbles 300 --races 5` does a full field actually race on a course: finish
