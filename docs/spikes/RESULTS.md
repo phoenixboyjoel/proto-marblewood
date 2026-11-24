@@ -1074,6 +1074,71 @@ outside of the loop's floor and walls hid the marbles inside it, so whether a vi
 marble round a loop is unjudged. The frame rate is not measured (the loop and the corkscrew are about
 3,300 of the course's 5,662 triangles). Not run in OBS. The piece tests were three races each.
 
+## The dev course editor, first version (2026-11-24)
+
+**What was built.**
+
+- **A course is data.** `src/core/course-data.ts`: a course is a name and a list of pieces, each
+  a kind and its options, with optional water over it and a note. `KINDS` lists the 25 kinds,
+  what a new one starts with, and what else it takes. The nine built-in courses in `courses.ts`
+  are written this way now. Data can go to the simulation's worker and into a file; a list of
+  functions could do neither.
+- **The editor**, `edit.html` on the dev server. On the left: the pieces in order, with how long
+  each is and how far it falls; buttons to move, duplicate and remove; a form for the selected
+  piece's options; the checks. On the right: the course, to fly round, with a tag on each piece
+  and the selected one lit. Clicking the course selects the piece under the pointer. Every edit
+  rebuilds the course (under 10 ms) and reruns the checks. Undo, and Ctrl+S to save.
+- **Checks it shows as you type:** what is wrong with the data (a missing or misspelt option,
+  something that is not a number); the builder's own `RULE` lines (width, wedge gaps, the stands,
+  a jump that is not cleared, a loop that fouls itself); and two new ones. A turn tighter than
+  the floor's half-width folds its inside edge over, and the builder now says so. And the course
+  running through itself: two stretches well apart along the track that overlap on plan with
+  less than 1.5 of height between them. The builder never looked for that, and it is the first
+  thing that happens when a bend is added.
+- **Race it.** The Stage opens in a frame over the picture and races the course as it stands,
+  saved or not: it asks the editor's page for the course and is sent it as data.
+- **Save.** `courses/NAME.json`, one piece to a line, written through the dev server. The Stage
+  races one with `?course=NAME`; `npm run race -- --course NAME` and `npm run finish -- --course
+  NAME` measure one.
+- No new dependency: the camera control is the one that ships with three.js.
+
+**It is not drag-and-drop, and that is on purpose.** A course is a chain: each piece begins
+where the one before it ended, on the heading it left. There is nowhere to drag a piece to;
+what there is to choose is which piece comes next and what its numbers are. So the editor is a
+list and a form beside a picture.
+
+**What was checked.**
+
+| Check | Result |
+|---|---|
+| The nine built-in courses as data against the same courses as code | Identical: every sample, peg, gate, moving piece's pose and collision triangle, by hash |
+| The wide course, five races, against the recorded results | Identical race for race, apart from step times |
+| Typecheck, the skip check, the build | Pass. The build does not contain the editor |
+| The two new checks on the nine built-in courses | Nothing reported |
+| A second 180 degree bend put after the first, nearly level | Reported as running through itself, in two places |
+| The same bend falling 2.5 | Not reported: it passes underneath with room |
+| A hairpin of radius 1 on a floor of half-width 2 | Reported by the builder |
+| A loop on a floor 10 marbles wide | Reported by the builder (it fouls its own next turn) and as running through itself |
+| A saved course, raced from Node (2 races, 300 marbles) and on the Stage | Raced; all home |
+| A course with unsaved changes, raced from the editor | Raced as edited, not as last saved |
+
+The editor's controls (add a piece, move it earlier and later, duplicate, remove, edit a number,
+a bad value, undo, rename, save, open a saved course and a built-in one, pick a piece by clicking
+the course, turn and zoom the camera, race, leave a race) were each driven once by script in the
+browser pane and read back.
+
+**Not built:** dragging in 3D; a branch or a fork (a course is one line; so is the builder);
+editing where a course starts; a measured race inside the editor (the numbers come from `npm run
+race`); deleting or renaming a saved file from the editor; a course in a build (a saved course
+is read through the dev server, so the built Stage cannot race one); a saved course does not
+follow `tuning.ts` where a built-in one does (a copy of the finale gate's wait holds the number,
+not the name).
+
+**Not verified:** nobody has used it by hand. It was looked at in an 800 by 600 pane only. The frame rate of the picture is not
+measured. The self-crossing check is a rule of thumb (samples a unit apart, 1.5 of height): it
+was right on the cases above and has been tried on no others. Only the wide course was re-raced;
+the other eight were compared as built, not raced.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
