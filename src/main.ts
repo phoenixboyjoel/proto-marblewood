@@ -1,3 +1,4 @@
+import { buildCourseData, courseProblems, type CourseData } from './core/course-data.ts';
 import { SCENARIOS, buildScenario, type ScenarioName } from './core/scenarios.ts';
 import { makeRandomSeedString } from './core/rng.ts';
 import { TUNING } from './core/tuning.ts';
@@ -11,8 +12,44 @@ import type { PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StartMessa
  * ?engine=compat|simd|deterministic  ?hud=0 to hide the readout  ?cards=1 for bots playing cards
  * ?wood=0.5 makes that share of the field wood, which floats  ?events=1 for a stand-in crowd
  * ?photo=1 shows the photo of the finish however wide the win.
+ * ?course=NAME races courses/NAME.json, a course saved from the editor (edit.html). It is read
+ * through the dev server, so it is not there in a build.
  */
 const params = new URLSearchParams(location.search);
+
+/**
+ * A course made in the editor. `@editor` is the editor's own frame: the course is whatever is on
+ * its page now, asked for and sent as a message, saved or not.
+ */
+async function loadCourse(name: string): Promise<CourseData> {
+  const data: unknown =
+    name === '@editor'
+      ? await new Promise((resolve) => {
+          window.addEventListener('message', (event) => {
+            if (event.origin === location.origin && (event.data as { type?: string } | null)?.type === 'course') resolve((event.data as { course: unknown }).course);
+          });
+          window.parent.postMessage({ type: 'course?' }, location.origin);
+        })
+      : await fetch(`/__courses/${encodeURIComponent(name)}`).then((res) => {
+          if (!res.ok) throw new Error(`There is no courses/${name}.json, or this is a build: saved courses are read through the dev server.`);
+          return res.json();
+        });
+  const problems = courseProblems(data);
+  if (problems.length > 0) throw new Error(`The course ${name} cannot be raced. ${problems.join('. ')}`);
+  return data as CourseData;
+}
+const courseName = params.get('course');
+let course: CourseData | null = null;
+if (courseName) {
+  try {
+    course = await loadCourse(courseName);
+  } catch (error) {
+    const warn = document.querySelector<HTMLElement>('#warn')!;
+    warn.hidden = false;
+    warn.textContent = error instanceof Error ? error.message : String(error);
+    throw error;
+  }
+}
 // ?format=heats|endurance|relay runs a format, each on the course it was built for.
 const asked = params.get('format');
 const format = asked === 'heats' || asked === 'endurance' || asked === 'relay' ? asked : null;
@@ -23,7 +60,8 @@ const scenario: ScenarioName =
       ? 'funnel'
       : format === 'relay'
         ? 'sprint'
-        : (SCENARIOS as string[]).includes(params.get('scenario') ?? '')
+        : // A course from the editor is raced by marbles, whatever scenario is named beside it.
+          !course && (SCENARIOS as string[]).includes(params.get('scenario') ?? '')
           ? (params.get('scenario') as ScenarioName)
           : 'wide';
 const wanted = Math.max(1, Math.min(1000, Number(params.get('n') ?? 300) || 300));
@@ -43,7 +81,7 @@ const hud = document.querySelector<HTMLElement>('#hud')!;
 const warn = document.querySelector<HTMLElement>('#warn')!;
 hud.hidden = !showHud;
 
-const track = buildScenario(scenario);
+const track = course ? buildCourseData(course) : buildScenario(scenario);
 // A raft race and a regatta seat nobody: their finishers are rafts and boats, not marbles.
 const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scenario !== 'regatta');
 const fit = (): void => stage.resize(window.innerWidth, window.innerHeight);
@@ -168,7 +206,7 @@ worker.onmessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessag
   stepTimes.push(msg.stepMs);
   if (stepTimes.length > 600) stepTimes.shift();
 };
-const start: StartMessage = { type: 'start', scenario, count, seed, engine, cards, wood, events, format, photo: alwaysPhoto };
+const start: StartMessage = { type: 'start', scenario, course, count, seed, engine, cards, wood, events, format, photo: alwaysPhoto };
 worker.postMessage(start);
 
 // A rolling-noise bed whose loudness follows the field's speed, to prove audio reaches OBS.
@@ -250,7 +288,7 @@ const frame = (now: number): void => {
     hudAt = now;
     const fps = 1000 / (frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length);
     hud.textContent = [
-      `${scenario}  ${count} marbles  seed ${seed}  ${engine}${format ? `  format ${format}: ${roundLabel}` : ''}`,
+      `${course ? `course ${course.name}` : scenario}  ${count} marbles  seed ${seed}  ${engine}${format ? `  format ${format}: ${roundLabel}` : ''}`,
       `sim step  p50 ${pct(stepTimes, 0.5).toFixed(2)}  p95 ${pct(stepTimes, 0.95).toFixed(2)}  max ${Math.max(...stepTimes).toFixed(2)} ms  (budget ${(500 / TUNING.simHz).toFixed(1)})`,
       `render ${fps.toFixed(0)} fps  worst frame ${Math.max(...frameTimes).toFixed(0)} ms  late ticks ${lateTicks}/${ticksSeen}`,
       `finished ${last.finished}  resets ${last.resets}  skipped ${last.skippers}  nudges ${last.nudges}  t ${(last.tick / TUNING.simHz).toFixed(1)} s${cards ? `  cards played ${last.cardsFired}` : ''}`,

@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import { CardBots, EventBots } from '../core/bots.ts';
+import { buildCourseData, type CourseData } from '../core/course-data.ts';
 import type { EventName } from '../core/events.ts';
 import { Endurance, Heats, Relay, type Format } from '../core/formats.ts';
 import { RaftRun, turn } from '../core/rafts.ts';
@@ -15,6 +16,8 @@ import { loadRapier, Race, type EngineName } from '../core/world.ts';
 export interface StartMessage {
   type: 'start';
   scenario: ScenarioName;
+  /** A course from the editor, raced in place of the scenario's own track. */
+  course: CourseData | null;
   count: number;
   seed: string;
   engine: EngineName;
@@ -217,7 +220,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
     sail();
     return;
   }
-  const track = buildScenario(msg.scenario);
+  const track = msg.course ? buildCourseData(msg.course) : buildScenario(msg.scenario);
   // A format runs its own races, one after another; without one there is the single race.
   const format: Format | null =
     msg.format === 'heats'
