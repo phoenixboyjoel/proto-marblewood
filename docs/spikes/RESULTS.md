@@ -826,6 +826,87 @@ zigzags read as sailing, and whether a boat bearing away looks like a mistake or
 unjudged. The page's readout said 30 frames a second in one of them and 12 in another; the pane
 it runs in is hidden, so neither number means anything.
 
+## Step I: three formats (2026-11-23)
+
+**What was built.** `src/core/formats.ts`: ways of making a session out of races. Each runs on
+the page with `?format=heats|endurance|relay` and in a report with `npm run formats -- NAME`.
+Under them the race gained three things: a rule for when it is over (40 s after the first marble
+home, or a cap; whoever is still out is placed by how far they got), marbles that can be held on
+the start pad and let go, and water that runs down over time.
+
+**Heats into a final.** 600 entrants dealt into two heats of 300 on the wide course; the first
+150 home in each go to one final, with start places dealt afresh. Four sessions:
+
+| Measure | Heats |
+|---|---|
+| A heat | 92 to 103 s |
+| The final | 92 to 101 s |
+| The whole session, with a 5 s pause between rounds | 5 minutes |
+| The final winner's place in their heat | 23rd to 149th |
+| Heat order vs final order, among finalists | -0.17 to 0.07 |
+| Of the final's top ten, how many were top ten in their heat | 0 or 1 |
+
+- **It works, and the final is a fresh race.** Where a marble came in its heat says nothing
+  about where it comes in the final. One winner had qualified 149th of 150.
+- **So a heat is a cut, not a seeding.** Half the field goes out and the other half starts
+  level. Whether doing well in a heat should buy anything in the final is a choice.
+- **Five minutes is one race's worth of waiting for a viewer who goes out in a heat.**
+
+**Funnel endurance.** 300 marbles pour into a wide shallow funnel with a small hole and a swirl
+that runs down over 45 s; the last to drop through has won. Ten rounds:
+
+| Measure | Endurance |
+|---|---|
+| The round | 28 to 31 s |
+| First drop | 13 to 14 s |
+| Half the field gone | 21 s |
+| Still circling at the cap | 0 |
+| The last ten, from ten left to none | 1 to 4 s |
+| Order onto the funnel vs result | 0.04 to 0.21 |
+| Resets | 0 to 6 |
+
+- **It is a round, and it is pure luck**, as intended: when a marble arrives says nothing about
+  when it drops.
+- **It is not the long last-marble duel the idea promises.** With 300 marbles the funnel drains
+  as a crowd, and the end is the back of a queue at the hole: the last ten go in under four
+  seconds. The duel belongs to a small field. A final of the last sixteen from a heat would be
+  one; 300 at once is a thirty-second filler.
+
+**Relay.** 300 marbles in 75 teams of four on a short course (61 units). The first of each team
+races; as it crosses the line its team's next marble is let go from the pad. Ten rounds:
+
+| Measure | Relay |
+|---|---|
+| Every team home | 10 of 10 |
+| First leg | 13 to 16 s |
+| First team home | 62 to 68 s |
+| Nine teams in ten home, after the first | 18 s |
+| Lead changes | 11 to 43 |
+| Order after the first leg vs final order | 0.78 to 0.86 |
+| The winning team's place after the first leg | 1st to 7th |
+| Resets | 0 |
+
+- **It works**, and the pad doing duty as the changeover holds up: nothing is reset, nothing
+  falls.
+- **The first leg decides most of it.** The first runners go as a crowd through the pegs and
+  come out spread over several seconds. Everyone after that runs almost alone on an empty
+  track and takes almost the same time, so the gaps from leg one are carried to the line. The
+  later legs need something that varies: a card, an event, or a course where a marble alone can
+  gain or lose.
+
+**Step time.** 5.2 to 5.7 ms at the 99th percentile for heats, 5.3 to 7.8 ms for endurance (the
+whole field on the funnel at once), 1.5 to 2.0 ms for the relay.
+
+**Not built:** heats of anything but 300 dealt from 600; a small-field endurance final; relay
+teams viewers choose; any of the three with cards or events on. Each format runs on one course
+for the whole session.
+
+**Not verified:** each was seen on the Stage in one or two screenshots: the relay's later
+runners waiting on the pad while the first legs race, the field on the funnel, the heat's label
+on the signboard. No round was watched to its end, the changeover between a heat and the final
+was not seen, and nobody has judged whether a marble held floating over the pad reads as a
+team-mate waiting.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.

@@ -1,0 +1,54 @@
+{
+  "when": "2026-11-24T05:16:07.681Z",
+  "format": "heats",
+  "rows": [
+    {
+      "seed": "heats-0",
+      "rounds": 3,
+      "through": 150,
+      "heatSeconds": "92.5 95.3",
+      "finalSeconds": 101,
+      "sessionSeconds": 298.9,
+      "winnerHeatPlace": 23,
+      "heatToFinal": -0.02,
+      "topTenFromHeatTopTen": 0,
+      "stepP99": 5.2
+    },
+    {
+      "seed": "heats-1",
+      "rounds": 3,
+      "through": 150,
+      "heatSeconds": "99.1 97.9",
+      "finalSeconds": 92.3,
+      "sessionSeconds": 299.3,
+      "winnerHeatPlace": 49,
+      "heatToFinal": -0.03,
+      "topTenFromHeatTopTen": 1,
+      "stepP99": 5.58
+    },
+    {
+      "seed": "heats-2",
+      "rounds": 3,
+      "through": 150,
+      "heatSeconds": "99.2 98.1",
+      "finalSeconds": 93,
+      "sessionSeconds": 300.2,
+      "winnerHeatPlace": 46,
+      "heatToFinal": 0.07,
+      "topTenFromHeatTopTen": 0,
+      "stepP99": 5.73
+    },
+    {
+      "seed": "heats-3",
+      "rounds": 3,
+      "through": 150,
+      "heatSeconds": "103.1 91.7",
+      "finalSeconds": 99.2,
+      "sessionSeconds": 304,
+      "winnerHeatPlace": 149,
+      "heatToFinal": -0.17,
+      "topTenFromHeatTopTen": 0,
+      "stepP99": 5.48
+    }
+  ]
+}
