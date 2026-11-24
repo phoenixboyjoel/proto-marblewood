@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Marblewood stage (Phase 0)</title>
+    <title>Marblewood</title>
     <style>
       html,
       body {
@@ -39,12 +39,87 @@
         color: #fff;
         background: #b3261e;
       }
+      [hidden] {
+        display: none !important;
+      }
+      /* The front page (src/front.ts). The Stage keeps the window to itself; this one scrolls. */
+      html.front,
+      html.front body {
+        height: auto;
+        overflow: auto;
+      }
+      #front {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 28px 20px 48px;
+        font: 16px/1.45 system-ui, sans-serif;
+        color: #3a2a12;
+      }
+      #front h1 {
+        margin: 0;
+        font-size: 34px;
+        letter-spacing: 0.01em;
+      }
+      #front .lead {
+        margin: 2px 0 0;
+        color: #6b5230;
+      }
+      #front h2 {
+        margin: 26px 0 10px;
+        font-size: 15px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #8a5a1e;
+      }
+      #front .row {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 14px;
+      }
+      #front .card {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 10px 12px 12px;
+        color: inherit;
+        text-decoration: none;
+        background: #f6e6c4;
+        border: 3px solid #8a5a1e;
+        border-radius: 12px;
+        box-shadow: 0 5px 0 #5e3d12;
+      }
+      #front .card:hover,
+      #front .card:focus-visible {
+        background: #fbefd3;
+        transform: translateY(-2px);
+        box-shadow: 0 7px 0 #5e3d12;
+        outline: none;
+      }
+      #front .card:active {
+        transform: translateY(3px);
+        box-shadow: 0 2px 0 #5e3d12;
+      }
+      #front .card canvas {
+        width: 100%;
+        height: 120px;
+        margin-bottom: 6px;
+        background: #9db8a4;
+        border-radius: 7px;
+      }
+      #front .card strong {
+        font-size: 19px;
+      }
+      #front .card span {
+        font-size: 14px;
+        color: #6b5230;
+      }
     </style>
   </head>
   <body>
     <canvas id="stage"></canvas>
     <pre id="hud" hidden></pre>
     <div id="warn" hidden></div>
-    <script type="module" src="/src/main.ts"></script>
+    <main id="front" hidden></main>
+    <script type="module" src="/src/boot.ts"></script>
   </body>
 </html>

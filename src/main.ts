@@ -7,13 +7,16 @@ import { Stage } from './render/stage.ts';
 import type { PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StartMessage, TickMessage } from './sim/worker.ts';
 
 /**
- * The Stage page for Phase 0: the race, full window, nothing to click. Point an OBS Browser
- * Source at it. Options: ?scenario=wide|machines|water|climb|river|rush|regatta|pileup|jam|loop-tube|loop-open|skip  ?n=300  ?seed=TEXT
+ * The Stage for Phase 0: the race, full window, nothing to click. Point an OBS Browser Source at
+ * it, with a scenario, a course or a format named: an address with none of them is the front page
+ * (boot.ts). Options: ?scenario=wide|machines|water|climb|river|rush|regatta|pileup|jam|loop-tube|loop-open|skip  ?n=300  ?seed=TEXT
  * ?engine=compat|simd|deterministic  ?hud=0 to hide the readout  ?cards=1 for bots playing cards
  * ?wood=0.5 makes that share of the field wood, which floats  ?events=1 for a stand-in crowd
  * ?photo=1 shows the photo of the finish however wide the win.
- * ?course=NAME races courses/NAME.json, a course saved from the editor (edit.html). It is read
- * through the dev server, so it is not there in a build.
+ * ?course=NAME races courses/NAME.json, a course saved from the editor (edit.html): as the file
+ * is now on the dev server, and as it was when built in a build.
+ * ?menu=1 is how the front page sends a visitor here: a way back, and the first three home with
+ * a way to race again. Without it nothing on the Stage can be clicked.
  */
 const params = new URLSearchParams(location.search);
 
@@ -30,10 +33,13 @@ async function loadCourse(name: string): Promise<CourseData> {
           });
           window.parent.postMessage({ type: 'course?' }, location.origin);
         })
-      : await fetch(`/__courses/${encodeURIComponent(name)}`).then((res) => {
-          if (!res.ok) throw new Error(`There is no courses/${name}.json, or this is a build: saved courses are read through the dev server.`);
-          return res.json();
-        });
+      : import.meta.env.DEV
+        ? await fetch(`/__courses/${encodeURIComponent(name)}`).then((res) => {
+            if (!res.ok) throw new Error(`There is no courses/${name}.json.`);
+            return res.json();
+          })
+        : (await import('./saved.ts')).SAVED[name];
+  if (data === undefined) throw new Error(`There is no course called ${name} in this build.`);
   const problems = courseProblems(data);
   if (problems.length > 0) throw new Error(`The course ${name} cannot be raced. ${problems.join('. ')}`);
   return data as CourseData;
@@ -75,6 +81,7 @@ const cards = params.get('cards') === '1';
 const wood = Math.max(0, Math.min(1, Number(params.get('wood') ?? 0) || 0));
 const events = params.get('events') === '1';
 const alwaysPhoto = params.get('photo') === '1';
+const menu = params.get('menu') === '1';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage')!;
 const hud = document.querySelector<HTMLElement>('#hud')!;
@@ -252,6 +259,54 @@ const chime = (): void => {
   tone.stop(audio.currentTime + 0.4);
 };
 
+// For a visitor from the front page: a way back, and the first three home with a way to race
+// again. The words are working labels (TODO(joel)), and a marble is called by its number.
+const signStyle = 'font:600 17px/1.5 system-ui,sans-serif;color:#3a2a12;background:#f6e6c4;border:3px solid #8a5a1e;border-radius:10px;box-shadow:0 5px 0 #5e3d12;';
+const linkStyle = 'font:700 16px system-ui,sans-serif;color:#3a2a12;background:#f1cf8a;border:2px solid #8a5a1e;border-radius:8px;padding:6px 14px;text-decoration:none;';
+const results = document.createElement('div');
+results.style.cssText = `position:fixed;left:50%;bottom:28px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 18px;max-width:92vw;padding:10px 16px;${signStyle}`;
+results.hidden = true;
+if (menu) {
+  const back = document.createElement('a');
+  back.href = './';
+  back.textContent = '‹ Courses';
+  back.style.cssText = `position:fixed;left:14px;top:14px;${linkStyle}`;
+  document.body.append(back, results);
+}
+let resultsFor = '';
+const showResults = (podium: number[]): void => {
+  const key = podium.join(',');
+  if (key === resultsFor) return;
+  resultsFor = key;
+  const again = new URL(location.href);
+  // A named seed would run the same race over again.
+  again.searchParams.delete('seed');
+  const link = (text: string, href: string): HTMLAnchorElement => {
+    const a = document.createElement('a');
+    a.href = href;
+    a.textContent = text;
+    a.style.cssText = linkStyle;
+    return a;
+  };
+  results.replaceChildren(
+    ...podium.map((who, place) => {
+      const cell = document.createElement('span');
+      cell.style.cssText = 'display:flex;align-items:center;gap:6px;white-space:pre;font-variant-numeric:tabular-nums';
+      // In a race a marble keeps its own colour; a raft and a format's entrant have none here.
+      if (!format && scenario !== 'rush') {
+        const dot = document.createElement('span');
+        dot.style.cssText = `width:14px;height:14px;border-radius:50%;background:${stage.colourOf(who)};border:1px solid #3a2a12`;
+        cell.append(dot);
+      }
+      cell.append(`${place + 1}  ${scenario === 'rush' ? 'raft' : 'no.'} ${who + 1}`);
+      return cell;
+    }),
+    link('Race again', again.href),
+    link('Pick another', './'),
+  );
+  results.hidden = false;
+};
+
 let lastFrame = performance.now();
 let hudAt = 0;
 const frame = (now: number): void => {
@@ -277,6 +332,8 @@ const frame = (now: number): void => {
       sign.style.opacity = last.event && !last.event.running ? '0.8' : '1';
     }
     stage.draw(prevP, prevR, currP, currR, alpha, last.leaders, dt);
+    // Three home is a result; fewer when there are fewer to come home.
+    if (menu && last.podium.length >= Math.min(3, scenario === 'rush' ? count / TUNING.raftCrew : count)) showResults(last.podium);
     // Mean speed of the field, from the last two ticks.
     let moved = 0;
     for (let i = 0; i < count * 3; i += 3) moved += Math.hypot(currP[i] - prevP[i], currP[i + 1] - prevP[i + 1], currP[i + 2] - prevP[i + 2]);

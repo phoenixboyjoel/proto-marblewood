@@ -99,6 +99,11 @@ export interface TickMessage {
   rafts: Float32Array;
   /** In a regatta, the way the wind is going, in degrees from +Z towards +X. */
   wind: number | null;
+  /**
+   * The first three home, best first: marbles in a race, rafts in a raft race, boats in a
+   * regatta, and in a format the entrants standing first once the whole session is over.
+   */
+  podium: number[];
 }
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
@@ -159,6 +164,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
           event: null,
           rafts,
           wind: null,
+          podium: sim.finishOrder.slice(0, 3),
         };
         ctx.postMessage(out, [positions.buffer, rotations.buffer, rafts.buffer]);
       }
@@ -212,6 +218,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
           event: null,
           rafts,
           wind: Math.round((sim.wind * 180) / Math.PI),
+          podium: sim.finishOrder.slice(0, 3),
         };
         ctx.postMessage(out, [positions.buffer, rotations.buffer, rafts.buffer]);
       }
@@ -323,6 +330,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
         event: race.event ? { name: race.event.name, running: race.tick >= race.event.starts } : null,
         rafts: new Float32Array(0),
         wind: null,
+        podium: format ? (format.over ? format.standings().slice(0, 3) : []) : race.finishOrder.slice(0, 3),
       };
       ctx.postMessage(out, [positions.buffer, rotations.buffer, movers.buffer, effects.buffer]);
     }
