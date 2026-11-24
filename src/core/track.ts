@@ -1,5 +1,6 @@
 import { merged, pathFrames, resampled, sweep, welded, type Mesh, type Profile, type SweepOptions } from './mesh.ts';
 import { TUNING } from './tuning.ts';
+import { surfaceMesh } from './water.ts';
 import { dist, type Quat, type V3 } from './vec.ts';
 
 export interface Box {
@@ -114,11 +115,27 @@ export interface Mover {
   trigger?: { remainingFront: number; remainingBack: number; load: number; maxWait: number; cycle: number };
 }
 
+/** Water over a stretch of a segment. Depth and current are given by distance along it. */
+export interface WaterDef {
+  segment: string;
+  from: number;
+  to: number;
+  /** Height of the surface above the floor. */
+  depth: (distance: number) => number;
+  /** Speed of the water along the track. */
+  flow: (distance: number) => number;
+}
+
 /** A stretch where standing still is expected, such as the queue for a lift. No shake, no stall reset. */
 export interface HoldDef {
   segment: string;
   from: number;
   to: number;
+  /**
+   * A stretch with no one line through it, such as a bowl: moving about inside it is never
+   * counted as a skip, however much track it appears to gain.
+   */
+  free?: boolean;
 }
 
 export interface TrackDef {
@@ -134,6 +151,7 @@ export interface TrackDef {
   gates?: GateDef[];
   movers?: MoverDef[];
   holds?: HoldDef[];
+  water?: WaterDef[];
   /** Where armed cards fire, by distance along a segment. */
   markers?: { segment: string; distance: number }[];
   /** Named places along a single-segment course, as distance from its start. For reports. */
@@ -168,6 +186,10 @@ export interface Sample {
   half: number;
   /** Least speed along the track here; 0 for no assist. */
   assist: number;
+  /** Height of the water's surface above the floor here; 0 where the track is dry. */
+  depth: number;
+  /** Speed of the water along the track here. */
+  flow: number;
   /** Track distance from here to the finish, by the shortest branch. */
   remaining: number;
   /** Index of the checkpoint sample at or behind this one on the same segment. */
@@ -187,8 +209,12 @@ export interface Track {
   movers: Mover[];
   /** Stretches where a marble may stand still, as `remaining` at the front and at the back. */
   holds: [number, number][];
+  /** Stretches where nothing counts as a skip, as `remaining` at the front and at the back. */
+  free: [number, number][];
   /** Where armed cards fire, as `remaining`, in the order a marble meets them. */
   markers: number[];
+  /** The surface of each stretch of water, to draw. Empty on a dry track. */
+  water: Mesh[];
   marks: Record<string, number>;
   warnings: string[];
   collider: Mesh;
@@ -237,11 +263,13 @@ export function buildTrack(def: TrackDef): Track {
     const frames = pathFrames(path, def.segments[seg].sweep);
     const assist = def.segments[seg].assist;
     const halfAt = def.segments[seg].halfAt;
+    const wet = (def.water ?? []).filter((w) => w.segment === def.segments[seg].id);
     for (let i = 0; i < path.length; i++) {
       if (i > 0) along += dist(path[i - 1], path[i]);
       const push = assist ? assist(along) : 0;
       const half = halfAt ? halfAt(along) : 0.35;
       widest = Math.max(widest, half);
+      const water = wet.find((w) => along >= w.from && along <= w.to);
       // No checkpoints inside an assisted stretch: a marble dropped into a loop has no run-up.
       if (i % every === 0 && push === 0) checkpoint = samples.length;
       samples.push({
@@ -252,6 +280,8 @@ export function buildTrack(def: TrackDef): Track {
         side: frames[i].side,
         half,
         assist: push,
+        depth: water ? Math.max(0, water.depth(along)) : 0,
+        flow: water ? water.flow(along) : 0,
         remaining: remainingAfter(seg) + (lengths[seg] - along),
         checkpoint,
       });
@@ -297,7 +327,15 @@ export function buildTrack(def: TrackDef): Track {
       cycle: m.trigger.cycle,
     },
   }));
+  const free = (def.holds ?? []).filter((h) => h.free).map((h): [number, number] => [remainingAt(h.segment, h.to), remainingAt(h.segment, h.from)]);
   const holds = (def.holds ?? []).map((h): [number, number] => [remainingAt(h.segment, h.to), remainingAt(h.segment, h.from)]);
+  const water = (def.water ?? []).map((w) => {
+    const seg = index.get(w.segment);
+    if (seg === undefined) throw new Error(`Water on unknown segment ${w.segment}`);
+    const first = ranges[seg][0];
+    const at = (distance: number): number => Math.max(first, Math.min(ranges[seg][1] - 1, first + Math.round(distance / TUNING.sampleSpacing)));
+    return surfaceMesh(samples.slice(at(w.from), at(w.to) + 1).filter((s) => s.depth > 0));
+  });
   const markers = (def.markers ?? []).map((m) => remainingAt(m.segment, m.distance)).sort((a, b) => b - a);
   // One grid cell must reach from a marble at the edge of the widest floor to its centre line.
   const CELL = Math.max(1, widest + TUNING.grabRadius);
@@ -347,7 +385,9 @@ export function buildTrack(def: TrackDef): Track {
     gates,
     movers,
     holds,
+    free,
     markers,
+    water,
     marks: def.marks ?? {},
     warnings: def.warnings ?? [],
     collider,

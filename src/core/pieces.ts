@@ -1,6 +1,6 @@
 import { Course } from './course.ts';
 import { blendStops, sweep, wideProfile, type Mesh, type WideShape } from './mesh.ts';
-import { buildTrack, type Box, type GateDef, type HoldDef, type MoverDef, type Peg, type Spawn, type Track } from './track.ts';
+import { buildTrack, type Box, type GateDef, type HoldDef, type MoverDef, type Peg, type Spawn, type Track, type WaterDef } from './track.ts';
 import { TUNING } from './tuning.ts';
 import { add, cross, norm, quatAxis, quatBasis, quatMul, scale, sub, type V3 } from './vec.ts';
 
@@ -33,6 +33,13 @@ export class Layout {
   readonly holds: HoldDef[] = [];
   /** Distances along the course where armed cards fire. */
   readonly markers: number[] = [];
+  readonly water: WaterDef[] = [];
+  /** Stretches of the course with no floor of their own: something else stands in for it. */
+  readonly gaps: [number, number][] = [];
+  /** Each may set the floor's roll at a distance, in radians, or pass by returning null. The last to answer wins. */
+  readonly banks: ((d: number) => number | null)[] = [];
+  /** Stretches where a slow marble is pushed along: from, to, and the least speed it is brought to. */
+  readonly assists: [number, number, number][] = [];
   readonly warnings: string[] = [];
   /** Rows of obstacles, kept so the gaps between them can be checked against the wedge rule. */
   private readonly rows: { d: number; obstacles: Obstacle[] }[] = [];
@@ -133,7 +140,11 @@ export class Layout {
           next: [],
           profile,
           halfAt,
-          sweep: { bank: c.bank(TUNING.curveBank, TUNING.curveBankEase, TUNING.curveBankMinRadius) },
+          assist: this.assists.length > 0 ? (d) => this.assists.reduce((most, [from, to, speed]) => (d >= from && d <= to ? Math.max(most, speed) : most), 0) : undefined,
+          sweep: {
+            bank: this.bank(c.bank(TUNING.curveBank, TUNING.curveBankEase, TUNING.curveBankMinRadius)),
+            skip: this.gaps.length > 0 ? (d) => this.gaps.some(([from, to]) => d > from && d < to) : undefined,
+          },
         },
       ],
       extra: this.extra,
@@ -142,12 +153,22 @@ export class Layout {
       movers: this.movers,
       holds: this.holds,
       markers: this.markers.map((distance) => ({ segment: 'course', distance })),
+      water: this.water,
       marks: c.marks,
       warnings: this.warnings,
       finish: this.finish,
       killY: lowest - 3,
       spawn: this.spawn,
     });
+  }
+
+  /** The curves' own banking, unless a piece has set the roll here itself. */
+  private bank(curves: (d: number) => number): (d: number) => number {
+    return (d) => {
+      let roll: number | null = null;
+      for (const rule of this.banks) roll = rule(d) ?? roll;
+      return roll ?? curves(d);
+    };
   }
 
   /** The two width rules every course is held to. See docs/spikes/RESULTS.md for what broke. */
@@ -550,6 +571,195 @@ export const tippingBucket =
       },
       trigger: { segment: 'course', from: hinge, to: hinge + length, load: o.load, maxWait: o.maxWait ?? TUNING.bucketMaxWait, cycle },
     });
+  };
+
+/**
+ * Water over whatever pieces are laid inside it: a film of `depth` running at `flow` along the
+ * track, eased in and out over a unit at each end. `flume(...)` is the usual way in.
+ */
+export const wet =
+  (o: { depth: number; flow: number }, ...pieces: Piece[]): Piece =>
+  (l) => {
+    const from = l.c.distance;
+    for (const piece of pieces) piece(l);
+    const to = l.c.distance;
+    l.water.push({ segment: 'course', from, to, depth: (d) => o.depth * Math.min(1, d - from, to - d), flow: () => o.flow });
+  };
+
+/**
+ * Feature: a channel of fast shallow water. Marbles ride the current, so a flume is quick even
+ * where it is nearly level, and it carries a pack along without the pack having to push.
+ */
+export const flume = (o: Run & { depth?: number; flow?: number; name?: string }): Piece =>
+  wet({ depth: o.depth ?? TUNING.flumeDepth, flow: o.flow ?? TUNING.flumeFlow }, ramp({ ...o, name: o.name ?? 'flume' }));
+
+/**
+ * Mixer and brake: deep, nearly still water. The floor dips under a level surface and comes back
+ * up to a lip `drop` below where it began. Glass sinks and is rolled along the bottom and up the
+ * far slope by the slow current; wood floats across. It is a place to queue, so it has tall
+ * walls and no stall timer.
+ */
+export const splashPool =
+  (o: { run: number; drop: number; depth?: number; flow?: number; inRun?: number; outRun?: number }): Piece =>
+  (l) => {
+    const c = l.c;
+    const from = l.begin('pool');
+    const depth = o.depth ?? TUNING.poolDepth;
+    const inRun = o.inRun ?? 2;
+    const outRun = o.outRun ?? 3;
+    c.straight(inRun, o.drop + depth);
+    c.straight(o.run - inRun - outRun, 0);
+    c.straight(outRun, -depth);
+    const to = c.distance;
+    // Level with the far lip, plus a little so the lip itself is wet.
+    const surface = c.at(to).pos[1] + 0.06;
+    const flow = o.flow ?? TUNING.poolFlow;
+    l.water.push({ segment: 'course', from, to, depth: (d) => surface - c.at(d).pos[1], flow: () => flow });
+    // The water thins to nothing at the lip, and the last marbles out have nobody behind them to
+    // push: a dozen a race stopped there for good. The current carries them over.
+    l.assists.push([to - outRun - 0.5, to + 0.5, flow]);
+    l.tallWalls(from - 2, to, TUNING.outsideWallHeight);
+    l.holds.push({ segment: 'course', from: from - 4, to });
+  };
+
+/**
+ * Mixer: a wet cone. The track narrows, runs in along the rim and stops; the field circles on the
+ * cone, pulled round by a film of water, and drops through the hole in the middle onto a wide
+ * pan below, which carries on as the track. Nothing in a bowl is a skip: there is no one line
+ * through it, so the whole of it is a place to be, with no stall timer.
+ *
+ * The centre line still runs through it, as a spiral from the rim to the hole. Nothing is built
+ * along that stretch (the floor has a gap); it is there so a marble anywhere on the cone has a
+ * place in the race and a direction for the water to push it.
+ */
+export const bowl =
+  (o: { side?: 1 | -1; approach?: number; approachDrop?: number; panRun?: number; panDrop?: number } = {}): Piece =>
+  (l) => {
+    const c = l.c;
+    const sign = o.side ?? 1;
+    const r0 = TUNING.bowlRadius;
+    const hole = TUNING.bowlHole;
+    const slope = TUNING.bowlSlope;
+    const w = TUNING.bowlEntryHalf;
+    const outer = r0 + w + 0.2;
+    const lean = Math.atan(slope);
+
+    const from = l.begin('bowl');
+    const approach = o.approach ?? 6;
+    l.widen(w, approach - 1);
+    c.straight(approach, o.approachDrop ?? 1.2);
+    const entry = c.distance;
+    const mouth = c.at(entry);
+    const along = norm([mouth.dir[0], 0, mouth.dir[2]]);
+    // The spiral ends inside the hole, so its last samples hang in the air over the pan.
+    const r1 = 0.4;
+    c.spiral(sign * 360 * TUNING.bowlTurns, r0, r1, slope * (r0 - r1));
+    const centre = c.spiralCentre;
+    const spiralEnd = c.distance;
+    c.straight(1, 1.4);
+    const panStart = l.begin('pan');
+    const panHalf = TUNING.bowlPanHalf;
+    c.straight(o.panRun ?? 6, o.panDrop ?? 0.9);
+    const end = c.distance;
+
+    // Progress across the cone: the spiral's turns are `pitch` apart, so each sample answers for
+    // half of that to either side.
+    const band = ((r0 - r1) / TUNING.bowlTurns) * 0.55;
+    l.widths.push([entry, { half: w }], [entry + 0.5, { half: band }], [spiralEnd, { half: band }], [panStart, { half: panHalf }]);
+    l.half = panHalf;
+
+    l.tallWalls(from, entry, TUNING.outsideWallHeight);
+    l.tallWalls(panStart - 0.01, end, TUNING.liftWall);
+    // Where the track overlaps the cone its inner wall is left off: marbles may step down early.
+    const overlap = Math.sqrt(Math.max(0, outer * outer - (r0 - w) * (r0 - w)));
+    l.walls.push((d, shape) => {
+      if (d > entry - overlap && d <= entry) {
+        if (sign > 0) shape.wallR = 0;
+        else shape.wallL = 0;
+      }
+    });
+    // No floor from the mouth to just onto the pan: the cone and the plate below stand in for it.
+    l.gaps.push([entry, panStart + 0.3]);
+    // The floor leans to meet the cone over the last of the approach, and the spiral's samples
+    // lie in the cone's own surface. Winding towards +side puts the centre, the low side, on +side,
+    // and a positive roll lifts +side.
+    l.banks.push((d) => {
+      if (d < entry - 3 || d > panStart) return null;
+      if (d <= entry) return (-sign * lean * (d - (entry - 3))) / 3;
+      if (d <= spiralEnd) return -sign * lean;
+      return (-sign * lean * (panStart - d)) / (panStart - spiralEnd);
+    });
+
+    // The cone, as rings about the centre. Height is set so the cone meets the track at the mouth.
+    const y0 = mouth.pos[1] - 0.02;
+    const height = (r: number): number => y0 - slope * (r0 - r);
+    const rings = 12;
+    const spokes = 56;
+    const positions: number[] = [];
+    const indices: number[] = [];
+    // Left out where the track runs over the cone on its way in.
+    const underTrack = (p: V3): boolean => {
+      const rel: V3 = [p[0] - mouth.pos[0], 0, p[2] - mouth.pos[2]];
+      const back = -(rel[0] * along[0] + rel[2] * along[2]);
+      const across = rel[0] * mouth.side[0] + rel[2] * mouth.side[2];
+      // The track's own floor stops up to half a unit short of the mouth, so the cone carries on under it.
+      return back > 0.6 && Math.abs(across) <= w + 0.15;
+    };
+    const point = (r: number, k: number, lift = 0): V3 => {
+      const a = (k / spokes) * Math.PI * 2;
+      return [centre[0] + Math.cos(a) * r, height(r) + lift, centre[2] + Math.sin(a) * r];
+    };
+    const quad = (a: V3, b: V3, c2: V3, d: V3): void => {
+      const mid: V3 = [(a[0] + b[0] + c2[0] + d[0]) / 4, 0, (a[2] + b[2] + c2[2] + d[2]) / 4];
+      if (underTrack(mid)) return;
+      const base = positions.length / 3;
+      positions.push(...a, ...b, ...c2, ...d);
+      // Wound so the face looks up, or inwards for the wall.
+      indices.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
+    };
+    for (let ring = 0; ring < rings; ring++) {
+      const ra = hole + ((outer - hole) * ring) / rings;
+      const rb = hole + ((outer - hole) * (ring + 1)) / rings;
+      for (let k = 0; k < spokes; k++) quad(point(ra, k), point(ra, k + 1), point(rb, k), point(rb, k + 1));
+    }
+    for (let k = 0; k < spokes; k++) quad(point(outer, k), point(outer, k + 1), point(outer, k, TUNING.bowlWall), point(outer, k + 1, TUNING.bowlWall));
+    l.extra.push({ positions, indices });
+
+    // Under the hole: the pan's own slope carried back, with walls, so whatever falls behind the
+    // start of the pan rolls forward onto it.
+    const first = c.at(panStart + 0.3);
+    const origin = add(first.pos, scale(first.dir, -0.3));
+    const reach = hole + 2.4;
+    const at = (back: number, across: number, lift = 0): V3 => add(add(add(origin, scale(first.dir, -back)), scale(first.side, across)), [0, lift, 0]);
+    const tall = TUNING.liftWall;
+    // It runs a unit on under the start of the pan, a hair below it, so there is no slot between them.
+    const on = -1;
+    const plate: V3[][] = [
+      [at(reach, -panHalf, -0.01), at(on, -panHalf, -0.01), at(reach, panHalf, -0.01), at(on, panHalf, -0.01)],
+      [at(reach, -panHalf), at(reach, panHalf), at(reach, -panHalf, tall), at(reach, panHalf, tall)],
+      [at(on, -panHalf), at(reach, -panHalf), at(on, -panHalf, tall), at(reach, -panHalf, tall)],
+      [at(reach, panHalf), at(on, panHalf), at(reach, panHalf, tall), at(on, panHalf, tall)],
+    ];
+    const pan: number[] = [];
+    const panFaces: number[] = [];
+    for (const [a, b, c2, d] of plate) {
+      const base = pan.length / 3;
+      pan.push(...a, ...b, ...c2, ...d);
+      panFaces.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
+    }
+    l.extra.push({ positions: pan, indices: panFaces });
+
+    // The swirl slows towards the middle. At one speed all the way in, a marble settles into the
+    // orbit where the cone's pull matches that speed: 16 a race circled just outside the hole for good.
+    const [rim, middle] = TUNING.bowlFlow;
+    l.water.push({
+      segment: 'course',
+      from: entry,
+      to: spiralEnd,
+      depth: () => TUNING.bowlDepth,
+      flow: (d) => rim + ((middle - rim) * (d - entry)) / (spiralEnd - entry),
+    });
+    l.holds.push({ segment: 'course', from: from - 2, to: panStart + 2, free: true });
   };
 
 /**

@@ -12,6 +12,8 @@ export class Course {
   /** Every turn laid, for banking: where it starts and ends and which way it goes. */
   readonly turns: { from: number; to: number; sign: number; radius: number }[] = [];
   distance = 0;
+  /** The centre the last spiral wound about. */
+  spiralCentre: V3 = [0, 0, 0];
 
   private pos: V3;
   private dir: V3;
@@ -60,6 +62,31 @@ export class Course {
       this.push([p[0], y0 - (drop * i) / steps, p[2]]);
     }
     this.turns.push({ from, to: this.distance, sign, radius });
+    return this;
+  }
+
+  /**
+   * Wind about a fixed centre through `degrees` (positive towards +side), the radius going from
+   * `r0` to `r1`, falling by `drop`. Not banked by `bank`: a spiral's floor is whatever it winds over.
+   */
+  spiral(degrees: number, r0: number, r1: number, drop: number): this {
+    const sign = Math.sign(degrees);
+    const angle = (Math.abs(degrees) * Math.PI) / 180;
+    const steps = Math.max(8, Math.round((angle * (r0 + r1)) / 2 / 0.5));
+    const dir0 = this.dir;
+    const side0 = scale(this.side, sign);
+    const centre = add(this.pos, scale(side0, r0));
+    const y0 = this.pos[1];
+    let before = this.pos;
+    for (let i = 1; i <= steps; i++) {
+      const a = (angle * i) / steps;
+      const r = r0 + ((r1 - r0) * i) / steps;
+      const p = add(add(centre, scale(side0, -r * Math.cos(a))), scale(dir0, r * Math.sin(a)));
+      before = this.pos;
+      this.push([p[0], y0 - (drop * i) / steps, p[2]]);
+    }
+    this.dir = norm([this.pos[0] - before[0], 0, this.pos[2] - before[2]]);
+    this.spiralCentre = [centre[0], y0, centre[2]];
     return this;
   }
 

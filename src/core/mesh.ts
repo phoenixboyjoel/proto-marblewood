@@ -131,6 +131,8 @@ export interface SweepOptions {
    * outside wall.
    */
   bank?: (distance: number) => number;
+  /** Leave the surface out between rings whose midpoint, by distance along the path, this accepts. */
+  skip?: (distance: number) => boolean;
 }
 
 export interface WideShape {
@@ -225,7 +227,11 @@ export function sweep(path: V3[], profile: Profile, options: SweepOptions = {}):
     }
   }
 
+  let travelled = 0;
   for (let i = 0; i < n - 1; i++) {
+    const step = Math.hypot(path[i + 1][0] - path[i][0], path[i + 1][1] - path[i][1], path[i + 1][2] - path[i][2]);
+    travelled += step;
+    if (options.skip?.(travelled - step / 2)) continue;
     for (let j = 0; j < ringSize - 1; j++) {
       const a = i * ringSize + j;
       const b = (i + 1) * ringSize + j;

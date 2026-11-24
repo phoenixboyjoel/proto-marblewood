@@ -99,6 +99,37 @@ export const TUNING = {
   featherMass: 0.4,
   /** How long a Boost or a Hop shows on the Stage. */
   cardFlashSeconds: 0.6,
+  /**
+   * Water (src/core/water.ts). Drag is how fast a marble under water takes up the water's own
+   * speed, per second. The current by a wall is slower than mid-channel by waterEdgeSlow.
+   */
+  waterDrag: 3,
+  waterEdgeSlow: 0.4,
+  /** Lift on a marble fully under water, as a share of its weight. Under 1 sinks, over 1 floats. */
+  buoyancyGlass: 0.4,
+  buoyancyWood: 1.5,
+  /** Flume: a thin fast film. Depth and speed of the water. */
+  flumeDepth: 0.22,
+  flumeFlow: 6,
+  /** Splash pool: depth at the deepest, and the slow current that keeps it draining. */
+  poolDepth: 0.6,
+  poolFlow: 2.5,
+  /**
+   * Bowl: a wet cone the field enters along the rim, circles, and leaves through a hole in the
+   * middle. Radius of the line it enters on, radius of the hole, rise per unit outwards, turns
+   * of the way through it, height of its outer wall, its film of water, and the swirl's speed at
+   * the rim and at the hole.
+   */
+  bowlRadius: 4.5,
+  bowlHole: 1.3,
+  bowlSlope: 0.3,
+  bowlTurns: 1.25,
+  bowlWall: 1,
+  bowlDepth: 0.15,
+  bowlFlow: [3, 1.2],
+  /** The track's half-width where it meets the bowl, and of the pan that catches what falls through. */
+  bowlEntryHalf: 1.2,
+  bowlPanHalf: 3,
   /** Height of the low wall on a balcony deck. Lower means more marbles go over it. */
   balconyWall: 0.08,
   /** Pegs are the bouncy thing on a track; they average with the marble's own bounce. */

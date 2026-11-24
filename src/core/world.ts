@@ -5,6 +5,7 @@ import { PRNG } from './rng.ts';
 import type { Mover, MoverKind, Track } from './track.ts';
 import { TUNING } from './tuning.ts';
 import { add, dist, scale, type V3 } from './vec.ts';
+import { submerged, waterPush, type Material } from './water.ts';
 
 export type Rapier = typeof import('@dimforge/rapier3d-compat');
 type World = InstanceType<Rapier['World']>;
@@ -42,6 +43,8 @@ export interface RaceOptions {
   nudges?: boolean;
   /** Kinds of moving piece to leave out, to measure what each one does. */
   without?: MoverKind[];
+  /** Share of the field made of wood, which floats. The rest is glass, which sinks. Only matters in water. */
+  woodShare?: number;
   /** Off to measure what "stronger at the back" does: every card is then worth the same anywhere. */
   cardScaling?: boolean;
 }
@@ -127,6 +130,8 @@ export class Race {
   /** The tick each gate lifted on, and how many marbles were at it. */
   readonly gateOpenedAt: number[] = [];
   readonly gateWaiting: number[] = [];
+  /** What each marble is made of. */
+  readonly materials: Material[] = [];
   /** The track's moving pieces that are in this race. */
   readonly movers: Mover[];
   /** xyz then xyzw per mover, refreshed every tick. */
@@ -212,6 +217,9 @@ export class Race {
     this.states = [];
 
     const rng = new PRNG(options.seed);
+    // Its own stream, so dealing materials does not change where anything starts.
+    const materialRng = new PRNG(`${options.seed}-materials`);
+    const woodShare = options.woodShare ?? 0;
     this.rng = rng;
     this.nudges = options.nudges ?? true;
     this.cardScaling = options.cardScaling ?? true;
@@ -243,6 +251,7 @@ export class Race {
       this.flashKind.push(0);
       this.net.push(false);
       this.states.push(newMarbleState(track));
+      this.materials.push(materialRng.next() < woodShare ? 'wood' : 'glass');
     }
     this.read();
   }
@@ -276,6 +285,8 @@ export class Race {
           if (manifold.numContacts() > 0) touching = true;
         });
       }
+      // A marble floating in water touches nothing, and is still on the track.
+      if (!touching && this.track.water.length > 0) touching = this.afloat([t.x, t.y, t.z]);
       let event: ProgressEvent = updateProgress(this.track, st, [t.x, t.y, t.z], [v.x, v.y, v.z], touching, this.tick, this.rules);
       if (this.waiting(st.remaining)) {
         // Held at a closed gate, or queueing for a moving piece: not stalled, and not to be shaken.
@@ -294,6 +305,16 @@ export class Race {
           st.noGainTicks -= TUNING.simHz;
           this.queueWaits++;
           event = 'none';
+        }
+      }
+      if (event === 'none' && st.airTicks === 0 && st.sample >= 0 && this.track.water.length > 0) {
+        const push = waterPush(this.track.samples[st.sample], [t.x, t.y, t.z], [v.x, v.y, v.z], this.materials[i]);
+        if (push) {
+          // Kept in `v`, so the shake and the assist below add to it.
+          v.x += push[0];
+          v.y += push[1];
+          v.z += push[2];
+          body.setLinvel(v, true);
         }
       }
       if (event === 'none' && st.airTicks === 0 && st.sample >= 0) {
@@ -464,6 +485,19 @@ export class Race {
 
   free(): void {
     this.world.free();
+  }
+
+  /** Whether a point is under the surface of any water on the track. */
+  private afloat(p: V3): boolean {
+    for (const k of this.track.near(p)) {
+      const s = this.track.samples[k];
+      if (s.depth <= 0) continue;
+      const d = [p[0] - s.pos[0], p[1] - s.pos[1], p[2] - s.pos[2]];
+      const along = d[0] * s.tan[0] + d[1] * s.tan[1] + d[2] * s.tan[2];
+      const lateral = d[0] * s.side[0] + d[1] * s.side[1] + d[2] * s.side[2];
+      if (Math.abs(along) <= TUNING.sampleSpacing && Math.abs(lateral) <= s.half && submerged(s, p) > 0) return true;
+    }
+    return false;
   }
 
   private waiting(remaining: number): boolean {

@@ -68,7 +68,9 @@ function sampleDistance(s: Sample, pos: V3): number {
   const dy = pos[1] - (s.pos[1] + s.nrm[1] * r);
   const dz = pos[2] - (s.pos[2] + s.nrm[2] * r);
   const along = dx * s.tan[0] + dy * s.tan[1] + dz * s.tan[2];
-  const off = dx * s.nrm[0] + dy * s.nrm[1] + dz * s.nrm[2];
+  let off = dx * s.nrm[0] + dy * s.nrm[1] + dz * s.nrm[2];
+  // In water a marble may float: anywhere from the floor up to the surface is on the track.
+  if (s.depth > 0) off -= Math.max(0, Math.min(off, s.depth));
   const lateral = Math.abs(dx * s.side[0] + dy * s.side[1] + dz * s.side[2]);
   // A trough's own 0.35 is covered by the grab radius; only wider floors need the allowance.
   const across = Math.max(0, lateral - Math.max(0, s.half - 0.35));
@@ -177,7 +179,8 @@ export function updateProgress(
   // A skip gains far more track than the marble actually travelled: it left the course and
   // rejoined further on. A jump off a step also lands ahead, but it covered that ground.
   const moved = Math.hypot(pos[0] - st.lastGround[0], pos[1] - st.lastGround[1], pos[2] - st.lastGround[2]);
-  if (st.sample >= 0 && gain > TUNING.skipOffThreshold && gain > moved * 1.5) {
+  const roaming = track.free.some(([front, back]) => s.remaining >= front && st.remaining <= back);
+  if (st.sample >= 0 && !roaming && gain > TUNING.skipOffThreshold && gain > moved * 1.5) {
     if (rules.skips === 'off') return 'skip-off';
     // One fall may not skip more than a set share of the course. Without this a marble that
     // spilled off the start pad landed on the last straight and won in 12 seconds.
