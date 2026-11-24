@@ -1097,6 +1097,14 @@ marble round a loop is unjudged. The frame rate is not measured (the loop and th
   thing that happens when a bend is added.
 - **Race it.** The Stage opens in a frame over the picture and races the course as it stands,
   saved or not: it asks the editor's page for the course and is sent it as data.
+- **Measure.** A worker races the course flat out with nothing drawn, for as many races as
+  asked, and the panel marks each of the plan's bounds pass, over or under: everyone home, nine
+  in ten home after the first, resets, skips, start order, quarter-way order, step time. Under
+  that, piece by piece, how settled the order is and how much each piece mixed it, and where
+  the resets happened and why ("corkscrew: fell off 2"). The seeds and the engine are the race
+  report's, so the numbers are the ones `npm run race` prints. A race of 300 takes about 20 s.
+  The bounds themselves are in `tuning.ts` now (`boundSpreadSeconds` and four more); they were
+  only in the plan.
 - **Save.** `courses/NAME.json`, one piece to a line, written through the dev server. The Stage
   races one with `?course=NAME`; `npm run race -- --course NAME` and `npm run finish -- --course
   NAME` measure one.
@@ -1121,6 +1129,10 @@ list and a form beside a picture.
 | A loop on a floor 10 marbles wide | Reported by the builder (it fouls its own next turn) and as running through itself |
 | A saved course, raced from Node (2 races, 300 marbles) and on the Stage | Raced; all home |
 | A course with unsaved changes, raced from the editor | Raced as edited, not as last saved |
+| Measure in the editor: a copy of `stunt`, two races of 300, against the recorded rows | Identical: first home 32.9 and 36.3 s, 90% after 32.4 and 31.5 s, resets 1 and 4, skippers 9 and 5, start order 0.34 and 0.29, quarter-way 0.66 and 0.67 |
+| The same measuring code run in Node against the same rows | Identical |
+| `npm run race` on `stunt` after it was made to share the rank calculation | Identical to the recorded rows, two seeds |
+| Measure, stopped part way; the course edited after a measure | Stops and says so; the results stay and are marked as being for the course as it was |
 
 The editor's controls (add a piece, move it earlier and later, duplicate, remove, edit a number,
 a bad value, undo, rename, save, open a saved course and a built-in one, pick a piece by clicking
@@ -1128,15 +1140,19 @@ the course, turn and zoom the camera, race, leave a race) were each driven once 
 browser pane and read back.
 
 **Not built:** dragging in 3D; a branch or a fork (a course is one line; so is the builder);
-editing where a course starts; a measured race inside the editor (the numbers come from `npm run
-race`); deleting or renaming a saved file from the editor; a course in a build (a saved course
+editing where a course starts; cards, wood, events and the census in the editor's Measure (those
+are still `npm run race` only); the "first ten into the finale" row, which needs to be told which
+piece the finale is; deleting or renaming a saved file from the editor; a course in a build (a saved course
 is read through the dev server, so the built Stage cannot race one); a saved course does not
 follow `tuning.ts` where a built-in one does (a copy of the finale gate's wait holds the number,
 not the name).
 
 **Not verified:** nobody has used it by hand. It was looked at in an 800 by 600 pane only. The frame rate of the picture is not
 measured. The self-crossing check is a rule of thumb (samples a unit apart, 1.5 of height): it
-was right on the cases above and has been tried on no others. Only the wide course was re-raced;
+was right on the cases above and has been tried on no others. The editor's Measure and the race
+report work the same numbers out in two loops (the report's also runs cards and events): they
+agree today on the rows above, and nothing but a comment keeps them agreeing. The step time
+Measure shows is the browser's, on this machine, with whatever else it is doing. Only the wide course was re-raced;
 the other eight were compared as built, not raced.
 
 ## Not done
