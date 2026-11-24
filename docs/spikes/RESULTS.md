@@ -1155,6 +1155,86 @@ agree today on the rows above, and nothing but a comment keeps them agreeing. Th
 Measure shows is the browser's, on this machine, with whatever else it is doing. Only the wide course was re-raced;
 the other eight were compared as built, not raced.
 
+## A course made in the editor: `batches` (2026-11-24)
+
+The first course that did not start as TypeScript: built in the editor from a copy of `sprint`,
+measured there, saved to `courses/batches.json`. The id is a working one; the player-facing name
+is `TODO(joel)`. It asks two things no built-in course does: what pendulums do to the pack
+straight off the pad, and whether a tipping bucket can stand in for the gate in front of the
+balcony, feeding it thirty marbles at a time.
+
+Pad, pendulums, a bend the other way from the built-in courses, lanes with pegs, the bucket, a
+narrowing, the balcony, a corkscrew, then the wide course's finale (pen, short hold, pegs, line).
+158.8 units long, falling 14.9.
+
+**Measured: five races of 300, seeds `report-0` to `report-4`.**
+
+| Measure | Bound | Measured | |
+|---|---|---|---|
+| Everyone finishes | 100% | all home | pass |
+| First finisher | not set (`TODO(joel)`) | 36.7 to 42.5 s | |
+| 90% home after the first | under 35 s | 26.2 to 30.7 s | pass |
+| Resets | under 5% | 2.0 to 3.3% | pass |
+| Marbles taking a skip | 3 to 15% | 4.3 to 6.3% | pass |
+| Start order kept | under 0.4 | 0.25 to 0.32 | pass |
+| Quarter-way order kept | under 0.5 | 0.61 to 0.68 | **over** |
+| Step time, 99th percentile | under 8.3 ms | 5.2 to 5.6 ms in the browser | pass |
+
+`npm run race -- --course batches --races 5` gives the same range on every row
+(`race-latest-course-batches.json`). That is the second course the editor's Measure has been
+held against the race report on, and the first over five races.
+
+**Piece by piece** (means of five; kept is how much of the order the piece before left alone):
+
+| From | Settled | Kept | Winner was |
+|---|---|---|---|
+| pendulums | 0.57 | 0.64 | 67th |
+| sweeper | 0.68 | 0.81 | 26th |
+| lanes | 0.67 | 0.99 | 22nd |
+| bucket | 0.91 | 0.77 | 20th |
+| narrows | 0.93 | 0.98 | 20th |
+| deckB | 0.98 | 0.96 | 18th |
+| corkscrew, pen | 0.98 | 1.00 | 18th |
+| pegs | 0.98 | 1.00 | 5th |
+| home | 1.00 | 0.98 | |
+
+- **Pendulums work on the pack** (0.81 kept). The machines course meets them after its lift,
+  as a stream; here they are the first thing the heap meets.
+- **The lanes' pegs are the course's mixer** (0.77), and after them nothing moves much: the
+  order going into the bucket is 0.91 of the finishing order.
+- **The bucket feeds the balcony, and locks the order.** Batches of thirty put 4 to 6% of the
+  field over the low wall, inside the bound. But a batch leaves in the order it arrived and the
+  batches leave in turn (0.98 kept), so the field is never one pack again. The quarter-way miss
+  is that: the built-in courses with no gate in the middle record the same (machines 0.64 to
+  0.71, stunt 0.65 to 0.70), and those with one do better without meeting it either (wide 0.51
+  to 0.67, climb 0.48 to 0.66). No course has yet held 0.5 in every race.
+- **The corkscrew mixes nothing and drops nobody** in these five races.
+- **The finale does its job for the front**: the winner is 18th into the pen and 5th out of the
+  hold.
+
+**What was tried on the way** (three races each, in the editor):
+
+| Change | What it did |
+|---|---|
+| Hairpin towards the lanes, as first laid | The corkscrew wound through the upper deck. The self-crossing check said so, twice; turned the hairpin outwards |
+| Bucket `holdBack` 12, to stop "lanes: stalled" | 4 to 25 marbles never home. The stall timer had been what freed marbles hung at the lanes' pegs; with no timer there they stay. Undone |
+| A plain stretch (8, then 12 long) for the queue, bucket `load` 40 | Stalls in the lanes unchanged (14 and 13 in three races, from 17); skips down to 2.3% in one race. Undone |
+| Lane pegs at 0.34 across, not 0.28 | Stalls unchanged (12 in three races). Undone |
+| Lanes with no pegs | No stalls at all, resets 0 to 1%, skips 11.0 to 14.7%, 90% home 23 s after the first; but the lanes then mix nothing and quarter-way order is 0.72 to 0.77. Not kept |
+| A peg field where the lanes were | Mixes nothing (0.98): the field reaches it as a stream. Quarter-way 0.88 to 0.91 and 90% home 37 to 39 s after the first. Not kept |
+
+**Found about a built-in piece.** The stalls are the lanes', not this course's: with pegs down
+them the lanes hang a few marbles every race on every course that has them (wide 4, 6 and 7 in
+three races; climb 3 and 5 in two), and the stall timer puts them back. Left with no timer, four
+marbles sat there for the whole race, one of them perched off the floor. Moving the pegs 0.06 did
+not change it. Why they hang is not known. The built-in lanes are untouched.
+
+**Not verified:** nobody has watched this course race; it was measured with nothing drawn and
+seen as a still picture in the editor. It was not raced with cards, events, wood or pickups. The
+bucket against a gate in the same place was not measured; what is said about it comes from the
+piece-by-piece table and from the built-in courses. Each variant above was three races. The
+editor was driven by script, as before.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
