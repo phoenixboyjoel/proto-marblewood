@@ -3,7 +3,7 @@ import { makeRandomSeedString } from './core/rng.ts';
 import { TUNING } from './core/tuning.ts';
 import { ENGINES, type EngineName } from './core/world.ts';
 import { Stage } from './render/stage.ts';
-import type { ReadyMessage, StartMessage, TickMessage } from './sim/worker.ts';
+import type { ReadyMessage, RoundMessage, StartMessage, TickMessage } from './sim/worker.ts';
 
 /**
  * The Stage page for Phase 0: the race, full window, nothing to click. Point an OBS Browser
@@ -12,10 +12,23 @@ import type { ReadyMessage, StartMessage, TickMessage } from './sim/worker.ts';
  * ?wood=0.5 makes that share of the field wood, which floats  ?events=1 for a stand-in crowd.
  */
 const params = new URLSearchParams(location.search);
-const scenario = (SCENARIOS as string[]).includes(params.get('scenario') ?? '') ? (params.get('scenario') as ScenarioName) : 'wide';
-const asked = Math.max(1, Math.min(1000, Number(params.get('n') ?? 300) || 300));
-// A raft race draws whole crews: the count is rounded down to a number of full rafts.
-const count = scenario === 'rush' ? Math.max(TUNING.raftCrew, Math.floor(asked / TUNING.raftCrew) * TUNING.raftCrew) : asked;
+// ?format=heats|endurance|relay runs a format, each on the course it was built for.
+const asked = params.get('format');
+const format = asked === 'heats' || asked === 'endurance' || asked === 'relay' ? asked : null;
+const scenario: ScenarioName =
+  format === 'heats'
+    ? 'wide'
+    : format === 'endurance'
+      ? 'funnel'
+      : format === 'relay'
+        ? 'sprint'
+        : (SCENARIOS as string[]).includes(params.get('scenario') ?? '')
+          ? (params.get('scenario') as ScenarioName)
+          : 'wide';
+const wanted = Math.max(1, Math.min(1000, Number(params.get('n') ?? 300) || 300));
+// A raft race draws whole crews, and a relay whole teams: the count is rounded down to fit.
+const whole = scenario === 'rush' ? TUNING.raftCrew : format === 'relay' ? TUNING.relayLegs : 1;
+const count = Math.max(whole, Math.floor(wanted / whole) * whole);
 const seed = params.get('seed') ?? makeRandomSeedString();
 const engine = (params.get('engine') ?? 'compat') in ENGINES ? ((params.get('engine') ?? 'compat') as EngineName) : 'compat';
 const showHud = params.get('hud') !== '0';
@@ -50,9 +63,17 @@ let ticksSeen = 0;
 let lateTicks = 0;
 
 const worker = new Worker(new URL('./sim/worker.ts', import.meta.url), { type: 'module' });
-worker.onmessage = (event: MessageEvent<TickMessage | ReadyMessage>) => {
+let roundLabel = '';
+let roundUntil = 0;
+worker.onmessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage>) => {
   const msg = event.data;
   if (msg.type === 'ready') stage.setWood(msg.wood);
+  if (msg.type === 'round') {
+    // A new round: paint each marble as the entrant it now is, and say which round it is.
+    stage.paint(msg.entrants, msg.total);
+    roundLabel = msg.label;
+    roundUntil = performance.now() + 4000;
+  }
   if (msg.type !== 'tick') return;
   const now = performance.now();
   // A tick that arrives more than half a tick late means the simulation fell behind real time.
@@ -71,7 +92,7 @@ worker.onmessage = (event: MessageEvent<TickMessage | ReadyMessage>) => {
   stepTimes.push(msg.stepMs);
   if (stepTimes.length > 600) stepTimes.shift();
 };
-const start: StartMessage = { type: 'start', scenario, count, seed, engine, cards, wood, events };
+const start: StartMessage = { type: 'start', scenario, count, seed, engine, cards, wood, events, format };
 worker.postMessage(start);
 
 // A rolling-noise bed whose loudness follows the field's speed, to prove audio reaches OBS.
@@ -131,7 +152,7 @@ const frame = (now: number): void => {
     stage.setMovers(prevM, currM, alpha);
     stage.setRafts(prevRafts, currRafts, alpha, scenario === 'regatta' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta');
     stage.setEffects(last.effects);
-    const showing = last.event ? `${last.event.name}${last.event.running ? '' : ' ...'}` : '';
+    const showing = last.event ? `${last.event.name}${last.event.running ? '' : ' ...'}` : now < roundUntil ? roundLabel : '';
     if (showing !== signed) {
       if (last.event && !signed.startsWith(last.event.name)) chime();
       signed = showing;
@@ -151,7 +172,7 @@ const frame = (now: number): void => {
     hudAt = now;
     const fps = 1000 / (frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length);
     hud.textContent = [
-      `${scenario}  ${count} marbles  seed ${seed}  ${engine}`,
+      `${scenario}  ${count} marbles  seed ${seed}  ${engine}${format ? `  format ${format}: ${roundLabel}` : ''}`,
       `sim step  p50 ${pct(stepTimes, 0.5).toFixed(2)}  p95 ${pct(stepTimes, 0.95).toFixed(2)}  max ${Math.max(...stepTimes).toFixed(2)} ms  (budget ${(500 / TUNING.simHz).toFixed(1)})`,
       `render ${fps.toFixed(0)} fps  worst frame ${Math.max(...frameTimes).toFixed(0)} ms  late ticks ${lateTicks}/${ticksSeen}`,
       `finished ${last.finished}  resets ${last.resets}  skipped ${last.skippers}  nudges ${last.nudges}  t ${(last.tick / TUNING.simHz).toFixed(1)} s${cards ? `  cards played ${last.cardsFired}` : ''}`,

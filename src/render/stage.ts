@@ -15,6 +15,7 @@ export class Stage {
   private readonly camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 400);
   private readonly marbles: THREE.InstancedMesh;
   private readonly count: number;
+  private readonly seed: string;
   private readonly look = new THREE.Vector3();
   private readonly dummy = new THREE.Object3D();
   private readonly qa = new THREE.Quaternion();
@@ -36,6 +37,7 @@ export class Stage {
 
   constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string) {
     this.count = count;
+    this.seed = seed;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(1);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -181,6 +183,20 @@ export class Stage {
     this.gates.forEach((bar, i) => {
       bar.visible = !open[i];
     });
+  }
+
+  /**
+   * Paint each marble as the entrant it is in this round. An entrant keeps one colour through a
+   * session, whichever race and whichever place on the pad it is given.
+   */
+  paint(entrants: number[], total: number): void {
+    const rng = new PRNG(`${this.seed}-colours`);
+    const palette: THREE.Color[] = [];
+    for (let k = 0; k < total; k++) palette.push(new THREE.Color().setHSL(rng.next(), 0.75, 0.45 + rng.next() * 0.2));
+    entrants.forEach((id, marble) => {
+      if (marble < this.count && id < total) this.marbles.setColorAt(marble, palette[id]);
+    });
+    if (this.marbles.instanceColor) this.marbles.instanceColor.needsUpdate = true;
   }
 
   /** Paint the wooden marbles as wood. */

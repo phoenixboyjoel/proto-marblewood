@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { CardBots, EventBots } from '../core/bots.ts';
 import type { EventName } from '../core/events.ts';
+import { Endurance, Heats, Relay, type Format } from '../core/formats.ts';
 import { RaftRun, turn } from '../core/rafts.ts';
 import { Regatta } from '../core/regatta.ts';
 import { buildScenario, type ScenarioName } from '../core/scenarios.ts';
@@ -23,6 +24,18 @@ export interface StartMessage {
   wood: number;
   /** A stand-in crowd calls events. */
   events: boolean;
+  /** Run a format in place of one race. */
+  format: 'heats' | 'endurance' | 'relay' | null;
+}
+
+/** Sent when a round begins: who each marble on the track now is. */
+export interface RoundMessage {
+  type: 'round';
+  /** A working label. What a viewer reads is TODO(joel). */
+  label: string;
+  entrants: number[];
+  /** How many entrants there are in the whole session. */
+  total: number;
 }
 
 export interface ReadyMessage {
@@ -177,11 +190,23 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
     sail();
     return;
   }
-  const race = new Race(R, buildScenario(msg.scenario), { count: msg.count, seed: msg.seed, woodShare: msg.wood });
-  const bots = msg.cards ? new CardBots(race, msg.seed) : null;
-  const crowd = msg.events ? new EventBots(race, msg.seed) : null;
-  const ready: ReadyMessage = { type: 'ready', wood: race.materials.map((m) => m === 'wood') };
+  const track = buildScenario(msg.scenario);
+  // A format runs its own races, one after another; without one there is the single race.
+  const format: Format | null =
+    msg.format === 'heats'
+      ? new Heats(R, track, { entrants: msg.count * 2, heat: msg.count, seed: msg.seed })
+      : msg.format === 'endurance'
+        ? new Endurance(R, track, { count: msg.count, seed: msg.seed })
+        : msg.format === 'relay'
+          ? new Relay(R, track, { count: msg.count, seed: msg.seed })
+          : null;
+  const single = format ? null : new Race(R, track, { count: msg.count, seed: msg.seed, woodShare: msg.wood });
+  const bots = single && msg.cards ? new CardBots(single, msg.seed) : null;
+  const crowd = single && msg.events ? new EventBots(single, msg.seed) : null;
+  const ready: ReadyMessage = { type: 'ready', wood: (format ? format.race : single!).materials.map((m) => m === 'wood') };
   ctx.postMessage(ready);
+  const total = msg.format === 'heats' ? msg.count * 2 : msg.count;
+  let shown = -1;
 
   let next = performance.now();
   const loop = (): void => {
@@ -193,18 +218,27 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
       const t0 = performance.now();
       bots?.step();
       crowd?.step();
-      race.step();
+      if (format) format.step();
+      else single!.step();
       const stepMs = performance.now() - t0;
       next += TICK_MS;
       steps++;
+      const race = format ? format.race : single!;
+      if (format && format.round !== shown) {
+        shown = format.round;
+        const round: RoundMessage = { type: 'round', label: format.label, entrants: format.entrants.slice(), total };
+        ctx.postMessage(round);
+      }
       const positions = race.positions.slice();
       const rotations = race.rotations.slice();
       const movers = race.moverPoses.slice();
       const effects = race.effects.slice();
-      const leaders = race
-        .standings()
-        .filter((i) => race.states[i].finishedTick < 0)
-        .slice(0, 8);
+      const leaders = format
+        ? format.leaders()
+        : race
+            .standings()
+            .filter((i) => race.states[i].finishedTick < 0)
+            .slice(0, 8);
       const out: TickMessage = {
         type: 'tick',
         tick: race.tick,
