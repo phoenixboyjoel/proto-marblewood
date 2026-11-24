@@ -49,10 +49,14 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     0.05, all forty every time. Rafts are raced by `RaftRun`, beside `Race`; the `rush` scenario
     is theirs and marbles cannot race it.
 
+13. **Anything that sails itself needs a way out of a dead stop** (`src/core/regatta.ts`). A boat
+    cannot drive into the wind, so one pressed against a buoy or a wall with the wind ahead stays
+    there for good. Boats steer round a buoy close ahead and bear away when they have stopped.
+
 ## Commands
 
 - `npm run dev` serves the Stage on http://localhost:5192
-  (`?scenario=wide|machines|water|climb|river|rush|bowl|pileup|jam|loop-tube|loop-open|skip`,
+  (`?scenario=wide|machines|water|climb|river|rush|regatta|bowl|pileup|jam|loop-tube|loop-open|skip`,
   `?n=300`, `?seed=TEXT`, `?engine=compat|simd|deterministic`, `?hud=0`, `?cards=1` for bots
   playing cards, `?events=1` for a stand-in crowd calling events, `?wood=0.5` for that share of
   the field in wood, which floats)
@@ -75,6 +79,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   rocks, how many get home, stall, or go over. `--friction 0.3 --keel 1` is the hull that jams.
   `--rush` races Raft Rush instead: 50 rafts of six on the raft course, with spills and the
   catch-up current (`--catchup 0` turns it off). Writes `docs/spikes/rafts-latest-HOW.json`
+- `npm run regatta -- --boats 200` the Regatta: boats sail themselves round buoys in a wind that
+  swings. Step time, when boats get home, lead changes. `--calm` holds the wind steady,
+  `--hull pointed` gives the boats bows. Writes `docs/spikes/regatta-latest.json`
 - `npm run kit` rewrites `docs/spikes/kit-inventory.md` from `public/kit`
 
 Tools run straight from TypeScript on Node 24 (type stripping), so imports carry `.ts` and the
