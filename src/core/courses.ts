@@ -152,15 +152,18 @@ export function climbCourse(): Track {
     pickup('speed', { back: 11, length: 8, across: [-1.9, -0.8] }),
     regroupGate({ holdBack: 9 }),
     ramp({ name: 'narrows', run: 5, drop: 0.7, half: 1.4, ease: 4 }),
-    fans({ back: 5, length: 5, towards: 1 }),
+    // They blow away from the balcony's low wall. Blowing towards it, they sent 13 marbles a race
+    // clean over the lower deck and off the course.
+    fans({ back: 5, length: 5, towards: -1 }),
     cardMarker({ ahead: 3 }),
     balcony({ run: 14, drop: 1, degrees: 180, radius: 1.5, turnDrop: 0.5 }),
     // A trampoline on the upper deck, beside its low wall: a bounce here may clear it.
     pickup('trampoline', { back: 28.7, length: 2, across: [0.4, 1.2] }),
     cardMarker(),
     sweeper({ degrees: -180, radius: 6, drop: 2, half: 2, ease: 4 }),
-    // Felt on the inside of the bend, so the short way round is the slow one.
-    pickup('felt', { back: 13, length: 7, across: [-1.8, -0.5] }),
+    // Felt on the outside of the bend, where the field runs wide. The inside is clear for whoever
+    // holds it: on the inside, where it was first laid, two marbles a race touched it.
+    pickup('felt', { back: 13, length: 7, across: [0.3, 1.8] }),
     ramp({ name: 'queue', run: 4, drop: 0.4 }),
     pickup('paint', { back: 3, length: 1.2, across: [-1.9, 1.9] }),
     lift({ run: 8, climb: 3, landing: 1.5 }),
@@ -186,14 +189,18 @@ export function riverCourse(): Track {
     splashPool({ run: 10, drop: 0.3 }),
     regroupGate({ holdBack: 9 }),
     ramp({ name: 'narrows', run: 5, drop: 0.7, half: 1.4, ease: 4 }),
+    // A speed strip on the side away from the balcony's low wall: the fast line is the safe one.
+    pickup('speed', { back: 4.5, length: 4, across: [-1.3, -0.4] }),
     cardMarker({ ahead: 3 }),
     balcony({ run: 14, drop: 1, degrees: 180, radius: 1.5, turnDrop: 0.5 }),
+    // Marbles leave a pool too gently to shove each other over the low wall: under 1% skipped.
+    // The trampoline beside it is what makes the gamble here.
+    pickup('trampoline', { back: 28.7, length: 2, across: [0.4, 1.2] }),
     pickup('paint', { back: 3, length: 1.2, across: [-1.3, 1.3] }),
     cardMarker(),
     wet({ depth: TUNING.flumeDepth, flow: TUNING.flumeFlow }, sweeper({ degrees: -180, radius: 6, drop: 2, half: 2, ease: 4 })),
     // The speed slide: steep, straight and wet. Tall walls, because nothing on a course is faster.
     wet({ depth: TUNING.flumeDepth, flow: 8, wall: TUNING.outsideWallHeight }, ramp({ name: 'slide', run: 12, drop: 3 })),
-    pickup('speed', { back: 11, length: 6, across: [-0.7, 0.7] }),
     // Rapids: pegs in running water, to take the speed off again.
     wet(
       { depth: TUNING.flumeDepth, flow: 4, wall: TUNING.outsideWallHeight },
