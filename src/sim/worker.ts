@@ -26,6 +26,8 @@ export interface StartMessage {
   events: boolean;
   /** Run a format in place of one race. */
   format: 'heats' | 'endurance' | 'relay' | null;
+  /** Show the photo of the finish however wide the win, to look at it. */
+  photo: boolean;
 }
 
 /** Sent when a round begins: who each marble on the track now is. */
@@ -36,6 +38,31 @@ export interface RoundMessage {
   entrants: number[];
   /** How many entrants there are in the whole session. */
   total: number;
+}
+
+/** Sent as marbles go through a split line: the first few through, and how far behind the first each was. */
+export interface SplitMessage {
+  type: 'split';
+  /** Which split, from 1, and how many the course has. */
+  index: number;
+  of: number;
+  /** When the first marble went through, in seconds from the start. */
+  seconds: number;
+  /** The marble, the entrant it is, and its seconds behind the first. */
+  through: { marble: number; entrant: number; gap: number }[];
+}
+
+/** Sent when a race is won by less than photoFinishSeconds: the field at the moment the winner crossed. */
+export interface PhotoMessage {
+  type: 'photo';
+  positions: Float32Array;
+  first: number;
+  second: number;
+  /** The winner's and the second marble's entrant numbers. */
+  entrants: [number, number];
+  seconds: number;
+  /** How far back the second marble was as the winner crossed, in marble widths. */
+  widths: number;
 }
 
 export interface ReadyMessage {
@@ -207,6 +234,10 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
   ctx.postMessage(ready);
   const total = msg.format === 'heats' ? msg.count * 2 : msg.count;
   let shown = -1;
+  // Splits and the photo belong to a race to a line. An endurance round and a relay are not one.
+  const timed = msg.format !== 'endurance' && msg.format !== 'relay';
+  let splitShown = '';
+  let photoRound = -1;
 
   let next = performance.now();
   const loop = (): void => {
@@ -228,6 +259,38 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
         shown = format.round;
         const round: RoundMessage = { type: 'round', label: format.label, entrants: format.entrants.slice(), total };
         ctx.postMessage(round);
+      }
+      if (timed) {
+        const round = format ? format.round : 0;
+        const who = (marble: number): number => (format ? format.entrants[marble] : marble);
+        // The furthest split anyone has reached, and the first few through it so far.
+        let k = race.splits.length - 1;
+        while (k >= 0 && race.splitOrder[k].length === 0) k--;
+        if (k >= 0) {
+          const through = race.splitOrder[k].slice(0, TUNING.splitRows);
+          const key = `${round}-${k}-${through.length}`;
+          if (key !== splitShown) {
+            splitShown = key;
+            const ticks = race.splitTicks[k];
+            const split: SplitMessage = {
+              type: 'split',
+              index: k + 1,
+              of: race.splits.length,
+              seconds: ticks[through[0]] / TUNING.simHz,
+              through: through.map((marble) => ({ marble, entrant: who(marble), gap: (ticks[marble] - ticks[through[0]]) / TUNING.simHz })),
+            };
+            ctx.postMessage(split);
+          }
+        }
+        if (photoRound !== round && race.finishOrder.length >= 2) {
+          photoRound = round;
+          const margin = race.margin();
+          if (margin && race.photo && (msg.photo || margin.seconds < TUNING.photoFinishSeconds)) {
+            const [first, second] = race.finishOrder;
+            const photo: PhotoMessage = { type: 'photo', positions: race.photo.slice(), first, second, entrants: [who(first), who(second)], seconds: margin.seconds, widths: margin.widths };
+            ctx.postMessage(photo);
+          }
+        }
       }
       const positions = race.positions.slice();
       const rotations = race.rotations.slice();

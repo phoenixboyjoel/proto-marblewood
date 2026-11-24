@@ -3,13 +3,14 @@ import { makeRandomSeedString } from './core/rng.ts';
 import { TUNING } from './core/tuning.ts';
 import { ENGINES, type EngineName } from './core/world.ts';
 import { Stage } from './render/stage.ts';
-import type { ReadyMessage, RoundMessage, StartMessage, TickMessage } from './sim/worker.ts';
+import type { PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StartMessage, TickMessage } from './sim/worker.ts';
 
 /**
  * The Stage page for Phase 0: the race, full window, nothing to click. Point an OBS Browser
  * Source at it. Options: ?scenario=wide|machines|water|climb|river|rush|regatta|pileup|jam|loop-tube|loop-open|skip  ?n=300  ?seed=TEXT
  * ?engine=compat|simd|deterministic  ?hud=0 to hide the readout  ?cards=1 for bots playing cards
- * ?wood=0.5 makes that share of the field wood, which floats  ?events=1 for a stand-in crowd.
+ * ?wood=0.5 makes that share of the field wood, which floats  ?events=1 for a stand-in crowd
+ * ?photo=1 shows the photo of the finish however wide the win.
  */
 const params = new URLSearchParams(location.search);
 // ?format=heats|endurance|relay runs a format, each on the course it was built for.
@@ -35,6 +36,7 @@ const showHud = params.get('hud') !== '0';
 const cards = params.get('cards') === '1';
 const wood = Math.max(0, Math.min(1, Number(params.get('wood') ?? 0) || 0));
 const events = params.get('events') === '1';
+const alwaysPhoto = params.get('photo') === '1';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage')!;
 const hud = document.querySelector<HTMLElement>('#hud')!;
@@ -42,7 +44,8 @@ const warn = document.querySelector<HTMLElement>('#warn')!;
 hud.hidden = !showHud;
 
 const track = buildScenario(scenario);
-const stage = new Stage(canvas, track, count, seed);
+// A raft race and a regatta seat nobody: their finishers are rafts and boats, not marbles.
+const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scenario !== 'regatta');
 const fit = (): void => stage.resize(window.innerWidth, window.innerHeight);
 window.addEventListener('resize', fit);
 fit();
@@ -65,7 +68,76 @@ let lateTicks = 0;
 const worker = new Worker(new URL('./sim/worker.ts', import.meta.url), { type: 'module' });
 let roundLabel = '';
 let roundUntil = 0;
-worker.onmessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage>) => {
+
+// The split board and the photo's frame. The words are working labels; what a viewer reads is
+// TODO(joel), and so is what a marble is called: here it is its number.
+const board = document.createElement('div');
+board.style.cssText =
+  'position:fixed;right:24px;top:12%;min-width:210px;padding:10px 14px;border-radius:10px;font:600 17px/1.5 system-ui,sans-serif;' +
+  'color:#3a2a12;background:#f6e6c4;border:3px solid #8a5a1e;box-shadow:0 5px 0 #5e3d12;';
+board.hidden = true;
+document.body.append(board);
+let boardUntil = 0;
+let boardIndex = 0;
+const showSplit = (msg: SplitMessage): void => {
+  // The clock for taking it down starts when the first marble goes through.
+  if (msg.index !== boardIndex || msg.through.length === 1) boardUntil = performance.now() + TUNING.splitShowSeconds * 1000;
+  boardIndex = msg.index;
+  board.replaceChildren();
+  const head = document.createElement('div');
+  head.textContent = `SPLIT ${msg.index} OF ${msg.of}   ${msg.seconds.toFixed(1)} s`;
+  head.style.cssText = 'font-weight:800;letter-spacing:.05em;border-bottom:2px solid #8a5a1e;margin-bottom:4px;white-space:pre';
+  board.append(head);
+  msg.through.forEach((row, k) => {
+    const line = document.createElement('div');
+    line.style.cssText = 'display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums';
+    const dot = document.createElement('span');
+    dot.style.cssText = `width:14px;height:14px;border-radius:50%;background:${stage.colourOf(row.marble)};border:1px solid #3a2a12`;
+    const name = document.createElement('span');
+    name.textContent = `${k + 1}  no. ${row.entrant + 1}`;
+    name.style.cssText = 'flex:1;white-space:pre';
+    const gap = document.createElement('span');
+    gap.textContent = k === 0 ? '' : `+${row.gap.toFixed(2)}`;
+    line.append(dot, name, gap);
+    board.append(line);
+  });
+  board.hidden = false;
+};
+
+const photoFrame = document.createElement('div');
+photoFrame.style.cssText = 'position:fixed;box-sizing:border-box;border:5px solid #f6e6c4;outline:3px solid #8a5a1e;border-radius:4px;pointer-events:none;';
+const photoLine = document.createElement('div');
+photoLine.style.cssText = 'position:absolute;left:50%;top:0;bottom:0;width:0;border-left:2px dashed rgba(255,255,255,.85);';
+const photoCaption = document.createElement('div');
+photoCaption.style.cssText =
+  'position:absolute;left:-5px;right:-5px;top:100%;margin-top:6px;padding:4px 10px;font:700 16px system-ui,sans-serif;letter-spacing:.04em;' +
+  'color:#3a2a12;background:#f6e6c4;border:3px solid #8a5a1e;border-radius:6px;text-align:center;white-space:pre-wrap';
+photoFrame.append(photoLine, photoCaption);
+photoFrame.hidden = true;
+document.body.append(photoFrame);
+let photoUntil = 0;
+const placePhoto = (): void => {
+  const r = stage.photoRect();
+  photoFrame.style.left = `${r.left}px`;
+  photoFrame.style.top = `${r.top}px`;
+  photoFrame.style.width = `${r.width}px`;
+  photoFrame.style.height = `${r.height}px`;
+};
+window.addEventListener('resize', placePhoto);
+const showPhoto = (msg: PhotoMessage): void => {
+  stage.setPhoto(msg.positions, msg.first, msg.second);
+  placePhoto();
+  photoCaption.textContent = `PHOTO   no. ${msg.entrants[0] + 1} beat no. ${msg.entrants[1] + 1} by ${msg.seconds.toFixed(3)} s   ${msg.widths.toFixed(1)} widths`;
+  photoFrame.hidden = false;
+  photoUntil = performance.now() + TUNING.photoShowSeconds * 1000;
+};
+const hidePhoto = (): void => {
+  stage.setPhoto(null);
+  photoFrame.hidden = true;
+  photoUntil = 0;
+};
+
+worker.onmessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage | SplitMessage | PhotoMessage>) => {
   const msg = event.data;
   if (msg.type === 'ready') stage.setWood(msg.wood);
   if (msg.type === 'round') {
@@ -73,7 +145,11 @@ worker.onmessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessag
     stage.paint(msg.entrants, msg.total);
     roundLabel = msg.label;
     roundUntil = performance.now() + 4000;
+    board.hidden = true;
+    hidePhoto();
   }
+  if (msg.type === 'split') showSplit(msg);
+  if (msg.type === 'photo') showPhoto(msg);
   if (msg.type !== 'tick') return;
   const now = performance.now();
   // A tick that arrives more than half a tick late means the simulation fell behind real time.
@@ -92,7 +168,7 @@ worker.onmessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessag
   stepTimes.push(msg.stepMs);
   if (stepTimes.length > 600) stepTimes.shift();
 };
-const start: StartMessage = { type: 'start', scenario, count, seed, engine, cards, wood, events, format };
+const start: StartMessage = { type: 'start', scenario, count, seed, engine, cards, wood, events, format, photo: alwaysPhoto };
 worker.postMessage(start);
 
 // A rolling-noise bed whose loudness follows the field's speed, to prove audio reaches OBS.
@@ -146,6 +222,8 @@ const frame = (now: number): void => {
   if (frameTimes.length > 240) frameTimes.shift();
   lastFrame = now;
 
+  if (!board.hidden && now > boardUntil) board.hidden = true;
+  if (photoUntil > 0 && now > photoUntil) hidePhoto();
   if (last) {
     const alpha = Math.min(1, (now - currAt) / (1000 / TUNING.simHz));
     stage.setGates(last.gateOpen);
@@ -208,6 +286,8 @@ Object.assign(window, {
       ticksSeen,
       finished: last?.finished ?? 0,
       resets: last?.resets ?? 0,
+      split: board.hidden ? null : board.textContent,
+      photo: photoFrame.hidden ? null : photoCaption.textContent,
       gpu: stage.gpu,
       audio: audio.state,
     }),

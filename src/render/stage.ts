@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { EFFECT } from '../core/cards.ts';
 import { PRNG } from '../core/rng.ts';
-import type { Track } from '../core/track.ts';
+import { seatAt, standRows } from '../core/stands.ts';
+import type { FinishLine, Track } from '../core/track.ts';
 import { TUNING } from '../core/tuning.ts';
 
 /** Draws a race: one instanced mesh for the field, the track's collision surface as the track. */
@@ -34,10 +35,25 @@ export class Stage {
   private readonly shown: Uint8Array;
   private readonly painted: Uint8Array;
   private readonly hidden = new THREE.Matrix4().makeScale(0, 0, 0);
+  private width = 1;
+  private height = 1;
+  /** Where the camera goes once nobody is left racing: in front of the stands. Null without stands. */
+  private readonly standView: { look: THREE.Vector3; from: THREE.Vector3 } | null = null;
+  /**
+   * The photo finish: the field frozen at the moment the winner crossed, seen from straight
+   * above the line. It is drawn on layer 1, which only the photo's camera sees, into a corner
+   * of the same canvas, so whatever captures the Stage captures it.
+   */
+  private readonly line: FinishLine | null;
+  private readonly photoMarbles: THREE.InstancedMesh;
+  private readonly photoCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60);
+  private readonly rings: THREE.Mesh[] = [];
+  private photoOn = false;
 
-  constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string) {
+  constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string, stands = true) {
     this.count = count;
     this.seed = seed;
+    this.line = track.line;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(1);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -55,9 +71,12 @@ export class Stage {
     });
 
     this.scene.background = new THREE.Color(0xf3e9d8);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xb89b72, 1.5));
+    const sky = new THREE.HemisphereLight(0xffffff, 0xb89b72, 1.5);
+    sky.layers.enable(1);
+    this.scene.add(sky);
     const sun = new THREE.DirectionalLight(0xfff2dc, 2.2);
     sun.position.set(6, 14, -4);
+    sun.layers.enable(1);
     this.scene.add(sun);
 
     const geometry = new THREE.BufferGeometry();
@@ -65,7 +84,46 @@ export class Stage {
     geometry.setIndex(track.collider.indices);
     geometry.computeVertexNormals();
     const wood = new THREE.MeshStandardMaterial({ color: 0xd9a86c, roughness: 0.75, side: THREE.DoubleSide, flatShading: true });
-    this.scene.add(new THREE.Mesh(geometry, wood));
+    const course = new THREE.Mesh(geometry, wood);
+    course.layers.enable(1);
+    this.scene.add(course);
+
+    // The finish line, painted on the floor.
+    if (track.line) {
+      const strip = new THREE.BufferGeometry();
+      strip.setAttribute('position', new THREE.Float32BufferAttribute(track.line.strip.flat(), 3));
+      strip.setIndex([0, 2, 1, 1, 2, 3]);
+      const painted = new THREE.Mesh(strip, new THREE.MeshBasicMaterial({ color: 0x2c2118, side: THREE.DoubleSide }));
+      painted.layers.enable(1);
+      this.scene.add(painted);
+    }
+
+    // The stands: one step for each row the field needs, behind the end of the track.
+    if (stands && track.stand) {
+      const stand = track.stand;
+      const rows = standRows(count);
+      const wide = TUNING.standColumns * TUNING.standPitch + 0.3;
+      const foot = 0.6;
+      const steps = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xb98a54, roughness: 0.8 }), rows);
+      const across = new THREE.Vector3(stand.across[0], stand.across[1], stand.across[2]);
+      const back = new THREE.Vector3(stand.back[0], stand.back[1], stand.back[2]);
+      const up = new THREE.Vector3(0, 1, 0);
+      const turn = new THREE.Matrix4().makeBasis(across, up, back);
+      for (let r = 0; r < rows; r++) {
+        // The middle of row r: seats 0 and 1 of a row sit either side of it.
+        const a = seatAt(stand, r * TUNING.standColumns);
+        const b = seatAt(stand, r * TUNING.standColumns + 1);
+        const tall = foot + r * TUNING.standRise;
+        const m = new THREE.Matrix4().makeScale(wide, tall, TUNING.standDepth);
+        m.premultiply(turn);
+        m.setPosition((a[0] + b[0]) / 2, a[1] - TUNING.marbleRadius - tall / 2, (a[2] + b[2]) / 2);
+        steps.setMatrixAt(r, m);
+      }
+      this.scene.add(steps);
+      const middle = new THREE.Vector3(stand.origin[0], stand.origin[1], stand.origin[2]).addScaledVector(back, (rows * TUNING.standDepth) / 2);
+      middle.y += (rows * TUNING.standRise) / 2;
+      this.standView = { look: middle, from: middle.clone().addScaledVector(back, -(8 + rows * 0.3)).addScaledVector(across, 4).addScaledVector(up, 4 + rows * 0.15) };
+    }
 
     // Water: a see-through sheet at the surface of each wet stretch.
     for (const surface of track.water) {
@@ -91,6 +149,7 @@ export class Stage {
     const rug = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x9db8a4, roughness: 1 }));
     rug.rotation.x = -Math.PI / 2;
     rug.position.y = track.killY;
+    rug.layers.enable(1);
     this.scene.add(rug);
 
     this.marbles = new THREE.InstancedMesh(
@@ -106,6 +165,27 @@ export class Stage {
       this.marbles.setColorAt(i, colour);
     }
     this.scene.add(this.marbles);
+
+    this.photoMarbles = new THREE.InstancedMesh(this.marbles.geometry, this.marbles.material, count);
+    this.photoMarbles.frustumCulled = false;
+    this.photoMarbles.layers.set(1);
+    this.photoMarbles.visible = false;
+    for (let i = 0; i < count; i++) this.photoMarbles.setColorAt(i, colour.set(0xffffff));
+    this.scene.add(this.photoMarbles);
+    this.photoCamera.layers.set(1);
+    // A ring round the winner and one round the marble it beat, so the photo reads at a glance.
+    for (const paint of [0xffc21a, 0xffffff]) {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(TUNING.marbleRadius * 1.25, TUNING.marbleRadius * 1.6, 32),
+        new THREE.MeshBasicMaterial({ color: paint, side: THREE.DoubleSide, depthTest: false }),
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.renderOrder = 2;
+      ring.layers.set(1);
+      ring.visible = false;
+      this.rings.push(ring);
+      this.scene.add(ring);
+    }
 
     this.halos = new THREE.InstancedMesh(
       new THREE.SphereGeometry(TUNING.marbleRadius * 1.5, 16, 10),
@@ -176,6 +256,64 @@ export class Stage {
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    this.width = width;
+    this.height = height;
+  }
+
+  /** A marble's colour, for a readout beside the race. */
+  colourOf(marble: number): string {
+    this.marbles.getColorAt(Math.min(this.count - 1, Math.max(0, marble)), this.tint);
+    return `#${this.tint.getHexString()}`;
+  }
+
+  /** Where on the page the photo is drawn, in pixels from the top left. */
+  photoRect(): { left: number; top: number; width: number; height: number } {
+    const width = Math.round(this.width * 0.36);
+    const height = Math.round((width * 9) / 16);
+    return { left: this.width - width - 24, top: this.height - height - 56, width, height };
+  }
+
+  /**
+   * Show the photo finish: where every marble was as the winner crossed the line, framed on the
+   * winner and the marble it beat. Null takes it down.
+   */
+  setPhoto(positions: Float32Array | null, first = 0, second = 0): void {
+    const line = this.line;
+    this.photoOn = positions !== null && line !== null;
+    this.photoMarbles.visible = this.photoOn;
+    for (const ring of this.rings) ring.visible = this.photoOn;
+    if (!positions || !line) return;
+    const d = this.dummy;
+    d.quaternion.identity();
+    for (let i = 0; i < this.count; i++) {
+      d.position.set(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
+      d.updateMatrix();
+      this.photoMarbles.setMatrixAt(i, d.matrix);
+      this.marbles.getColorAt(i, this.tint);
+      this.photoMarbles.setColorAt(i, this.tint);
+    }
+    this.photoMarbles.instanceMatrix.needsUpdate = true;
+    if (this.photoMarbles.instanceColor) this.photoMarbles.instanceColor.needsUpdate = true;
+    // How far along the line each of the two is.
+    const along = (m: number): number => (positions[m * 3] - line.pos[0]) * line.side[0] + (positions[m * 3 + 2] - line.pos[2]) * line.side[2];
+    const a = along(first);
+    const b = along(second);
+    [first, second].forEach((m, k) => this.rings[k].position.set(positions[m * 3], positions[m * 3 + 1] + TUNING.marbleRadius * 1.1, positions[m * 3 + 2]));
+    const middle = (a + b) / 2;
+    const tall = Math.max(1.1, Math.abs(a - b) / 2 + 0.7);
+    const wide = (tall * 16) / 9;
+    const cam = this.photoCamera;
+    cam.left = -wide;
+    cam.right = wide;
+    cam.top = tall;
+    cam.bottom = -tall;
+    cam.updateProjectionMatrix();
+    const x = line.pos[0] + line.side[0] * middle;
+    const z = line.pos[2] + line.side[2] * middle;
+    cam.position.set(x, line.pos[1] + 3, z);
+    // Looking straight down, with the race running left to right.
+    cam.up.set(line.dir[2], 0, -line.dir[0]);
+    cam.lookAt(x, line.pos[1], z);
   }
 
   /** Show each gate's bar while it is down. */
@@ -268,14 +406,13 @@ export class Stage {
     for (let i = 0; i < this.count; i++) {
       const p = i * 3;
       const q = i * 4;
-      d.position.set(
-        prevP[p] + (currP[p] - prevP[p]) * alpha,
-        prevP[p + 1] + (currP[p + 1] - prevP[p + 1]) * alpha,
-        prevP[p + 2] + (currP[p + 2] - prevP[p + 2]) * alpha,
-      );
+      // A marble put somewhere (back at a checkpoint, onto the pad for a new round) is not drawn flying there.
+      const jumped = Math.hypot(currP[p] - prevP[p], currP[p + 1] - prevP[p + 1], currP[p + 2] - prevP[p + 2]) > TUNING.moverJump;
+      const a = jumped ? 1 : alpha;
+      d.position.set(prevP[p] + (currP[p] - prevP[p]) * a, prevP[p + 1] + (currP[p + 1] - prevP[p + 1]) * a, prevP[p + 2] + (currP[p + 2] - prevP[p + 2]) * a);
       this.qa.set(prevR[q], prevR[q + 1], prevR[q + 2], prevR[q + 3]);
       this.qb.set(currR[q], currR[q + 1], currR[q + 2], currR[q + 3]);
-      d.quaternion.slerpQuaternions(this.qa, this.qb, alpha);
+      d.quaternion.slerpQuaternions(this.qa, this.qb, a);
       d.updateMatrix();
       this.marbles.setMatrixAt(i, d.matrix);
       const all = i < this.effects.length ? this.effects[i] : 0;
@@ -312,8 +449,23 @@ export class Stage {
       this.look.lerp(new THREE.Vector3(x / leaders.length, y / leaders.length, z / leaders.length), k);
       // Ahead of the leaders and off to one side, looking back up the track at the field.
       this.camera.position.lerp(new THREE.Vector3(this.look.x + 8, this.look.y + 7, this.look.z + 9), k);
+    } else if (this.standView) {
+      // Nobody left racing: go and look at the stands.
+      const k = 1 - Math.exp(-dt * 1.5);
+      this.look.lerp(this.standView.look, k);
+      this.camera.position.lerp(this.standView.from, k);
     }
     this.camera.lookAt(this.look);
     this.renderer.render(this.scene, this.camera);
+    if (this.photoOn) {
+      const r = this.photoRect();
+      const bottom = this.height - r.top - r.height;
+      this.renderer.setScissorTest(true);
+      this.renderer.setScissor(r.left, bottom, r.width, r.height);
+      this.renderer.setViewport(r.left, bottom, r.width, r.height);
+      this.renderer.render(this.scene, this.photoCamera);
+      this.renderer.setScissorTest(false);
+      this.renderer.setViewport(0, 0, this.width, this.height);
+    }
   }
 }
