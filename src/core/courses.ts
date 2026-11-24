@@ -23,7 +23,10 @@ const WIDE: CourseData = {
     { piece: 'cardMarker' },
     { piece: 'sweeper', degrees: 180, radius: 6, drop: 2 },
     { piece: 'cardMarker' },
-    { piece: 'lanes', run: 14, drop: 1.6, dividers: [-0.67, 0.67], pegs: { first: 3, gap: 2.4, count: 4, across: [-0.28, 0.28] } },
+    // The pegs stand hard against the dividers. At 0.28 across, half a marble off one, each peg and
+    // its divider made a pocket: a marble coming down along the divider was pushed into it by the
+    // peg and sat there until the stall timer put it back, four to seven a race.
+    { piece: 'lanes', run: 14, drop: 1.6, dividers: [-0.67, 0.67], pegs: { first: 3, gap: 2.4, count: 4, across: [-0.45, 0.45] } },
     // The dam: leaders wait at the end of the lanes until most of the field is with them.
     { piece: 'regroupGate', holdBack: 9 },
     { piece: 'cascade', steps: 4, tread: 1.6, treadDrop: 0.06, riser: 0.5, riserDrop: 0.6, exitHalf: 1.4, taperFrom: 6 },
@@ -193,7 +196,7 @@ const CLIMB: CourseData = {
     { piece: 'cardMarker' },
     { piece: 'sweeper', degrees: 180, radius: 6, drop: 2 },
     { piece: 'cardMarker' },
-    { piece: 'lanes', run: 14, drop: 1.6, dividers: [-0.67, 0.67], pegs: { first: 3, gap: 2.4, count: 4, across: [-0.28, 0.28] } },
+    { piece: 'lanes', run: 14, drop: 1.6, dividers: [-0.67, 0.67], pegs: { first: 3, gap: 2.4, count: 4, across: [-0.45, 0.45] } },
     // A speed strip down the left lane: the fast line is a choice a marble makes by where it rolls.
     { piece: 'pickup', kind: 'speed', back: 11, length: 8, across: [-1.9, -0.8] },
     { piece: 'regroupGate', holdBack: 9 },

@@ -64,7 +64,7 @@ export const KINDS = {
   helix: kind(helix, 'Feature: a sweeper that goes all the way round, or more.', { degrees: -360, radius: 4, drop: 4 }, width),
   hairpin: kind(hairpin, 'A tight flat turn that doubles the track back beside itself.', { degrees: 180, radius: 1.5, drop: 0.5 }, width),
   pegField: kind(pegField, 'Mixer: staggered rows of pegs. `rows` are offsets across the track, used in turn. Needs a pack.', { run: 10, drop: 1.4, ...pegRows }, { name: 'pegs', ...width }),
-  lanes: kind(lanes, 'Spread: low dividers split the floor into lanes. `pegs` puts single pegs down the lanes.', { run: 14, drop: 1.6, dividers: [-0.67, 0.67] }, { inset: 1.5, pegs: { first: 3, gap: 2.4, count: 4, across: [-0.28, 0.28] }, ...width }),
+  lanes: kind(lanes, 'Spread: low dividers split the floor into lanes. `pegs` puts single pegs down the floor: against a divider, or well clear of it.', { run: 14, drop: 1.6, dividers: [-0.67, 0.67] }, { inset: 1.5, pegs: { first: 3, gap: 2.4, count: 4, across: [-0.45, 0.45] }, ...width }),
   regroupGate: kind(regroupGate, 'Regroup: a bar across the track at the pen. It holds the leaders until most of the field has caught up.', { holdBack: 9 }, { back: 0.5, share: TUNING.gateShare, maxWait: TUNING.gateMaxWait }),
   cascade: kind(cascade, 'Mixer: a flight of steps. `exitHalf` narrows the floor to the foot of them.', { steps: 4, tread: 1.6, treadDrop: 0.06, riser: 0.5, riserDrop: 0.6 }, { exitHalf: 1.4, taperFrom: 6 }),
   balcony: kind(balcony, 'Risk: two decks joined by a hairpin. Over the upper deck`s low wall is a skip onto the lower. Needs a pack.', { run: 14, drop: 1, degrees: 180, radius: 1.5, turnDrop: 0.5 }, { wall: TUNING.balconyWall, open: [2, 12] }),
