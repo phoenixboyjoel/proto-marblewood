@@ -275,8 +275,13 @@ the wind (Regatta), send a wave.
 ### Build order for power-ups
 
 1. Markers on the track and an effect system in the simulation (boost, hop, mass, shield).
+   Done 2026-11-23.
 2. Position scaling, then bots: 300 marbles all playing both cards at random must still pass
    the course bounds, and the winner's share of card users must be near the field's share.
+   Done 2026-11-23. It passes, with resets at the 5% limit because of the Shield. No card's
+   holders finish more than 3 places from the middle. Boost and Hop gain places when played;
+   Shield, the two weights and Safety Net do nothing for the marble that plays them. Detail in
+   `spikes/RESULTS.md`, step C.
 3. Pickups as pieces.
 4. Events, with the signboard on the Stage.
 5. Only then the room, the Watch page and the extension buttons that trigger them.
@@ -289,7 +294,7 @@ Each step ends in something to run and a number to read.
 |---|---|---|
 | A | Piece library; rebuild the wide course from it; second mixer. **Done 2026-11-22**, except the loop, corkscrew, bowl and jump pieces | Race report unchanged or better |
 | B | Kinematic pieces: spinner, pendulum, lift, tipping bucket. **Done 2026-11-23** | Race report on a course using them |
-| C | Effect system and the first six cards, driven by bots | Fairness numbers above |
+| C | Effect system and the first six cards, driven by bots. **Done 2026-11-23** | Fairness numbers above |
 | D | Water volumes; flume, bowl, splash pool | Water spike |
 | E | Two more courses, one of them water | Race report each |
 | F | Pickups and crowd events | Race report with events firing |
@@ -308,7 +313,9 @@ still open and block nothing here, but they block putting any of it on a stream.
 - The wide course has run in Node and in the app's browser pane. It has not run in OBS.
 - Nobody has watched a full race and judged it by eye. The shake (about 5,000 kicks a race) and
   the regroup gate work by the numbers; whether they look right is unjudged.
-- Water, rafts, boats, cards, pickups and events are designs. None of it is built or measured.
+- Water, rafts, boats, pickups and events are designs. None of it is built or measured.
+- Cards are measured in bots' hands only. A viewer who times one well is not measured, and that
+  is where a card could prove too strong.
 - The moving pieces have raced in Node and been seen in screenshots. Nobody has watched them at
   speed, and with 500 marbles the step time goes over budget (10 ms against 8.3).
 - Rafts as rigid bodies in a channel may jam; boats as non-spherical bodies will cost step time.
@@ -330,5 +337,8 @@ still open and block nothing here, but they block putting any of it on a stream.
   field's order (needs a longer hold or a second start) or the race for the win (met now).
 - How long the finale gate holds. Six seconds keeps the win open and costs the balcony skippers
   most of their lead; shorter gives the skip back.
+- What to do with the four cards that do nothing in a bot's hands. Shield is the one that hurts
+  the race (it pushes neighbours off the course). Safety Net is used by about one holder in 200.
+  The weights may only matter once there is water. Hop works, but as a second Boost.
 - Whether spinners earn their place. As built they slow the start and mix almost nothing; a peg
   field in the same spot mixes more. They may still be worth it for how they look.
