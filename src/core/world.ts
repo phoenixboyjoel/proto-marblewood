@@ -1,9 +1,9 @@
 import type { Mesh } from './mesh.ts';
 import { applyReset, newMarbleState, updateProgress, type MarbleState, type ProgressEvent, type Rules } from './progress.ts';
 import { PRNG } from './rng.ts';
-import type { Track } from './track.ts';
+import type { Mover, MoverKind, Track } from './track.ts';
 import { TUNING } from './tuning.ts';
-import { add, scale, type V3 } from './vec.ts';
+import { add, dist, scale, type V3 } from './vec.ts';
 
 export type Rapier = typeof import('@dimforge/rapier3d-compat');
 type World = InstanceType<Rapier['World']>;
@@ -39,6 +39,8 @@ export interface RaceOptions {
   substeps?: number;
   /** Shake marbles that stop making progress. On by default. */
   nudges?: boolean;
+  /** Kinds of moving piece to leave out, to measure what each one does. */
+  without?: MoverKind[];
 }
 
 export function trimeshCollider(R: Rapier, world: World, mesh: Mesh, fixInternalEdges: boolean): Collider {
@@ -103,6 +105,19 @@ export class Race {
   /** The tick each gate lifted on, and how many marbles were at it. */
   readonly gateOpenedAt: number[] = [];
   readonly gateWaiting: number[] = [];
+  /** The track's moving pieces that are in this race. */
+  readonly movers: Mover[];
+  /** xyz then xyzw per mover, refreshed every tick. */
+  readonly moverPoses: Float32Array;
+  /** How many times each triggered mover has run. */
+  readonly moverRuns: number[] = [];
+  private readonly moverBodies: RigidBody[] = [];
+  private readonly moverLast: V3[] = [];
+  /** Seconds into its run for each triggered mover; 0 while it rests. */
+  private readonly moverClock: number[] = [];
+  private readonly moverFirstAboard: number[] = [];
+  /** Moving floors: a marble on one of these is on the track. */
+  private readonly carriers: Collider[] = [];
   private readonly rules: Rules;
   private readonly substeps: number;
   private readonly nudges: boolean;
@@ -140,6 +155,36 @@ export class Race {
           .setRestitution(TUNING.pegRestitution),
       );
     }
+    const without = options.without ?? [];
+    this.movers = track.movers.filter((m) => !without.includes(m.kind));
+    this.moverPoses = new Float32Array(this.movers.length * 7);
+    for (const mover of this.movers) {
+      const start = mover.pose(0);
+      const body = this.world.createRigidBody(
+        R.RigidBodyDesc.kinematicPositionBased()
+          .setTranslation(start.pos[0], start.pos[1], start.pos[2])
+          .setRotation({ x: start.rot[0], y: start.rot[1], z: start.rot[2], w: start.rot[3] }),
+      );
+      for (const part of mover.parts) {
+        if (part.ghost) continue;
+        const desc =
+          part.shape === 'box'
+            ? R.ColliderDesc.cuboid(part.size[0], part.size[1], part.size[2])
+            : part.shape === 'ball'
+              ? R.ColliderDesc.ball(part.size[0])
+              : R.ColliderDesc.cylinder(part.size[1], part.size[0]);
+        const collider = this.world.createCollider(
+          desc.setTranslation(part.pos[0], part.pos[1], part.pos[2]).setFriction(TUNING.moverFriction).setRestitution(TUNING.moverRestitution),
+          body,
+        );
+        if (part.carries) this.carriers.push(collider);
+      }
+      this.moverBodies.push(body);
+      this.moverLast.push(start.pos);
+      this.moverClock.push(0);
+      this.moverFirstAboard.push(-1);
+      this.moverRuns.push(0);
+    }
     this.positions = new Float32Array(this.count * 3);
     this.rotations = new Float32Array(this.count * 4);
     this.states = [];
@@ -169,9 +214,14 @@ export class Race {
   }
 
   step(): void {
-    for (let s = 0; s < this.substeps; s++) this.world.step();
+    const dt = 1 / (TUNING.simHz * this.substeps);
+    for (let s = 0; s < this.substeps; s++) {
+      this.moveMovers((this.tick * this.substeps + s + 1) * dt, dt);
+      this.world.step();
+    }
     this.tick++;
     this.updateGates();
+    this.updateTriggers();
     for (let i = 0; i < this.count; i++) {
       const st = this.states[i];
       if (st.finishedTick >= 0) continue;
@@ -187,9 +237,14 @@ export class Race {
       this.world.contactPair(this.trackCollider, this.colliders[i], (manifold) => {
         if (manifold.numContacts() > 0) touching = true;
       });
+      for (let c = 0; c < this.carriers.length && !touching; c++) {
+        this.world.contactPair(this.carriers[c], this.colliders[i], (manifold) => {
+          if (manifold.numContacts() > 0) touching = true;
+        });
+      }
       let event: ProgressEvent = updateProgress(this.track, st, [t.x, t.y, t.z], [v.x, v.y, v.z], touching, this.tick, this.rules);
-      if (this.waitingAtGate(st.remaining)) {
-        // Held at a closed gate: not stalled, and not to be shaken.
+      if (this.waiting(st.remaining)) {
+        // Held at a closed gate, or queueing for a moving piece: not stalled, and not to be shaken.
         st.noGainTicks = 0;
         if (event === 'stuck') event = 'none';
       }
@@ -263,12 +318,64 @@ export class Race {
     this.world.free();
   }
 
-  private waitingAtGate(remaining: number): boolean {
+  private waiting(remaining: number): boolean {
     for (let g = 0; g < this.track.gates.length; g++) {
       const gate = this.track.gates[g];
       if (!this.gateOpen[g] && remaining >= gate.remainingAt - 0.5 && remaining <= gate.remainingBack + 6) return true;
     }
+    for (const [front, back] of this.track.holds) if (remaining >= front && remaining <= back) return true;
     return false;
+  }
+
+  /** Tell each moving piece where it will be at the end of the coming physics step. */
+  private moveMovers(seconds: number, dt: number): void {
+    for (let m = 0; m < this.movers.length; m++) {
+      const mover = this.movers[m];
+      let clock = seconds;
+      if (mover.trigger) {
+        if (this.moverClock[m] > 0) {
+          this.moverClock[m] += dt;
+          if (this.moverClock[m] >= mover.trigger.cycle) this.moverClock[m] = 0;
+        }
+        clock = this.moverClock[m];
+      }
+      const { pos, rot } = mover.pose(clock);
+      const body = this.moverBodies[m];
+      const t = { x: pos[0], y: pos[1], z: pos[2] };
+      const r = { x: rot[0], y: rot[1], z: rot[2], w: rot[3] };
+      if (dist(pos, this.moverLast[m]) > TUNING.moverJump) {
+        // Put back at its start, out of sight. Moving it there would give it the speed of the jump.
+        body.setTranslation(t, true);
+        body.setRotation(r, true);
+      } else {
+        body.setNextKinematicTranslation(t);
+        body.setNextKinematicRotation(r);
+      }
+      this.moverLast[m] = pos;
+    }
+  }
+
+  /** Start a resting mover once enough marbles are aboard, or the first has waited long enough. */
+  private updateTriggers(): void {
+    for (let m = 0; m < this.movers.length; m++) {
+      const trigger = this.movers[m].trigger;
+      if (!trigger || this.moverClock[m] > 0) continue;
+      let aboard = 0;
+      for (const st of this.states) {
+        if (st.finishedTick < 0 && st.sample >= 0 && st.remaining >= trigger.remainingFront && st.remaining <= trigger.remainingBack) aboard++;
+      }
+      if (aboard === 0) {
+        this.moverFirstAboard[m] = -1;
+        continue;
+      }
+      if (this.moverFirstAboard[m] < 0) this.moverFirstAboard[m] = this.tick;
+      if (aboard >= trigger.load || (this.tick - this.moverFirstAboard[m]) / TUNING.simHz >= trigger.maxWait) {
+        // Any time above zero is "running"; the first physics step moves it on from here.
+        this.moverClock[m] = 1e-6;
+        this.moverFirstAboard[m] = -1;
+        this.moverRuns[m]++;
+      }
+    }
   }
 
   /** Lift a gate once enough of the field has caught up to it, or it has waited long enough. */
@@ -305,6 +412,11 @@ export class Race {
       this.rotations[i * 4 + 1] = r.y;
       this.rotations[i * 4 + 2] = r.z;
       this.rotations[i * 4 + 3] = r.w;
+    }
+    for (let m = 0; m < this.moverBodies.length; m++) {
+      const t = this.moverBodies[m].translation();
+      const r = this.moverBodies[m].rotation();
+      this.moverPoses.set([t.x, t.y, t.z, r.x, r.y, r.z, r.w], m * 7);
     }
   }
 }

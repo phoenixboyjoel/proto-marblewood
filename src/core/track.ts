@@ -1,6 +1,6 @@
 import { merged, pathFrames, resampled, sweep, welded, type Mesh, type Profile, type SweepOptions } from './mesh.ts';
 import { TUNING } from './tuning.ts';
-import { dist, type V3 } from './vec.ts';
+import { dist, type Quat, type V3 } from './vec.ts';
 
 export interface Box {
   min: V3;
@@ -65,6 +65,62 @@ export interface Gate {
   maxWait: number;
 }
 
+/** One solid of a moving piece, in the piece's own axes. */
+export interface MoverPart {
+  shape: 'box' | 'ball' | 'cylinder';
+  /** Box: half extents. Ball: radius. Cylinder: radius, then half height, standing along Y. */
+  size: number[];
+  pos: V3;
+  /** Drawn, but marbles pass through it. */
+  ghost?: boolean;
+  /** A floor marbles ride on: touching it counts as touching the track. */
+  carries?: boolean;
+}
+
+export interface Pose {
+  pos: V3;
+  rot: Quat;
+}
+
+export type MoverKind = 'spinner' | 'pendulum' | 'paddle' | 'bucket';
+
+/**
+ * A moving piece. It is kinematic: it goes where `pose` says, and pushes marbles out of its way.
+ * Without a trigger its clock is the race clock. With one it rests at `pose(0)` until enough
+ * marbles are in its stretch of track, runs once through `cycle` seconds, and rests again.
+ */
+export interface MoverDef {
+  kind: MoverKind;
+  parts: MoverPart[];
+  pose: (seconds: number) => Pose;
+  trigger?: {
+    segment: string;
+    /** The stretch of track, by distance along the segment, whose marbles count as aboard. */
+    from: number;
+    to: number;
+    /** Runs when this many are aboard. */
+    load: number;
+    /** Runs this many seconds after the first one boards regardless. */
+    maxWait: number;
+    cycle: number;
+  };
+}
+
+export interface Mover {
+  kind: MoverKind;
+  parts: MoverPart[];
+  pose: (seconds: number) => Pose;
+  /** As MoverDef's, with the stretch given as `remaining` at its front and back. */
+  trigger?: { remainingFront: number; remainingBack: number; load: number; maxWait: number; cycle: number };
+}
+
+/** A stretch where standing still is expected, such as the queue for a lift. No shake, no stall reset. */
+export interface HoldDef {
+  segment: string;
+  from: number;
+  to: number;
+}
+
 export interface TrackDef {
   name: string;
   segments: SegmentDef[];
@@ -76,6 +132,8 @@ export interface TrackDef {
   extra?: Mesh[];
   pegs?: Peg[];
   gates?: GateDef[];
+  movers?: MoverDef[];
+  holds?: HoldDef[];
   /** Named places along a single-segment course, as distance from its start. For reports. */
   marks?: Record<string, number>;
   /** Course rules this track breaks, found while it was built. For reports. */
@@ -124,6 +182,9 @@ export interface Track {
   ranges: [number, number][];
   pegs: Peg[];
   gates: Gate[];
+  movers: Mover[];
+  /** Stretches where a marble may stand still, as `remaining` at the front and at the back. */
+  holds: [number, number][];
   marks: Record<string, number>;
   warnings: string[];
   collider: Mesh;
@@ -214,6 +275,25 @@ export function buildTrack(def: TrackDef): Track {
       maxWait: g.maxWait,
     };
   });
+  // `remaining` at a distance along a segment.
+  const remainingAt = (segment: string, distance: number): number => {
+    const seg = index.get(segment);
+    if (seg === undefined) throw new Error(`Unknown segment ${segment}`);
+    return samples[ranges[seg][0]].remaining - distance;
+  };
+  const movers: Mover[] = (def.movers ?? []).map((m) => ({
+    kind: m.kind,
+    parts: m.parts,
+    pose: m.pose,
+    trigger: m.trigger && {
+      remainingFront: remainingAt(m.trigger.segment, m.trigger.to),
+      remainingBack: remainingAt(m.trigger.segment, m.trigger.from),
+      load: m.trigger.load,
+      maxWait: m.trigger.maxWait,
+      cycle: m.trigger.cycle,
+    },
+  }));
+  const holds = (def.holds ?? []).map((h): [number, number] => [remainingAt(h.segment, h.to), remainingAt(h.segment, h.from)]);
   // One grid cell must reach from a marble at the edge of the widest floor to its centre line.
   const CELL = Math.max(1, widest + TUNING.grabRadius);
 
@@ -260,6 +340,8 @@ export function buildTrack(def: TrackDef): Track {
     ranges,
     pegs: def.pegs ?? [],
     gates,
+    movers,
+    holds,
     marks: def.marks ?? {},
     warnings: def.warnings ?? [],
     collider,

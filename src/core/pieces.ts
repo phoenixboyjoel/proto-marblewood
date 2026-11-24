@@ -1,8 +1,8 @@
 import { Course } from './course.ts';
 import { blendStops, sweep, wideProfile, type Mesh, type WideShape } from './mesh.ts';
-import { buildTrack, type Box, type GateDef, type Peg, type Spawn, type Track } from './track.ts';
+import { buildTrack, type Box, type GateDef, type HoldDef, type MoverDef, type Peg, type Spawn, type Track } from './track.ts';
 import { TUNING } from './tuning.ts';
-import { add, norm, scale, type V3 } from './vec.ts';
+import { add, cross, norm, quatAxis, quatBasis, quatMul, scale, sub, type V3 } from './vec.ts';
 
 /**
  * The piece library. A course is a list of pieces; each piece lays its stretch of centre line and
@@ -29,6 +29,8 @@ export class Layout {
   readonly pegs: Peg[] = [];
   readonly extra: Mesh[] = [];
   readonly gates: GateDef[] = [];
+  readonly movers: MoverDef[] = [];
+  readonly holds: HoldDef[] = [];
   readonly warnings: string[] = [];
   /** Rows of obstacles, kept so the gaps between them can be checked against the wedge rule. */
   private readonly rows: { d: number; obstacles: Obstacle[] }[] = [];
@@ -62,7 +64,27 @@ export class Layout {
   /** Stand a row of pegs across the floor. `beside` is anything else in that row, such as dividers. */
   pegRow(d: number, across: number[], beside: Obstacle[] = []): void {
     for (const a of across) this.peg(d, a);
-    this.rows.push({ d, obstacles: [...across.map((a): Obstacle => [a, TUNING.pegRadius]), ...beside] });
+    this.row(d, [...across.map((a): Obstacle => [a, TUNING.pegRadius]), ...beside]);
+  }
+
+  /** Record what stands across the floor at a distance, so the gaps are checked against the wedge rule. */
+  row(d: number, obstacles: Obstacle[]): void {
+    this.rows.push({ d, obstacles });
+  }
+
+  /** The floor's own axes at a distance: where it is, across it, out of it, and along it. */
+  frame(d: number): { pos: V3; side: V3; nrm: V3; dir: V3 } {
+    const f = this.c.at(d);
+    return { pos: f.pos, side: f.side, nrm: norm(cross(f.dir, f.side)), dir: f.dir };
+  }
+
+  /** Taller walls over a stretch where marbles pile up or get knocked about. */
+  tallWalls(from: number, to: number, height: number): void {
+    this.walls.push((d, w) => {
+      if (d <= from || d >= to) return;
+      w.wallL = Math.max(w.wallL, height);
+      w.wallR = Math.max(w.wallR, height);
+    });
   }
 
   /** A low ridge along the floor between two distances, at a fixed offset across it. */
@@ -115,6 +137,8 @@ export class Layout {
       extra: this.extra,
       pegs: this.pegs,
       gates: this.gates,
+      movers: this.movers,
+      holds: this.holds,
       marks: c.marks,
       warnings: this.warnings,
       finish: this.finish,
@@ -361,6 +385,167 @@ export const balcony =
         w.wallL = height;
         if (b > 0) w.reachL = gap * b;
       }
+    });
+  };
+
+/**
+ * Mixer: crosses turning flat on the floor. `rows` says how far in each row stands and where its
+ * spinners are across the track. Neighbours turn opposite ways. The gap from an arm's tip to a
+ * wall, or to the next spinner's tip, is held to the wedge rule like any other gap.
+ */
+export const spinners =
+  (o: Run & { rows: { at: number; across: number[] }[]; arm?: number; period?: number; name?: string }): Piece =>
+  (l) => {
+    const from = l.begin(o.name ?? 'spinners');
+    l.widen(o.half, o.ease);
+    l.c.straight(o.run, o.drop);
+    const arm = o.arm ?? TUNING.spinnerArm;
+    const hh = TUNING.spinnerHalfHeight;
+    const w = TUNING.spinnerHalfWidth;
+    let n = 0;
+    for (const row of o.rows) {
+      const f = l.frame(from + row.at);
+      const flat = quatBasis(f.side, f.nrm, f.dir);
+      for (const across of row.across) {
+        const pos = add(add(f.pos, scale(f.side, across)), scale(f.nrm, hh + TUNING.moverClearance));
+        const rate = ((n++ % 2 === 0 ? 1 : -1) * 2 * Math.PI) / (o.period ?? TUNING.spinnerPeriod);
+        l.movers.push({
+          kind: 'spinner',
+          parts: [
+            { shape: 'box', size: [arm, hh, w], pos: [0, 0, 0] },
+            { shape: 'box', size: [w, hh, arm], pos: [0, 0, 0] },
+            { shape: 'cylinder', size: [0.16, hh + 0.08], pos: [0, 0.08, 0] },
+          ],
+          pose: (t) => ({ pos, rot: quatMul(flat, quatAxis([0, 1, 0], rate * t)) }),
+        });
+      }
+      l.row(
+        from + row.at,
+        row.across.map((across): Obstacle => [across, arm]),
+      );
+    }
+  };
+
+/**
+ * Mixer: balls on arms swinging across the track, `at` units in, each a part-swing behind the
+ * last. At the middle of its swing a ball just clears the floor; at the ends it is above the
+ * marbles, so it never closes one against a wall. The walls are tall to keep what it knocks.
+ */
+export const pendulums =
+  (o: Run & { at: number[]; swing?: number; period?: number; name?: string }): Piece =>
+  (l) => {
+    const from = l.begin(o.name ?? 'pendulums');
+    l.widen(o.half, o.ease);
+    l.c.straight(o.run, o.drop);
+    l.tallWalls(from, l.c.distance, TUNING.outsideWallHeight);
+    const bob = TUNING.pendulumBob;
+    const height = TUNING.pendulumHeight;
+    const arm = height - bob - TUNING.moverClearance;
+    const swing = ((o.swing ?? TUNING.pendulumSwing) * Math.PI) / 180;
+    const rate = (2 * Math.PI) / (o.period ?? TUNING.pendulumPeriod);
+    o.at.forEach((at, i) => {
+      const f = l.c.at(from + at);
+      // It hangs straight down whatever the slope of the floor.
+      const hang = quatBasis(f.side, [0, 1, 0], norm([f.dir[0], 0, f.dir[2]]));
+      const pivot = add(f.pos, [0, height, 0]);
+      const phase = (i * 2 * Math.PI) / o.at.length;
+      l.movers.push({
+        kind: 'pendulum',
+        parts: [
+          { shape: 'ball', size: [bob], pos: [0, -arm, 0] },
+          { shape: 'box', size: [0.035, arm / 2, 0.035], pos: [0, -arm / 2, 0], ghost: true },
+        ],
+        pose: (t) => ({ pos: pivot, rot: quatMul(hang, quatAxis([0, 0, 1], swing * Math.sin(rate * t + phase))) }),
+      });
+    });
+  };
+
+/**
+ * Feature: a ramp the field cannot climb on its own, and paddles that push it up in batches. The
+ * paddles rise out of the floor `lead` units before the foot, follow the floor up the ramp and
+ * onto a level landing, and sink back into it there. A field that arrives faster than the
+ * paddles carry queues at the foot, so that stretch (`holdBack` units of it) has tall walls and
+ * no stall timer. It gives height back, which is what lets a course be longer than its drop.
+ */
+export const lift =
+  (o: { run: number; climb: number; landing: number; lead?: number; holdBack?: number; spacing?: number; speed?: number }): Piece =>
+  (l) => {
+    const c = l.c;
+    const foot = l.begin('lift');
+    c.straight(o.run, -o.climb);
+    c.straight(o.landing, 0);
+    const end = c.distance;
+    const back = foot - (o.holdBack ?? 6);
+    l.tallWalls(back, end, TUNING.liftWall);
+    l.holds.push({ segment: 'course', from: back, to: end });
+
+    const first = foot - (o.lead ?? 1);
+    const travel = end - 0.2 - first;
+    const count = Math.max(1, Math.round(travel / (o.spacing ?? TUNING.liftSpacing)));
+    const speed = o.speed ?? TUNING.liftSpeed;
+    const hh = TUNING.paddleHalfHeight;
+    const half = l.half - TUNING.paddleSideGap;
+    // Out of sight under the floor, and standing on it with its foot just below the surface.
+    const hidden = -hh - 0.1;
+    const standing = hh - TUNING.moverClearance;
+    for (let i = 0; i < count; i++) {
+      l.movers.push({
+        kind: 'paddle',
+        parts: [{ shape: 'box', size: [half, hh, TUNING.paddleHalfThickness], pos: [0, 0, 0] }],
+        pose: (t) => {
+          const s = (speed * t + (i * travel) / count) % travel;
+          const d = first + s;
+          // Lean with the floor, eased over the corners at the foot and the top of the ramp.
+          const dir = norm(sub(c.at(d + 0.3).pos, c.at(d - 0.3).pos));
+          const side = norm(cross([0, 1, 0], dir));
+          const nrm = cross(dir, side);
+          const up = Math.min(1, s / 0.5, (travel - s) / 0.5);
+          return { pos: add(c.at(d).pos, scale(nrm, hidden + (standing - hidden) * up)), rot: quatBasis(side, nrm, dir) };
+        },
+      });
+    }
+  };
+
+/**
+ * Regroup: a tray hinged to the floor `at` units in. It sits nose-up, so marbles roll on and
+ * collect against its lip. With `load` aboard, or `maxWait` seconds after the first, it tips
+ * nose-down under the floor and the batch rolls off together; then it comes back up. While it is
+ * down the track is open and marbles run straight over it.
+ */
+export const tippingBucket =
+  (o: Run & { at: number; load: number; length?: number; maxWait?: number; holdBack?: number }): Piece =>
+  (l) => {
+    const from = l.begin('bucket');
+    l.widen(o.half, o.ease);
+    l.c.straight(o.run, o.drop);
+    const hinge = from + o.at;
+    const length = o.length ?? TUNING.bucketLength;
+    const back = hinge - (o.holdBack ?? 4);
+    l.tallWalls(back, hinge + length + 1, TUNING.outsideWallHeight);
+    l.holds.push({ segment: 'course', from: back, to: hinge + length + 1 });
+
+    const f = l.frame(hinge);
+    const flat = quatBasis(f.side, f.nrm, f.dir);
+    const half = l.half - TUNING.paddleSideGap;
+    const lip = TUNING.bucketLip;
+    // Turning about the hinge: a negative angle lifts the nose, a positive one drops it.
+    const rest = (-TUNING.bucketRest * Math.PI) / 180;
+    const sunk = (TUNING.bucketSink * Math.PI) / 180;
+    const [down, open, up] = TUNING.bucketTiming;
+    const cycle = down + open + up;
+    const smooth = (x: number): number => x * x * (3 - 2 * x);
+    l.movers.push({
+      kind: 'bucket',
+      parts: [
+        // The tray's top is level with the floor at the hinge, so marbles roll on without a step.
+        { shape: 'box', size: [half, 0.03, length / 2], pos: [0, -0.03, length / 2], carries: true },
+        { shape: 'box', size: [half, lip / 2, 0.05], pos: [0, lip / 2, length - 0.05] },
+      ],
+      pose: (u) => {
+        const k = u <= 0 || u >= cycle ? 0 : u < down ? smooth(u / down) : u < down + open ? 1 : 1 - smooth((u - down - open) / up);
+        return { pos: f.pos, rot: quatMul(flat, quatAxis([1, 0, 0], rest + (sunk - rest) * k)) };
+      },
+      trigger: { segment: 'course', from: hinge, to: hinge + length, load: o.load, maxWait: o.maxWait ?? TUNING.bucketMaxWait, cycle },
     });
   };
 

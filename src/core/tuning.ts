@@ -40,6 +40,46 @@ export const TUNING = {
   /** Course rules: the least width of the main flow, and the band of gap widths that wedges, in marbles. */
   minWidthMarbles: 6,
   wedgeGapMarbles: [0.5, 1.7],
+  /**
+   * Moving pieces (src/core/pieces.ts). They are kinematic: they push marbles and nothing pushes
+   * them back, so none of them may close a marble against the track.
+   */
+  moverFriction: 0.4,
+  moverRestitution: 0.2,
+  /** How far a moving piece keeps off the floor. */
+  moverClearance: 0.04,
+  /** A piece that travels further than this in one physics step is being put back, not moved. */
+  moverJump: 1,
+  /** Spinner: a cross turning flat on the floor. Arm length, bar section, seconds per turn. */
+  spinnerArm: 0.6,
+  spinnerHalfHeight: 0.2,
+  spinnerHalfWidth: 0.06,
+  spinnerPeriod: 2.4,
+  /** Pendulum: a ball swinging across the track. Pivot height, ball radius, degrees each way, seconds per swing. */
+  pendulumHeight: 3.2,
+  pendulumBob: 0.3,
+  pendulumSwing: 35,
+  pendulumPeriod: 4,
+  /** Lift: paddles that push the field up a ramp. Gap between paddles, their speed, the wall beside them. */
+  liftSpacing: 1.6,
+  liftSpeed: 2.5,
+  liftWall: 1.2,
+  paddleHalfHeight: 0.25,
+  paddleHalfThickness: 0.05,
+  /** How far a paddle or a bucket stops short of each wall. Less than half a marble. */
+  paddleSideGap: 0.08,
+  /**
+   * Tipping bucket: a tray that holds a batch against its lip, then tips to let it go. Length,
+   * lip height, degrees nose-up while it fills and nose-down when tipped, then the seconds it
+   * takes to tip, stays down, and comes back.
+   */
+  bucketLength: 2.4,
+  bucketLip: 0.4,
+  bucketRest: 4,
+  bucketSink: 12,
+  bucketTiming: [0.35, 1.2, 0.6],
+  /** A bucket tips this long after its first marble even if it is not full. */
+  bucketMaxWait: 2.5,
   /** Height of the low wall on a balcony deck. Lower means more marbles go over it. */
   balconyWall: 0.08,
   /** Pegs are the bouncy thing on a track; they average with the marble's own bounce. */
