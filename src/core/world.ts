@@ -339,7 +339,9 @@ export class Race {
       }
       if (event === 'none' && st.airTicks === 0 && st.sample >= 0) {
         // Pickups, the tailwind and the fans all change `v`, so the shake and the assist add to them.
-        if (this.onFloor(i, st.remaining, this.track.samples[st.sample], [t.x, t.y, t.z], v, st.remaining >= windLine)) body.setLinvel(v, true);
+        // No tailwind inside a bowl: pushed round the cone at tailwind speed, 114 marbles a race went over its wall.
+        const windy = st.remaining >= windLine && !this.track.free.some(([front, back]) => st.remaining >= front && st.remaining <= back);
+        if (this.onFloor(i, st.remaining, this.track.samples[st.sample], [t.x, t.y, t.z], v, windy)) body.setLinvel(v, true);
       }
       if (event === 'none' && st.airTicks === 0 && st.sample >= 0) {
         const s = this.track.samples[st.sample];
@@ -581,7 +583,7 @@ export class Race {
    */
   callEvent(name: EventName): boolean {
     if (this.event || this.tick < this.eventsAllowedFrom) return false;
-    if (name === 'openGate' && !this.gateOpen.includes(false)) return false;
+    if (name === 'openGate' && this.gateToOpen() < 0) return false;
     if (name === 'flood' && this.track.water.length === 0) return false;
     if (name === 'fans' && this.track.fans.length === 0) return false;
     const seconds = name === 'tailwind' ? TUNING.tailwindSeconds : name === 'lowGravity' ? TUNING.lowGravitySeconds : name === 'flood' ? TUNING.floodSeconds : name === 'fans' ? TUNING.fanSeconds : 0;
@@ -589,6 +591,24 @@ export class Race {
     this.event = { name, called: this.tick, starts, ends: starts + Math.round(seconds * TUNING.simHz) };
     this.eventLog.push(this.event);
     return true;
+  }
+
+  /**
+   * The gate the crowd may lift early: one still down with at least half of what it is waiting
+   * for already at it. Lifted with nobody there, or with fifteen, the field never regrouped and
+   * 90% came home 41 s after the first.
+   */
+  private gateToOpen(): number {
+    let racing = 0;
+    for (const st of this.states) if (st.finishedTick < 0) racing++;
+    for (let g = 0; g < this.track.gates.length; g++) {
+      if (this.gateOpen[g]) continue;
+      const gate = this.track.gates[g];
+      let arrived = 0;
+      for (const st of this.states) if (st.finishedTick < 0 && st.sample >= 0 && st.remaining <= gate.remainingBack) arrived++;
+      if (arrived >= racing * gate.share * 0.5) return g;
+    }
+    return -1;
   }
 
   private eventRunning(name: EventName): boolean {
@@ -602,8 +622,7 @@ export class Race {
     if (this.tick === e.starts) {
       if (e.name === 'lowGravity') this.world.gravity = { x: 0, y: TUNING.gravity * TUNING.lowGravity, z: 0 };
       if (e.name === 'openGate') {
-        // The first gate still down lifts now, whoever is or is not at it.
-        const g = this.gateOpen.indexOf(false);
+        const g = this.gateToOpen();
         if (g >= 0) {
           this.gateOpen[g] = true;
           this.gateOpenedAt[g] = this.tick;

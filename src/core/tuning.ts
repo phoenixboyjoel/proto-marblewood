@@ -139,7 +139,7 @@ export const TUNING = {
   stripAcceleration: 20,
   feltDrag: 2.5,
   feltFloor: 1.2,
-  trampolineUp: 3.5,
+  trampolineUp: 3,
   /**
    * Crowd events (src/core/events.ts). Seconds on the signboard before one starts, and seconds
    * after one ends before the next may be called.
@@ -150,14 +150,14 @@ export const TUNING = {
   tailwindSpeed: 6,
   tailwindAcceleration: 12,
   tailwindSeconds: 6,
-  /** Low gravity: this share of gravity, for this long. */
-  lowGravity: 0.45,
+  /** Low gravity: this share of gravity, for this long. At 0.45, 17 marbles a race bounced off the course. */
+  lowGravity: 0.65,
   lowGravitySeconds: 6,
-  /** Flood: every current runs this many times as fast, for this long. */
-  floodFlow: 2,
+  /** Flood: every current runs this many times as fast, for this long. At 2, a fast slide threw 16 a race off. */
+  floodFlow: 1.4,
   floodSeconds: 8,
-  /** Fans: speed added across the track each second, where a course has fans, for this long. */
-  fanPush: 5,
+  /** Fans: speed added across the track each second, where a course has fans, for this long. At 5, 16 a race went over the wall. */
+  fanPush: 2.5,
   fanSeconds: 6,
   /** Height of the low wall on a balcony deck. Lower means more marbles go over it. */
   balconyWall: 0.08,
