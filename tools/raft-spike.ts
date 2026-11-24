@@ -1,5 +1,10 @@
 /**
  * The raft spike: do rafts get down a channel with rocks in it? `npm run rafts`.
+ *   --rush        race the Raft Rush course instead, with race rules: 50 rafts of 6, a raft that
+ *                 goes over spills its crew, a raft that stalls is carried on. Adds how long the
+ *                 field takes and how far the finishing order is from the starting rows
+ *   --catchup N   with --rush: how much faster the current runs for the rafts furthest behind,
+ *                 default 0.5. 0 turns it off
  *   --rafts N     default 40
  *   --crew N      marbles a raft stands for, default 6 (they are drawn, not simulated)
  *   --seeds N     runs, default 5
@@ -17,7 +22,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
-import { RaftRun, raftChannel } from '../src/core/rafts.ts';
+import { RaftRun, raftChannel, raftRushCourse } from '../src/core/rafts.ts';
 import { TUNING } from '../src/core/tuning.ts';
 import { loadRapier } from '../src/core/world.ts';
 
@@ -25,8 +30,10 @@ const arg = (name: string, fallback: string): string => {
   const i = process.argv.indexOf(`--${name}`);
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
 };
-const rafts = Number(arg('rafts', '40'));
-const crew = Number(arg('crew', '6'));
+const rush = process.argv.includes('--rush');
+const catchUp = Number(arg('catchup', String(TUNING.raftCatchUp)));
+const rafts = Number(arg('rafts', rush ? '50' : '40'));
+const crew = Number(arg('crew', String(TUNING.raftCrew)));
 const seeds = Number(arg('seeds', '5'));
 const cap = Number(arg('cap', '120'));
 const rocks = arg('rocks', 'wide');
@@ -47,7 +54,7 @@ const layouts: Record<string, number[][]> = {
 };
 const rows = layouts[rocks] ?? layouts.wide;
 const R = await loadRapier('simd');
-const track = raftChannel(rows);
+const track = rush ? raftRushCourse() : raftChannel(rows);
 const [hx, , hz] = TUNING.raftHalf;
 const least = Math.min(
   ...rows.flatMap((row) => {
@@ -58,13 +65,25 @@ const least = Math.min(
     return gaps;
   }),
 );
-console.log(
+/** Spearman rank correlation of two orderings of the same rafts. 1 means identical order. */
+function rankCorrelation(a: number[], b: number[]): number {
+  const n = a.length;
+  const rankB = new Map(b.map((id, i) => [id, i] as const));
+  let sum = 0;
+  a.forEach((id, i) => {
+    const d = i - (rankB.get(id) ?? 0);
+    sum += d * d;
+  });
+  return 1 - (6 * sum) / (n * (n * n - 1));
+}
+if (rush) console.log(`Raft Rush: ${rafts} rafts of ${crew}, course ${r1(track.length)} long, ${track.pegs.length} rocks`);
+else console.log(
   `${hull} hull, grip ${friction}, keel ${keel}. rafts: ${rafts} of ${crew} (${rafts * crew} marbles), channel ${r1(track.length)} long and 5.2 wide, ${track.pegs.length} rocks, narrowest gap ${r2(least)}; a raft is ${2 * hx} by ${2 * hz}`,
 );
 
 const out: Record<string, number | string | null>[] = [];
 for (let run = 0; run < seeds; run++) {
-  const sim = new RaftRun(R, track, { count: rafts, seed: `rafts-${run}`, hull, friction, keel });
+  const sim = new RaftRun(R, track, { count: rafts, seed: `rafts-${run}`, hull, friction, keel, rush, catchUp });
   const times: number[] = [];
   for (let t = 0; t < cap * HZ && sim.finishOrder.length + sim.lost < rafts; t++) {
     const t0 = performance.now();
@@ -78,7 +97,13 @@ for (let run = 0; run < seeds; run++) {
     seed: `rafts-${run}`,
     home: sim.finishOrder.length,
     first: home.length ? r1(home[0]) : null,
+    // When nine rafts in ten are home.
+    ninety: home.length >= Math.ceil(rafts * 0.9) ? r1(home[Math.ceil(rafts * 0.9) - 1]) : null,
     last: home.length === rafts ? r1(home[home.length - 1]) : null,
+    spills: sim.spills,
+    portages: sim.portages,
+    // 1 means rafts finished in the order of their starting rows: a queue, not a race.
+    startToFinish: home.length === rafts ? r2(rankCorrelation(Array.from({ length: rafts }, (_, i) => i), sim.finishOrder)) : null,
     // Still on the water at the cap, having gone nowhere for at least the jam time.
     stuck: stalls.filter((s) => s >= TUNING.raftJamSeconds).length,
     // Every time any raft made no headway for the jam time, cleared or not.
@@ -96,7 +121,7 @@ console.table(out);
 console.log(`marks: ${Object.entries(track.marks).map(([name, d]) => `${name} ${r1(d)}`).join(', ')}`);
 writeFileSync(
   new URL(
-    `../docs/spikes/rafts-latest-${rocks}${hull === 'box' && keel === TUNING.raftKeel && friction === TUNING.raftFriction ? '' : '-trial'}.json`,
+    `../docs/spikes/rafts-latest-${rush ? 'rush' : rocks}${hull === 'box' && keel === TUNING.raftKeel && friction === TUNING.raftFriction && catchUp === TUNING.raftCatchUp ? '' : '-trial'}.json`,
     import.meta.url,
   ),
   JSON.stringify({ when: new Date().toISOString(), rafts, crew, rocks, hull, friction, keel, narrowestGap: least, length: track.length, rows: out }, null, 2),

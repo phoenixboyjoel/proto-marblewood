@@ -1,11 +1,15 @@
 import { bowlTrack, climbCourse, machineCourse, riverCourse, waterCourse, wideCourse } from './courses.ts';
 import { pathLength, shapeStops, shapedProfile, troughProfile, tubeProfile, type Shape } from './mesh.ts';
+import { raftRushCourse } from './rafts.ts';
 import { arc, buildTrack, joined, line, type Track } from './track.ts';
 import { norm, type V3 } from './vec.ts';
 
-/** Test tracks for the Phase 0 spikes. None of these is a course; they exist to break things. */
-export type ScenarioName = 'wide' | 'machines' | 'water' | 'climb' | 'river' | 'bowl' | 'pileup' | 'jam' | 'loop-tube' | 'loop-open' | 'loop-tube-unassisted' | 'loop-open-unassisted' | 'skip';
-export const SCENARIOS: ScenarioName[] = ['wide', 'machines', 'water', 'climb', 'river', 'bowl', 'pileup', 'jam', 'loop-tube', 'loop-open', 'skip'];
+/**
+ * Test tracks for the Phase 0 spikes, and the courses. `rush` is the raft course: it is raced by
+ * rafts (src/core/rafts.ts), not by marbles.
+ */
+export type ScenarioName = 'wide' | 'machines' | 'water' | 'climb' | 'river' | 'rush' | 'bowl' | 'pileup' | 'jam' | 'loop-tube' | 'loop-open' | 'loop-tube-unassisted' | 'loop-open-unassisted' | 'skip';
+export const SCENARIOS: ScenarioName[] = ['wide', 'machines', 'water', 'climb', 'river', 'rush', 'bowl', 'pileup', 'jam', 'loop-tube', 'loop-open', 'skip'];
 
 const shape = (half: number, wall: number): Shape => ({ half, wallL: wall, wallR: wall });
 
@@ -198,6 +202,8 @@ export function buildScenario(name: ScenarioName): Track {
       return climbCourse();
     case 'river':
       return riverCourse();
+    case 'rush':
+      return raftRushCourse();
     case 'bowl':
       return bowlTrack();
     case 'pileup':

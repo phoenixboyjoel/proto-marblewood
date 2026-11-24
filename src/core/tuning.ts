@@ -187,6 +187,22 @@ export const TUNING = {
   raftRock: 0.25,
   /** A raft that makes no headway for this long has stalled. */
   raftJamSeconds: 5,
+  /**
+   * Raft Rush. How many marbles ride a raft, how far apart a raft course's checkpoints are, how
+   * fast a spilled crew swims to the next one, the least a spill costs, and how long a raft may
+   * stall before its crew carries it to the next checkpoint.
+   */
+  raftCrew: 6,
+  raftCheckpoint: 8,
+  raftSwimSpeed: 1.5,
+  raftSpillSeconds: 3,
+  raftPortageSeconds: 8,
+  /**
+   * The current runs faster for a raft the further it is behind the leader: by this share more at
+   * a quarter of the course behind, or further. Without it rafts finish in the order of their
+   * starting rows.
+   */
+  raftCatchUp: 0.75,
   /** Height of the low wall on a balcony deck. Lower means more marbles go over it. */
   balconyWall: 0.08,
   /** Pegs are the bouncy thing on a track; they average with the marble's own bounce. */
