@@ -443,6 +443,93 @@ out too strong. The five-second count is one window chosen once.
 more. Frame rate with them is unmeasured (the browser pane is hidden). Each code commit was not
 typechecked on its own.
 
+## Step D: water (2026-11-23)
+
+**What was built.** Water is a depth and a current over a stretch of track (`src/core/water.ts`).
+A marble in it is lifted by how much of it is under the surface and dragged towards the water's
+own speed. Marbles are glass, which sinks, or wood, which floats. Three pieces, and a course
+that has all three (`water`, a working id): the wide course with a flume where its lanes were, a
+splash pool where its middle gate was, and a bowl where its steps were.
+
+| Piece | What it is | What went wrong first |
+|---|---|---|
+| `flume` | A thin film running at 6 a second over a straight | Nothing |
+| `splashPool` | The floor dips 0.6 under a level surface and comes back up to a lip | 11 to 13 marbles a race stopped at the lip for good: the water thins to nothing there and the last ones out have nobody behind them. The current now carries them over |
+| `bowl` | A wet cone entered along the rim, left through a hole in the middle onto a pan | 16 a race circled just outside the hole for good, held in orbit by a swirl of one speed. The swirl now slows towards the hole |
+
+The bowl is the first piece that is not a strip of track. The builder can now leave a gap in the
+floor, the centre line winds through the bowl as a spiral so a marble anywhere on the cone has a
+place in the race, and nothing inside it counts as a skip.
+
+**The water spike.** The plan's test: the three pieces on the wide course, 300 marbles, bounds
+still met, step time in budget. Ten seeds:
+
+| Measure | Bound | Water course |
+|---|---|---|
+| Everyone finishes | 100% | 10 of 10 races |
+| First finisher | `TODO(joel)` | 61.7 to 67.4 s |
+| 90% home after the first | under 35 s | 35.0 s: on the bound, not inside it |
+| Resets | under 5% | 0 to 3 a race |
+| Marbles taking a skip | 3 to 15% | 3 to 7% |
+| Start order vs finish order | under 0.4 | 0.20 to 0.33 |
+| Quarter-way order vs finish order | under 0.5 | 0.62 to 0.72 (misses, as every course has) |
+| Of the first ten past the helix, finish top ten | proposed under 5 | 3.9 |
+| Step time, 99th percentile | under 8.3 ms | 6.6 to 7.3 ms |
+
+It passes, narrowly on one line. The course is 204 units against the wide course's 163, and the
+step time is about a millisecond closer to the budget.
+
+**What each piece does to the order.**
+
+| Piece | Order kept through it | Note |
+|---|---|---|
+| Flume | 1.00 | Carries the field in order |
+| Pool, then the sluice gate at its lip | 0.98 | The wide course's lanes and gate kept 0.96 |
+| Bowl, in the course | 0.92 | The field reaches it as a stream |
+| Bowl, alone, the whole field arriving together | 0.13 | A shuffle: the winner went in 77th |
+
+1. **The bowl is the first piece that shuffles a whole field**, and only when the field arrives
+   together. That is step A's finding from the other side: a heap mixes, a stream does not.
+2. **Even in a stream the bowl reorders the front.** Of the first ten into it in the course,
+   0.1 finished in the top ten, and the eventual winner went in 36th and came out 19th. First
+   into an empty bowl is no advantage: a marble alone circles longer than one in a crowd.
+3. **A pool on its own regroups nobody.** Without the sluice, each marble crawled through and
+   90% were home 38 s after the first. With a regroup gate at the lip the pool is where the
+   leaders wait, and it was 31 s (measured before the bowl went in).
+4. **300 marbles pass the bowl in about 14 s** from the first one out.
+
+**Is the material a stat?** Half the field in wood, ten seeds each:
+
+| | Glass, mean place | Wood, mean place | Top-ten places, glass : wood |
+|---|---|---|---|
+| Flume, pool and sluice only | 148 | 153 | 54 : 46 |
+| With the bowl | 121 | 180 | 71 : 29 |
+
+Without the bowl there is no difference to see. With it, glass is 59 places ahead on average,
+which is thirteen standard errors. Wood floats on the bowl's film, so the cone pulls it in less
+and it circles longer. The race is also slower: 90% home 40 s after the first, against 35 s.
+As built, in any course with a bowl, the material is a stat.
+
+**Cards on the water course.** Ten seeds, two random cards each: everyone finishes, 5 to 10
+resets a race, and 90% are home 37 s after the first, over the bound. No card's holders finish
+more than 1.5 places from the middle.
+
+**A hole in the rules, found by the card bots.** In one race a marble was shoved off the first
+curve, fell onto the finish line and won in 23 seconds with no skip against its name. The finish
+was checked before the skip cap. A marble more than a quarter of the course from the line is
+now sent back like any other capped skip, and that race's first finisher is at 56.6 s. This was
+on an earlier layout that put the line under the first curve; the rule would have failed on any
+course that did.
+
+**Not built:** the rest of the plan's water list (funnel, half-pipe, blaster, lazy river,
+waterfall, whirlpool). A speed slide and rapids are made from these pieces on the river course
+in step E. The water is a flat see-through sheet: no moving surface, foam or splashes.
+
+**Not verified:** the water and the bowl were seen on the Stage in five screenshots, and the
+camera follows the leaders, so the whole bowl was never in one picture. Its shape is checked by
+3,000 marbles getting through it, not by eye. Frame rate is unmeasured (the browser pane is
+hidden), and nothing has run in OBS.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
