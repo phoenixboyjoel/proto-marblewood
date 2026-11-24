@@ -344,6 +344,105 @@ how any of it looks at speed. That no piece can pin a marble is by design and by
 through in about 45 races, not by proof. Each of the five code commits was not typechecked on
 its own; the final state passes typecheck, the skip check and the build.
 
+## Step C: cards, played by bots (2026-11-23)
+
+**What was built.** Markers on the track, and six cards in the simulation (`src/core/cards.ts`,
+effects in `world.ts`). A card is armed and fires when its marble next rolls over a marker. Bots
+(`src/core/bots.ts`) deal every marble two cards at random and play each at a random marker.
+`npm run race -- --cards` races them; `?cards=1` shows them on the Stage.
+
+| Card | What it does | Worth more at the back |
+|---|---|---|
+| Boost | 3 units a second added along the track | Yes, up to twice |
+| Hop | 4 a second out of the floor, 1 along | No |
+| Shield | For 4 s, a marble touching it is sent away along the floor at 1.5 | Lasts up to twice as long |
+| Heavyweight, Featherweight | 3 times and 0.4 times the mass for 6 s | Lasts up to twice as long |
+| Safety Net | The next fall resets with no hover | No |
+
+"Worth more at the back" reaches twice at a quarter of the course behind the leader. The field
+is so spread that the average card was worth 1.67.
+
+**Does the course still pass with everyone playing?** Wide course, twenty seeds each side:
+
+| Measure | Bound | No cards | Two random cards each |
+|---|---|---|---|
+| Everyone finishes | 100% | 20 of 20 | 20 of 20 |
+| First finisher | | 58.5 to 63.3 s | 55.5 to 63.1 s |
+| 90% home after the first | under 35 s | 28 s | 31 s |
+| Resets | under 5% | 0.7 to 4%, mean 2.6% | 3 to 6.7%, mean 5.0% (at the limit) |
+| Fell off the course | | 0 to 4 | 1 to 10 |
+| Marbles taking a skip | 3 to 15% | 3 to 7% | 5 to 19%, mean 10.5% |
+| Winner had taken a skip | | 3 of 20 | 8 of 20 |
+| Start order vs finish order | under 0.4 | 0.20 to 0.32 | 0.20 to 0.35 |
+| Quarter-way order vs finish order | under 0.5 | 0.51 to 0.67 | 0.46 to 0.59 |
+| Of the first ten past the helix, finish top ten | proposed under 5 | 3.7 | 5.2 |
+| Step time, 99th percentile | under 8.3 ms | 5.5 to 7.5 ms | 5.4 to 6.2 ms |
+
+On the machines course, ten seeds: everyone finishes, 0 to 6 resets a race (0 to 1 without
+cards), and 90% are home 31 s after the first (26 s without).
+
+**Is it fair?** Cards are dealt at random, so if a card did nothing its holders would finish in
+the middle (150.5) and take a third of the top-ten places and of the wins. Wide course, twenty
+races, about 2,000 holders of each card. One standard error is 1.9 places, 0.03 of the top-ten
+share, and 0.1 of the wins.
+
+| Card | Mean place, from the middle | Share of top-ten places | Share of wins |
+|---|---|---|---|
+| Boost | 0.2 better | 0.38 | 0.45 |
+| Hop | 2.7 better | 0.40 | 0.15 |
+| Shield | 1.6 worse | 0.34 | 0.45 |
+| Heavyweight | 2.1 worse | 0.23 | 0.25 |
+| Featherweight | 2.1 better | 0.35 | 0.40 |
+| Safety Net | 1.4 worse | 0.33 | 0.30 |
+
+No card moves its holders more than 3 places in 300, and no share of wins is two standard
+errors from a third. Twenty winners is too few to say more than that. The one number that stands
+out is Heavyweight's top-ten share, 0.23: it was 0.30 with scaling off and 0.31 on the machines
+course, so about 0.28 over all three, which is under a third by more than chance would usually give.
+
+**Does a card do anything?** Fair could mean useless, so the report also counts places gained in
+the five seconds after a card fires, against marbles that rolled over a marker with nothing armed.
+
+| Card | Wide course | Wide, worth the same anywhere | Machines course |
+|---|---|---|---|
+| Nothing armed | 2.3 | 2.2 | -1.5 |
+| Boost | 5.8 | 4.5 | 3.1 |
+| Hop | 5.4 | 5.0 | 4.4 |
+| Shield | 1.8 | 2.1 | 0.2 |
+| Heavyweight | 2.5 | 2.6 | 0.1 |
+| Featherweight | 2.7 | 2.2 | -3.4 |
+| Safety Net | 2.3 | 2.6 | -1.7 |
+
+1. **Boost and Hop work.** Each is worth about 3 to 6 places over doing nothing, for five seconds.
+   By the finish it has washed out, unless it was played late: both take a little more than
+   their third of the top ten.
+2. **"Worth more at the back" does what it says.** A Boost gains 3.5 places over nothing with it,
+   2.3 without.
+3. **Hop is a second Boost, not a jump at the balcony.** Its holders skipped no more often than
+   anyone else (11% against 10 to 14%). A hop goes up and forward; getting over the low wall
+   needs to go sideways.
+4. **Shield, the weights and Safety Net do nothing for the marble that plays them.** Featherweight
+   costs two places on the machines course.
+5. **Shield is the card that hurts the race.** Dealt alone to the whole field it gave 12 to 20
+   resets and 44 to 63 skippers a race, and 90% home 11 s later. It is the reason resets sit at
+   the limit and skips doubled: it pushes neighbours over the balcony's low wall. Its first
+   version pushed straight away from itself and threw marbles resting on top of it over the
+   walls: 21 to 39 fell in a race.
+6. **Safety Net is almost never used.** About 100 marbles hold one in a race and 0.55 of them
+   fall. It is a dead card for nearly everyone who takes it.
+7. **Cards mix the field a little.** The quarter-way number moved from 0.58 to 0.51, the first
+   thing since the start heap to move it. But the first ten past the helix now hold their places
+   more often (5.2 against 3.7), most likely because a leader who saved a Boost for the last
+   marker pulls clear.
+
+**What this does not show.** The bots play at random. A viewer who saves a Boost for the last
+marker, or times a Shield at a gate, is not measured here, and that is where a card could turn
+out too strong. The five-second count is one window chosen once.
+
+**Not verified:** cards on the Stage were seen as coloured shells in two screenshots, nothing
+more. Frame rate with them is unmeasured (the browser pane is hidden). Each code commit was not
+typechecked on its own.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
