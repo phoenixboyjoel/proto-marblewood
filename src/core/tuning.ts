@@ -159,6 +159,34 @@ export const TUNING = {
   /** Fans: speed added across the track each second, where a course has fans, for this long. At 5, 16 a race went over the wall. */
   fanPush: 2.5,
   fanSeconds: 6,
+  /**
+   * Rafts (src/core/rafts.ts). Half-size of the hull across, up and along, and its density. The
+   * water lifts each corner of the hull by raftLift for every unit it is under, up to
+   * raftDraftLimit; raftDraft is how deep it rides at rest. raftDrag is how hard each corner is
+   * pulled to the water's speed.
+   */
+  raftHalf: [0.5, 0.08, 0.8],
+  raftDensity: 4,
+  raftLift: 31,
+  raftDraft: 0.08,
+  raftDraftLimit: 0.3,
+  raftDrag: 1.5,
+  raftAngularDamping: 1.5,
+  /**
+   * How much a hull grips hulls, walls and rocks. This is what decides whether rafts jam: at 0.3
+   * forty of them got 11 to 16 past a row of rocks, at 0.05 all forty in twenty runs of twenty.
+   */
+  raftFriction: 0.05,
+  /** How many times harder the water resists a hull going sideways than ahead. It keeps a raft pointing downstream. */
+  raftKeel: 4,
+  /** The radius of a round hull, tried in the spike and no better than a box. */
+  raftRound: 0.65,
+  /** The spike's channel: depth and speed of its water, and the radius of a rock. */
+  raftWater: 0.5,
+  raftFlow: 3.5,
+  raftRock: 0.25,
+  /** A raft that makes no headway for this long has stalled. */
+  raftJamSeconds: 5,
   /** Height of the low wall on a balcony deck. Lower means more marbles go over it. */
   balconyWall: 0.08,
   /** Pegs are the bouncy thing on a track; they average with the marble's own bounce. */
