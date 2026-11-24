@@ -38,13 +38,23 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
    **and every body of it needs a way out.** A pool's last marbles stop at the lip unless the
    current carries them over; a swirl at one speed holds marbles in orbit for good. Both were
    found by marbles that never finished: check `unfinished` with `--census`.
+10. **A piece that needs a pack goes where there is one.** The balcony, the bowl and a peg field
+    do their work on a crowd and nothing on a stream. Put them straight after a gate lifts, or
+    put a short hold in front of them. Two courses were laid out wrong on this before racing.
+11. **A crowd event is announced before it acts, one at a time, and never names a marble**
+    (`src/core/events.ts`). Pickups are pieces (`pickup(...)` in `pieces.ts`), raced with
+    `--no-pickups` and without it to see what they do.
+12. **A raft's hull does not grip, and no gap on a raft course is narrower than a raft is long**
+    (`src/core/rafts.ts`). With a grip of 0.3, forty rafts got 14 to 18 past a row of rocks; with
+    0.05, all forty every time. Rafts are a test bed beside the race, not yet part of it.
 
 ## Commands
 
 - `npm run dev` serves the Stage on http://localhost:5192
-  (`?scenario=wide|machines|water|bowl|pileup|jam|loop-tube|loop-open|skip`, `?n=300`,
-  `?seed=TEXT`, `?engine=compat|simd|deterministic`, `?hud=0`, `?cards=1` for bots playing
-  cards, `?wood=0.5` for that share of the field in wood, which floats)
+  (`?scenario=wide|machines|water|climb|river|bowl|pileup|jam|loop-tube|loop-open|skip`,
+  `?n=300`, `?seed=TEXT`, `?engine=compat|simd|deterministic`, `?hud=0`, `?cards=1` for bots
+  playing cards, `?events=1` for a stand-in crowd calling events, `?wood=0.5` for that share of
+  the field in wood, which floats)
 - `npm run typecheck` before calling anything done
 - `npm run bench -- --marbles 300` physics under load, seams, loops; writes `docs/spikes/bench-latest.json`
 - `npm run skip` the progress, skip and reset rules on the confusing track
@@ -55,9 +65,14 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   moving pieces; `--without spinner,pendulum,bucket` leaves kinds of them out. `--cards` has
   every marble play two cards at random and adds a table of how each card's holders finished
   (`--flat`: no card worth more at the back; `--deal boost,hop`: only those cards). `--wood 0.5`
-  makes that share of the field wood and adds how each material finished. Writes
+  makes that share of the field wood and adds how each material finished. `--events` has a
+  stand-in crowd call events (`--events tailwind,fans` for only those); `--no-pickups` races a
+  course as if it had none. Writes
   `docs/spikes/race-latest.json` for the wide course and `race-latest-NAME.json` for any other,
   with `-cards` on the end when cards are played
+- `npm run rafts -- --rocks wide|mid|tight|none` the raft spike: 40 rafts down a channel with
+  rocks, how many get home, stall, or go over. `--friction 0.3 --keel 1` is the hull that jams.
+  Writes `docs/spikes/rafts-latest-HOW.json`
 - `npm run kit` rewrites `docs/spikes/kit-inventory.md` from `public/kit`
 
 Tools run straight from TypeScript on Node 24 (type stripping), so imports carry `.ts` and the

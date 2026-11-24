@@ -152,7 +152,10 @@ after the first, resets are 1 to 4% and skips 4 to 7%. Detail in `spikes/RESULTS
    course of their own (`machines`). None of them mixes the whole field. The bucket is the one
    that moves the winner, and the lift is what lets a course climb. The see-saw is not built: it
    is a hinged body moved by the marbles, not a kinematic one.
-4. **Two more courses** built from the library, each around a different feature.
+4. **Two more courses** built from the library, each around a different feature. Done
+   2026-11-23: `climb`, round the lift, and `river`, water with the bowl as its finale. Both pass
+   on finishing, resets, skips and start order; climb's finale is weak and river sits on the
+   spread bound.
 5. **The dev editor** from the design doc, once the library exists.
 
 ## 3. Water
@@ -222,6 +225,11 @@ Two different things, and they should not share an implementation.
 **First raft spike:** 40 rafts of 6 on a straight flume with rapids. Measure step time and how
 often a raft jams or tips. Rafts are the riskiest idea here; if they jam, they stay a log ride.
 
+Done 2026-11-23. As first built they jammed: 14 to 18 of 40 got past the rocks. With hulls that
+do not grip and no gap narrower than a raft is long, all 40 got home in 40 runs out of 40, and
+fewer than one raft in a hundred went over. So rafts can be a mode. What is untested is
+everything but a straight channel. Detail in `spikes/RESULTS.md`, step G.
+
 ## 5. Power-ups
 
 Three kinds, and the difference matters with hundreds of players.
@@ -288,8 +296,11 @@ the wind (Regatta), send a wave.
    holders finish more than 3 places from the middle. Boost and Hop gain places when played;
    Shield, the two weights and Safety Net do nothing for the marble that plays them. Detail in
    `spikes/RESULTS.md`, step C.
-3. Pickups as pieces.
-4. Events, with the signboard on the Stage.
+3. Pickups as pieces. Done 2026-11-23: speed strip, felt, trampoline, paint. The trampoline
+   beside a balcony is the one that changes a race.
+4. Events, with the signboard on the Stage. Done 2026-11-23: tailwind, low gravity, open the
+   gate, flood, fans, called by a stand-in crowd. Both new courses pass their bounds with events
+   firing. Votes, the hype meter and the streamer's buttons are not built.
 5. Only then the room, the Watch page and the extension buttons that trigger them.
 
 ## 6. Order of work
@@ -302,9 +313,9 @@ Each step ends in something to run and a number to read.
 | B | Kinematic pieces: spinner, pendulum, lift, tipping bucket. **Done 2026-11-23** | Race report on a course using them |
 | C | Effect system and the first six cards, driven by bots. **Done 2026-11-23** | Fairness numbers above |
 | D | Water volumes; flume, bowl, splash pool. **Done 2026-11-23** | Water spike |
-| E | Two more courses, one of them water | Race report each |
-| F | Pickups and crowd events | Race report with events firing |
-| G | Rafts spike, then Raft Rush or the log ride | Raft spike |
+| E | Two more courses, one of them water. **Done 2026-11-23**: `climb` and `river` | Race report each |
+| F | Pickups and crowd events. **Done 2026-11-23**: four pickups, five events | Race report with events firing |
+| G | Rafts spike, then Raft Rush or the log ride. **Spike done 2026-11-23: rafts need not jam.** Raft Rush is not built | Raft spike |
 | H | Regatta | 200 boats, step time |
 | I | Formats nobody has: heats into a final, funnel endurance, relay | Each as a playable round |
 | J | Stands for finished marbles, split times, photo finish | On the Stage |
@@ -324,8 +335,8 @@ still open and block nothing here, but they block putting any of it on a stream.
   is where a card could prove too strong.
 - The moving pieces have raced in Node and been seen in screenshots. Nobody has watched them at
   speed, and with 500 marbles the step time goes over budget (10 ms against 8.3).
-- Rafts as rigid bodies in a channel may jam; boats as non-spherical bodies will cost step time.
-  Both have a spike before anything depends on them.
+- Rafts as rigid bodies have been through a straight channel with rocks and nothing else. Bends
+  and drops are untried. Boats as non-spherical bodies will cost step time and have no spike yet.
 - Research gaps: what each of Tumble Marble's 14 power-ups does, Marbles on Stream's typical race
   length, whether it has portals or checkpoints in its builder, and most of Jelle's per-event
   rules (the fan wiki blocked reading). The water-ride list is general knowledge.
@@ -350,5 +361,8 @@ still open and block nothing here, but they block putting any of it on a stream.
 - What to do with the four cards that do nothing in a bot's hands. Shield is the one that hurts
   the race (it pushes neighbours off the course). Safety Net is used by about one holder in 200.
   The weights may only matter once there is water. Hop works, but as a second Boost.
+- Which events to keep. Tailwind does the most good: it closes the field and is the only thing
+  that has put the quarter-way number under its bound. Open the gate does almost nothing once
+  it is made safe. The words on the signboard are yours to write.
 - Whether spinners earn their place. As built they slow the start and mix almost nothing; a peg
   field in the same spot mixes more. They may still be worth it for how they look.
