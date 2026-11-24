@@ -124,6 +124,30 @@ export function waterCourse(): Track {
   ]);
 }
 
+/**
+ * Funnel endurance: the field pours into a wide shallow bowl with a small hole and a swirl that
+ * runs down. Whoever drops last has won. Raced by the endurance format (src/core/formats.ts).
+ */
+export function enduranceFunnel(): Track {
+  return buildCourse('funnel', [0, 30, 0], [
+    startPad({ run: 14, drop: 2.4, half: 2.6, wall: 1.5, columns: 11, layers: 3 }),
+    ramp({ run: 6, drop: 0.9, half: 2, ease: 3 }),
+    bowl({ shape: TUNING.funnel }),
+    finishLine({ run: 6, drop: 0.6, half: 2, ease: 3 }),
+  ]);
+}
+
+/** A short course for the relay: a leg is about a quarter of a race. No gate: a gate waits for a field, and a relay has none. */
+export function sprintCourse(): Track {
+  return buildCourse('sprint', [0, 30, 0], [
+    startPad({ run: 14, drop: 2.4, half: 2.6, wall: 1.5, columns: 11, layers: 3 }),
+    pegField({ run: 10, drop: 1.4, half: 2, ease: 3, first: 3.5, rowGap: 1.6, count: 4, rows: [[-1.2, 0, 1.2], [-0.6, 0.6]] }),
+    sweeper({ degrees: 180, radius: 6, drop: 2 }),
+    ramp({ name: 'dash', run: 10, drop: 1.2 }),
+    finishLine({ run: 8, drop: 0.7 }),
+  ]);
+}
+
 /** The bowl on its own, to tune it. A test track, not a course. */
 export function bowlTrack(): Track {
   return buildCourse('bowl', [0, 30, 0], [

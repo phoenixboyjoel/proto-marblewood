@@ -231,6 +231,26 @@ export const TUNING = {
   /** The wind swings this often, by this many degrees, one way or the other. */
   regattaWindSeconds: 20,
   regattaSwing: 45,
+  /**
+   * When a race is over: this long after the first marble home, or at the cap, whichever comes
+   * first. Whoever is still out is placed by how far they got. Formats run one race after
+   * another with a pause between.
+   */
+  raceEndSeconds: 40,
+  raceCapSeconds: 180,
+  roundPauseSeconds: 5,
+  /**
+   * Funnel endurance: the last marble still circling wins. A wider, shallower bowl with a small
+   * hole, whose swirl runs down to funnelFloor of its speed over funnelDrainSeconds, so that
+   * every orbit fails in the end. The round is called at funnelCapSeconds whatever is left.
+   */
+  funnel: { radius: 6, hole: 1, slope: 0.22, turns: 1.5, wall: 1.2, depth: 0.15, flow: [4, 2.4] },
+  funnelDrainSeconds: 45,
+  funnelFloor: 0.15,
+  funnelCapSeconds: 90,
+  /** Relay: marbles to a team. A finisher lets its team's next marble go. */
+  relayLegs: 4,
+  relayCapSeconds: 300,
   /** Height of the low wall on a balcony deck. Lower means more marbles go over it. */
   balconyWall: 0.08,
   /** Pegs are the bouncy thing on a track; they average with the marble's own bounce. */

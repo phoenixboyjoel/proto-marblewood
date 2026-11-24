@@ -640,6 +640,21 @@ export const splashPool =
     l.holds.push({ segment: 'course', from: from - 4, to });
   };
 
+/** A bowl's measurements: see the bowl numbers in tuning.ts. */
+export interface BowlShape {
+  /** Radius of the line the field enters on, and of the hole. */
+  radius: number;
+  hole: number;
+  /** Rise per unit outwards. */
+  slope: number;
+  /** Turns of the way through it. */
+  turns: number;
+  wall: number;
+  /** Its film of water, and the swirl's speed at the rim and at the hole. */
+  depth: number;
+  flow: readonly number[];
+}
+
 /**
  * Mixer: a wet cone. The track narrows, runs in along the rim and stops; the field circles on the
  * cone, pulled round by a film of water, and drops through the hole in the middle onto a wide
@@ -651,13 +666,14 @@ export const splashPool =
  * place in the race and a direction for the water to push it.
  */
 export const bowl =
-  (o: { side?: 1 | -1; approach?: number; approachDrop?: number; panRun?: number; panDrop?: number } = {}): Piece =>
+  (o: { side?: 1 | -1; approach?: number; approachDrop?: number; panRun?: number; panDrop?: number; shape?: BowlShape } = {}): Piece =>
   (l) => {
     const c = l.c;
     const sign = o.side ?? 1;
-    const r0 = TUNING.bowlRadius;
-    const hole = TUNING.bowlHole;
-    const slope = TUNING.bowlSlope;
+    const shape = o.shape ?? { radius: TUNING.bowlRadius, hole: TUNING.bowlHole, slope: TUNING.bowlSlope, turns: TUNING.bowlTurns, wall: TUNING.bowlWall, depth: TUNING.bowlDepth, flow: TUNING.bowlFlow };
+    const r0 = shape.radius;
+    const hole = shape.hole;
+    const slope = shape.slope;
     const w = TUNING.bowlEntryHalf;
     const outer = r0 + w + 0.2;
     const lean = Math.atan(slope);
@@ -671,7 +687,7 @@ export const bowl =
     const along = norm([mouth.dir[0], 0, mouth.dir[2]]);
     // The spiral ends inside the hole, so its last samples hang in the air over the pan.
     const r1 = 0.4;
-    c.spiral(sign * 360 * TUNING.bowlTurns, r0, r1, slope * (r0 - r1));
+    c.spiral(sign * 360 * shape.turns, r0, r1, slope * (r0 - r1));
     const centre = c.spiralCentre;
     const spiralEnd = c.distance;
     c.straight(1, 1.4);
@@ -682,7 +698,7 @@ export const bowl =
 
     // Progress across the cone: the spiral's turns are `pitch` apart, so each sample answers for
     // half of that to either side.
-    const band = ((r0 - r1) / TUNING.bowlTurns) * 0.55;
+    const band = ((r0 - r1) / shape.turns) * 0.55;
     l.widths.push([entry, { half: w }], [entry + 0.5, { half: band }], [spiralEnd, { half: band }], [panStart, { half: panHalf }]);
     l.half = panHalf;
 
@@ -740,7 +756,7 @@ export const bowl =
       const rb = hole + ((outer - hole) * (ring + 1)) / rings;
       for (let k = 0; k < spokes; k++) quad(point(ra, k), point(ra, k + 1), point(rb, k), point(rb, k + 1));
     }
-    for (let k = 0; k < spokes; k++) quad(point(outer, k), point(outer, k + 1), point(outer, k, TUNING.bowlWall), point(outer, k + 1, TUNING.bowlWall));
+    for (let k = 0; k < spokes; k++) quad(point(outer, k), point(outer, k + 1), point(outer, k, shape.wall), point(outer, k + 1, shape.wall));
     l.extra.push({ positions, indices });
 
     // Under the hole: the pan's own slope carried back, with walls, so whatever falls behind the
@@ -769,12 +785,12 @@ export const bowl =
 
     // The swirl slows towards the middle. At one speed all the way in, a marble settles into the
     // orbit where the cone's pull matches that speed: 16 a race circled just outside the hole for good.
-    const [rim, middle] = TUNING.bowlFlow;
+    const [rim, middle] = shape.flow;
     l.water.push({
       segment: 'course',
       from: entry,
       to: spiralEnd,
-      depth: () => TUNING.bowlDepth,
+      depth: () => shape.depth,
       flow: (d) => rim + ((middle - rim) * (d - entry)) / (spiralEnd - entry),
     });
     l.holds.push({ segment: 'course', from: from - 2, to: panStart + 2, free: true });

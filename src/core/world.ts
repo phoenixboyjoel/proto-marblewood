@@ -50,6 +50,15 @@ export interface RaceOptions {
   woodShare?: number;
   /** Off to measure what "stronger at the back" does: every card is then worth the same anywhere. */
   cardScaling?: boolean;
+  /**
+   * Seconds after the first marble home at which the race is over; null for never, when a format
+   * decides for itself. Default raceEndSeconds.
+   */
+  endSeconds?: number | null;
+  /** Hard stop, in seconds. Default raceCapSeconds. */
+  capSeconds?: number;
+  /** Every current on the track runs down to funnelFloor of its speed over this many seconds. */
+  drainSeconds?: number;
 }
 
 export function trimeshCollider(R: Rapier, world: World, mesh: Mesh, fixInternalEdges: boolean): Collider {
@@ -141,6 +150,11 @@ export class Race {
   private readonly onPad: number[] = [];
   private readonly painted: boolean[] = [];
   private readonly pickups: boolean;
+  /** Marbles kept off the track until a format lets them go. */
+  private readonly held: boolean[] = [];
+  private readonly endSeconds: number | null;
+  private readonly capSeconds: number;
+  private readonly drainSeconds: number;
   /** The crowd event announced or running now, and every one there has been. */
   event: EventState | null = null;
   readonly eventLog: EventState[] = [];
@@ -237,6 +251,9 @@ export class Race {
     this.nudges = options.nudges ?? true;
     this.cardScaling = options.cardScaling ?? true;
     this.pickups = options.pickups ?? true;
+    this.endSeconds = options.endSeconds === undefined ? TUNING.raceEndSeconds : options.endSeconds;
+    this.capSeconds = options.capSeconds ?? TUNING.raceCapSeconds;
+    this.drainSeconds = options.drainSeconds ?? 0;
     this.effects = new Uint8Array(this.count);
     const sp = track.spawn;
     const up: V3 = [0, 1, 0];
@@ -266,6 +283,7 @@ export class Race {
       this.net.push(false);
       this.onPad.push(-1);
       this.painted.push(false);
+      this.held.push(false);
       this.states.push(newMarbleState(track));
       this.materials.push(materialRng.next() < woodShare ? 'wood' : 'glass');
     }
@@ -284,10 +302,12 @@ export class Race {
     this.runEvent();
     // The line behind which a marble is in the back half, while a tailwind blows.
     const windLine = this.eventRunning('tailwind') ? this.middleRemaining() : Infinity;
-    const flood = this.eventRunning('flood') ? TUNING.floodFlow : 1;
+    // How fast the water runs: more in a flood, less as a draining funnel runs down.
+    const drained = this.drainSeconds > 0 ? Math.max(TUNING.funnelFloor, 1 - this.tick / (this.drainSeconds * TUNING.simHz)) : 1;
+    const flood = (this.eventRunning('flood') ? TUNING.floodFlow : 1) * drained;
     for (let i = 0; i < this.count; i++) {
       const st = this.states[i];
-      if (st.finishedTick >= 0) continue;
+      if (st.finishedTick >= 0 || this.held[i]) continue;
       const body = this.bodies[i];
       if (st.hoverTicks > 0) {
         st.hoverTicks--;
@@ -488,6 +508,34 @@ export class Race {
       const k = TUNING.shieldKick - going;
       body.setLinvel({ x: v.x + away[0] * k, y: v.y + away[1] * k, z: v.z + away[2] * k }, true);
     });
+  }
+
+  /**
+   * Whether the race is over: everyone is home, the time after the first marble home has run
+   * out, or the cap has been reached. Whoever is still out is placed by `standings`.
+   */
+  over(): boolean {
+    if (this.finishOrder.length >= this.count) return true;
+    if (this.tick >= this.capSeconds * TUNING.simHz) return true;
+    if (this.endSeconds === null || this.finishOrder.length === 0) return false;
+    return this.tick >= this.states[this.finishOrder[0]].finishedTick + this.endSeconds * TUNING.simHz;
+  }
+
+  /** Keep a marble off the track, where it was placed, until `release`. Before the start. */
+  hold(i: number): void {
+    this.held[i] = true;
+    this.bodies[i].setEnabled(false);
+  }
+
+  /** Let a held marble go. It drops from where it was placed on the start pad. */
+  release(i: number): void {
+    if (!this.held[i]) return;
+    this.held[i] = false;
+    this.bodies[i].setEnabled(true);
+  }
+
+  isHeld(i: number): boolean {
+    return this.held[i];
   }
 
   /** Marble indices, leader first: finishers in order, then by distance left. */
