@@ -3,12 +3,13 @@ import { makeRandomSeedString } from './core/rng.ts';
 import { TUNING } from './core/tuning.ts';
 import { ENGINES, type EngineName } from './core/world.ts';
 import { Stage } from './render/stage.ts';
-import type { StartMessage, TickMessage } from './sim/worker.ts';
+import type { ReadyMessage, StartMessage, TickMessage } from './sim/worker.ts';
 
 /**
  * The Stage page for Phase 0: the race, full window, nothing to click. Point an OBS Browser
- * Source at it. Options: ?scenario=wide|machines|pileup|jam|loop-tube|loop-open|skip  ?n=300  ?seed=TEXT
- * ?engine=compat|simd|deterministic  ?hud=0 to hide the readout  ?cards=1 for bots playing cards.
+ * Source at it. Options: ?scenario=wide|machines|water|pileup|jam|loop-tube|loop-open|skip  ?n=300  ?seed=TEXT
+ * ?engine=compat|simd|deterministic  ?hud=0 to hide the readout  ?cards=1 for bots playing cards
+ * ?wood=0.5 makes that share of the field wood, which floats.
  */
 const params = new URLSearchParams(location.search);
 const scenario = (SCENARIOS as string[]).includes(params.get('scenario') ?? '') ? (params.get('scenario') as ScenarioName) : 'wide';
@@ -17,6 +18,7 @@ const seed = params.get('seed') ?? makeRandomSeedString();
 const engine = (params.get('engine') ?? 'compat') in ENGINES ? ((params.get('engine') ?? 'compat') as EngineName) : 'compat';
 const showHud = params.get('hud') !== '0';
 const cards = params.get('cards') === '1';
+const wood = Math.max(0, Math.min(1, Number(params.get('wood') ?? 0) || 0));
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage')!;
 const hud = document.querySelector<HTMLElement>('#hud')!;
@@ -43,8 +45,9 @@ let ticksSeen = 0;
 let lateTicks = 0;
 
 const worker = new Worker(new URL('./sim/worker.ts', import.meta.url), { type: 'module' });
-worker.onmessage = (event: MessageEvent<TickMessage | { type: 'ready' }>) => {
+worker.onmessage = (event: MessageEvent<TickMessage | ReadyMessage>) => {
   const msg = event.data;
+  if (msg.type === 'ready') stage.setWood(msg.wood);
   if (msg.type !== 'tick') return;
   const now = performance.now();
   // A tick that arrives more than half a tick late means the simulation fell behind real time.
@@ -61,7 +64,7 @@ worker.onmessage = (event: MessageEvent<TickMessage | { type: 'ready' }>) => {
   stepTimes.push(msg.stepMs);
   if (stepTimes.length > 600) stepTimes.shift();
 };
-const start: StartMessage = { type: 'start', scenario, count, seed, engine, cards };
+const start: StartMessage = { type: 'start', scenario, count, seed, engine, cards, wood };
 worker.postMessage(start);
 
 // A rolling-noise bed whose loudness follows the field's speed, to prove audio reaches OBS.

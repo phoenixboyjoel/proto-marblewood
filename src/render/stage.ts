@@ -59,6 +59,17 @@ export class Stage {
     const wood = new THREE.MeshStandardMaterial({ color: 0xd9a86c, roughness: 0.75, side: THREE.DoubleSide, flatShading: true });
     this.scene.add(new THREE.Mesh(geometry, wood));
 
+    // Water: a see-through sheet at the surface of each wet stretch.
+    for (const surface of track.water) {
+      const sheet = new THREE.BufferGeometry();
+      sheet.setAttribute('position', new THREE.Float32BufferAttribute(surface.positions, 3));
+      sheet.setIndex(surface.indices);
+      sheet.computeVertexNormals();
+      this.scene.add(
+        new THREE.Mesh(sheet, new THREE.MeshStandardMaterial({ color: 0x3aa0dc, roughness: 0.15, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide })),
+      );
+    }
+
     // The floor the playset stands on; anything that reaches it is off the course.
     const rug = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x9db8a4, roughness: 1 }));
     rug.rotation.x = -Math.PI / 2;
@@ -154,6 +165,14 @@ export class Stage {
     this.gates.forEach((bar, i) => {
       bar.visible = !open[i];
     });
+  }
+
+  /** Paint the wooden marbles as wood. */
+  setWood(wood: boolean[]): void {
+    wood.forEach((is, i) => {
+      if (is && i < this.count) this.marbles.setColorAt(i, this.tint.setHSL(0.08, 0.5, 0.32 + (i % 5) * 0.03));
+    });
+    if (this.marbles.instanceColor) this.marbles.instanceColor.needsUpdate = true;
   }
 
   /** Which card effects each marble has on it now, as EFFECT bits. */

@@ -16,6 +16,14 @@ export interface StartMessage {
   engine: EngineName;
   /** Bots deal every marble two cards and play them. */
   cards: boolean;
+  /** Share of the field made of wood. */
+  wood: number;
+}
+
+export interface ReadyMessage {
+  type: 'ready';
+  /** Which marbles are wood. */
+  wood: boolean[];
 }
 
 export interface TickMessage {
@@ -46,9 +54,10 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
   const msg = event.data;
   if (msg.type !== 'start') return;
   const R = await loadRapier(msg.engine);
-  const race = new Race(R, buildScenario(msg.scenario), { count: msg.count, seed: msg.seed });
+  const race = new Race(R, buildScenario(msg.scenario), { count: msg.count, seed: msg.seed, woodShare: msg.wood });
   const bots = msg.cards ? new CardBots(race, msg.seed) : null;
-  ctx.postMessage({ type: 'ready' });
+  const ready: ReadyMessage = { type: 'ready', wood: race.materials.map((m) => m === 'wood') };
+  ctx.postMessage(ready);
 
   let next = performance.now();
   const loop = (): void => {
