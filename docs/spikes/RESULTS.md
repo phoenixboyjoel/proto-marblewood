@@ -419,7 +419,7 @@ the five seconds after a card fires, against marbles that rolled over a marker w
 2. **"Worth more at the back" does what it says.** A Boost gains 3.5 places over nothing with it,
    2.3 without.
 3. **Hop is a second Boost, not a jump at the balcony.** Its holders skipped no more often than
-   anyone else (11% against 10 to 14%). A hop goes up and forward; getting over the low wall
+   anyone else (11% against 10 to 12%). A hop goes up and forward; getting over the low wall
    needs to go sideways.
 4. **Shield, the weights and Safety Net do nothing for the marble that plays them.** Featherweight
    costs two places on the machines course.
