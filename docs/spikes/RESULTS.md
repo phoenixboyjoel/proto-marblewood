@@ -583,6 +583,90 @@ hold in front of it. That is step A's finding a third time, and it is now rule 1
 it draws and not enough to say it looks right. Their layouts are checked by a script that looks
 for floor running into floor, and by 300 marbles finishing.
 
+## Step F: pickups and crowd events (2026-11-23)
+
+**What was built.** Pickups are patches on the floor, placed like any other piece: a speed strip,
+felt, a trampoline, and paint, which only changes a marble's colour. Crowd events go up on a
+signboard, start three seconds later, run for a while, and leave an eight-second cooldown; one at
+a time. Five: tailwind (pushes the back half of the field), low gravity, open the gate, flood
+(every current runs faster), and fans (blow across the track where a course has them). A
+stand-in crowd calls one at random whenever the signboard is free, about six a race.
+`npm run race -- --events`, `--no-pickups`; `?events=1` on the Stage.
+
+**Pickups.** Ten seeds, each course with and without:
+
+| | climb, without | climb, with | river, without | river, with |
+|---|---|---|---|---|
+| Marbles taking a skip | 8 to 14 | 10 to 24 | 0 to 5 | 23 to 39 |
+| Fell off the course | 0 to 6 | 2 to 4 | 0 to 2 | 4 to 9 |
+| Resets | 4 to 11 | 5 to 12 | 0 to 6 | 7 to 11 |
+| Winner had taken a skip | 2 of 10 | 5 of 10 | 1 of 10 | 3 of 10 |
+
+1. **The trampoline is the pickup that matters.** Beside the balcony's low wall it makes the
+   gamble: 60 to 90 marbles a race bounce on it, and on river it is the only reason anyone
+   skips. At a throw of 3.5 it put 14 marbles a race off the course on river; at 3, six.
+2. **A speed strip everyone crosses changes nothing.** All 300 roll over climb's and the first
+   finisher is at 62.1 s with it and without. River's first strip was on the speed slide, below
+   the water's own speed, and did nothing at all: the two runs matched to the last digit.
+3. **Felt has to be where marbles roll.** On the inside of a banked bend two a race touched
+   it. On the outside, 220.
+
+**Events, one kind at a time.** Climb, five seeds each, against no events (90% home 31 s after
+the first, 8 resets, 3 falls, 18 skips, quarter-way order 0.58):
+
+| Event | What it did |
+|---|---|
+| Tailwind | Closed the field: 90% home 23 s after the first. Quarter-way order 0.40, the first thing to put it under the 0.5 bound. Skips tripled to 54. On river, 29 s against 35 |
+| Low gravity | First finisher 3 s later, 16 resets, 21 skips. Marbles bounce higher and go slower |
+| Open the gate | Fired in three races of five. No change to see |
+| Fans, blowing away from the balcony's low wall | Skips down from 18 to 15 |
+| Flood (river) | Little: 7 resets, 5 falls, 90% home 35 s after the first |
+
+**Every event at random.** Ten seeds each:
+
+| Measure | Bound | climb | river |
+|---|---|---|---|
+| Everyone finishes | 100% | 10 of 10 | 10 of 10 |
+| 90% home after the first | under 35 s | 28 s | 33 s |
+| Resets | under 5% | 1 to 4% | 1 to 5% |
+| Fell off the course | | 1 to 4 | 2 to 14 |
+| Marbles taking a skip | 3 to 15% | 4 to 13% | 8 to 16% |
+| Start order vs finish order | under 0.4 | 0.19 to 0.31 | 0.22 to 0.31 |
+| Quarter-way order vs finish order | under 0.5 | 0.47 to 0.60 | 0.47 to 0.62 |
+| Step time, 99th percentile | under 8.3 ms | 6.6 to 7.3 ms | 6.6 to 8.1 ms |
+
+Both courses pass with events firing, and both come home more tightly than without, because of
+the tailwind.
+
+**It did not start that way.** As first tuned, 6 to 62 marbles a race fell off the course with
+events on. Each cause was found by firing one event alone and asking where the falls were:
+
+| Event | What went wrong | What changed |
+|---|---|---|
+| Low gravity at 0.45 | 17 a race bounced off | 0.65 |
+| Open the gate | Called three seconds into the race, with nobody at the gate. The field never regrouped: 90% home 41 s after the first, 28 falls | Only a gate with half of what it waits for already at it |
+| Fans at 5, towards the low wall | 16 a race blown clean over the lower deck | 2.5, and blowing the other way |
+| Flood at twice the current | An 8-a-second slide became 16: 16 a race thrown off | 1.4 times |
+| Tailwind in the bowl | Pushed round the cone at 6 a second, 114 a race went over its wall | No tailwind inside a bowl |
+
+Nearly every fall on climb was at one place: the balcony's upper deck. Anything that adds
+speed there, sideways or forwards, carries a marble over the lower deck instead of onto it.
+
+**Cards on the two new courses.** Ten seeds each, two random cards a marble: everyone finishes
+and no card's holders finish more than 3 places from the middle. But resets are 5 to 9% on
+climb and 3 to 8% on river, and 90% are home 36 s after the first on both. That is over two
+bounds, and it is the Shield again, as in step C.
+
+**Not built:** the bubble and the magnet rail (they need a gap and a loop no course has); fork
+left or right, open the second lane, the trapdoor, releasing the pendulum and the big marble.
+There is no vote, no hype meter and no streamer button: the crowd here is a random number. Of
+the plan's three cooldowns only the one for the whole race exists.
+
+**Not verified:** how any of it looks in motion. The signboard and the pickups were seen on the
+Stage in three screenshots: the board goes up, the patches are where they were placed. The
+chime was not heard. The signboard's words are the working ids; what a viewer reads is
+`TODO(joel)`. The step times with events were taken with other work on the machine.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
