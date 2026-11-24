@@ -1,8 +1,9 @@
 import { CARDS_PER_RACE, EFFECT, type CardName } from './cards.ts';
+import type { EventName, EventState } from './events.ts';
 import type { Mesh } from './mesh.ts';
 import { applyReset, newMarbleState, updateProgress, type MarbleState, type ProgressEvent, type Rules } from './progress.ts';
 import { PRNG } from './rng.ts';
-import type { Mover, MoverKind, Track } from './track.ts';
+import type { Mover, MoverKind, PadKind, Sample, Track } from './track.ts';
 import { TUNING } from './tuning.ts';
 import { add, dist, scale, type V3 } from './vec.ts';
 import { submerged, waterPush, type Material } from './water.ts';
@@ -43,6 +44,8 @@ export interface RaceOptions {
   nudges?: boolean;
   /** Kinds of moving piece to leave out, to measure what each one does. */
   without?: MoverKind[];
+  /** Off to race a course as if it had no pickups on it. */
+  pickups?: boolean;
   /** Share of the field made of wood, which floats. The rest is glass, which sinks. Only matters in water. */
   woodShare?: number;
   /** Off to measure what "stronger at the back" does: every card is then worth the same anywhere. */
@@ -132,6 +135,16 @@ export class Race {
   readonly gateWaiting: number[] = [];
   /** What each marble is made of. */
   readonly materials: Material[] = [];
+  /** How many times a marble has rolled onto each kind of pickup. */
+  readonly padHits: Record<PadKind, number> = { speed: 0, felt: 0, trampoline: 0, paint: 0 };
+  /** The pickup each marble is on now, or -1. */
+  private readonly onPad: number[] = [];
+  private readonly painted: boolean[] = [];
+  private readonly pickups: boolean;
+  /** The crowd event announced or running now, and every one there has been. */
+  event: EventState | null = null;
+  readonly eventLog: EventState[] = [];
+  private eventsAllowedFrom = 0;
   /** The track's moving pieces that are in this race. */
   readonly movers: Mover[];
   /** xyz then xyzw per mover, refreshed every tick. */
@@ -223,6 +236,7 @@ export class Race {
     this.rng = rng;
     this.nudges = options.nudges ?? true;
     this.cardScaling = options.cardScaling ?? true;
+    this.pickups = options.pickups ?? true;
     this.effects = new Uint8Array(this.count);
     const sp = track.spawn;
     const up: V3 = [0, 1, 0];
@@ -250,6 +264,8 @@ export class Race {
       this.flashUntil.push(0);
       this.flashKind.push(0);
       this.net.push(false);
+      this.onPad.push(-1);
+      this.painted.push(false);
       this.states.push(newMarbleState(track));
       this.materials.push(materialRng.next() < woodShare ? 'wood' : 'glass');
     }
@@ -265,6 +281,10 @@ export class Race {
     this.tick++;
     this.updateGates();
     this.updateTriggers();
+    this.runEvent();
+    // The line behind which a marble is in the back half, while a tailwind blows.
+    const windLine = this.eventRunning('tailwind') ? this.middleRemaining() : Infinity;
+    const flood = this.eventRunning('flood') ? TUNING.floodFlow : 1;
     for (let i = 0; i < this.count; i++) {
       const st = this.states[i];
       if (st.finishedTick >= 0) continue;
@@ -308,7 +328,7 @@ export class Race {
         }
       }
       if (event === 'none' && st.airTicks === 0 && st.sample >= 0 && this.track.water.length > 0) {
-        const push = waterPush(this.track.samples[st.sample], [t.x, t.y, t.z], [v.x, v.y, v.z], this.materials[i]);
+        const push = waterPush(this.track.samples[st.sample], [t.x, t.y, t.z], [v.x, v.y, v.z], this.materials[i], flood);
         if (push) {
           // Kept in `v`, so the shake and the assist below add to it.
           v.x += push[0];
@@ -316,6 +336,10 @@ export class Race {
           v.z += push[2];
           body.setLinvel(v, true);
         }
+      }
+      if (event === 'none' && st.airTicks === 0 && st.sample >= 0) {
+        // Pickups, the tailwind and the fans all change `v`, so the shake and the assist add to them.
+        if (this.onFloor(i, st.remaining, this.track.samples[st.sample], [t.x, t.y, t.z], v, st.remaining >= windLine)) body.setLinvel(v, true);
       }
       if (event === 'none' && st.airTicks === 0 && st.sample >= 0) {
         const s = this.track.samples[st.sample];
@@ -402,7 +426,8 @@ export class Race {
         (this.tick < this.shieldUntil[i] ? EFFECT.shield : 0) |
         (this.massKind[i] === 'heavy' ? EFFECT.heavy : 0) |
         (this.massKind[i] === 'feather' ? EFFECT.feather : 0) |
-        (this.net[i] ? EFFECT.net : 0);
+        (this.net[i] ? EFFECT.net : 0) |
+        (this.painted[i] ? EFFECT.paint : 0);
     }
   }
 
@@ -485,6 +510,121 @@ export class Race {
 
   free(): void {
     this.world.free();
+  }
+
+  /**
+   * What the floor does to a marble standing on it this tick: pickups, and a running tailwind or
+   * fans. Changes `v` in place and says whether it did.
+   */
+  private onFloor(i: number, remaining: number, s: Sample, p: V3, v: { x: number; y: number; z: number }, tailwind: boolean): boolean {
+    let changed = false;
+    const dt = 1 / TUNING.simHz;
+    const push = (speed: number, acceleration: number): void => {
+      const along = v.x * s.tan[0] + v.y * s.tan[1] + v.z * s.tan[2];
+      if (along >= speed) return;
+      const dv = Math.min(speed - along, acceleration * dt);
+      v.x += s.tan[0] * dv;
+      v.y += s.tan[1] * dv;
+      v.z += s.tan[2] * dv;
+      changed = true;
+    };
+    if (tailwind) push(TUNING.tailwindSpeed, TUNING.tailwindAcceleration);
+    if (this.eventRunning('fans')) {
+      for (const [front, back, towards] of this.track.fans) {
+        if (remaining < front || remaining > back) continue;
+        const dv = towards * TUNING.fanPush * dt;
+        v.x += s.side[0] * dv;
+        v.y += s.side[1] * dv;
+        v.z += s.side[2] * dv;
+        changed = true;
+      }
+    }
+    if (!this.pickups || this.track.pads.length === 0) return changed;
+    const lateral = (p[0] - s.pos[0]) * s.side[0] + (p[1] - s.pos[1]) * s.side[1] + (p[2] - s.pos[2]) * s.side[2];
+    let on = -1;
+    for (let k = 0; k < this.track.pads.length; k++) {
+      const pad = this.track.pads[k];
+      if (remaining >= pad.front && remaining <= pad.back && lateral >= pad.across[0] && lateral <= pad.across[1]) on = k;
+    }
+    const arrived = on >= 0 && on !== this.onPad[i];
+    this.onPad[i] = on;
+    if (on < 0) return changed;
+    const kind = this.track.pads[on].kind;
+    if (arrived) this.padHits[kind]++;
+    if (kind === 'speed') push(TUNING.stripSpeed, TUNING.stripAcceleration);
+    else if (kind === 'felt') {
+      const speed = Math.hypot(v.x, v.y, v.z);
+      if (speed > TUNING.feltFloor) {
+        const keep = Math.max(TUNING.feltFloor / speed, 1 - TUNING.feltDrag * dt);
+        v.x *= keep;
+        v.y *= keep;
+        v.z *= keep;
+        changed = true;
+      }
+    } else if (kind === 'trampoline') {
+      // Once each time a marble rolls on, or it would be thrown again before it had left.
+      if (arrived) {
+        v.x += s.nrm[0] * TUNING.trampolineUp;
+        v.y += s.nrm[1] * TUNING.trampolineUp;
+        v.z += s.nrm[2] * TUNING.trampolineUp;
+        changed = true;
+      }
+    } else {
+      this.painted[i] = true;
+    }
+    return changed;
+  }
+
+  /**
+   * Call a crowd event. It goes up on the signboard now and starts after the announce time. Says
+   * no if another is up or cooling down, or if this track has nothing for it to act on.
+   */
+  callEvent(name: EventName): boolean {
+    if (this.event || this.tick < this.eventsAllowedFrom) return false;
+    if (name === 'openGate' && !this.gateOpen.includes(false)) return false;
+    if (name === 'flood' && this.track.water.length === 0) return false;
+    if (name === 'fans' && this.track.fans.length === 0) return false;
+    const seconds = name === 'tailwind' ? TUNING.tailwindSeconds : name === 'lowGravity' ? TUNING.lowGravitySeconds : name === 'flood' ? TUNING.floodSeconds : name === 'fans' ? TUNING.fanSeconds : 0;
+    const starts = this.tick + Math.round(TUNING.eventAnnounceSeconds * TUNING.simHz);
+    this.event = { name, called: this.tick, starts, ends: starts + Math.round(seconds * TUNING.simHz) };
+    this.eventLog.push(this.event);
+    return true;
+  }
+
+  private eventRunning(name: EventName): boolean {
+    return this.event !== null && this.event.name === name && this.tick >= this.event.starts && this.tick < this.event.ends;
+  }
+
+  /** Start and end the event on the signboard. Most events act through `eventRunning`. */
+  private runEvent(): void {
+    const e = this.event;
+    if (!e) return;
+    if (this.tick === e.starts) {
+      if (e.name === 'lowGravity') this.world.gravity = { x: 0, y: TUNING.gravity * TUNING.lowGravity, z: 0 };
+      if (e.name === 'openGate') {
+        // The first gate still down lifts now, whoever is or is not at it.
+        const g = this.gateOpen.indexOf(false);
+        if (g >= 0) {
+          this.gateOpen[g] = true;
+          this.gateOpenedAt[g] = this.tick;
+          this.gateWaiting[g] = this.states.filter((st) => st.finishedTick < 0 && st.sample >= 0 && st.remaining <= this.track.gates[g].remainingBack).length;
+          this.gateColliders[g].setEnabled(false);
+        }
+      }
+    }
+    if (this.tick >= e.ends) {
+      if (e.name === 'lowGravity') this.world.gravity = { x: 0, y: TUNING.gravity, z: 0 };
+      this.event = null;
+      this.eventsAllowedFrom = this.tick + Math.round(TUNING.eventCooldownSeconds * TUNING.simHz);
+    }
+  }
+
+  /** `remaining` of the marble in the middle of those still racing. */
+  private middleRemaining(): number {
+    const left = this.states.filter((st) => st.finishedTick < 0).map((st) => st.remaining);
+    if (left.length === 0) return Infinity;
+    left.sort((a, b) => a - b);
+    return left[Math.floor(left.length / 2)];
   }
 
   /** Whether a point is under the surface of any water on the track. */

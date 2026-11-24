@@ -130,6 +130,35 @@ export const TUNING = {
   /** The track's half-width where it meets the bowl, and of the pan that catches what falls through. */
   bowlEntryHalf: 1.2,
   bowlPanHalf: 3,
+  /**
+   * Pickups: patches on the floor that act on whatever rolls over them. Speed strip: the speed it
+   * brings a marble up to, and how hard. Felt: the share of speed it takes off each second, and
+   * the speed below which it leaves a marble alone. Trampoline: the speed it throws a marble up at.
+   */
+  stripSpeed: 7,
+  stripAcceleration: 20,
+  feltDrag: 2.5,
+  feltFloor: 1.2,
+  trampolineUp: 3.5,
+  /**
+   * Crowd events (src/core/events.ts). Seconds on the signboard before one starts, and seconds
+   * after one ends before the next may be called.
+   */
+  eventAnnounceSeconds: 3,
+  eventCooldownSeconds: 8,
+  /** Tailwind: the back half of the field is brought up to this speed, this hard, for this long. */
+  tailwindSpeed: 6,
+  tailwindAcceleration: 12,
+  tailwindSeconds: 6,
+  /** Low gravity: this share of gravity, for this long. */
+  lowGravity: 0.45,
+  lowGravitySeconds: 6,
+  /** Flood: every current runs this many times as fast, for this long. */
+  floodFlow: 2,
+  floodSeconds: 8,
+  /** Fans: speed added across the track each second, where a course has fans, for this long. */
+  fanPush: 5,
+  fanSeconds: 6,
   /** Height of the low wall on a balcony deck. Lower means more marbles go over it. */
   balconyWall: 0.08,
   /** Pegs are the bouncy thing on a track; they average with the marble's own bounce. */

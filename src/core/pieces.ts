@@ -1,6 +1,19 @@
 import { Course } from './course.ts';
 import { blendStops, sweep, wideProfile, type Mesh, type WideShape } from './mesh.ts';
-import { buildTrack, type Box, type GateDef, type HoldDef, type MoverDef, type Peg, type Spawn, type Track, type WaterDef } from './track.ts';
+import {
+  buildTrack,
+  type Box,
+  type FanDef,
+  type GateDef,
+  type HoldDef,
+  type MoverDef,
+  type PadDef,
+  type PadKind,
+  type Peg,
+  type Spawn,
+  type Track,
+  type WaterDef,
+} from './track.ts';
 import { TUNING } from './tuning.ts';
 import { add, cross, norm, quatAxis, quatBasis, quatMul, scale, sub, type V3 } from './vec.ts';
 
@@ -34,6 +47,8 @@ export class Layout {
   /** Distances along the course where armed cards fire. */
   readonly markers: number[] = [];
   readonly water: WaterDef[] = [];
+  readonly pads: PadDef[] = [];
+  readonly fans: FanDef[] = [];
   /** Stretches of the course with no floor of their own: something else stands in for it. */
   readonly gaps: [number, number][] = [];
   /** Each may set the floor's roll at a distance, in radians, or pass by returning null. The last to answer wins. */
@@ -154,6 +169,8 @@ export class Layout {
       holds: this.holds,
       markers: this.markers.map((distance) => ({ segment: 'course', distance })),
       water: this.water,
+      pads: this.pads,
+      fans: this.fans,
       marks: c.marks,
       warnings: this.warnings,
       finish: this.finish,
@@ -761,6 +778,29 @@ export const bowl =
       flow: (d) => rim + ((middle - rim) * (d - entry)) / (spiralEnd - entry),
     });
     l.holds.push({ segment: 'course', from: from - 2, to: panStart + 2, free: true });
+  };
+
+/**
+ * A pickup on the floor just laid: it starts `back` units before the pen, runs `length` along,
+ * and lies between the two `across` offsets. A speed strip pushes, felt slows, a trampoline
+ * throws upward once, and paint only changes a marble's colour.
+ */
+export const pickup =
+  (kind: PadKind, o: { back: number; length: number; across: [number, number] }): Piece =>
+  (l) => {
+    const from = l.c.distance - o.back;
+    l.pads.push({ kind, segment: 'course', from, to: from + o.length, across: o.across });
+  };
+
+/**
+ * Fans beside the floor just laid, from `back` units before the pen for `length`. They do nothing
+ * until the crowd turns them on; then they blow across the track, towards +side or -side.
+ */
+export const fans =
+  (o: { back: number; length: number; towards: 1 | -1 }): Piece =>
+  (l) => {
+    const from = l.c.distance - o.back;
+    l.fans.push({ segment: 'course', from, to: from + o.length, towards: o.towards });
   };
 
 /**

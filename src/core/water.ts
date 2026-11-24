@@ -23,15 +23,15 @@ export function submerged(s: Sample, pos: V3): number {
 
 /**
  * The change in a marble's velocity from one tick in the water at this sample, or null if it is
- * dry. The current runs along the track and is slower by the walls.
+ * dry. The current runs along the track and is slower by the walls. `flood` multiplies it.
  */
-export function waterPush(s: Sample, pos: V3, vel: V3, material: Material): V3 | null {
+export function waterPush(s: Sample, pos: V3, vel: V3, material: Material, flood = 1): V3 | null {
   const under = submerged(s, pos);
   if (under <= 0) return null;
   const dt = 1 / TUNING.simHz;
   const lateral = (pos[0] - s.pos[0]) * s.side[0] + (pos[1] - s.pos[1]) * s.side[1] + (pos[2] - s.pos[2]) * s.side[2];
   const edge = Math.min(1, Math.abs(lateral) / Math.max(0.1, s.half));
-  const current = s.flow * (1 - TUNING.waterEdgeSlow * edge * edge);
+  const current = s.flow * flood * (1 - TUNING.waterEdgeSlow * edge * edge);
   // Drag pulls the marble towards the water's own velocity.
   const grip = Math.min(1, TUNING.waterDrag * under * dt);
   const lift = -TUNING.gravity * (material === 'wood' ? TUNING.buoyancyWood : TUNING.buoyancyGlass) * under * dt;

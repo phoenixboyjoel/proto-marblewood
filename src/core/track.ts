@@ -126,6 +126,36 @@ export interface WaterDef {
   flow: (distance: number) => number;
 }
 
+export type PadKind = 'speed' | 'felt' | 'trampoline' | 'paint';
+
+/** A pickup: a patch of floor that acts on a marble rolling over it. */
+export interface PadDef {
+  kind: PadKind;
+  segment: string;
+  from: number;
+  to: number;
+  /** Where it lies across the floor: from and to, in units from the centre line. */
+  across: [number, number];
+}
+
+export interface Pad {
+  kind: PadKind;
+  /** `remaining` at its far end and its near end. */
+  front: number;
+  back: number;
+  across: [number, number];
+  /** Its four corners, to draw. */
+  corners: V3[];
+}
+
+/** A stretch with fans beside it, by distance along a segment. They blow towards +side or -side. */
+export interface FanDef {
+  segment: string;
+  from: number;
+  to: number;
+  towards: 1 | -1;
+}
+
 /** A stretch where standing still is expected, such as the queue for a lift. No shake, no stall reset. */
 export interface HoldDef {
   segment: string;
@@ -152,6 +182,8 @@ export interface TrackDef {
   movers?: MoverDef[];
   holds?: HoldDef[];
   water?: WaterDef[];
+  pads?: PadDef[];
+  fans?: FanDef[];
   /** Where armed cards fire, by distance along a segment. */
   markers?: { segment: string; distance: number }[];
   /** Named places along a single-segment course, as distance from its start. For reports. */
@@ -215,6 +247,9 @@ export interface Track {
   markers: number[];
   /** The surface of each stretch of water, to draw. Empty on a dry track. */
   water: Mesh[];
+  pads: Pad[];
+  /** Stretches with fans: `remaining` at the front and at the back, and which way they blow. */
+  fans: [number, number, number][];
   marks: Record<string, number>;
   warnings: string[];
   collider: Mesh;
@@ -336,6 +371,27 @@ export function buildTrack(def: TrackDef): Track {
     const at = (distance: number): number => Math.max(first, Math.min(ranges[seg][1] - 1, first + Math.round(distance / TUNING.sampleSpacing)));
     return surfaceMesh(samples.slice(at(w.from), at(w.to) + 1).filter((s) => s.depth > 0));
   });
+  const pads: Pad[] = (def.pads ?? []).map((p) => {
+    const seg = index.get(p.segment);
+    if (seg === undefined) throw new Error(`Pickup on unknown segment ${p.segment}`);
+    const first = ranges[seg][0];
+    const at = (distance: number): Sample => samples[Math.max(first, Math.min(ranges[seg][1] - 1, first + Math.round(distance / TUNING.sampleSpacing)))];
+    const corner = (s: Sample, across: number): V3 => [
+      s.pos[0] + s.side[0] * across + s.nrm[0] * 0.02,
+      s.pos[1] + s.side[1] * across + s.nrm[1] * 0.02,
+      s.pos[2] + s.side[2] * across + s.nrm[2] * 0.02,
+    ];
+    const a = at(p.from);
+    const b = at(p.to);
+    return {
+      kind: p.kind,
+      front: remainingAt(p.segment, p.to),
+      back: remainingAt(p.segment, p.from),
+      across: p.across,
+      corners: [corner(a, p.across[0]), corner(a, p.across[1]), corner(b, p.across[0]), corner(b, p.across[1])],
+    };
+  });
+  const fans = (def.fans ?? []).map((f): [number, number, number] => [remainingAt(f.segment, f.to), remainingAt(f.segment, f.from), f.towards]);
   const markers = (def.markers ?? []).map((m) => remainingAt(m.segment, m.distance)).sort((a, b) => b - a);
   // One grid cell must reach from a marble at the edge of the widest floor to its centre line.
   const CELL = Math.max(1, widest + TUNING.grabRadius);
@@ -388,6 +444,8 @@ export function buildTrack(def: TrackDef): Track {
     free,
     markers,
     water,
+    pads,
+    fans,
     marks: def.marks ?? {},
     warnings: def.warnings ?? [],
     collider,

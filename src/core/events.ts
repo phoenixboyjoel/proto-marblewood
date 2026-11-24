@@ -1,0 +1,17 @@
+/**
+ * Crowd events: what a vote, the streamer or the hype meter sets off. An event is announced
+ * first, then runs for a while, then nothing else may run until a cooldown has passed. It acts
+ * on a stretch of track or a band of the field, never on a named marble. These are working ids;
+ * what a viewer reads on the signboard is TODO(joel).
+ */
+export const EVENTS = ['tailwind', 'lowGravity', 'openGate', 'flood', 'fans'] as const;
+export type EventName = (typeof EVENTS)[number];
+
+/** What is on the signboard now. */
+export interface EventState {
+  name: EventName;
+  /** Ticks: when it was called, when it starts, and when it ends. */
+  called: number;
+  starts: number;
+  ends: number;
+}

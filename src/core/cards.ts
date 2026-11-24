@@ -10,4 +10,4 @@ export type CardName = (typeof CARDS)[number];
 export const CARDS_PER_RACE = 2;
 
 /** Bits of a marble's effect flags, for drawing. */
-export const EFFECT = { boost: 1, hop: 2, shield: 4, heavy: 8, feather: 16, net: 32 } as const;
+export const EFFECT = { boost: 1, hop: 2, shield: 4, heavy: 8, feather: 16, net: 32, paint: 64 } as const;

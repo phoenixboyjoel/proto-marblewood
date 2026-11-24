@@ -1,4 +1,5 @@
 import { CARDS, CARDS_PER_RACE, type CardName } from './cards.ts';
+import { EVENTS, type EventName } from './events.ts';
 import { PRNG } from './rng.ts';
 import type { Race } from './world.ts';
 
@@ -35,6 +36,33 @@ export class CardBots {
         plan.armed = true;
         this.race.arm(i, plan.card);
       }
+    }
+  }
+}
+
+/**
+ * A stand-in for the crowd: whenever the signboard is free it calls an event at random from
+ * those allowed. Events the track has nothing for are passed over.
+ */
+export class EventBots {
+  private readonly rng: PRNG;
+  private readonly race: Race;
+  private readonly allowed: readonly EventName[];
+
+  constructor(race: Race, seed: string | number, allowed: readonly EventName[] = EVENTS) {
+    this.race = race;
+    this.rng = new PRNG(`${seed}-events`);
+    this.allowed = allowed;
+  }
+
+  /** Once a tick. */
+  step(): void {
+    if (this.race.event || this.race.finishOrder.length >= this.race.count) return;
+    // About one try a second; a call during the cooldown is simply refused.
+    if (this.race.tick % 60 !== 0) return;
+    const first = Math.floor(this.rng.next() * this.allowed.length);
+    for (let k = 0; k < this.allowed.length; k++) {
+      if (this.race.callEvent(this.allowed[(first + k) % this.allowed.length])) return;
     }
   }
 }
