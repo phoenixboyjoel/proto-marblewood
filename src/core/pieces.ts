@@ -327,6 +327,8 @@ const turnPiece =
   (l) => {
     const from = l.begin(name);
     l.widen(o.half, o.ease);
+    // Tighter than the floor is wide, the inside edge of the floor folds back through itself.
+    if (o.radius < l.half) l.warnings.push(`A ${name} of radius ${o.radius} is tighter than the floor's half-width, ${l.half}: its inside edge folds over`);
     l.c.turn(o.degrees, o.radius, o.drop);
     const to = l.c.distance;
     if (!tallOutside) return;
