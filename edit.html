@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Marblewood course editor (dev)</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #f3e9d8;
+        font: 14px/1.4 system-ui, sans-serif;
+        color: #2c2118;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        display: grid;
+        grid-template-columns: 400px 1fr;
+      }
+      #panel {
+        overflow-y: auto;
+        padding: 12px;
+        background: #fbf4e6;
+        border-right: 2px solid #8a5a1e;
+        box-sizing: border-box;
+        height: 100vh;
+      }
+      #viewport {
+        position: relative;
+        overflow: hidden;
+      }
+      #view,
+      #race {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+      }
+      #labels {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .tag {
+        position: absolute;
+        left: 0;
+        top: 0;
+        pointer-events: auto;
+        padding: 1px 6px;
+        font: 600 11px system-ui, sans-serif;
+        color: #3a2a12;
+        background: rgba(246, 230, 196, 0.85);
+        border: 1px solid #8a5a1e;
+        border-radius: 8px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .tag.on {
+        background: #ff7a1a;
+        color: #fff;
+      }
+      #racebar {
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        display: flex;
+        gap: 6px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 16px;
+      }
+      h2 {
+        margin: 14px 0 6px;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #6b4a1c;
+      }
+      .row {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin-bottom: 6px;
+        flex-wrap: wrap;
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+        color: inherit;
+      }
+      input,
+      select {
+        padding: 3px 6px;
+        border: 1px solid #b89b72;
+        border-radius: 4px;
+        background: #fff;
+        min-width: 0;
+      }
+      input.bad {
+        border-color: #b3261e;
+        background: #fde9e7;
+      }
+      button {
+        padding: 3px 10px;
+        border: 1px solid #8a5a1e;
+        border-radius: 4px;
+        background: #f1cf8a;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      #status {
+        min-height: 1.4em;
+        color: #6b4a1c;
+      }
+      #problems div {
+        margin-bottom: 4px;
+        padding: 4px 8px;
+        border-radius: 4px;
+        background: #fde9e7;
+        color: #8c1d18;
+      }
+      #problems div.ok {
+        background: #e4f1e4;
+        color: #23522c;
+      }
+      #list {
+        border: 1px solid #b89b72;
+        border-radius: 4px;
+        background: #fff;
+      }
+      #list .piece {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        padding: 3px 8px;
+        cursor: pointer;
+        border-bottom: 1px solid #efe4cf;
+      }
+      #list .piece:last-child {
+        border-bottom: 0;
+      }
+      #list .piece.on {
+        background: #ffe1c4;
+      }
+      #list .piece .what {
+        flex: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #list .piece .size {
+        color: #6b4a1c;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      #list .piece button {
+        padding: 0 6px;
+      }
+      #form label {
+        display: grid;
+        grid-template-columns: 110px 1fr;
+        gap: 6px;
+        align-items: center;
+        margin-bottom: 4px;
+      }
+      #form label.unset span {
+        color: #9a8a70;
+      }
+      #about,
+      .hint {
+        color: #6b4a1c;
+        margin: 0 0 8px;
+      }
+      code {
+        background: #efe4cf;
+        padding: 1px 4px;
+        border-radius: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="panel"></div>
+    <div id="viewport">
+      <canvas id="view"></canvas>
+      <div id="labels"></div>
+      <iframe id="race" hidden title="A race on this course"></iframe>
+      <div id="racebar" hidden></div>
+    </div>
+    <script type="module" src="/src/editor/main.ts"></script>
+  </body>
+</html>
