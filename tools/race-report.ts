@@ -6,6 +6,7 @@
  *   --cap S           give up after this many simulated seconds, default 180
  *   --census          where the field is every ten seconds, and what never finished
  *   --without KINDS   leave out moving pieces: spinner, pendulum, bucket (comma separated)
+ *   --wood SHARE      this share of the field is wood, which floats; the rest is glass, which sinks
  *   --cards           every marble takes two cards at random and plays each at a random marker;
  *                     adds a table of how the holders of each card finished
  *   --flat            with --cards: no card is worth more at the back
@@ -33,6 +34,7 @@ const races = Number(arg('races', '5'));
 const cap = Number(arg('cap', '180'));
 const without = arg('without', '').split(',').filter(Boolean) as MoverKind[];
 const cards = process.argv.includes('--cards');
+const wood = Number(arg('wood', '0'));
 const flat = process.argv.includes('--flat');
 const deal = arg('deal', '').split(',').filter(Boolean) as CardName[];
 const HZ = TUNING.simHz;
@@ -57,6 +59,7 @@ console.log(
   `${scenario}: ${r1(track.length)} units long, ${track.pegs.length} pegs, ${track.movers.length} moving pieces, ${track.collider.indices.length / 3} triangles`,
 );
 if (without.length > 0) console.log(`without ${without.join(', ')}`);
+if (wood > 0) console.log(`wood: ${wood} of the field floats`);
 if (cards) console.log(`cards: ${track.markers.length} markers${flat ? ', worth the same anywhere in the field' : ''}`);
 for (const warning of track.warnings) console.log(`RULE  ${warning}`);
 
@@ -73,6 +76,8 @@ const settled: number[][] = sections.map(() => []);
 const kept: number[][] = sections.map(() => []);
 const frontKept: number[][] = sections.map(() => []);
 const winnerWas: number[][] = sections.map(() => []);
+/** Per material, over every race: how many, their places added up, and top-ten places and wins. */
+const made = { glass: { count: 0, place: 0, topTen: 0, wins: 0 }, wood: { count: 0, place: 0, topTen: 0, wins: 0 } };
 /** Per card, over every race: how the marbles that were dealt it got on. */
 /**
  * Per card, over every race: places gained in the five seconds after it fired. `none` is every
@@ -82,7 +87,7 @@ const GAIN_TICKS = 5 * HZ;
 const gains = Object.fromEntries([...CARDS, 'none'].map((card) => [card, { uses: 0, sum: 0, squares: 0 }]));
 const dealt = Object.fromEntries(CARDS.map((card) => [card, { holders: 0, fired: 0, scale: 0, place: 0, topTen: 0, wins: 0, skippers: 0, resets: 0 }]));
 for (let run = 0; run < races; run++) {
-  const race = new Race(R, track, { count: marbles, seed: `report-${run}`, without, cardScaling: !flat });
+  const race = new Race(R, track, { count: marbles, seed: `report-${run}`, without, cardScaling: !flat, woodShare: wood });
   const bots = cards ? new CardBots(race, `report-${run}`, deal.length > 0 ? deal : CARDS) : null;
   // Grid order: the order marbles were placed in, front row first.
   const grid = Array.from({ length: marbles }, (_, i) => i);
@@ -173,6 +178,13 @@ for (let run = 0; run < races; run++) {
   const skippers = race.states.filter((s) => s.skips > 0).length;
   const passOrder = passed.map((ticks) => grid.slice().sort((a, b) => ticks[a] - ticks[b] || a - b));
   const podium = new Set(finalOrder.slice(0, 10));
+  finalOrder.forEach((marble, place) => {
+    const m = made[race.materials[marble]];
+    m.count++;
+    m.place += place + 1;
+    if (place < 10) m.topTen++;
+    if (place === 0) m.wins++;
+  });
   // Whatever was played in the last five seconds of a marble's race is judged by where it finished.
   settle(Infinity);
   if (bots) {
@@ -281,6 +293,22 @@ const gainTable = cards
     })
   : [];
 if (cards) console.table(gainTable);
+// Wood floats and glass sinks. If that decides races, the material is a stat, not a look.
+const materialTable =
+  wood > 0
+    ? (['glass', 'wood'] as const).map((material) => {
+        const m = made[material];
+        return {
+          material,
+          share: r2(m.count / (marbles * races)),
+          place: r1(m.place / Math.max(1, m.count)),
+          inErrors: r1((m.place / Math.max(1, m.count) - middle) / Math.sqrt((marbles * marbles - 1) / 12 / Math.max(1, m.count))),
+          topTen: r2(m.topTen / (10 * races)),
+          wins: r2(m.wins / races),
+        };
+      })
+    : [];
+if (wood > 0) console.table(materialTable);
 const range = (key: 'first' | 'ninety' | 'all' | 'resets' | 'skippers' | 'gridToFinish' | 'quarterToFinish'): string => {
   const values = rows.map((row) => row[key]).filter((v): v is number => typeof v === 'number');
   return values.length ? `${Math.min(...values)} to ${Math.max(...values)}, mean ${r2(values.reduce((a, b) => a + b, 0) / values.length)}` : 'none';
@@ -289,9 +317,9 @@ console.log(`first ${range('first')} | 90% ${range('ninety')} | last ${range('al
 console.log(`resets ${range('resets')} | skippers ${range('skippers')} | unfinished ${rows.reduce((n, row) => n + Number(row.unfinished), 0)}`);
 console.log(`start order kept ${range('gridToFinish')} | quarter-way order kept ${range('quarterToFinish')}`);
 writeFileSync(
-  new URL(`../docs/spikes/race-latest${scenario === 'wide' ? '' : `-${scenario}`}${cards ? (flat ? '-cards-flat' : '-cards') : ''}${deal.length > 0 ? '-trial' : ''}.json`, import.meta.url),
+  new URL(`../docs/spikes/race-latest${scenario === 'wide' ? '' : `-${scenario}`}${cards ? (flat ? '-cards-flat' : '-cards') : ''}${deal.length > 0 ? '-trial' : ''}${wood > 0 ? '-wood' : ''}.json`, import.meta.url),
   JSON.stringify(
-    { when: new Date().toISOString(), scenario, marbles, without, cards, flat, length: track.length, warnings: track.warnings, rows, pieces, cardTable, gainTable },
+    { when: new Date().toISOString(), scenario, marbles, without, cards, flat, wood, materialTable, length: track.length, warnings: track.warnings, rows, pieces, cardTable, gainTable },
     null,
     2,
   ),
