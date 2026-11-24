@@ -1165,72 +1165,109 @@ balcony, feeding it thirty marbles at a time.
 
 Pad, pendulums, a bend the other way from the built-in courses, lanes with pegs, the bucket, a
 narrowing, the balcony, a corkscrew, then the wide course's finale (pen, short hold, pegs, line).
-158.8 units long, falling 14.9.
+158.8 units long, falling 14.9. Its lane pegs stand hard against the dividers, 0.45 across and
+not the built-in courses' 0.28: see "Why the lanes hang marbles" below. The numbers here are for
+the course as it is saved, with that change.
 
 **Measured: five races of 300, seeds `report-0` to `report-4`.**
 
 | Measure | Bound | Measured | |
 |---|---|---|---|
 | Everyone finishes | 100% | all home | pass |
-| First finisher | not set (`TODO(joel)`) | 36.7 to 42.5 s | |
-| 90% home after the first | under 35 s | 26.2 to 30.7 s | pass |
-| Resets | under 5% | 2.0 to 3.3% | pass |
-| Marbles taking a skip | 3 to 15% | 4.3 to 6.3% | pass |
-| Start order kept | under 0.4 | 0.25 to 0.32 | pass |
-| Quarter-way order kept | under 0.5 | 0.61 to 0.68 | **over** |
-| Step time, 99th percentile | under 8.3 ms | 5.2 to 5.6 ms in the browser | pass |
+| First finisher | not set (`TODO(joel)`) | 37.2 to 42.9 s | |
+| 90% home after the first | under 35 s | 25.0 to 29.9 s | pass |
+| Resets | under 5% | 0.0 to 0.7% | pass |
+| Marbles taking a skip | 3 to 15% | 6.3 to 7.3% | pass |
+| Start order kept | under 0.4 | 0.18 to 0.34 | pass |
+| Quarter-way order kept | under 0.5 | 0.62 to 0.73 | **over** |
+| Step time, 99th percentile | under 8.3 ms | 5.2 to 5.9 ms in the browser | pass |
 
 `npm run race -- --course batches --races 5` gives the same range on every row
 (`race-latest-course-batches.json`). That is the second course the editor's Measure has been
-held against the race report on, and the first over five races.
+held against the race report on, and the first over five races. As first saved, with the pegs
+at 0.28, it was held against it too, with the same result.
 
 **Piece by piece** (means of five; kept is how much of the order the piece before left alone):
 
 | From | Settled | Kept | Winner was |
 |---|---|---|---|
-| pendulums | 0.57 | 0.64 | 67th |
-| sweeper | 0.68 | 0.81 | 26th |
-| lanes | 0.67 | 0.99 | 22nd |
-| bucket | 0.91 | 0.77 | 20th |
-| narrows | 0.93 | 0.98 | 20th |
-| deckB | 0.98 | 0.96 | 18th |
-| corkscrew, pen | 0.98 | 1.00 | 18th |
+| pendulums | 0.57 | 0.64 | 73rd |
+| sweeper | 0.70 | 0.81 | 20th |
+| lanes | 0.69 | 0.99 | 16th |
+| bucket | 0.89 | 0.82 | 16th |
+| narrows | 0.92 | 0.97 | 13th |
+| deckB | 0.98 | 0.96 | 12th |
+| corkscrew, pen | 0.98 | 1.00 | 12th |
 | pegs | 0.98 | 1.00 | 5th |
 | home | 1.00 | 0.98 | |
 
 - **Pendulums work on the pack** (0.81 kept). The machines course meets them after its lift,
   as a stream; here they are the first thing the heap meets.
-- **The lanes' pegs are the course's mixer** (0.77), and after them nothing moves much: the
-  order going into the bucket is 0.91 of the finishing order.
-- **The bucket feeds the balcony, and locks the order.** Batches of thirty put 4 to 6% of the
+- **The lanes' pegs are the course's mixer** (0.82), and after them nothing moves much: the
+  order going into the bucket is 0.89 of the finishing order.
+- **The bucket feeds the balcony, and locks the order.** Batches of thirty put 6 to 7% of the
   field over the low wall, inside the bound. But a batch leaves in the order it arrived and the
-  batches leave in turn (0.98 kept), so the field is never one pack again. The quarter-way miss
+  batches leave in turn (0.97 kept), so the field is never one pack again. The quarter-way miss
   is that: the built-in courses with no gate in the middle record the same (machines 0.64 to
   0.71, stunt 0.65 to 0.70), and those with one do better without meeting it either (wide 0.51
   to 0.67, climb 0.48 to 0.66). No course has yet held 0.5 in every race.
 - **The corkscrew mixes nothing and drops nobody** in these five races.
-- **The finale does its job for the front**: the winner is 18th into the pen and 5th out of the
+- **The finale does its job for the front**: the winner is 12th into the pen and 5th out of the
   hold.
 
 **What was tried on the way** (three races each, in the editor):
 
 | Change | What it did |
 |---|---|
+| As first saved, lane pegs at 0.28 (five races) | Every bound but quarter-way passed there too: resets 2.0 to 3.3%, 26 of the 36 of them stalls in the lanes; skips 4.3 to 6.3%; quarter-way 0.61 to 0.68; the lanes kept 0.77 |
 | Hairpin towards the lanes, as first laid | The corkscrew wound through the upper deck. The self-crossing check said so, twice; turned the hairpin outwards |
 | Bucket `holdBack` 12, to stop "lanes: stalled" | 4 to 25 marbles never home. The stall timer had been what freed marbles hung at the lanes' pegs; with no timer there they stay. Undone |
 | A plain stretch (8, then 12 long) for the queue, bucket `load` 40 | Stalls in the lanes unchanged (14 and 13 in three races, from 17); skips down to 2.3% in one race. Undone |
-| Lane pegs at 0.34 across, not 0.28 | Stalls unchanged (12 in three races). Undone |
+| Lane pegs at 0.34 across, not 0.28 | Stalls unchanged (12 in three races). Undone. It was the right idea and not far enough: see below |
 | Lanes with no pegs | No stalls at all, resets 0 to 1%, skips 11.0 to 14.7%, 90% home 23 s after the first; but the lanes then mix nothing and quarter-way order is 0.72 to 0.77. Not kept |
 | A peg field where the lanes were | Mixes nothing (0.98): the field reaches it as a stream. Quarter-way 0.88 to 0.91 and 90% home 37 to 39 s after the first. Not kept |
 
-**Found about a built-in piece.** The stalls are the lanes', not this course's: with pegs down
+**Why the lanes hang marbles.** The stalls are the lanes', not this course's: with pegs down
 them the lanes hang a few marbles every race on every course that has them (wide 4, 6 and 7 in
 three races; climb 3 and 5 in two), and the stall timer puts them back. Left with no timer, four
-marbles sat there for the whole race, one of them perched off the floor. Moving the pegs 0.06 did
-not change it. Why they hang is not known. The built-in lanes are untouched.
+marbles sat there for the whole race.
+
+Each peg and the divider on its side make a pocket. The pegs stand 0.28 across in the middle
+lane; the divider is at 0.67. Between a peg's edge and the divider's foot is 0.20, half a marble,
+which the wedge rule passes as too narrow to enter. A marble does not have to enter it. It comes
+down the lane along the divider, meets the peg off-centre, and the peg pushes it back and
+*towards* the divider: it sits against both, with the slope holding it there. On the wide course
+13 of the 17 marbles the stall timer reset in the lanes were within 0.1 along and 0.1 across of
+that spot, uphill of one of the four pegs on the peg's own side. The other four were elsewhere
+in the middle lane, and what held them is not known.
+
+A peg pushes a marble away from the divider only when the peg's centre is further out than the
+marble's, which runs 0.43 across when it is against the divider. Three races of `batches` at each
+peg position:
+
+| Pegs across | Gap to the divider | Stalled in the lanes | Resets | The lanes kept | Quarter-way |
+|---|---|---|---|---|---|
+| 0.28 (the built-in courses) | 0.20 | 4, 6, 7 | 6 to 10 | 0.77 | 0.64 to 0.68 |
+| 0.34 | 0.14 | 12 in three races | 6 to 10 | not noted | 0.61 to 0.62 |
+| 0.40 | 0.08 | 1, 0, 1 | 1 to 3 | 0.78 | 0.62 to 0.67 |
+| 0.45 | 0.03 | 0, 0, 0 | 0 to 1 | 0.82 | 0.64 to 0.68 |
+| 0.50 | none | 0, 0, 0 | 0 to 2 | 0.83 | 0.66 to 0.69 |
+| 0.67, on the divider | none | 0, 0, 0 | 0 to 1 | 0.97 | 0.85 |
+
+The pocket closes where the arithmetic says. Against the divider the pegs mix a little less
+(0.82 from 0.77): some of what the pocket "mixed" was a held marble blocking the lane. On the
+divider itself they mix nothing. `batches` has them at 0.45.
+
+**Not changed, and Joel's to decide.** The wide and climb courses still have their pegs at 0.28:
+the recorded results were measured on them. The wedge rule still passes a gap of half a marble.
+With its lower bound at a fifth of a marble (0.08) instead of half, the builder reports the four
+pegs on wide and the four on climb and nothing else on any built-in course; that was tried in a
+scratch script and is not in the code.
 
 **Not verified:** nobody has watched this course race; it was measured with nothing drawn and
-seen as a still picture in the editor. It was not raced with cards, events, wood or pickups. The
+seen as a still picture in the editor. The pocket was found from where marbles were when they were
+reset, and from the arithmetic; nobody has looked at a marble sitting in one. Peg positions were
+raced on `batches` only, three races each. It was not raced with cards, events, wood or pickups. The
 bucket against a gate in the same place was not measured; what is said about it comes from the
 piece-by-piece table and from the built-in courses. Each variant above was three races. The
 editor was driven by script, as before.
