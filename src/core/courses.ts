@@ -4,12 +4,15 @@ import {
   buildCourse,
   cardMarker,
   cascade,
+  corkscrew,
   fans,
   finishLine,
   flume,
   helix,
+  jump,
   lanes,
   lift,
+  loop,
   pegField,
   pendulums,
   pickup,
@@ -145,6 +148,38 @@ export function sprintCourse(): Track {
     sweeper({ degrees: 180, radius: 6, drop: 2 }),
     ramp({ name: 'dash', run: 10, drop: 1.2 }),
     finishLine({ run: 8, drop: 0.7 }),
+  ]);
+}
+
+/**
+ * A dry course built round the three pieces that leave the ground: a jump, a loop and a
+ * corkscrew. It has no gate in the middle: a gate in front of a loop sends a pack through it,
+ * and a pack drops three times as many marbles off the top and costs steps over budget. The one
+ * hold is the short one before the last pegs. The floor is seven marbles wide from the jump to
+ * the pen, because that is the width the loop and the corkscrew clear themselves by. Working id
+ * only; the player-facing name is TODO(joel).
+ */
+export function stuntCourse(): Track {
+  return buildCourse('stunt', [0, 30, 0], [
+    startPad({ run: 14, drop: 2.4, half: 2.6, wall: 1.5, columns: 11, layers: 3 }),
+    pegField({ run: 10, drop: 1.4, half: 2, ease: 3, first: 3.5, rowGap: 1.6, count: 4, rows: [[-1.2, 0, 1.2], [-0.6, 0.6]] }),
+    cardMarker(),
+    sweeper({ degrees: 180, radius: 6, drop: 2 }),
+    cardMarker(),
+    jump({ run: 8, drop: 1.6, landing: 8, landingDrop: 0.8, half: 1.4, ease: 6 }),
+    ramp({ name: 'runin', run: 6, drop: 0.8 }),
+    cardMarker(),
+    // Both wind away from the track already laid.
+    loop({ side: -1 }),
+    ramp({ name: 'breather', run: 6, drop: 0.6 }),
+    sweeper({ degrees: -180, radius: 6, drop: 2 }),
+    cardMarker(),
+    corkscrew({ side: 1 }),
+    ramp({ name: 'pen', run: 8, drop: 0.7, half: 2.6, ease: 4 }),
+    regroupGate({ holdBack: 9, maxWait: TUNING.finaleGateMaxWait }),
+    pegField({ run: 10, drop: 1.4, first: 2, rowGap: 1.6, count: 4, rows: [[-1.56, -0.52, 0.52, 1.56], [-1.04, 0, 1.04]] }),
+    cardMarker(),
+    finishLine({ run: 12, drop: 0.8 }),
   ]);
 }
 

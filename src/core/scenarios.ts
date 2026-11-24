@@ -1,4 +1,4 @@
-import { bowlTrack, climbCourse, enduranceFunnel, machineCourse, riverCourse, sprintCourse, waterCourse, wideCourse } from './courses.ts';
+import { bowlTrack, climbCourse, enduranceFunnel, machineCourse, riverCourse, sprintCourse, stuntCourse, waterCourse, wideCourse } from './courses.ts';
 import { pathLength, shapeStops, shapedProfile, troughProfile, tubeProfile, type Shape } from './mesh.ts';
 import { raftRushCourse } from './rafts.ts';
 import { regattaLake } from './regatta.ts';
@@ -10,8 +10,8 @@ import { norm, type V3 } from './vec.ts';
  * rafts (src/core/rafts.ts), and `regatta` is the lake boats sail on (src/core/regatta.ts);
  * neither is raced by marbles.
  */
-export type ScenarioName = 'wide' | 'machines' | 'water' | 'climb' | 'river' | 'rush' | 'regatta' | 'funnel' | 'sprint' | 'bowl' | 'pileup' | 'jam' | 'loop-tube' | 'loop-open' | 'loop-tube-unassisted' | 'loop-open-unassisted' | 'skip';
-export const SCENARIOS: ScenarioName[] = ['wide', 'machines', 'water', 'climb', 'river', 'rush', 'regatta', 'funnel', 'sprint', 'bowl', 'pileup', 'jam', 'loop-tube', 'loop-open', 'skip'];
+export type ScenarioName = 'wide' | 'machines' | 'water' | 'climb' | 'river' | 'stunt' | 'rush' | 'regatta' | 'funnel' | 'sprint' | 'bowl' | 'pileup' | 'jam' | 'loop-tube' | 'loop-open' | 'loop-tube-unassisted' | 'loop-open-unassisted' | 'skip';
+export const SCENARIOS: ScenarioName[] = ['wide', 'machines', 'water', 'climb', 'river', 'stunt', 'rush', 'regatta', 'funnel', 'sprint', 'bowl', 'pileup', 'jam', 'loop-tube', 'loop-open', 'skip'];
 
 const shape = (half: number, wall: number): Shape => ({ half, wallL: wall, wallR: wall });
 
@@ -204,6 +204,8 @@ export function buildScenario(name: ScenarioName): Track {
       return climbCourse();
     case 'river':
       return riverCourse();
+    case 'stunt':
+      return stuntCourse();
     case 'rush':
       return raftRushCourse();
     case 'regatta':
