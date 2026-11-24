@@ -162,9 +162,13 @@ export class Layout {
           profile,
           halfAt,
           assist: this.assists.length > 0 ? (d) => this.assists.reduce((most, [from, to, speed]) => (d >= from && d <= to ? Math.max(most, speed) : most), 0) : undefined,
+          // Finer rings inside a loop, and for a unit either side so the floor bends into it smoothly.
+          meshSpacing: c.ups.length > 0 ? (d) => (c.ups.some((u) => d > u.from - 1 && d < u.to + 1) ? TUNING.loopMeshSpacing : TUNING.meshSpacing) : undefined,
           sweep: {
             bank: this.bank(c.bank(TUNING.curveBank, TUNING.curveBankEase, TUNING.curveBankMinRadius)),
             skip: this.gaps.length > 0 ? (d) => this.gaps.some(([from, to]) => d > from && d < to) : undefined,
+            up: c.ups.length > 0 ? (d) => c.upAt(d) : undefined,
+            byDistance: c.ups.length > 0,
           },
         },
       ],

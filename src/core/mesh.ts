@@ -133,6 +133,16 @@ export interface SweepOptions {
   bank?: (distance: number) => number;
   /** Leave the surface out between rings whose midpoint, by distance along the path, this accepts. */
   skip?: (distance: number) => boolean;
+  /**
+   * Which way is out of the floor, by distance along the path, where that is not the sky: inside
+   * a loop it is towards the loop's axis. Null leaves the section level with the world.
+   */
+  up?: (distance: number) => V3 | null;
+  /**
+   * Give the profile each ring's true share of the path's length. Without it a ring's share is
+   * its number among the rings, which is the same thing only while the rings are evenly spaced.
+   */
+  byDistance?: boolean;
 }
 
 export interface WideShape {
@@ -182,7 +192,7 @@ export function pathFrames(path: V3[], options: SweepOptions = {}): Frame[] {
   for (let i = 0; i < n; i++) {
     if (i > 0) distance += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1], path[i][2] - path[i - 1][2]);
     const tan = norm(sub(path[Math.min(n - 1, i + 1)], path[Math.max(0, i - 1)]));
-    let up: V3 = [0, 1, 0];
+    let up: V3 = options.up?.(distance) ?? [0, 1, 0];
     if (frame === 'transport' && prevTan !== null) {
       // Rotate the previous up by the rotation that takes the previous tangent to this one.
       const axis = cross(prevTan, tan);
@@ -217,9 +227,11 @@ export function sweep(path: V3[], profile: Profile, options: SweepOptions = {}):
   let ringSize = 0;
   const frames = pathFrames(path, options);
 
+  const run: number[] = [0];
+  for (let i = 1; i < n; i++) run.push(run[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1], path[i][2] - path[i - 1][2]));
   for (let i = 0; i < n; i++) {
     const { side, nrm } = frames[i];
-    const pts = profile(n === 1 ? 0 : i / (n - 1));
+    const pts = profile(n === 1 ? 0 : options.byDistance ? run[i] / run[n - 1] : i / (n - 1));
     ringSize = pts.length;
     for (const [u, v] of pts) {
       const p = add(add(path[i], scale(side, u)), scale(nrm, v));
@@ -319,6 +331,33 @@ export function welded(mesh: Mesh, tolerance = 1e-3): Mesh {
     if (a !== b && b !== c && a !== c) indices.push(a, b, c);
   }
   return { positions, indices };
+}
+
+/**
+ * Resample a polyline with a spacing that changes along it: `spacingAt` is given the distance so
+ * far. For a surface that needs more rings where it curves hard, such as a loop.
+ */
+export function resampledBy(path: V3[], spacingAt: (distance: number) => number): V3[] {
+  const out: V3[] = [path[0]];
+  let travelled = 0;
+  // Distance along the path of the next point to emit.
+  let next = spacingAt(0);
+  for (let i = 0; i < path.length - 1; i++) {
+    const a = path[i];
+    const b = path[i + 1];
+    const d = sub(b, a);
+    const l = Math.hypot(d[0], d[1], d[2]);
+    while (next <= travelled + l) {
+      out.push(add(a, scale(d, (next - travelled) / l)));
+      next += spacingAt(next);
+    }
+    travelled += l;
+  }
+  const last = path[path.length - 1];
+  const tail = out[out.length - 1];
+  if (Math.hypot(last[0] - tail[0], last[1] - tail[1], last[2] - tail[2]) > spacingAt(travelled) * 0.25) out.push(last);
+  else out[out.length - 1] = last;
+  return out;
 }
 
 /** Evenly resample a polyline so samples are about `spacing` apart. */

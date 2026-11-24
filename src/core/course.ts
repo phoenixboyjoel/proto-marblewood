@@ -14,6 +14,8 @@ export class Course {
   distance = 0;
   /** The centre the last spiral wound about. */
   spiralCentre: V3 = [0, 0, 0];
+  /** Stretches where the floor does not face the sky: which way is out of it, by distance. */
+  readonly ups: { from: number; to: number; up: (distance: number) => V3 }[] = [];
 
   private pos: V3;
   private dir: V3;
@@ -88,6 +90,56 @@ export class Course {
     this.dir = norm([this.pos[0] - before[0], 0, this.pos[2] - before[2]]);
     this.spiralCentre = [centre[0], y0, centre[2]];
     return this;
+  }
+
+  /**
+   * Wind about a level axis: a loop, or wound tighter and further along its axis, a corkscrew.
+   * The floor is on the inside. Each turn moves `advance` along the axis (positive towards
+   * +side) and falls by `drop`. It is entered and left on the same heading, `advance` further on
+   * along the axis each turn, which is what carries the way out past the way in.
+   *
+   * `load` is how hard a marble at the speed the piece is built for is pressed to the floor by
+   * the turn, in gravities. The floor leans so that turn and gravity together press straight
+   * into it: without that, a corkscrew's floor slopes sideways on the way up and the way down,
+   * and the field slides to the low wall and over it.
+   */
+  orbit(radius: number, advance: number, turns = 1, drop = 0, load = 2): this {
+    const sign = Math.sign(advance) || 1;
+    const pitch = Math.atan(Math.abs(advance) / (2 * Math.PI * radius));
+    const h = this.dir;
+    const s = scale(this.side, sign);
+    // Round the axis, and along it. The heading is the two of them at the pitch angle.
+    const round = norm(add(scale(h, Math.cos(pitch)), scale(s, -Math.sin(pitch))));
+    const axis = norm(add(scale(h, Math.sin(pitch)), scale(s, Math.cos(pitch))));
+    const angle = 2 * Math.PI * turns;
+    const length = turns * Math.hypot(2 * Math.PI * radius, advance);
+    const steps = Math.max(16, Math.round(length / 0.25));
+    const start = this.pos;
+    const from = this.distance;
+    for (let i = 1; i <= steps; i++) {
+      const a = (angle * i) / steps;
+      const along = (Math.abs(advance) * a) / (2 * Math.PI);
+      const p = add(add(start, scale(round, radius * Math.sin(a))), scale(axis, along));
+      this.push([p[0], p[1] + radius * (1 - Math.cos(a)) - (drop * a) / (2 * Math.PI), p[2]]);
+    }
+    const to = this.distance;
+    // Out of the floor is towards the axis, leant towards the sky by gravity's share.
+    this.ups.push({
+      from,
+      to,
+      up: (d) => {
+        const a = (angle * (d - from)) / (to - from);
+        return norm(add(scale(round, -load * Math.sin(a)), [0, load * Math.cos(a) + 1, 0]));
+      },
+    });
+    this.dir = h;
+    return this;
+  }
+
+  /** Which way is out of the floor at a distance, where a piece has said; null where it faces the sky. */
+  upAt(distance: number): V3 | null {
+    for (const u of this.ups) if (distance > u.from && distance < u.to) return u.up(distance);
+    return null;
   }
 
   /**

@@ -279,6 +279,12 @@ export const TUNING = {
   /** A win by less than this many seconds is a photo finish. The photo stays up this long. */
   photoFinishSeconds: 0.1,
   photoShowSeconds: 8,
+  /**
+   * Inside a loop the collision surface has a ring this often, not every meshSpacing. At 0.5 a
+   * loop of radius 2.5 is 31 flat pieces and a marble at speed hops off every join, which loses
+   * it the assist and reads as a landing.
+   */
+  loopMeshSpacing: 0.125,
   /** Height of the low wall on a balcony deck. Lower means more marbles go over it. */
   balconyWall: 0.08,
   /** Pegs are the bouncy thing on a track; they average with the marble's own bounce. */

@@ -1,4 +1,4 @@
-import { merged, pathFrames, resampled, sweep, welded, type Mesh, type Profile, type SweepOptions } from './mesh.ts';
+import { merged, pathFrames, resampled, resampledBy, sweep, welded, type Mesh, type Profile, type SweepOptions } from './mesh.ts';
 import { TUNING } from './tuning.ts';
 import { surfaceMesh } from './water.ts';
 import { dist, type Quat, type V3 } from './vec.ts';
@@ -27,6 +27,11 @@ export interface SegmentDef {
    * two units from the centre line of a wide track is still on it. Defaults to a trough's 0.35.
    */
   halfAt?: (distance: number) => number;
+  /**
+   * Spacing of the collision surface's rings, by distance along this segment, where it should
+   * not be the usual meshSpacing. Needs `sweep.byDistance`.
+   */
+  meshSpacing?: (distance: number) => number;
 }
 
 /** A post standing on the floor. Marbles bounce off it and the field gets shuffled. */
@@ -459,7 +464,7 @@ export function buildTrack(def: TrackDef): Track {
 
   // The collision surface is coarser than the progress samples: every extra edge a marble
   // crosses is a small kick, even with FIX_INTERNAL_EDGES.
-  const meshes = def.segments.map((s) => sweep(resampled(s.path, TUNING.meshSpacing), s.profile, s.sweep));
+  const meshes = def.segments.map((s) => sweep(s.meshSpacing ? resampledBy(s.path, s.meshSpacing) : resampled(s.path, TUNING.meshSpacing), s.profile, s.sweep));
   const collider = welded(merged([...meshes, ...(def.extra ?? [])]));
 
   return {
