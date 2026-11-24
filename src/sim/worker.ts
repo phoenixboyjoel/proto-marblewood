@@ -2,6 +2,7 @@
 import { CardBots, EventBots } from '../core/bots.ts';
 import type { EventName } from '../core/events.ts';
 import { RaftRun, turn } from '../core/rafts.ts';
+import { Regatta } from '../core/regatta.ts';
 import { buildScenario, type ScenarioName } from '../core/scenarios.ts';
 import { TUNING } from '../core/tuning.ts';
 import { loadRapier, Race, type EngineName } from '../core/world.ts';
@@ -51,8 +52,10 @@ export interface TickMessage {
   cardsFired: number;
   /** What is on the signboard, and whether it has started. */
   event: { name: EventName; running: boolean } | null;
-  /** xyz then xyzw per raft, in a raft race; empty otherwise. */
+  /** xyz then xyzw per raft, in a raft race, or per boat in a regatta; empty otherwise. */
   rafts: Float32Array;
+  /** In a regatta, the way the wind is going, in degrees from +Z towards +X. */
+  wind: number | null;
 }
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
@@ -112,12 +115,66 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
           cardsFired: 0,
           event: null,
           rafts,
+          wind: null,
         };
         ctx.postMessage(out, [positions.buffer, rotations.buffer, rafts.buffer]);
       }
       setTimeout(turnOver, 1);
     };
     turnOver();
+    return;
+  }
+  if (msg.scenario === 'regatta') {
+    // A regatta: the boats are simulated, and each marble is drawn riding its own.
+    const sim = new Regatta(R, buildScenario('regatta'), { count: msg.count, seed: msg.seed });
+    const started: ReadyMessage = { type: 'ready', wood: new Array<boolean>(msg.count).fill(false) };
+    ctx.postMessage(started);
+    const deck = TUNING.boatHalf[1] + TUNING.marbleRadius;
+    let due = performance.now();
+    const sail = (): void => {
+      const now = performance.now();
+      if (now - due > 250) due = now;
+      let steps = 0;
+      while (now >= due && steps < 3) {
+        const t0 = performance.now();
+        sim.step();
+        const stepMs = performance.now() - t0;
+        due += TICK_MS;
+        steps++;
+        const positions = new Float32Array(msg.count * 3);
+        const rotations = new Float32Array(msg.count * 4);
+        for (let b = 0; b < msg.count; b++) {
+          positions.set([sim.poses[b * 7], sim.poses[b * 7 + 1] + deck, sim.poses[b * 7 + 2]], b * 3);
+          rotations.set(sim.poses.subarray(b * 7 + 3, b * 7 + 7), b * 4);
+        }
+        const rafts = sim.poses.slice();
+        const out: TickMessage = {
+          type: 'tick',
+          tick: sim.tick,
+          stepMs,
+          positions,
+          rotations,
+          leaders: sim
+            .standings()
+            .filter((b) => sim.finishedTick[b] < 0)
+            .slice(0, 8),
+          finished: sim.finishOrder.length,
+          resets: sim.escapes,
+          nudges: sim.tacks,
+          skippers: 0,
+          gateOpen: [],
+          movers: new Float32Array(0),
+          effects: new Uint8Array(msg.count),
+          cardsFired: 0,
+          event: null,
+          rafts,
+          wind: Math.round((sim.wind * 180) / Math.PI),
+        };
+        ctx.postMessage(out, [positions.buffer, rotations.buffer, rafts.buffer]);
+      }
+      setTimeout(sail, 1);
+    };
+    sail();
     return;
   }
   const race = new Race(R, buildScenario(msg.scenario), { count: msg.count, seed: msg.seed, woodShare: msg.wood });
@@ -165,6 +222,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
         cardsFired: race.fired.length,
         event: race.event ? { name: race.event.name, running: race.tick >= race.event.starts } : null,
         rafts: new Float32Array(0),
+        wind: null,
       };
       ctx.postMessage(out, [positions.buffer, rotations.buffer, movers.buffer, effects.buffer]);
     }

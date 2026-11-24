@@ -22,8 +22,11 @@ export class Stage {
   private readonly tint = new THREE.Color();
   private readonly gates: THREE.Mesh[] = [];
   private readonly movers: THREE.Group[] = [];
-  /** The hulls in a raft race, made the first time any arrive. */
+  /** The hulls in a raft race or a regatta, made the first time any arrive, and a regatta's sails. */
   private rafts: THREE.InstancedMesh | null = null;
+  private sails: THREE.InstancedMesh | null = null;
+  private readonly mast = new THREE.Matrix4();
+  private readonly rigged = new THREE.Matrix4();
   /** A see-through shell round each marble that has a card effect on it. */
   private readonly halos: THREE.InstancedMesh;
   private effects: Uint8Array = new Uint8Array(0);
@@ -189,14 +192,21 @@ export class Stage {
   }
 
   /** Pose the rafts `alpha` of the way from the previous tick to the latest one. */
-  setRafts(prev: Float32Array, curr: Float32Array, alpha: number): void {
+  setRafts(prev: Float32Array, curr: Float32Array, alpha: number, half: readonly number[], sails: boolean): void {
     const n = curr.length / 7;
     if (n === 0 || prev.length !== curr.length) return;
     if (!this.rafts) {
-      const [hx, hy, hz] = TUNING.raftHalf;
+      const [hx, hy, hz] = half;
       this.rafts = new THREE.InstancedMesh(new THREE.BoxGeometry(hx * 2, hy * 2, hz * 2), new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.8 }), n);
       this.rafts.frustumCulled = false;
       this.scene.add(this.rafts);
+      if (sails) {
+        // A sail is a thin board standing behind the marble. It is for the eye; the wind acts on the boat.
+        this.sails = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.55, hz * 0.9), new THREE.MeshStandardMaterial({ color: 0xf6f1e4, roughness: 0.9 }), n);
+        this.sails.frustumCulled = false;
+        this.mast.makeTranslation(0, hy + 0.3, -hz * 0.35);
+        this.scene.add(this.sails);
+      }
     }
     const d = this.dummy;
     for (let r = 0; r < n; r++) {
@@ -210,8 +220,10 @@ export class Stage {
       d.quaternion.slerpQuaternions(this.qa, this.qb, a);
       d.updateMatrix();
       this.rafts.setMatrixAt(r, d.matrix);
+      if (this.sails) this.sails.setMatrixAt(r, this.rigged.multiplyMatrices(d.matrix, this.mast));
     }
     this.rafts.instanceMatrix.needsUpdate = true;
+    if (this.sails) this.sails.instanceMatrix.needsUpdate = true;
   }
 
   /** Which card effects each marble has on it now, as EFFECT bits. */

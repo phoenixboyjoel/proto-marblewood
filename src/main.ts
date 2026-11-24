@@ -7,7 +7,7 @@ import type { ReadyMessage, StartMessage, TickMessage } from './sim/worker.ts';
 
 /**
  * The Stage page for Phase 0: the race, full window, nothing to click. Point an OBS Browser
- * Source at it. Options: ?scenario=wide|machines|water|climb|river|rush|pileup|jam|loop-tube|loop-open|skip  ?n=300  ?seed=TEXT
+ * Source at it. Options: ?scenario=wide|machines|water|climb|river|rush|regatta|pileup|jam|loop-tube|loop-open|skip  ?n=300  ?seed=TEXT
  * ?engine=compat|simd|deterministic  ?hud=0 to hide the readout  ?cards=1 for bots playing cards
  * ?wood=0.5 makes that share of the field wood, which floats  ?events=1 for a stand-in crowd.
  */
@@ -129,7 +129,7 @@ const frame = (now: number): void => {
     const alpha = Math.min(1, (now - currAt) / (1000 / TUNING.simHz));
     stage.setGates(last.gateOpen);
     stage.setMovers(prevM, currM, alpha);
-    stage.setRafts(prevRafts, currRafts, alpha);
+    stage.setRafts(prevRafts, currRafts, alpha, scenario === 'regatta' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta');
     stage.setEffects(last.effects);
     const showing = last.event ? `${last.event.name}${last.event.running ? '' : ' ...'}` : '';
     if (showing !== signed) {
@@ -157,6 +157,7 @@ const frame = (now: number): void => {
       `finished ${last.finished}  resets ${last.resets}  skipped ${last.skippers}  nudges ${last.nudges}  t ${(last.tick / TUNING.simHz).toFixed(1)} s${cards ? `  cards played ${last.cardsFired}` : ''}`,
       `gpu ${stage.gpu.name}`,
       `audio ${audio.state}${audio.state === 'suspended' ? ' (click the page for sound)' : ''}`,
+      ...(last.wind === null ? [] : [`wind going ${last.wind} degrees (0 is up the lake); resets are boats bearing away, nudges are tacks`]),
     ].join('\n');
   }
   const problems = [];
