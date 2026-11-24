@@ -530,6 +530,59 @@ camera follows the leaders, so the whole bowl was never in one picture. Its shap
 3,000 marbles getting through it, not by eye. Frame rate is unmeasured (the browser pane is
 hidden), and nothing has run in OBS.
 
+## Step E: two more courses (2026-11-23)
+
+Both are built from the piece library, with working ids. Each has pickups on it (step F); the
+numbers below are with them, and without where it matters.
+
+- **climb** (160 units, dry). Built round the lift: down, up again, and down a second time.
+  Pad, pegs, bend, lanes, gate, balcony, bend, lift, tipping bucket, pegs, line.
+- **river** (178 units, water). Pad, pegs, a wet bend, a pool with a sluice, balcony, a second wet
+  bend, a steep speed slide, rapids, a six-second hold, the bowl, line.
+
+**Both were laid out wrong the first time.** As first raced, five seeds each, both finished
+cleanly and missed the same two bounds:
+
+| | Marbles taking a skip | Of the first ten into the finale, finish top ten |
+|---|---|---|
+| climb, balcony after the lift | 0 to 2 a race | 6.6 |
+| river, balcony after the rapids, bowl with no hold | 0 to 3 a race | 8.2: the winner led from a third of the way in |
+
+The balcony and the bowl both need a pack, and both stood where the field was strung out. The
+balcony now comes straight after the gate on both courses, and river's bowl has a six-second
+hold in front of it. That is step A's finding a third time, and it is now rule 10 in `CLAUDE.md`.
+
+**As they stand.** Ten seeds each, 300 marbles:
+
+| Measure | Bound | climb | river |
+|---|---|---|---|
+| Everyone finishes | 100% | 10 of 10 | 10 of 10 |
+| First finisher | `TODO(joel)` | 60.6 to 63.7 s | 55.6 to 57.9 s |
+| 90% home after the first | under 35 s | 31 s | 35.3 s: just over |
+| Resets | under 5% | 2 to 4% | 2 to 4% |
+| Marbles taking a skip | 3 to 15% | 3 to 8% | 8 to 13% |
+| Start order vs finish order | under 0.4 | 0.24 to 0.31 | 0.25 to 0.32 |
+| Quarter-way order vs finish order | under 0.5 | 0.48 to 0.66 | 0.50 to 0.66 |
+| Of the first ten into the finale, finish top ten | proposed under 5 | 6.5 | 4.1 |
+| Step time, 99th percentile | under 8.3 ms | 6.5 to 6.9 ms | 6.5 to 7.2 ms |
+
+- **climb's finale is the weak one.** The tipping bucket moves the eventual winner from 6th to
+  4th; the first ten into it mostly stay the first ten. A hold in front of it, as on the wide
+  course and on river, is the obvious next thing to try.
+- **river's finale works.** The winner goes into the bowl about 7th. Hold, then bowl, does what
+  hold, then pegs, does on the wide course.
+- **river only makes its skip bound because of a pickup.** Marbles leave a pool on a gentle
+  current and do not shove each other over the balcony's low wall: without the trampoline
+  beside it, 0 to 5 a race skipped. With it, 23 to 39.
+- **river is on the spread bound, not inside it**, as the water spike was. The water courses
+  are longer, and the pool and the bowl each hold the field a little.
+- Step times are from a second run of the same ten seeds with nothing else on the machine; every
+  outcome matched the first.
+
+**Not verified:** each course was seen on the Stage in two screenshots, which is enough to say
+it draws and not enough to say it looks right. Their layouts are checked by a script that looks
+for floor running into floor, and by 300 marbles finishing.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
