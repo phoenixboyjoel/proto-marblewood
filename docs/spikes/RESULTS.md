@@ -907,6 +907,89 @@ on the signboard. No round was watched to its end, the changeover between a heat
 was not seen, and nobody has judged whether a marble held floating over the pad reads as a
 team-mate waiting.
 
+## Step J: stands, split times, the photo finish (2026-11-24)
+
+**What was built.**
+
+- **A finish line.** `track.line` is a line across the floor at the back edge of the finish box.
+  A marble is home when its centre crosses it, and the moment is worked out inside the tick from
+  where the marble was a tick before and after (`Race.crossed`).
+- **Stands.** `src/core/stands.ts`: rows of 24 seats behind the end of the track. A marble that
+  is home flies to its seat in an arc and stays; the winner has the middle of the front row. The
+  stands hop, as a wave along each row, each time another marble comes home. Finished marbles
+  were already out of the physics, so none of this touches a race.
+- **Split times.** Lines a quarter, half and three quarters of the way down a course. The Stage
+  shows the first five through each, with how far behind the first each was.
+- **The photo.** `Race.photo` is where every marble was at the moment the winner crossed. When
+  the race is won by under 0.1 s the Stage draws it from straight above the line, in a corner,
+  with the winner and the marble it beat ringed. `?photo=1` shows it whatever the margin.
+- **`npm run finish`**, which reports how races end.
+
+**Two faults in how a race was placed, found by building the line.**
+
+1. **A finish that runs at an angle counted one side of the track home early.** The finish box
+   is square to the world. On water, river, the bowl track and the funnel the last straight runs
+   at about 43 degrees, so the box reached back past the line on one side. With the line, the
+   first marble home is 0.4 s later on river (56.6 to 56.9 s, ten races) and
+   0.3 s later on water (65.4 to 65.8 s). The bounds read the same: 90% are
+   home 35.3 s after the first on river (was 35.3) and 35.2 s on water (was
+   35.0); resets, skips and the order numbers are where they were, to within one marble a race. Both reports are re-recorded.
+   The endurance round is within 0.7 s of what it was (its last drop was sometimes being read
+   off the early finish) and is re-recorded too; its step time this time was 3.9 to 6.7 ms. Wide, climb, machines and sprint finish
+   square, and wide is identical race for race.
+2. **Marbles home in the same tick were placed by their number.** A lower number starts nearer
+   the front of the pad. 18 to 64 marbles of 300 come home in the same sixtieth of a second as
+   another, and 10 to 39 places a race went to the lower number. The line now settles them. The
+   winner was never one of them in 35 races.
+
+**How races end.** 300 marbles, the race called 40 s after the first marble home.
+
+| Measure | wide (10) | climb (10) | river (10) | water (5) |
+|---|---|---|---|---|
+| Won by, seconds | 0.14 to 1.42 | 0.08 to 2.38 | 0.12 to 4.41 | 0.12 to 1.33 |
+| Won by, marble widths | 1.7 to 16 | 0.9 to 25 | 1.6 to 40 | 1.5 to 14 |
+| Photo finishes, at under 0.1 s | 0 | 2 | 0 | 0 |
+| Marbles home in the same tick as another | 24 to 64 | 32 to 58 | 18 to 52 | 30 to 54 |
+| Places the line settles | 12 to 39 | 17 to 32 | 10 to 24 | 12 to 26 |
+| Where the leader at the first split finished | 1st to 42nd | 4th to 56th | 3rd to 114th | 24th to 103rd |
+| Where the leader at the last split finished | 4th to 30th | 3rd to 12th | 1st to 31st | 3rd to 16th |
+| Home when the race is called | 298 to 300 | 296 to 300 | 284 to 300 | 294 to 299 |
+
+- **A photo finish is rare at a tenth of a second: 2 races in 35.** The middle race is won by
+  0.87 s, about ten marble widths. Under a quarter of a second: 8 in 35. Second and third were
+  closer than a tenth in 3 more. Where the line is drawn is a choice.
+- **A split says who is in front, not who will win.** The leader three quarters of the way down
+  won 1 race in 35 and made the first three in 4. That is the finale from step A doing its job,
+  and it means the board never gives the result away.
+- **The stands hold a field in 13 rows**, 10.6 units wide and 3 high.
+- **On river the 40 seconds can run out on a crowd:** in one race 16 marbles were still out when
+  it was called.
+
+**On the Stage.** Seen in stills from the browser pane:
+
+- The sprint course with `?photo=1`: the board showing split 3 with five marbles and their gaps,
+  the line painted on the floor, the front row filling from the middle, the photo in its corner.
+- Heats: at 96 s all 300 of heat 1 were seated and the camera had gone to the stands; five
+  seconds on, heat 2 was on the pad with its label on the signboard.
+- climb, seed `report-5`, `?engine=simd`: a real photo finish. The page said 0.088 s and 1.1
+  widths, the same as the report in Node, and the photo showed the two ringed marbles that far
+  apart at the line.
+
+**Step time.** 6.1 to 6.4 ms at the 99th percentile on the wide course, run alone. Nothing a racing
+marble does has changed.
+
+**Not built:** names on the board (a marble is its number); any sound from the stands; splits
+and a photo for rafts, boats, the endurance round or the relay; splits anywhere but the three
+fixed shares; a photo for any place but first; a replay; stands on the hand-built test tracks.
+The camera goes to the stands only once nobody is left racing.
+
+**Not verified:** nothing was watched moving. The flight to a seat and the hop were seen as
+stills only, so whether they read as a crowd is unjudged. The frame rate with the photo up (it
+is a second pass over the scene) is not measured: the pane showed 30 frames a second when in
+view and stopped drawing when it was not. Where the stands fall in the picture was seen on wide,
+climb and sprint only; on wide they fill the bottom left as the leaders come home. Not run in
+OBS.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
