@@ -6,6 +6,9 @@
  *   --cap S           give up after this many simulated seconds, default 180
  *   --census          where the field is every ten seconds, and what never finished
  *   --without KINDS   leave out moving pieces: spinner, pendulum, bucket (comma separated)
+ *   --events [KINDS]  a stand-in crowd calls events whenever the signboard is free: tailwind,
+ *                     lowGravity, openGate, flood, fans (comma separated; all if none are named)
+ *   --no-pickups      race the course as if it had no pickups on it
  *   --wood SHARE      this share of the field is wood, which floats; the rest is glass, which sinks
  *   --cards           every marble takes two cards at random and plays each at a random marker;
  *                     adds a table of how the holders of each card finished
@@ -17,7 +20,8 @@
  */
 import { writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
-import { CardBots } from '../src/core/bots.ts';
+import { CardBots, EventBots } from '../src/core/bots.ts';
+import { EVENTS, type EventName } from '../src/core/events.ts';
 import { CARDS, type CardName } from '../src/core/cards.ts';
 import { buildScenario, type ScenarioName } from '../src/core/scenarios.ts';
 import type { MoverKind } from '../src/core/track.ts';
@@ -35,6 +39,10 @@ const cap = Number(arg('cap', '180'));
 const without = arg('without', '').split(',').filter(Boolean) as MoverKind[];
 const cards = process.argv.includes('--cards');
 const wood = Number(arg('wood', '0'));
+const events = process.argv.includes('--events');
+const named = arg('events', '');
+const eventKinds = (named && !named.startsWith('--') ? named.split(',') : [...EVENTS]) as EventName[];
+const pickups = !process.argv.includes('--no-pickups');
 const flat = process.argv.includes('--flat');
 const deal = arg('deal', '').split(',').filter(Boolean) as CardName[];
 const HZ = TUNING.simHz;
@@ -59,6 +67,8 @@ console.log(
   `${scenario}: ${r1(track.length)} units long, ${track.pegs.length} pegs, ${track.movers.length} moving pieces, ${track.collider.indices.length / 3} triangles`,
 );
 if (without.length > 0) console.log(`without ${without.join(', ')}`);
+if (events) console.log(`events: ${eventKinds.join(', ')}`);
+if (!pickups) console.log('pickups off');
 if (wood > 0) console.log(`wood: ${wood} of the field floats`);
 if (cards) console.log(`cards: ${track.markers.length} markers${flat ? ', worth the same anywhere in the field' : ''}`);
 for (const warning of track.warnings) console.log(`RULE  ${warning}`);
@@ -87,7 +97,8 @@ const GAIN_TICKS = 5 * HZ;
 const gains = Object.fromEntries([...CARDS, 'none'].map((card) => [card, { uses: 0, sum: 0, squares: 0 }]));
 const dealt = Object.fromEntries(CARDS.map((card) => [card, { holders: 0, fired: 0, scale: 0, place: 0, topTen: 0, wins: 0, skippers: 0, resets: 0 }]));
 for (let run = 0; run < races; run++) {
-  const race = new Race(R, track, { count: marbles, seed: `report-${run}`, without, cardScaling: !flat, woodShare: wood });
+  const race = new Race(R, track, { count: marbles, seed: `report-${run}`, without, cardScaling: !flat, woodShare: wood, pickups });
+  const crowd = events ? new EventBots(race, `report-${run}`, eventKinds) : null;
   const bots = cards ? new CardBots(race, `report-${run}`, deal.length > 0 ? deal : CARDS) : null;
   // Grid order: the order marbles were placed in, front row first.
   const grid = Array.from({ length: marbles }, (_, i) => i);
@@ -118,6 +129,7 @@ for (let run = 0; run < races; run++) {
   for (let t = 0; t < cap * HZ && race.finishOrder.length < marbles; t++) {
     const t0 = performance.now();
     bots?.step();
+    crowd?.step();
     race.step();
     times.push(performance.now() - t0);
     if (bots) {
@@ -229,6 +241,9 @@ for (let run = 0; run < races; run++) {
     // Times each triggered moving piece ran: a tipping bucket's tips.
     runs: race.movers.flatMap((m, k) => (m.trigger ? [race.moverRuns[k]] : [])).join(' '),
     cardsFired: race.fired.length,
+    // Crowd events in the order they were called, and marbles onto each kind of pickup.
+    events: race.eventLog.map((e) => e.name).join(' '),
+    pickups: Object.entries(race.padHits).filter(([, n]) => n > 0).map(([kind, n]) => `${kind} ${n}`).join(' '),
     netsUsed: race.netsUsed,
     nudges: race.nudgeCount,
     queueWaits: race.queueWaits,
@@ -317,9 +332,9 @@ console.log(`first ${range('first')} | 90% ${range('ninety')} | last ${range('al
 console.log(`resets ${range('resets')} | skippers ${range('skippers')} | unfinished ${rows.reduce((n, row) => n + Number(row.unfinished), 0)}`);
 console.log(`start order kept ${range('gridToFinish')} | quarter-way order kept ${range('quarterToFinish')}`);
 writeFileSync(
-  new URL(`../docs/spikes/race-latest${scenario === 'wide' ? '' : `-${scenario}`}${cards ? (flat ? '-cards-flat' : '-cards') : ''}${deal.length > 0 ? '-trial' : ''}${wood > 0 ? '-wood' : ''}.json`, import.meta.url),
+  new URL(`../docs/spikes/race-latest${scenario === 'wide' ? '' : `-${scenario}`}${cards ? (flat ? '-cards-flat' : '-cards') : ''}${deal.length > 0 ? '-trial' : ''}${wood > 0 ? '-wood' : ''}${events ? '-events' : ''}${pickups ? '' : '-nopickups'}.json`, import.meta.url),
   JSON.stringify(
-    { when: new Date().toISOString(), scenario, marbles, without, cards, flat, wood, materialTable, length: track.length, warnings: track.warnings, rows, pieces, cardTable, gainTable },
+    { when: new Date().toISOString(), scenario, marbles, without, cards, flat, wood, events: events ? eventKinds : [], pickups, materialTable, length: track.length, warnings: track.warnings, rows, pieces, cardTable, gainTable },
     null,
     2,
   ),
