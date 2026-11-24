@@ -264,6 +264,86 @@ last row, which is the ten-seed run below:
 **Not verified:** frame rate with the finale (the app's browser pane was hidden, which throttles
 it; the finale was seen drawing correctly), anything in OBS, and how the six-second hold looks.
 
+## Step B: moving pieces (2026-11-23)
+
+**What was built.** The simulation has kinematic bodies: a moving piece goes where its `pose`
+says and pushes marbles out of its way. Four pieces in `src/core/pieces.ts`, and a course that
+uses them one after another (`machines`, a working id; 122.6 units, 14 moving pieces).
+
+| Piece | What it is | How it stays safe |
+|---|---|---|
+| `spinners` | Crosses turning flat on the floor, neighbours opposite ways | Arm tips are held to the wedge rule: 1.75 marbles from a wall |
+| `pendulums` | Balls on arms swinging across the track | At the ends of the swing the ball is above the marbles, so it cannot pin one to a wall |
+| `lift` | Paddles that follow the floor up a ramp and sink into a level landing | Paddles come up out of the floor and go down into it; nothing is above them |
+| `tippingBucket` | A tray that holds a batch against its lip, then tips under the floor | It tips away from the marbles; while down the track is open |
+
+- A marble on the bucket's tray counts as on the track, and the queue for the lift and the
+  bucket has no shake and no stall reset. Both are new rules in `world.ts`.
+- The lift is the first piece that goes uphill, so a course can now be longer than its drop.
+- **The wide course is untouched.** Its ten races come out the same in every outcome column.
+
+**Does a full field race on it?** Ten seeds, 300 marbles:
+
+| Measure | Bound (plan, section 2) | Machines course |
+|---|---|---|
+| Everyone finishes | 100% | 10 of 10 races |
+| First finisher | `TODO(joel)` | 31.1 to 36.5 s |
+| 90% home after the first | under 35 s | about 26 s |
+| Last marble | | 66.7 to 70.1 s |
+| Resets | under 5% | 0 to 1 a race |
+| Marbles forced through the floor or off the course | | 0 |
+| Marbles taking a skip | 3 to 15% | 0: the course has no risky line |
+| Start order vs finish order | under 0.4 | 0.30 to 0.38 |
+| Quarter-way order vs finish order | under 0.5 | 0.64 to 0.71 (misses, as the wide course does) |
+| Of the first ten into the bucket, finish top ten | proposed under 5 | 5.4 (just misses) |
+| Bucket tips a race | | 9 to 11 |
+| Step time, 99th percentile | under 8.3 ms | 5.9 to 7.5 ms |
+
+**What each piece does to the order.** Same reading as step A: `kept` is how much of the order
+survives a piece (1 = it mixed nothing). Each piece was also taken out in turn, five seeds each.
+
+| Piece | Order kept through it | With it taken out | What else changes |
+|---|---|---|---|
+| Spinners | 0.80 | 0.83 | The start pad drains more slowly; last marble 4 s later |
+| Lift | 0.99 | cannot be taken out | Carries about 16 marbles a second (one census); the queue never passed about 40 |
+| Pendulums | 0.99 | 1.00 | First finisher 2 s later |
+| Tipping bucket | 0.99 | 1.00 | First finisher 3 s later, last marble 6 s later |
+| Peg field after the bucket | 0.95 | not tried | Of the first ten into it, 5.8 finish top ten |
+
+1. **None of the moving pieces mixes the whole field.** This is step A's finding again: only a
+   heap gets shuffled, and these pieces pass a stream through in order.
+2. **Spinners are a throttle more than a mixer.** The wide course's first peg field kept 0.68
+   of the order; spinners in the same place keep 0.80, barely under the 0.83 of a bare floor.
+   Turning them twice as fast mixed no better (0.80) and knocked 0 to 4 marbles a race off the
+   course, so the speed stays at 2.4 s a turn.
+3. **The bucket is the one piece that moves the winner.** Over ten seeds the eventual winner
+   went into it about 9th and came out about 3rd. With the bucket taken out the winner was
+   already about 3rd going in. This is means over few races and one of the three five-seed runs
+   that had the bucket did not show it (7th in, 7th out), so treat it as likely, not settled.
+4. **A narrow peg field before the line was the real bottleneck.** The first layout had the wide
+   course's three-and-two peg rows there: 90% were home 40 s after the first. With no pegs it
+   was 20 s; with the wider four-and-three rows now on the course it is 26 s.
+
+**Under more load.** 500 marbles, two seeds: everyone finishes, nothing is forced through
+anything, 0 to 1 resets. Step time is 10.2 to 10.6 ms at the 99th percentile, over the budget,
+with about 500 to 600 steps a race over half a frame.
+
+**Step time, and a correction to step A.** Step A recorded the wide course at 3.3 to 6.1 ms and
+blamed the higher readings on a browser running alongside. Today the wide course reads 5.4 to
+6.2 ms with the browser idle. The code from before step B and the code after it, run back to back
+on the same three seeds twice, read 5.6 to 6.2 ms and 5.9 to 6.9 ms. So the kinematic work costs a
+course without moving pieces at most a few tenths of a millisecond, inside the spread between
+runs, and the 3.6 ms readings in step A were a quieter machine, not a faster build.
+
+**Not built:** the see-saw. It moves under the marbles' own weight, so it is a hinged dynamic
+body, not a kinematic one. The loop, corkscrew, bowl and jump from step A are still open.
+
+**Not verified:** frame rate with moving pieces (the app's browser pane was hidden, which
+throttles it; the four kinds were seen drawing and moving in screenshots), anything in OBS, and
+how any of it looks at speed. That no piece can pin a marble is by design and by 0 forced
+through in about 45 races, not by proof. Each of the five code commits was not typechecked on
+its own; the final state passes typecheck, the skip check and the build.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
