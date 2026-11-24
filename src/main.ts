@@ -7,7 +7,7 @@ import type { StartMessage, TickMessage } from './sim/worker.ts';
 
 /**
  * The Stage page for Phase 0: the race, full window, nothing to click. Point an OBS Browser
- * Source at it. Options: ?scenario=pileup|jam|loop-tube|loop-open|skip  ?n=300  ?seed=TEXT
+ * Source at it. Options: ?scenario=wide|machines|pileup|jam|loop-tube|loop-open|skip  ?n=300  ?seed=TEXT
  * ?engine=compat|simd|deterministic  ?hud=0 to hide the readout.
  */
 const params = new URLSearchParams(location.search);
@@ -32,6 +32,8 @@ let prevP: Float32Array = new Float32Array(count * 3);
 let prevR: Float32Array = new Float32Array(count * 4);
 let currP: Float32Array = prevP;
 let currR: Float32Array = prevR;
+let prevM: Float32Array = new Float32Array(0);
+let currM: Float32Array = prevM;
 let currAt = performance.now();
 let last: TickMessage | null = null;
 const stepTimes: number[] = [];
@@ -48,6 +50,8 @@ worker.onmessage = (event: MessageEvent<TickMessage | { type: 'ready' }>) => {
   if (last && now - currAt > (1000 / TUNING.simHz) * 1.5) lateTicks++;
   prevP = last ? currP : msg.positions;
   prevR = last ? currR : msg.rotations;
+  prevM = last ? currM : msg.movers;
+  currM = msg.movers;
   currP = msg.positions;
   currR = msg.rotations;
   currAt = now;
@@ -93,6 +97,7 @@ const frame = (now: number): void => {
   if (last) {
     const alpha = Math.min(1, (now - currAt) / (1000 / TUNING.simHz));
     stage.setGates(last.gateOpen);
+    stage.setMovers(prevM, currM, alpha);
     stage.draw(prevP, prevR, currP, currR, alpha, last.leaders, dt);
     // Mean speed of the field, from the last two ticks.
     let moved = 0;

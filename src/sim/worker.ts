@@ -29,6 +29,8 @@ export interface TickMessage {
   skippers: number;
   /** Whether each of the track's gates has lifted. */
   gateOpen: boolean[];
+  /** xyz then xyzw for each of the track's moving pieces. */
+  movers: Float32Array;
 }
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
@@ -55,6 +57,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
       steps++;
       const positions = race.positions.slice();
       const rotations = race.rotations.slice();
+      const movers = race.moverPoses.slice();
       const leaders = race
         .standings()
         .filter((i) => race.states[i].finishedTick < 0)
@@ -71,8 +74,9 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
         nudges: race.nudgeCount,
         skippers: race.states.reduce((n, s) => n + (s.skips > 0 ? 1 : 0), 0),
         gateOpen: race.gateOpen.slice(),
+        movers,
       };
-      ctx.postMessage(out, [positions.buffer, rotations.buffer]);
+      ctx.postMessage(out, [positions.buffer, rotations.buffer, movers.buffer]);
     }
     setTimeout(loop, 1);
   };

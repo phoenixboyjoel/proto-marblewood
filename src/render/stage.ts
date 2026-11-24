@@ -19,6 +19,7 @@ export class Stage {
   private readonly qa = new THREE.Quaternion();
   private readonly qb = new THREE.Quaternion();
   private readonly gates: THREE.Mesh[] = [];
+  private readonly movers: THREE.Group[] = [];
 
   constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string) {
     this.count = count;
@@ -94,6 +95,29 @@ export class Stage {
       this.gates.push(bar);
     }
 
+    // Moving pieces: one group each, posed every frame from what the simulation sends.
+    const paint: Record<string, number> = { spinner: 0x3d8f6a, pendulum: 0x7a4fb0, paddle: 0xe0a030, bucket: 0x3d6fc8 };
+    for (const mover of track.movers) {
+      const group = new THREE.Group();
+      const material = new THREE.MeshStandardMaterial({ color: paint[mover.kind], roughness: 0.6 });
+      for (const part of mover.parts) {
+        const geometry =
+          part.shape === 'box'
+            ? new THREE.BoxGeometry(part.size[0] * 2, part.size[1] * 2, part.size[2] * 2)
+            : part.shape === 'ball'
+              ? new THREE.SphereGeometry(part.size[0], 20, 14)
+              : new THREE.CylinderGeometry(part.size[0], part.size[0], part.size[1] * 2, 16);
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(part.pos[0], part.pos[1], part.pos[2]);
+        group.add(mesh);
+      }
+      const start = mover.pose(0);
+      group.position.set(start.pos[0], start.pos[1], start.pos[2]);
+      group.quaternion.set(start.rot[0], start.rot[1], start.rot[2], start.rot[3]);
+      this.scene.add(group);
+      this.movers.push(group);
+    }
+
     const s = track.spawn.origin;
     this.look.set(s[0], s[1], s[2]);
     this.camera.position.set(s[0] + 8, s[1] + 7, s[2] + 9);
@@ -109,6 +133,21 @@ export class Stage {
   setGates(open: boolean[]): void {
     this.gates.forEach((bar, i) => {
       bar.visible = !open[i];
+    });
+  }
+
+  /** Pose the moving pieces `alpha` of the way from the previous tick to the latest one. */
+  setMovers(prev: Float32Array, curr: Float32Array, alpha: number): void {
+    this.movers.forEach((group, m) => {
+      const i = m * 7;
+      if (i + 7 > curr.length || prev.length !== curr.length) return;
+      // A piece that jumped was put back at its start; do not draw it flying there.
+      const jumped = Math.hypot(curr[i] - prev[i], curr[i + 1] - prev[i + 1], curr[i + 2] - prev[i + 2]) > TUNING.moverJump;
+      const a = jumped ? 1 : alpha;
+      group.position.set(prev[i] + (curr[i] - prev[i]) * a, prev[i + 1] + (curr[i + 1] - prev[i + 1]) * a, prev[i + 2] + (curr[i + 2] - prev[i + 2]) * a);
+      this.qa.set(prev[i + 3], prev[i + 4], prev[i + 5], prev[i + 6]);
+      this.qb.set(curr[i + 3], curr[i + 4], curr[i + 5], curr[i + 6]);
+      group.quaternion.slerpQuaternions(this.qa, this.qb, a);
     });
   }
 
