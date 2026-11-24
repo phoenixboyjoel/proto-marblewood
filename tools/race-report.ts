@@ -5,12 +5,14 @@
  *   --races N         seeds to run, default 5
  *   --cap S           give up after this many simulated seconds, default 180
  *   --census          where the field is every ten seconds, and what never finished
+ *   --without KINDS   leave out moving pieces: spinner, pendulum, bucket (comma separated)
  * Also prints, piece by piece, how much of the finishing order is already decided there.
- * Writes docs/spikes/race-latest.json.
+ * Writes docs/spikes/race-latest.json for the wide course, race-latest-NAME.json for any other.
  */
 import { writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { buildScenario, type ScenarioName } from '../src/core/scenarios.ts';
+import type { MoverKind } from '../src/core/track.ts';
 import { TUNING } from '../src/core/tuning.ts';
 import { loadRapier, Race } from '../src/core/world.ts';
 
@@ -22,6 +24,7 @@ const scenario = arg('scenario', 'wide') as ScenarioName;
 const marbles = Number(arg('marbles', '300'));
 const races = Number(arg('races', '5'));
 const cap = Number(arg('cap', '180'));
+const without = arg('without', '').split(',').filter(Boolean) as MoverKind[];
 const HZ = TUNING.simHz;
 const r1 = (n: number): number => Math.round(n * 10) / 10;
 const r2 = (n: number): number => Math.round(n * 100) / 100;
@@ -40,7 +43,10 @@ function rankCorrelation(a: number[], b: number[]): number {
 
 const R = await loadRapier('simd');
 const track = buildScenario(scenario);
-console.log(`${scenario}: ${r1(track.length)} units long, ${track.pegs.length} pegs, ${track.collider.indices.length / 3} triangles`);
+console.log(
+  `${scenario}: ${r1(track.length)} units long, ${track.pegs.length} pegs, ${track.movers.length} moving pieces, ${track.collider.indices.length / 3} triangles`,
+);
+if (without.length > 0) console.log(`without ${without.join(', ')}`);
 for (const warning of track.warnings) console.log(`RULE  ${warning}`);
 
 const census = process.argv.includes('--census');
@@ -57,7 +63,7 @@ const kept: number[][] = sections.map(() => []);
 const frontKept: number[][] = sections.map(() => []);
 const winnerWas: number[][] = sections.map(() => []);
 for (let run = 0; run < races; run++) {
-  const race = new Race(R, track, { count: marbles, seed: `report-${run}` });
+  const race = new Race(R, track, { count: marbles, seed: `report-${run}`, without });
   // Grid order: the order marbles were placed in, front row first.
   const grid = Array.from({ length: marbles }, (_, i) => i);
   const times: number[] = [];
@@ -141,6 +147,8 @@ for (let run = 0; run < races; run++) {
     capped: race.states.filter((s) => s.lastReset === 'skip-cap').length,
     winnerSkipped: race.states[finalOrder[0]].skips > 0 ? 'yes' : 'no',
     gate: race.gateOpenedAt.map((tick, g) => `${r1(tick / HZ)}s/${race.gateWaiting[g]}`).join(' '),
+    // Times each triggered moving piece ran: a tipping bucket's tips.
+    runs: race.movers.flatMap((m, k) => (m.trigger ? [race.moverRuns[k]] : [])).join(' '),
     nudges: race.nudgeCount,
     queueWaits: race.queueWaits,
     leadChanges,
@@ -176,6 +184,6 @@ console.log(`first ${range('first')} | 90% ${range('ninety')} | last ${range('al
 console.log(`resets ${range('resets')} | skippers ${range('skippers')} | unfinished ${rows.reduce((n, row) => n + Number(row.unfinished), 0)}`);
 console.log(`start order kept ${range('gridToFinish')} | quarter-way order kept ${range('quarterToFinish')}`);
 writeFileSync(
-  new URL('../docs/spikes/race-latest.json', import.meta.url),
-  JSON.stringify({ when: new Date().toISOString(), scenario, marbles, length: track.length, warnings: track.warnings, rows, pieces }, null, 2),
+  new URL(`../docs/spikes/race-latest${scenario === 'wide' ? '' : `-${scenario}`}.json`, import.meta.url),
+  JSON.stringify({ when: new Date().toISOString(), scenario, marbles, without, length: track.length, warnings: track.warnings, rows, pieces }, null, 2),
 );
