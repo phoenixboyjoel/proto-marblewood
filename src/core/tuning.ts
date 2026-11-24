@@ -271,6 +271,14 @@ export const TUNING = {
   standCheerSeconds: 1.2,
   standHopsPerSecond: 3,
   standWave: 0.12,
+  /** Split times are taken at these shares of the way down a course. */
+  splitShares: [0.25, 0.5, 0.75],
+  /** How many marbles a split shows, and for how long. */
+  splitRows: 5,
+  splitShowSeconds: 6,
+  /** A win by less than this many seconds is a photo finish. The photo stays up this long. */
+  photoFinishSeconds: 0.1,
+  photoShowSeconds: 8,
   /** Height of the low wall on a balcony deck. Lower means more marbles go over it. */
   balconyWall: 0.08,
   /** Pegs are the bouncy thing on a track; they average with the marble's own bounce. */

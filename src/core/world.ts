@@ -117,6 +117,13 @@ export class Race {
   readonly crossed: number[] = [];
   /** The seat each marble has in the stands, or -1 while it races. */
   readonly seats: number[] = [];
+  /** Where every marble was at the moment the winner crossed the line: xyz each. The photo. */
+  photo: Float32Array | null = null;
+  /** The split lines, as `remaining`; for each, the marbles through it in order, and the tick each went through (-1 until it has). */
+  readonly splits: number[];
+  readonly splitOrder: number[][];
+  readonly splitTicks: number[][];
+  private readonly splitsPassed: number[] = [];
   /** Where each finished marble crossed, and where its seat is. */
   private readonly homeAt: (V3 | null)[] = [];
   private readonly seatPos: (V3 | null)[] = [];
@@ -254,6 +261,9 @@ export class Race {
     this.positions = new Float32Array(this.count * 3);
     this.rotations = new Float32Array(this.count * 4);
     this.states = [];
+    this.splits = TUNING.splitShares.map((share) => track.length * (1 - share));
+    this.splitOrder = this.splits.map(() => []);
+    this.splitTicks = this.splits.map(() => new Array<number>(this.count).fill(-1));
 
     const rng = new PRNG(options.seed);
     // Its own stream, so dealing materials does not change where anything starts.
@@ -298,6 +308,7 @@ export class Race {
       this.held.push(false);
       this.crossed.push(-1);
       this.seats.push(-1);
+      this.splitsPassed.push(0);
       this.homeAt.push(null);
       this.seatPos.push(null);
       this.states.push(newMarbleState(track));
@@ -346,6 +357,13 @@ export class Race {
       // A marble floating in water touches nothing, and is still on the track.
       if (!touching && this.track.water.length > 0) touching = this.afloat([t.x, t.y, t.z]);
       let event: ProgressEvent = updateProgress(this.track, st, [t.x, t.y, t.z], [v.x, v.y, v.z], touching, this.tick, this.rules);
+      if (event === 'none' || event === 'finished') {
+        while (this.splitsPassed[i] < this.splits.length && st.remaining <= this.splits[this.splitsPassed[i]]) {
+          const k = this.splitsPassed[i]++;
+          this.splitOrder[k].push(i);
+          this.splitTicks[k][i] = this.tick;
+        }
+      }
       if (this.waiting(st.remaining)) {
         // Held at a closed gate, or queueing for a moving piece: not stalled, and not to be shaken.
         st.noGainTicks = 0;
@@ -439,6 +457,18 @@ export class Race {
   /** Place the marbles that came home this tick, in the order they crossed, and seat them. */
   private bringHome(home: number[]): void {
     home.sort((a, b) => this.crossed[a] - this.crossed[b]);
+    if (this.finishOrder.length === 0) {
+      // The photo: everyone, at the moment the winner crossed.
+      const part = this.crossed[home[0]] - (this.tick - 1);
+      const photo = new Float32Array(this.count * 3);
+      for (let j = 0; j < this.count; j++) {
+        const now = this.bodies[j].translation();
+        photo[j * 3] = this.positions[j * 3] + (now.x - this.positions[j * 3]) * part;
+        photo[j * 3 + 1] = this.positions[j * 3 + 1] + (now.y - this.positions[j * 3 + 1]) * part;
+        photo[j * 3 + 2] = this.positions[j * 3 + 2] + (now.z - this.positions[j * 3 + 2]) * part;
+      }
+      this.photo = photo;
+    }
     for (const i of home) {
       if (this.track.stand) {
         this.seats[i] = this.finishOrder.length;
@@ -447,6 +477,18 @@ export class Race {
       this.finishOrder.push(i);
     }
     this.cheerUntil = this.tick + Math.round(TUNING.standCheerSeconds * TUNING.simHz);
+  }
+
+  /**
+   * By how much the race was won, once two marbles are home: in seconds, and in marble widths at
+   * the moment the winner crossed. Null before that, and on a track with no line.
+   */
+  margin(): { seconds: number; widths: number } | null {
+    const line = this.track.line;
+    if (!line || !this.photo || this.finishOrder.length < 2) return null;
+    const [first, second] = this.finishOrder;
+    const behind = -pastLine([this.photo[second * 3], this.photo[second * 3 + 1], this.photo[second * 3 + 2]], line);
+    return { seconds: (this.crossed[second] - this.crossed[first]) / TUNING.simHz, widths: behind / (TUNING.marbleRadius * 2) };
   }
 
   /** Give a marble its cards for the race. Before the start. */
