@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { CardBots } from '../core/bots.ts';
 import { buildScenario, type ScenarioName } from '../core/scenarios.ts';
 import { TUNING } from '../core/tuning.ts';
 import { loadRapier, Race, type EngineName } from '../core/world.ts';
@@ -13,6 +14,8 @@ export interface StartMessage {
   count: number;
   seed: string;
   engine: EngineName;
+  /** Bots deal every marble two cards and play them. */
+  cards: boolean;
 }
 
 export interface TickMessage {
@@ -31,6 +34,9 @@ export interface TickMessage {
   gateOpen: boolean[];
   /** xyz then xyzw for each of the track's moving pieces. */
   movers: Float32Array;
+  /** EFFECT bits per marble: which card effects are on it now. */
+  effects: Uint8Array;
+  cardsFired: number;
 }
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
@@ -41,6 +47,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
   if (msg.type !== 'start') return;
   const R = await loadRapier(msg.engine);
   const race = new Race(R, buildScenario(msg.scenario), { count: msg.count, seed: msg.seed });
+  const bots = msg.cards ? new CardBots(race, msg.seed) : null;
   ctx.postMessage({ type: 'ready' });
 
   let next = performance.now();
@@ -51,6 +58,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
     let steps = 0;
     while (now >= next && steps < 3) {
       const t0 = performance.now();
+      bots?.step();
       race.step();
       const stepMs = performance.now() - t0;
       next += TICK_MS;
@@ -58,6 +66,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
       const positions = race.positions.slice();
       const rotations = race.rotations.slice();
       const movers = race.moverPoses.slice();
+      const effects = race.effects.slice();
       const leaders = race
         .standings()
         .filter((i) => race.states[i].finishedTick < 0)
@@ -75,8 +84,10 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
         skippers: race.states.reduce((n, s) => n + (s.skips > 0 ? 1 : 0), 0),
         gateOpen: race.gateOpen.slice(),
         movers,
+        effects,
+        cardsFired: race.fired.length,
       };
-      ctx.postMessage(out, [positions.buffer, rotations.buffer, movers.buffer]);
+      ctx.postMessage(out, [positions.buffer, rotations.buffer, movers.buffer, effects.buffer]);
     }
     setTimeout(loop, 1);
   };

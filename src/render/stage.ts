@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { EFFECT } from '../core/cards.ts';
 import { PRNG } from '../core/rng.ts';
 import type { Track } from '../core/track.ts';
 import { TUNING } from '../core/tuning.ts';
@@ -18,8 +19,14 @@ export class Stage {
   private readonly dummy = new THREE.Object3D();
   private readonly qa = new THREE.Quaternion();
   private readonly qb = new THREE.Quaternion();
+  private readonly tint = new THREE.Color();
   private readonly gates: THREE.Mesh[] = [];
   private readonly movers: THREE.Group[] = [];
+  /** A see-through shell round each marble that has a card effect on it. */
+  private readonly halos: THREE.InstancedMesh;
+  private effects: Uint8Array = new Uint8Array(0);
+  private readonly shown: Uint8Array;
+  private readonly hidden = new THREE.Matrix4().makeScale(0, 0, 0);
 
   constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string) {
     this.count = count;
@@ -71,6 +78,19 @@ export class Stage {
       this.marbles.setColorAt(i, colour);
     }
     this.scene.add(this.marbles);
+
+    this.halos = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(TUNING.marbleRadius * 1.5, 16, 10),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false }),
+      count,
+    );
+    this.halos.frustumCulled = false;
+    this.shown = new Uint8Array(count);
+    for (let i = 0; i < count; i++) {
+      this.halos.setMatrixAt(i, this.hidden);
+      this.halos.setColorAt(i, colour.set(0xffffff));
+    }
+    this.scene.add(this.halos);
 
     if (track.pegs.length > 0) {
       const first = track.pegs[0];
@@ -136,6 +156,11 @@ export class Stage {
     });
   }
 
+  /** Which card effects each marble has on it now, as EFFECT bits. */
+  setEffects(effects: Uint8Array): void {
+    this.effects = effects;
+  }
+
   /** Pose the moving pieces `alpha` of the way from the previous tick to the latest one. */
   setMovers(prev: Float32Array, curr: Float32Array, alpha: number): void {
     this.movers.forEach((group, m) => {
@@ -167,8 +192,19 @@ export class Stage {
       d.quaternion.slerpQuaternions(this.qa, this.qb, alpha);
       d.updateMatrix();
       this.marbles.setMatrixAt(i, d.matrix);
+      const flags = i < this.effects.length ? this.effects[i] : 0;
+      this.halos.setMatrixAt(i, flags ? d.matrix : this.hidden);
+      if (flags !== this.shown[i]) {
+        this.shown[i] = flags;
+        // One colour per effect; the one that says most about what happens next wins.
+        const paint =
+          flags & EFFECT.shield ? 0x4da3ff : flags & EFFECT.boost ? 0xff8a1f : flags & EFFECT.hop ? 0xffe14d : flags & EFFECT.heavy ? 0x30303a : flags & EFFECT.feather ? 0xffffff : 0x4dd08a;
+        this.halos.setColorAt(i, this.tint.set(paint));
+        if (this.halos.instanceColor) this.halos.instanceColor.needsUpdate = true;
+      }
     }
     this.marbles.instanceMatrix.needsUpdate = true;
+    this.halos.instanceMatrix.needsUpdate = true;
 
     if (leaders.length > 0) {
       let x = 0;

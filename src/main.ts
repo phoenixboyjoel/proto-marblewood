@@ -8,7 +8,7 @@ import type { StartMessage, TickMessage } from './sim/worker.ts';
 /**
  * The Stage page for Phase 0: the race, full window, nothing to click. Point an OBS Browser
  * Source at it. Options: ?scenario=wide|machines|pileup|jam|loop-tube|loop-open|skip  ?n=300  ?seed=TEXT
- * ?engine=compat|simd|deterministic  ?hud=0 to hide the readout.
+ * ?engine=compat|simd|deterministic  ?hud=0 to hide the readout  ?cards=1 for bots playing cards.
  */
 const params = new URLSearchParams(location.search);
 const scenario = (SCENARIOS as string[]).includes(params.get('scenario') ?? '') ? (params.get('scenario') as ScenarioName) : 'wide';
@@ -16,6 +16,7 @@ const count = Math.max(1, Math.min(1000, Number(params.get('n') ?? 300) || 300))
 const seed = params.get('seed') ?? makeRandomSeedString();
 const engine = (params.get('engine') ?? 'compat') in ENGINES ? ((params.get('engine') ?? 'compat') as EngineName) : 'compat';
 const showHud = params.get('hud') !== '0';
+const cards = params.get('cards') === '1';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage')!;
 const hud = document.querySelector<HTMLElement>('#hud')!;
@@ -60,7 +61,7 @@ worker.onmessage = (event: MessageEvent<TickMessage | { type: 'ready' }>) => {
   stepTimes.push(msg.stepMs);
   if (stepTimes.length > 600) stepTimes.shift();
 };
-const start: StartMessage = { type: 'start', scenario, count, seed, engine };
+const start: StartMessage = { type: 'start', scenario, count, seed, engine, cards };
 worker.postMessage(start);
 
 // A rolling-noise bed whose loudness follows the field's speed, to prove audio reaches OBS.
@@ -98,6 +99,7 @@ const frame = (now: number): void => {
     const alpha = Math.min(1, (now - currAt) / (1000 / TUNING.simHz));
     stage.setGates(last.gateOpen);
     stage.setMovers(prevM, currM, alpha);
+    stage.setEffects(last.effects);
     stage.draw(prevP, prevR, currP, currR, alpha, last.leaders, dt);
     // Mean speed of the field, from the last two ticks.
     let moved = 0;
@@ -113,7 +115,7 @@ const frame = (now: number): void => {
       `${scenario}  ${count} marbles  seed ${seed}  ${engine}`,
       `sim step  p50 ${pct(stepTimes, 0.5).toFixed(2)}  p95 ${pct(stepTimes, 0.95).toFixed(2)}  max ${Math.max(...stepTimes).toFixed(2)} ms  (budget ${(500 / TUNING.simHz).toFixed(1)})`,
       `render ${fps.toFixed(0)} fps  worst frame ${Math.max(...frameTimes).toFixed(0)} ms  late ticks ${lateTicks}/${ticksSeen}`,
-      `finished ${last.finished}  resets ${last.resets}  skipped ${last.skippers}  nudges ${last.nudges}  t ${(last.tick / TUNING.simHz).toFixed(1)} s`,
+      `finished ${last.finished}  resets ${last.resets}  skipped ${last.skippers}  nudges ${last.nudges}  t ${(last.tick / TUNING.simHz).toFixed(1)} s${cards ? `  cards played ${last.cardsFired}` : ''}`,
       `gpu ${stage.gpu.name}`,
       `audio ${audio.state}${audio.state === 'suspended' ? ' (click the page for sound)' : ''}`,
     ].join('\n');
