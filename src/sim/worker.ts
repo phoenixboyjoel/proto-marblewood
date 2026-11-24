@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { CardBots, EventBots } from '../core/bots.ts';
 import type { EventName } from '../core/events.ts';
+import { RaftRun, turn } from '../core/rafts.ts';
 import { buildScenario, type ScenarioName } from '../core/scenarios.ts';
 import { TUNING } from '../core/tuning.ts';
 import { loadRapier, Race, type EngineName } from '../core/world.ts';
@@ -50,6 +51,8 @@ export interface TickMessage {
   cardsFired: number;
   /** What is on the signboard, and whether it has started. */
   event: { name: EventName; running: boolean } | null;
+  /** xyz then xyzw per raft, in a raft race; empty otherwise. */
+  rafts: Float32Array;
 }
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
@@ -59,6 +62,64 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
   const msg = event.data;
   if (msg.type !== 'start') return;
   const R = await loadRapier(msg.engine);
+  if (msg.scenario === 'rush') {
+    // A raft race: the rafts are simulated, and each marble is drawn on its seat.
+    const crew = TUNING.raftCrew;
+    const sim = new RaftRun(R, buildScenario('rush'), { count: Math.max(1, Math.floor(msg.count / crew)), seed: msg.seed, rush: true });
+    const marbles = sim.count * crew;
+    const started: ReadyMessage = { type: 'ready', wood: new Array<boolean>(marbles).fill(false) };
+    ctx.postMessage(started);
+    let due = performance.now();
+    const turnOver = (): void => {
+      const now = performance.now();
+      if (now - due > 250) due = now;
+      let steps = 0;
+      while (now >= due && steps < 3) {
+        const t0 = performance.now();
+        sim.step();
+        const stepMs = performance.now() - t0;
+        due += TICK_MS;
+        steps++;
+        const positions = new Float32Array(marbles * 3);
+        const rotations = new Float32Array(marbles * 4);
+        for (let r = 0; r < sim.count; r++) {
+          const q = { x: sim.poses[r * 7 + 3], y: sim.poses[r * 7 + 4], z: sim.poses[r * 7 + 5], w: sim.poses[r * 7 + 6] };
+          sim.crews[r].forEach((marble, k) => {
+            const seat = turn(q, sim.seats[k]);
+            positions.set([sim.poses[r * 7] + seat[0], sim.poses[r * 7 + 1] + seat[1], sim.poses[r * 7 + 2] + seat[2]], marble * 3);
+            rotations.set([q.x, q.y, q.z, q.w], marble * 4);
+          });
+        }
+        // The camera follows the crews of the two leading rafts still on the water.
+        const afloat = [];
+        for (let r = 0; r < sim.count; r++) if (sim.finishedTick[r] < 0) afloat.push(r);
+        afloat.sort((a, b) => sim.remaining[a] - sim.remaining[b]);
+        const rafts = sim.poses.slice();
+        const out: TickMessage = {
+          type: 'tick',
+          tick: sim.tick,
+          stepMs,
+          positions,
+          rotations,
+          leaders: afloat.slice(0, 2).flatMap((r) => sim.crews[r]).slice(0, 8),
+          finished: sim.finishOrder.length * crew,
+          resets: sim.spills,
+          nudges: sim.portages,
+          skippers: 0,
+          gateOpen: [],
+          movers: new Float32Array(0),
+          effects: new Uint8Array(marbles),
+          cardsFired: 0,
+          event: null,
+          rafts,
+        };
+        ctx.postMessage(out, [positions.buffer, rotations.buffer, rafts.buffer]);
+      }
+      setTimeout(turnOver, 1);
+    };
+    turnOver();
+    return;
+  }
   const race = new Race(R, buildScenario(msg.scenario), { count: msg.count, seed: msg.seed, woodShare: msg.wood });
   const bots = msg.cards ? new CardBots(race, msg.seed) : null;
   const crowd = msg.events ? new EventBots(race, msg.seed) : null;
@@ -103,6 +164,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
         effects,
         cardsFired: race.fired.length,
         event: race.event ? { name: race.event.name, running: race.tick >= race.event.starts } : null,
+        rafts: new Float32Array(0),
       };
       ctx.postMessage(out, [positions.buffer, rotations.buffer, movers.buffer, effects.buffer]);
     }

@@ -7,13 +7,15 @@ import type { ReadyMessage, StartMessage, TickMessage } from './sim/worker.ts';
 
 /**
  * The Stage page for Phase 0: the race, full window, nothing to click. Point an OBS Browser
- * Source at it. Options: ?scenario=wide|machines|water|pileup|jam|loop-tube|loop-open|skip  ?n=300  ?seed=TEXT
+ * Source at it. Options: ?scenario=wide|machines|water|climb|river|rush|pileup|jam|loop-tube|loop-open|skip  ?n=300  ?seed=TEXT
  * ?engine=compat|simd|deterministic  ?hud=0 to hide the readout  ?cards=1 for bots playing cards
  * ?wood=0.5 makes that share of the field wood, which floats  ?events=1 for a stand-in crowd.
  */
 const params = new URLSearchParams(location.search);
 const scenario = (SCENARIOS as string[]).includes(params.get('scenario') ?? '') ? (params.get('scenario') as ScenarioName) : 'wide';
-const count = Math.max(1, Math.min(1000, Number(params.get('n') ?? 300) || 300));
+const asked = Math.max(1, Math.min(1000, Number(params.get('n') ?? 300) || 300));
+// A raft race draws whole crews: the count is rounded down to a number of full rafts.
+const count = scenario === 'rush' ? Math.max(TUNING.raftCrew, Math.floor(asked / TUNING.raftCrew) * TUNING.raftCrew) : asked;
 const seed = params.get('seed') ?? makeRandomSeedString();
 const engine = (params.get('engine') ?? 'compat') in ENGINES ? ((params.get('engine') ?? 'compat') as EngineName) : 'compat';
 const showHud = params.get('hud') !== '0';
@@ -38,6 +40,8 @@ let currP: Float32Array = prevP;
 let currR: Float32Array = prevR;
 let prevM: Float32Array = new Float32Array(0);
 let currM: Float32Array = prevM;
+let prevRafts: Float32Array = new Float32Array(0);
+let currRafts: Float32Array = prevRafts;
 let currAt = performance.now();
 let last: TickMessage | null = null;
 const stepTimes: number[] = [];
@@ -57,6 +61,8 @@ worker.onmessage = (event: MessageEvent<TickMessage | ReadyMessage>) => {
   prevR = last ? currR : msg.rotations;
   prevM = last ? currM : msg.movers;
   currM = msg.movers;
+  prevRafts = last ? currRafts : msg.rafts;
+  currRafts = msg.rafts;
   currP = msg.positions;
   currR = msg.rotations;
   currAt = now;
@@ -123,6 +129,7 @@ const frame = (now: number): void => {
     const alpha = Math.min(1, (now - currAt) / (1000 / TUNING.simHz));
     stage.setGates(last.gateOpen);
     stage.setMovers(prevM, currM, alpha);
+    stage.setRafts(prevRafts, currRafts, alpha);
     stage.setEffects(last.effects);
     const showing = last.event ? `${last.event.name}${last.event.running ? '' : ' ...'}` : '';
     if (showing !== signed) {

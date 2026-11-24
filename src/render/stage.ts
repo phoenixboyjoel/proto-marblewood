@@ -22,6 +22,8 @@ export class Stage {
   private readonly tint = new THREE.Color();
   private readonly gates: THREE.Mesh[] = [];
   private readonly movers: THREE.Group[] = [];
+  /** The hulls in a raft race, made the first time any arrive. */
+  private rafts: THREE.InstancedMesh | null = null;
   /** A see-through shell round each marble that has a card effect on it. */
   private readonly halos: THREE.InstancedMesh;
   private effects: Uint8Array = new Uint8Array(0);
@@ -184,6 +186,32 @@ export class Stage {
       if (is && i < this.count) this.marbles.setColorAt(i, this.tint.setHSL(0.08, 0.5, 0.32 + (i % 5) * 0.03));
     });
     if (this.marbles.instanceColor) this.marbles.instanceColor.needsUpdate = true;
+  }
+
+  /** Pose the rafts `alpha` of the way from the previous tick to the latest one. */
+  setRafts(prev: Float32Array, curr: Float32Array, alpha: number): void {
+    const n = curr.length / 7;
+    if (n === 0 || prev.length !== curr.length) return;
+    if (!this.rafts) {
+      const [hx, hy, hz] = TUNING.raftHalf;
+      this.rafts = new THREE.InstancedMesh(new THREE.BoxGeometry(hx * 2, hy * 2, hz * 2), new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.8 }), n);
+      this.rafts.frustumCulled = false;
+      this.scene.add(this.rafts);
+    }
+    const d = this.dummy;
+    for (let r = 0; r < n; r++) {
+      const i = r * 7;
+      // A raft carried to a checkpoint was put there, not floated: do not draw it flying.
+      const jumped = Math.hypot(curr[i] - prev[i], curr[i + 1] - prev[i + 1], curr[i + 2] - prev[i + 2]) > TUNING.moverJump;
+      const a = jumped ? 1 : alpha;
+      d.position.set(prev[i] + (curr[i] - prev[i]) * a, prev[i + 1] + (curr[i + 1] - prev[i + 1]) * a, prev[i + 2] + (curr[i + 2] - prev[i + 2]) * a);
+      this.qa.set(prev[i + 3], prev[i + 4], prev[i + 5], prev[i + 6]);
+      this.qb.set(curr[i + 3], curr[i + 4], curr[i + 5], curr[i + 6]);
+      d.quaternion.slerpQuaternions(this.qa, this.qb, a);
+      d.updateMatrix();
+      this.rafts.setMatrixAt(r, d.matrix);
+    }
+    this.rafts.instanceMatrix.needsUpdate = true;
   }
 
   /** Which card effects each marble has on it now, as EFFECT bits. */
