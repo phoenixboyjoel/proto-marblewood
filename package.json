@@ -16,6 +16,7 @@
     "skip": "node tools/skip-check.ts",
     "race": "node tools/race-report.ts",
     "rafts": "node tools/raft-spike.ts",
+    "regatta": "node tools/regatta-report.ts",
     "kit": "node tools/kit-inventory.ts"
   },
   "dependencies": {

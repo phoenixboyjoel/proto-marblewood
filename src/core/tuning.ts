@@ -203,6 +203,34 @@ export const TUNING = {
    * starting rows.
    */
   raftCatchUp: 0.75,
+  /**
+   * Regatta (src/core/regatta.ts). The lake: half its width, its length, the depth of its water.
+   * A boat: half-size of the hull across, up and along; its speed with the wind across it, how
+   * fast it gathers and loses way, how hard the keel stops it sliding sideways, how fast it
+   * turns, and how much one boat's sail may differ from another's in a race.
+   */
+  lakeHalf: 30,
+  lakeLength: 92,
+  lakeDepth: 0.5,
+  boatHalf: [0.22, 0.1, 0.5],
+  boatSpeed: 5,
+  boatAccel: 6,
+  boatKeel: 6,
+  boatTurn: 2.2,
+  boatLuck: 0.04,
+  /** How far off running before the wind a boat can still point, in degrees. Past this the sail does not pull. */
+  boatNoGo: 135,
+  /** A buoy's radius, how near a boat must pass to have rounded it, and the room each boat has on the start line. */
+  boatBuoy: 0.5,
+  boatReach: 3,
+  boatSpacing: 1.3,
+  /** A boat slower than this for this long has stopped; it bears away for this long to get going. */
+  boatStalled: 0.8,
+  boatStallSeconds: 1.5,
+  boatAwaySeconds: 2.5,
+  /** The wind swings this often, by this many degrees, one way or the other. */
+  regattaWindSeconds: 20,
+  regattaSwing: 45,
   /** Height of the low wall on a balcony deck. Lower means more marbles go over it. */
   balconyWall: 0.08,
   /** Pegs are the bouncy thing on a track; they average with the marble's own bounce. */
