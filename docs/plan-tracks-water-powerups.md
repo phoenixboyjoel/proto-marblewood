@@ -318,10 +318,10 @@ Each step ends in something to run and a number to read.
 | G | Rafts spike, then Raft Rush or the log ride. **Done 2026-11-23**: rafts need not jam, and Raft Rush runs with 50 rafts of six | Raft spike |
 | H | Regatta. **Done 2026-11-23**: 200 boats cost 2 ms a step | 200 boats, step time |
 | I | Formats nobody has: heats into a final, funnel endurance, relay. **Done 2026-11-23**: all three run as rounds | Each as a playable round |
-| J | Stands for finished marbles, split times, photo finish | On the Stage |
+| J | Stands for finished marbles, split times, photo finish. **Done 2026-11-24**: all three are on the Stage, and the finish is now a line | On the Stage |
 
-Steps A to C need nothing from outside. The OBS run and the Twitch application from Phase 0 are
-still open and block nothing here, but they block putting any of it on a stream.
+All ten steps are done. What is left needs something from outside: the OBS run and the Twitch
+application from Phase 0 are still open, and they block putting any of this on a stream.
 
 ## 7. Not verified, and what is Joel's to decide
 
@@ -339,6 +339,8 @@ still open and block nothing here, but they block putting any of it on a stream.
   The pool and the bowl are untried with rafts.
 - The Regatta's step time is settled (2 ms for 200 boats). How it looks is not: nobody has
   watched a whole one.
+- The stands, the split board and the photo have been seen as stills, never moving, and never
+  in OBS. The frame rate with the photo up is not measured.
 - Research gaps: what each of Tumble Marble's 14 power-ups does, Marbles on Stream's typical race
   length, whether it has portals or checkpoints in its builder, and most of Jelle's per-event
   rules (the fan wiki blocked reading). The water-ride list is general knowledge.
@@ -360,6 +362,12 @@ still open and block nothing here, but they block putting any of it on a stream.
 - Whether funnel endurance is for the whole field or a few. With 300 it is a thirty-second
   filler decided by luck; the last-marble duel only happens with a handful.
 - What makes a relay's later legs matter. As built the first leg decides most of it (0.82).
+- How close a photo finish is. At a tenth of a second it happened in 2 races of 35; at a
+  quarter, 8. And whether second and third get one too.
+- What a marble is called on the split board and the photo. It is its number now.
+- Where the splits are, and where the stands stand. Splits are at a quarter, half and three
+  quarters; the stands are behind the end of the track and the camera goes to them only when
+  the race is over.
 - What to do about the Regatta's long tail. The last boat is over a minute behind the first.
   A catch-up, a time limit after the first boat home, or a shorter course would each fix it.
 - How hard Raft Rush's catch-up current pulls. Without one, rafts finish in the order they

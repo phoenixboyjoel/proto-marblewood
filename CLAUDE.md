@@ -55,13 +55,19 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 14. **A format is a class in `src/core/formats.ts` that owns its races.** It says which entrant
     each marble on the track is, and the page and the report ask it and nothing else. A race is
     over by `Race.over()`, not when the last straggler is home.
+15. **A marble is home when its centre crosses the line** (`track.line`), **timed inside the
+    tick, and then it is in the stands** (`src/core/stands.ts`). The finish box alone counted one
+    side of an angled finish home early, and marbles home in the same tick were placed by their
+    number. The page shows splits and the photo from `Race.splitOrder`, `Race.crossed` and
+    `Race.photo` and decides nothing itself.
 
 ## Commands
 
 - `npm run dev` serves the Stage on http://localhost:5192
   (`?scenario=wide|machines|water|climb|river|rush|regatta|funnel|sprint|bowl|pileup|jam|loop-tube|loop-open|skip`,
   `?n=300`, `?seed=TEXT`, `?engine=compat|simd|deterministic`, `?hud=0`, `?cards=1` for bots
-  playing cards, `?events=1` for a stand-in crowd calling events, `?format=heats|endurance|relay` for a format
+  playing cards, `?events=1` for a stand-in crowd calling events, `?photo=1` to show the photo of the finish
+  however wide the win, `?format=heats|endurance|relay` for a format
   on its own course, `?wood=0.5` for that share of
   the field in wood, which floats)
 - `npm run typecheck` before calling anything done
@@ -89,6 +95,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 - `npm run formats -- heats|endurance|relay` runs a format as a session: heats into a final on
   the wide course, the last marble circling a funnel, teams of four on the sprint course. Writes
   `docs/spikes/format-NAME.json`
+- `npm run finish -- --scenario NAME --races 10` how races end: the winning margin in seconds
+  and marble widths, photo finishes, how many places the line settles, where each split's leader
+  finished. Writes `docs/spikes/finish-latest.json` or `finish-latest-NAME.json`
 - `npm run kit` rewrites `docs/spikes/kit-inventory.md` from `public/kit`
 
 Tools run straight from TypeScript on Node 24 (type stripping), so imports carry `.ts` and the
