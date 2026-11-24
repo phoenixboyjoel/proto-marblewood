@@ -6,7 +6,7 @@
     {"piece":"cardMarker"},
     {"piece":"sweeper","degrees":-180,"radius":6,"drop":2},
     {"piece":"cardMarker"},
-    {"piece":"lanes","run":14,"drop":1.6,"dividers":[-0.67,0.67],"pegs":{"first":3,"gap":2.4,"count":4,"across":[-0.28,0.28]}},
+    {"piece":"lanes","run":14,"drop":1.6,"dividers":[-0.67,0.67],"pegs":{"first":3,"gap":2.4,"count":4,"across":[-0.45,0.45]},"note":"Pegs hard against the dividers. At 0.28 a peg and its divider made a pocket that held marbles."},
     {"piece":"tippingBucket","run":10,"drop":1.2,"at":4,"load":30},
     {"piece":"ramp","name":"narrows","run":5,"drop":0.7,"half":1.4,"ease":4},
     {"piece":"cardMarker","ahead":3},
