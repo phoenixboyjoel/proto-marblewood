@@ -18,6 +18,7 @@
     "rafts": "node tools/raft-spike.ts",
     "regatta": "node tools/regatta-report.ts",
     "formats": "node tools/formats.ts",
+    "finish": "node tools/finish-report.ts",
     "kit": "node tools/kit-inventory.ts"
   },
   "dependencies": {
