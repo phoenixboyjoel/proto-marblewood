@@ -1990,6 +1990,78 @@ The kept setting was raced by the report only, not by the editor's Measure. Five
 of seeds. Not raced with cards, events or wood. The changed check was not tried on a course that
 does run through itself.
 
+## A second big dry course, `timber`, built round the release (2026-11-25)
+
+Joel asked for a second big dry course round the wide hold and narrowing pegboard. `courses/timber.json`,
+written as data and checked in the editor. The id is a working one.
+
+Pad, two rows of pegs, a bend, a 45-degree plunge of ten units, a bend back, the hold ten across
+waiting for nearly the whole field, the pegboard narrowing below it, six steps, the balcony, a
+lift climbing 5 over 14 (the others' climbs 3 over 8), a corkscrew of three turns (the stunt
+course's has two), a last hold, pegs, the line. 292.0 units long, falling 40.3. It shares the
+plunge, the release and the balcony with `grand` and has the steps, the lift and the corkscrew
+where `grand` has pendulums, a jump, a loop and a helix.
+
+| Measure | Bound | Five races of 300 | |
+|---|---|---|---|
+| Everyone finishes | 100% | all home | pass |
+| First finisher | about 90 s | 89.9 to 91.4 s | on it |
+| 90% home after the first | under 35 s | 23.2 to 25.6 s | pass |
+| Resets | under 5% | 1.0 to 2.7% | pass |
+| Marbles taking a skip | 3 to 15% | 9.0 to 13.3% | pass |
+| Start order kept | under 0.4 | 0.07 to 0.26 | pass |
+| Quarter-way order kept | under 0.5 | 0.31 to 0.46 | pass |
+| Step time, 99th percentile | under 8.3 ms | 8.5 to 8.9 ms, on a busy machine | **not known** |
+
+These are the race report's (`race-latest-course-timber.json`). Order kept across the pegboard
+0.71, as on `grand` (0.67); the balcony keeps 0.90; the winner comes from second at the last pegs.
+
+**The step time is not a measurement of the course.** Other programs were using several cores
+while these were raced. `grand`, raced once in the middle of it, read 8.1 ms on a seed that read
+5.1 the day before. By that ratio `timber` is somewhere near 5.5 ms, a tenth heavier than
+`grand`, but that is arithmetic, not a reading.
+
+| Pass | Changed going in | Result |
+|---|---|---|
+| 1 (three races) | The first layout: a corkscrew of four turns before the hold, a jump after the lift. 359 long | All home. First home 103 to 105 s. Skips 17 to 19%, over. Quarter-way 0.30 to 0.34 |
+| 2 (three) | The corkscrew moved to after the lift, three turns; no jump; more felt before the balcony. 322 long | First home still 102 to 103 s. Skips 6 to 13% |
+| 3 (one, with the census) | The first bend and the plunge as wide as the pad | No change. The census showed why the hold opened at 43 s: a strip of felt on the straight before it. At 30 s, 77 marbles stood on that straight and 77 on the bend behind, with room on the hold's floor |
+| 4 (three) | The hold's floor 18 long, not 12; the lift at 3.5 a second, not 2.5; the last hold on 10% | First home 96 to 97 s. Quarter-way 0.48 to 0.53, over. The hold opened no sooner |
+| 5 (three) | The hold's floor 12 again; the felted straight taken out; less felt on the hold's floor; three straights shorter | The hold opens at 36 to 38 s. First home 87 to 89 s. One race lost 16 marbles, most off the pegboard |
+| 6 (three) | The felt on the hold's floor back to five long | Resets 1.0 to 3.3%. Quarter-way 0.41 to 0.51 |
+| 7 (three) | The lift at 2.5 again, the last hold on 15% | First home 92 to 93 s. Quarter-way 0.43 to 0.47 |
+| 8 (five) | The lift at 3.5 | First home 89.8 to 91.8 s. Quarter-way 0.39 to 0.50: one race on the bound |
+| 9 (five) | The hold thirteen across | Quarter-way 0.39 to 0.48, the pegboard keeping 0.76. No better; back to ten |
+| 10 (five) | Less felt before the balcony (2.5 long, from 3) | Quarter-way 0.30 to 0.44. Skips 9.7 to 16.3%: one race over |
+| 11 (five) | That felt 2.75 long | Skips 5.0 to 13.7%. Quarter-way 0.29 to 0.50 |
+| 12 (five) | The first hold waits for 96% of the field, not 92% | Quarter-way 0.33 to 0.48. First home 91 to 93 s |
+| Kept | The bend before the hold at radius 6, not 8 | The table above |
+
+**What it showed.**
+
+- **Felt on the run into a hold moves the queue onto the felt.** Marbles creep over it one at a
+  time and the hold fills six seconds late. Felt belongs on the hold's own floor. (`grand` has
+  felt before its hold too, but on a jump's landing, where what arrives is going much faster.)
+- **The hold wants to be wide and short.** Longer mixed worse, though that pass changed two other
+  things as well. Wider than ten did nothing.
+- **Skips at the balcony are mixing.** The races with most marbles over the low wall are the
+  ones that keep least order. The felt before the balcony sets both, and the skip bound and the
+  order bound pull it opposite ways: 2.5 long put skips over, 3 put order on the bound.
+- **A hold that waits for more of the field leaves fewer stragglers** to stay last from the
+  quarter mark to the line. Going from 92% to 96% cost a second and may have gained a little
+  order; the difference is inside what the races vary by.
+- **Order kept moves a lot from race to race on one course**: 0.29 to 0.50 in five races of pass
+  11. A bound that every race has to meet is read thinly by five races.
+
+Seen in the browser: the opening shot with the whole course in it; the hold filling off the bend.
+
+**Not verified:** the step time, as above. No race on it has been watched; the two pictures are
+stills. Where marbles fall was listed once, in the editor, on pass 5 (the pegboard, then the
+steps); on the course as kept it was not. Two passes close to the kept one touched 0.50 on
+order, so a sixth race could be over. The lift at this height and speed, and a corkscrew fed by
+a lift's batches, were raced only inside this course. Not raced with cards, events or wood. The
+front page lists it under the dry tracks; the sketch on its card was not looked at.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
