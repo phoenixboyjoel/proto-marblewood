@@ -142,5 +142,11 @@ the audio state. The HUD shows the same. A red bar means software rendering or a
 
 ## Assets
 
+The race is dressed as the kit (`src/render/dressing.ts`): the floor in the kit's two colours,
+the kit's supports, banners, trees and bollards round it, and five pieces the kit lacks made to
+match by `tools/make-models.py` into `public/models/` (run it in Blender; the script is the
+source, and `public/models/PROVENANCE.txt` says how they were made). The kit's look is yellow and
+purple, not wood. `TODO(joel):` whether the game keeps it.
+
 `public/kit/` is the Kenney Marble Kit 2.0 (CC0), GLBs as shipped. The source zip and its
 provenance are at `Q:\PFS-Media\source\_thirdparty\kenney\marble_kit\`. Nothing raw goes on C:.

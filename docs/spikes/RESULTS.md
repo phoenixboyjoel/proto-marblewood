@@ -1524,6 +1524,77 @@ slide's numbers (dish 0.5, depth 0.3, flow 6) are first guesses that worked, not
 dish, a dished helix alone, and a slide under cards, events or pickups were not raced. The helix
 was not looked at on screen.
 
+## The look: the Kenney kit, and five pieces made to match it (2026-11-24)
+
+Until now the Stage drew the collision surface in one flat tan, with coloured boxes for
+everything that moves. None of the kit's 162 models was on screen.
+
+**The kit is not wooden.** Rendered in Blender to see it: its track pieces are yellow inside and
+purple outside, its supports slate grey, its banners yellow cloth on purple poles, its trees
+charcoal. Every model takes its colour from one small texture of swatches. The design says
+"wooden playset in a playroom" and the game is called Marblewood. Joel asked for the mock-up to
+be the kit's assets or identical to them, so this is the kit's look as it is. A wooden one is a
+change of that one texture and of two colours in `dressing.ts`; which it should be is Joel's.
+
+**Built** (`src/render/dressing.ts`; none of it is collision, and no race result moves).
+
+- **The floor painted as a kit track.** The kit's own track is one marble wide and ours is six
+  or more, so the floor stays ours: yellow where a face is floor, purple where it is wall, the
+  two colours read off the kit's texture. A face is floor when it faces the way the track's own
+  floor does there, so a loop's floor is yellow all the way round and a dished slide's banks are
+  yellow too.
+- **Kit supports under the track.** The kit's one-post cradle under the floor about every
+  eleven units, on a column of the kit's middles down to the kit's foot on the rug. A kit cradle
+  takes a track one unit wide, so each is made as many times larger as the floor is wide there:
+  the kit's support at the kit's proportions. None stands where another stretch of the course is
+  beneath it, in a bowl, or where the floor is far from level.
+- **Kit banners** over the front of the pad and eight units before the line.
+- **Kit trees** on the rug, well back from the floor and away from the stands.
+- **Kit bollards for pegs**, each at its peg's own size.
+- **Five pieces the kit lacks, made in Blender to match** (`tools/make-models.py`,
+  `public/models/`): the gate, the spinner, the pendulum, the lift paddle and the tipping bucket.
+  Low-poly, every edge chamfered, flat shaded, coloured from the kit's texture with a flat swatch
+  on faces that look up and a graded one down the sides, as the kit's are. Each is the size of
+  the collision shape it stands for. The gate, paddle and bucket are one unit wide and stretched
+  to the floor; the pendulum is used only at the length it was made for, and the plain shapes
+  stay if the tuning moves.
+- **The front page's course pictures** are in the same yellow and purple.
+
+Everything arrives after the race has started: the track is painted at once, and the models load
+beside it. A model that fails to load leaves plain shapes in its place.
+
+| Check | Result |
+|---|---|
+| The kit, rendered in Blender | Seen: colours, chamfers, how a support stacks. Sizes and swatches read from the files |
+| The five made pieces, rendered in a row with kit pieces | Same chamfer, shading and colours to the eye |
+| wide, machines and slides in the browser | Yellow floor, purple walls and dividers; supports with their cradles beside the walls; banner over the pad and before the line; bollards; spinners, paddles, pendulums, bucket and gate all drawn as the made pieces, in place and at size |
+| The stunt course's corkscrew | Its floor is yellow all the way round, its walls purple |
+| Console | No errors or warnings |
+| `npm run typecheck`, build, the site | Pass; the site serves the models |
+
+| Tried | What it did |
+|---|---|
+| The kit's four-post support | A forest: sixty-odd tall posts behind every shot. The one-post support replaced it |
+| Trees three to five times the kit's size, anywhere off the floor | One stood between the camera and the race, and one in front of the stands. Now two to three and a half times, seven units back, none by the stands |
+| A banner over the line itself | It hung between the camera and the stands once the race was run. Moved eight units up the track |
+
+**Provenance.** The five made models are generated: the script that makes them was written by
+an AI assistant in this session, and no person has modelled or reworked them
+(`public/models/PROVENANCE.txt`). The script is the source and no `.blend` is kept, so nothing
+raw is on either drive. They are **not registered in `Q:\PFS-Media`**: its rules want an evidence
+file and a human pass recorded for anything AI-made, and that is Joel's to do or to waive. The
+kit's models are used as shipped.
+
+**Not verified:** the frame rate, with a dozen more files to fetch and a few hundred more
+copies of them to draw; it was seen in a pane drawing a few frames a second. How long the models take to
+arrive on a slow connection. What "identical to the kit" comes to is my eye on two renders, not
+a measurement. The underside of the floor is yellow where the kit's is purple; the camera never
+goes under it. A support's cradle is tilted with the floor and its column is upright, so the two
+do not quite meet on a slope. Supports under a loop, a corkscrew, a jump or a bowl are skipped,
+so those stand on nothing. The editor's picture and the photo-finish inset are not dressed. Rafts,
+boats, sails and the stands are still plain boxes, and pickups are flat patches. Climb, river,
+water, batches and the three formats were not looked at in the new look.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
