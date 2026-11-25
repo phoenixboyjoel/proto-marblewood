@@ -89,7 +89,8 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   however wide the win, `?format=heats|endurance|relay` for a format
   on its own course, `?wood=0.5` for that share of
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
-  `?menu=1` for the way back and the result card the front page's races have)
+  `?menu=1` for the way back and the result card the front page's races have, `?look=wood` for
+  the wooden look in place of the kit's own)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`
   opens a saved course, or a copy of a built-in one). It adds, removes, reorders and tunes
   pieces, lists what the builder and the checks find, races the course as it stands, measures it
@@ -146,7 +147,9 @@ The race is dressed as the kit (`src/render/dressing.ts`): the floor in the kit'
 the kit's supports, banners, trees and bollards round it, and five pieces the kit lacks made to
 match by `tools/make-models.py` into `public/models/` (run it in Blender; the script is the
 source, and `public/models/PROVENANCE.txt` says how they were made). The kit's look is yellow and
-purple, not wood. `TODO(joel):` whether the game keeps it.
+purple, not wood, so there are two looks to choose between: the kit as it comes, and the same
+shapes repainted as a wooden playset (`?look=wood`, or the switch on the front page).
+`TODO(joel):` which the game keeps.
 
 `public/kit/` is the Kenney Marble Kit 2.0 (CC0), GLBs as shipped. The source zip and its
 provenance are at `Q:\PFS-Media\source\_thirdparty\kenney\marble_kit\`. Nothing raw goes on C:.

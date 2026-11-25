@@ -1595,6 +1595,39 @@ so those stand on nothing. The editor's picture and the photo-finish inset are n
 boats, sails and the stands are still plain boxes, and pickups are flat patches. Climb, river,
 water, batches and the three formats were not looked at in the new look.
 
+## A wooden look beside the kit's (2026-11-24)
+
+Joel asked to see wood next to the kit's yellow and purple. Both are now on the site, switched
+on the front page ("Look: the kit / wood") or by `?look=wood` on a race.
+
+**Built.**
+
+- **The kit's shapes, repainted.** Every kit model takes its colour from the kit's one texture,
+  so the wooden look is that texture with four pairs of its swatches repainted, made in the
+  browser from the kit's own when a race starts (`woodColormap` in `dressing.ts`): the track's
+  yellow to light wood, its purple to a darker wood, the supports' slate to a wood between the
+  two, the trees' charcoal to green. No new file.
+- **What was already a painted colour stays painted**: the gate, the spinners, the paddles, the
+  bucket. A wooden toy has painted parts. The pendulum's ball was the kit's purple, so it is
+  wood now, and the pegs and the banner's cloth, which were its yellow, are light wood.
+- **The floor in boards.** In wood the floor is laid in boards half a unit long across the
+  track, each a shade off its neighbours, the same boards every time the course is built.
+- **The front page** draws its course pictures in whichever look it is in, and a race keeps its
+  look when it is run again or left.
+
+| Check | Result |
+|---|---|
+| machines in wood | Board floor, wooden walls and supports, green trees; the spinners still green, the paddles still orange; the pendulums' balls wood |
+| slides in wood, with a quarter of the field in wood marbles | Water as before in a wooden channel; the sluice gate still blue |
+| The front page's switch | "wood" repaints the pictures; every card's race carries the look; the way back from a race returns to the same look |
+| Console | No errors |
+| `npm run typecheck`, build, the site | Pass |
+
+**Not verified:** the kit look was not looked at again after this change; its colours come from
+the same two numbers as before. Wood was seen on machines and slides only. The wood colours are
+mine, picked by eye in one sitting, and the boards are a shade of paint, not a grain. The same
+frame-rate caveat as the kit look applies: unmeasured.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
