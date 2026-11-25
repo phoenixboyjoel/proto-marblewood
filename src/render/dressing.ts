@@ -216,6 +216,28 @@ function copies(model: THREE.Mesh, matrices: THREE.Matrix4[]): THREE.InstancedMe
   return out;
 }
 
+/**
+ * Which samples have floor under them. A jump's gap has samples and no floor, and a support
+ * there would hold up nothing; a loop's foot has floor like anywhere else. Found from the
+ * collision surface itself: a sample has floor if a corner of the surface is near where its
+ * floor's edge would be.
+ */
+function floored(track: Track): (s: Sample) => boolean {
+  const cell = 0.5;
+  const key = (x: number, y: number, z: number): string => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
+  const corners = new Set<string>();
+  const p = track.collider.positions;
+  for (let i = 0; i < p.length; i += 3) corners.add(key(p[i], p[i + 1], p[i + 2]));
+  return (s) => {
+    const reach = s.half - Math.min(0.3, s.half * 0.4);
+    const x = s.pos[0] + s.side[0] * reach;
+    const y = s.pos[1] + s.side[1] * reach;
+    const z = s.pos[2] + s.side[2] * reach;
+    for (let dx = -cell; dx <= cell; dx += cell) for (let dy = -cell; dy <= cell; dy += cell) for (let dz = -cell; dz <= cell; dz += cell) if (corners.has(key(x + dx, y + dy, z + dz))) return true;
+    return false;
+  };
+}
+
 /** Whether any of the course lies under this point, between it and the rug: a column here would stand in the track. */
 function overTrack(track: Track, x: number, top: number, z: number, reach: number, own: number): boolean {
   for (const s of track.samples) {
@@ -245,15 +267,17 @@ export async function dress(scene: THREE.Scene, track: Track, seed: string, look
   const middles: THREE.Matrix4[] = [];
   const feet: THREE.Matrix4[] = [];
   const every = 11;
+  const hasFloor = floored(track);
   let due = track.length - 6;
   for (const s of track.samples.slice().sort((p, q) => q.remaining - p.remaining)) {
     if (s.remaining > due) continue;
     const size = s.half * 2;
-    // Not where the floor is far from level (a loop, a steep bank), not in a bowl, not where marbles are
-    // carried along (a loop, or a jump, whose gap has no floor to hold up), and not over another stretch of track.
+    // Not where the floor is far from level (up a loop, a steep bank), not in a bowl, not where there
+    // is no floor to hold up (a jump's gap), and not over another stretch of track. The foot of a
+    // loop and a jump's run-up are floor like any other, and get theirs.
     const level = s.nrm[1] > 0.96;
     const roaming = track.free.some(([front, back]) => s.remaining >= front - 3 && s.remaining <= back + 3);
-    if (!level || roaming || s.assist > 0 || overTrack(track, s.pos[0], s.pos[1], s.pos[2], size * 0.35, s.remaining)) {
+    if (!level || roaming || !hasFloor(s) || overTrack(track, s.pos[0], s.pos[1], s.pos[2], size * 0.35, s.remaining)) {
       // Look a little further on for somewhere it can stand.
       due = s.remaining - 1;
       continue;
