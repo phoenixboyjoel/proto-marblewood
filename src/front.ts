@@ -2,7 +2,28 @@ import { buildCourseData, type CourseData } from './core/course-data.ts';
 import { COURSES } from './core/courses.ts';
 import { buildScenario, type ScenarioName } from './core/scenarios.ts';
 import type { Track } from './core/track.ts';
-import { SAVED } from './saved.ts';
+
+/**
+ * The saved courses. A build has them bundled (saved.ts). On the dev server they are read as the
+ * files are now, the way the editor reads them, and saved.ts is never loaded: loaded, it would
+ * have the dev server watch courses/ and reload every open page, the editor among them, each
+ * time the editor saved one.
+ */
+async function savedCourses(): Promise<Record<string, CourseData>> {
+  if (!import.meta.env.DEV) return (await import('./saved.ts')).SAVED;
+  const out: Record<string, CourseData> = {};
+  try {
+    const names = (await (await fetch('/__courses')).json()) as string[];
+    for (const name of names) {
+      const res = await fetch(`/__courses/${encodeURIComponent(name)}`);
+      if (res.ok) out[name] = (await res.json()) as CourseData;
+    }
+  } catch {
+    // No course files to be had: the built-in courses are still there.
+  }
+  return out;
+}
+const SAVED = await savedCourses();
 
 /**
  * The front page: pick a course and it races. Dry tracks in one row, water in the next, the other
@@ -32,6 +53,7 @@ const WORDS: Record<string, string> = {
   lift: 'lift',
   tippingBucket: 'bucket',
   flume: 'flume',
+  slide: 'slide',
   splashPool: 'pool',
   bowl: 'bowl',
   jump: 'jump',
@@ -44,7 +66,7 @@ const features = (course: CourseData): string => {
   const words = course.pieces.map((p) => (p.wet && !(p.piece in WORDS) ? 'slide' : WORDS[p.piece])).filter((w) => w !== undefined);
   return [...new Set(words)].join(', ');
 };
-const wet = (course: CourseData): boolean => course.pieces.some((p) => p.wet !== undefined || p.piece === 'flume' || p.piece === 'splashPool' || p.piece === 'bowl');
+const wet = (course: CourseData): boolean => course.pieces.some((p) => p.wet !== undefined || p.piece === 'flume' || p.piece === 'slide' || p.piece === 'splashPool' || p.piece === 'bowl');
 
 /**
  * A quarter of the field in a water race is wood, so that some of it floats: all glass, every
