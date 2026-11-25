@@ -91,7 +91,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   (`src/saved.ts`)
 - `npm run typecheck` before calling anything done
 - The site is the Vercel project `marblewood-proto` (https://marblewood-proto.vercel.app, open to
-  anyone with the address). It is put there by hand, from built files, so nothing but the build
+  anyone with the address, which Joel chose on 2026-11-24). It is put there by hand, from built files, so nothing but the build
   leaves this machine: `vercel build --prod` then `vercel deploy --prebuilt --prod`. `vercel
   build` rewrites `package-lock.json`; put it back (`git checkout -- package-lock.json`)
 - `npm run bench -- --marbles 300` physics under load, seams, loops; writes `docs/spikes/bench-latest.json`

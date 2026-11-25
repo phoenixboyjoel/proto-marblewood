@@ -1341,7 +1341,7 @@ here and only the built files were sent (`vercel build`, `vercel deploy --prebui
 docs, the tools and the source are not on Vercel. It was meant to go up as a preview, which is
 behind a Vercel login; a project's first deployment is made its production one, so the address
 above answers anyone who has it. The two addresses with the account's name in them do ask for a
-login. Joel's to decide whether it stays open.
+login. Joel's call the same day: it stays open.
 
 **What it is not.** It is the Stage and nothing else: no chat, no rooms, no Twitch, no way to
 set the number of marbles or anything else but the address. The design's hosting for the real
