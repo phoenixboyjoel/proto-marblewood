@@ -12,30 +12,90 @@ import type { Sample, Track } from '../core/track.ts';
  * this wide. None of it is collision: the simulation never sees it.
  */
 
-/** Colours read off the kit's colormap, where its own models take them from. */
+/**
+ * Which look the race is in. `kit` is the kit as Kenney made it: a yellow floor, purple walls,
+ * slate supports, charcoal trees. `wood` is the same shapes as a wooden playset, which is what the
+ * design asks for: the floor, the walls, the supports and the pegs in wood, the trees green, and
+ * what was already a painted colour (the gate, the spinners, the paddles) left as it is, the way
+ * a wooden toy has painted parts. Both are here to be put side by side; which stays is TODO(joel).
+ */
+export type Look = 'kit' | 'wood';
+
+/** What each look paints the floor and its walls, and the plain blocks that have no model (the stands). */
+export const PAINT: Record<Look, { floor: number; wall: number; block: number }> = {
+  kit: { floor: 0xffc044, wall: 0xa878e8, block: 0x7f849b },
+  wood: { floor: 0xe6c48d, wall: 0xb5804c, block: 0xc79a62 },
+};
+
+/**
+ * The wooden look's colormap: the kit's own, with four pairs of its swatches repainted. A kit
+ * model takes every colour from that one texture, so this recolours all of them at once. Each
+ * entry is a column and a row of the texture's swatches, then the colour at the top of the
+ * swatch and at the bottom; the even column of a pair is flat and the odd one graded, as the
+ * kit's are.
+ */
+const WOOD_SWATCHES: [number, number, string, string][] = [
+  // The track's yellow: light wood.
+  [4, 0, '#e6c48d', '#e6c48d'],
+  [5, 0, '#ecca94', '#d2a86c'],
+  // Its purple: a darker wood.
+  [14, 0, '#b5804c', '#b5804c'],
+  [15, 0, '#b5804c', '#8f603a'],
+  // The supports' slate: wood between the two.
+  [2, 1, '#cfa26b', '#cfa26b'],
+  [3, 1, '#c79a62', '#9c7043'],
+  // The trees' charcoal: painted green.
+  [0, 1, '#4f9a63', '#4f9a63'],
+  [1, 1, '#4f9a63', '#2c6b45'],
+];
+
+let woodMap: THREE.Texture | null = null;
+/** The wooden colormap, made once from the kit's as it was loaded. */
+function woodColormap(base: THREE.Texture): THREE.Texture {
+  if (woodMap) return woodMap;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const g = canvas.getContext('2d')!;
+  g.drawImage(base.image as CanvasImageSource, 0, 0, 512, 512);
+  for (const [column, row, top, bottom] of WOOD_SWATCHES) {
+    const y = 256 + row * 128;
+    const fade = g.createLinearGradient(0, y, 0, y + 128);
+    fade.addColorStop(0, top);
+    fade.addColorStop(1, bottom);
+    g.fillStyle = fade;
+    g.fillRect(column * 32, y, 32, 128);
+  }
+  woodMap = new THREE.CanvasTexture(canvas);
+  // As a glTF texture is: not flipped, and its colours are what a screen shows.
+  woodMap.flipY = false;
+  woodMap.colorSpace = THREE.SRGBColorSpace;
+  woodMap.wrapS = base.wrapS;
+  woodMap.wrapT = base.wrapT;
+  return woodMap;
+}
+
+/** Colours read off the kit's colormap, where its own models take them from. Painted parts keep these in either look. */
 export const KIT = {
-  /** The floor of a kit track piece. */
-  floor: 0xffc044,
-  /** Its walls and its outside. */
-  wall: 0xa878e8,
   red: 0xcf534f,
   orange: 0xff7e44,
   green: 0x61cb8b,
   blue: 0x6794d9,
   violet: 0x6742bf,
-  slate: 0x7f849b,
   white: 0xffffff,
 } as const;
 
 /**
- * The course's collision surface, painted as a kit track: yellow where it is floor, purple where
- * it is wall. A face is floor when it faces the way the track's own floor does there, so the
- * floor of a loop is floor all the way round.
+ * The course's collision surface, painted as a kit track: one colour where it is floor, another
+ * where it is wall. A face is floor when it faces the way the track's own floor does there, so
+ * the floor of a loop is floor all the way round. In wood the floor is laid in boards across the
+ * track, each a shade off its neighbours.
  */
-export function paintedCourse(track: Track): THREE.BufferGeometry {
+export function paintedCourse(track: Track, look: Look): THREE.BufferGeometry {
   const { positions, indices } = track.collider;
-  const floor = new THREE.Color(KIT.floor);
-  const wall = new THREE.Color(KIT.wall);
+  const floor = new THREE.Color(PAINT[look].floor);
+  const wall = new THREE.Color(PAINT[look].wall);
+  const board = new THREE.Color();
   const at = new Float32Array(indices.length * 3);
   const colour = new Float32Array(indices.length * 3);
   const a = new THREE.Vector3();
@@ -52,15 +112,23 @@ export function paintedCourse(track: Track): THREE.BufferGeometry {
     // The track's own up at the nearest sample; plain up where no sample is near (the pad's back wall, the stands).
     let up: readonly number[] = [0, 1, 0];
     let best = Infinity;
+    let nearest = -1;
     for (const k of track.near([middle.x, middle.y, middle.z])) {
       const s = track.samples[k];
       const d = (s.pos[0] - middle.x) ** 2 + (s.pos[1] - middle.y) ** 2 + (s.pos[2] - middle.z) ** 2;
       if (d < best) {
         best = d;
         up = s.nrm;
+        nearest = k;
       }
     }
-    const paint = Math.abs(normal.x * up[0] + normal.y * up[1] + normal.z * up[2]) > 0.7 ? floor : wall;
+    let paint = Math.abs(normal.x * up[0] + normal.y * up[1] + normal.z * up[2]) > 0.7 ? floor : wall;
+    if (look === 'wood' && paint === floor && nearest >= 0) {
+      // A board every half unit along the track, each its own shade: the same board every time the course is built.
+      const plank = Math.floor((track.length - track.samples[nearest].remaining) / 0.5);
+      const shade = (((plank * 2654435761) >>> 0) / 4294967296 - 0.5) * 0.16;
+      paint = board.copy(floor).multiplyScalar(1 + shade);
+    }
     [a, b, c].forEach((p, k) => {
       p.toArray(at, (i + k) * 3);
       paint.toArray(colour, (i + k) * 3);
@@ -75,16 +143,22 @@ export function paintedCourse(track: Track): THREE.BufferGeometry {
 
 const loader = new GLTFLoader();
 /** One model's mesh. Every kit model, and every model made to match, is a single mesh with the kit's one material. */
-async function model(path: string): Promise<THREE.Mesh> {
+async function model(path: string, look: Look): Promise<THREE.Mesh> {
   const gltf = await loader.loadAsync(path);
   let found: THREE.Mesh | null = null;
   gltf.scene.traverse((o) => {
     if (!found && (o as THREE.Mesh).isMesh) found = o as THREE.Mesh;
   });
   if (!found) throw new Error(`The model ${path} has no mesh`);
-  return found;
+  const mesh = found as THREE.Mesh;
+  const material = mesh.material as THREE.MeshStandardMaterial;
+  if (look === 'wood' && material.map) {
+    material.map = woodColormap(material.map);
+    material.needsUpdate = true;
+  }
+  return mesh;
 }
-const kit = (name: string): Promise<THREE.Mesh> => model(`./kit/${name}.glb`);
+const kit = (name: string, look: Look): Promise<THREE.Mesh> => model(`./kit/${name}.glb`, look);
 
 /**
  * The pieces the kit does not have, made to match it (tools/make-models.py, public/models): the
@@ -98,8 +172,8 @@ export interface Made {
   paddle: THREE.Mesh;
   bucket: THREE.Mesh;
 }
-export async function made(): Promise<Made> {
-  const [gate, spinner, pendulum, paddle, bucket] = await Promise.all(['gate', 'spinner', 'pendulum', 'paddle', 'bucket'].map((name) => model(`./models/${name}.glb`)));
+export async function made(look: Look): Promise<Made> {
+  const [gate, spinner, pendulum, paddle, bucket] = await Promise.all(['gate', 'spinner', 'pendulum', 'paddle', 'bucket'].map((name) => model(`./models/${name}.glb`, look)));
   return { gate, spinner, pendulum, paddle, bucket };
 }
 
@@ -154,8 +228,8 @@ function overTrack(track: Track, x: number, top: number, z: number, reach: numbe
  * Stand the kit round the course. Resolves once its models are loaded and placed; the race does
  * not wait for it, and a model that fails to load leaves the race as it was.
  */
-export async function dress(scene: THREE.Scene, track: Track, seed: string): Promise<void> {
-  const [top, middle, bottom, banner, tree, tallTree] = await Promise.all(['support-single-top', 'support-single-middle', 'support-single-bottom', 'banner-high', 'tree', 'tree-tall'].map(kit));
+export async function dress(scene: THREE.Scene, track: Track, seed: string, look: Look): Promise<void> {
+  const [top, middle, bottom, banner, tree, tallTree] = await Promise.all(['support-single-top', 'support-single-middle', 'support-single-bottom', 'banner-high', 'tree', 'tree-tall'].map((name) => kit(name, look)));
   const rug = track.killY;
   const up = new THREE.Vector3(0, 1, 0);
   const frame = (s: Sample): THREE.Quaternion => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...s.side), new THREE.Vector3(...s.nrm), new THREE.Vector3(...s.tan)));
@@ -242,8 +316,8 @@ export async function dress(scene: THREE.Scene, track: Track, seed: string): Pro
 }
 
 /** The kit's bollard, which stands in for a peg: one for each, made to the peg's own size. */
-export async function bollards(pegs: Track['pegs']): Promise<THREE.InstancedMesh> {
-  const model = await kit('support-color-single-middle');
+export async function bollards(pegs: Track['pegs'], look: Look): Promise<THREE.InstancedMesh> {
+  const model = await kit('support-color-single-middle', look);
   // The kit's is 0.4 across and 0.5 tall, standing on its base.
   return copies(
     model,

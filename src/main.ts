@@ -82,6 +82,10 @@ const wood = Math.max(0, Math.min(1, Number(params.get('wood') ?? 0) || 0));
 const events = params.get('events') === '1';
 const alwaysPhoto = params.get('photo') === '1';
 const menu = params.get('menu') === '1';
+// ?look=wood dresses the race as a wooden playset; without it, it is the Kenney kit as it comes.
+const look = params.get('look') === 'wood' ? 'wood' : 'kit';
+// Where the way back goes: the front page, in the look this race is in.
+const home = look === 'wood' ? './?look=wood' : './';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage')!;
 const hud = document.querySelector<HTMLElement>('#hud')!;
@@ -90,7 +94,7 @@ hud.hidden = !showHud;
 
 const track = course ? buildCourseData(course) : buildScenario(scenario);
 // A raft race and a regatta seat nobody: their finishers are rafts and boats, not marbles.
-const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scenario !== 'regatta');
+const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scenario !== 'regatta', look);
 const fit = (): void => stage.resize(window.innerWidth, window.innerHeight);
 window.addEventListener('resize', fit);
 fit();
@@ -311,7 +315,7 @@ results.style.cssText = `position:fixed;left:50%;bottom:28px;transform:translate
 results.hidden = true;
 if (menu) {
   const back = document.createElement('a');
-  back.href = './';
+  back.href = home;
   back.textContent = '‹ Courses';
   back.style.cssText = `position:fixed;left:14px;top:14px;${linkStyle}`;
   document.body.append(back, results);
@@ -345,7 +349,7 @@ const showResults = (podium: number[]): void => {
       return cell;
     }),
     link('Race again', again.href),
-    link('Pick another', './'),
+    link('Pick another', home),
   );
   results.hidden = false;
 };

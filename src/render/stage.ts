@@ -4,7 +4,7 @@ import { PRNG } from '../core/rng.ts';
 import { seatAt, standRows } from '../core/stands.ts';
 import type { FinishLine, Track } from '../core/track.ts';
 import { TUNING } from '../core/tuning.ts';
-import { KIT, bollards, dress, fitted, made, paintedCourse } from './dressing.ts';
+import { KIT, PAINT, bollards, dress, fitted, made, paintedCourse, type Look } from './dressing.ts';
 import { Spray, waterSurface, waterTick } from './water.ts';
 
 /**
@@ -65,7 +65,7 @@ export class Stage {
   private readonly rings: THREE.Mesh[] = [];
   private photoOn = false;
 
-  constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string, stands = true) {
+  constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string, stands = true, look: Look = 'kit') {
     this.count = count;
     this.seed = seed;
     this.line = track.line;
@@ -94,11 +94,11 @@ export class Stage {
     sun.layers.enable(1);
     this.scene.add(sun);
 
-    const course = new THREE.Mesh(paintedCourse(track), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, flatShading: true }));
+    const course = new THREE.Mesh(paintedCourse(track, look), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, flatShading: true }));
     course.layers.enable(1);
     this.scene.add(course);
     // The kit's own models, round the course. They arrive when they have loaded; the race does not wait.
-    dress(this.scene, track, seed).catch((error) => console.warn('The course is not dressed:', error));
+    dress(this.scene, track, seed, look).catch((error) => console.warn('The course is not dressed:', error));
 
     // The finish line, painted on the floor.
     if (track.line) {
@@ -116,7 +116,7 @@ export class Stage {
       const rows = standRows(count);
       const wide = TUNING.standColumns * TUNING.standPitch + 0.3;
       const foot = 0.6;
-      const steps = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: KIT.slate, roughness: 0.8 }), rows);
+      const steps = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: PAINT[look].block, roughness: 0.8 }), rows);
       const across = new THREE.Vector3(stand.across[0], stand.across[1], stand.across[2]);
       const back = new THREE.Vector3(stand.back[0], stand.back[1], stand.back[2]);
       const up = new THREE.Vector3(0, 1, 0);
@@ -211,7 +211,7 @@ export class Stage {
 
     if (track.pegs.length > 0) {
       // Pegs are the kit's bollards. Plain posts stand in if the model cannot be had.
-      bollards(track.pegs)
+      bollards(track.pegs, look)
         .then((posts) => this.scene.add(posts))
         .catch(() => {
           const first = track.pegs[0];
@@ -257,7 +257,7 @@ export class Stage {
     }
 
     // The gate and the moving pieces are drawn as plain shapes until the models made for them arrive.
-    made()
+    made(look)
       .then((models) => {
         this.gates.forEach((bar, i) => {
           bar.geometry = models.gate.geometry;
