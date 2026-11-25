@@ -1790,8 +1790,8 @@ one was taken with nothing else racing, and on a course ten per cent shorter: 4.
 larger part of the difference is the machine being busy, not the course. `slides` has not been
 measured again on a quiet machine, so how near the budget it is, is not known.
 
-**Not verified:** the trimmed course has not been looked at in the browser; the layout is the
-same but for the lengths. The jump's landing is shorter and a marble or two a race still goes
+**Not verified:** the trimmed course was looked at once, in its opening shot, where the helix
+is two turns; no race on it was watched. The jump's landing is shorter and a marble or two a race still goes
 off the straight after the loop (four in five races). Everything listed as unverified above
 still is.
 
