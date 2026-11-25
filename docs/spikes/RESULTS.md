@@ -1857,6 +1857,67 @@ it. It was not raced with cards or events. Water over a balcony was tried at one
 flow. Nine marbles in five races still go over the pool's wall. The dry courses were not given
 any of this; `grand` still mixes nothing through its middle.
 
+## `grand`'s middle, reworked: what mixes a dry field (2026-11-24)
+
+`torrent` mixes because of water. `grand` is dry, and through its middle it kept the order it
+had (quarter-way 0.73 to 0.79). The question was what, on a dry floor, can do what the pool does.
+
+**Nothing on a dry course mixes after the start, bar the balcony.** Read off the recorded
+tables, the share of the order each piece leaves alone:
+
+| | The pad and what is straight after it | Everything else | The balcony |
+|---|---|---|---|
+| wide | 0.64, 0.68 | 0.98 to 1.00 | 0.93 |
+| climb | 0.65, 0.70 | 0.98 to 1.00 | 0.91 |
+| machines | 0.64, 0.80 | 0.99 (lift, pendulums, bucket); 0.95 through its last pegs | none |
+| stunt | 0.65, 0.69 | 0.99 to 1.00 (jump, loop, corkscrew, the lot) | none |
+
+The start mixes because 300 marbles are let go at once from a heap. After that a dry field is a
+queue, and a queue through anything keeps its order.
+
+**Tried on `grand`, after its hold** (three races each):
+
+| What | The order it kept | Quarter-way | |
+|---|---|---|---|
+| Pegs on a steeper floor, to make the hold a second start pad | 0.95 | 0.81 to 0.83 | No. The field stands at the gate one marble deep and leaves as it stood |
+| A narrow, tall-walled bin for the field to pile in before the gate | 0.98 | 0.89 | No, and worse: a narrower way out is a stricter queue. First home 103 s |
+| A steep pegboard after the gate: 7 down in 12, six rows | 0.90 | 0.68 to 0.71 | Some |
+| The pegboard taller: 10 down in 14, eight rows | 0.86 | 0.62 to 0.67 | Kept |
+
+A pegboard steep enough that marbles bounce down it, not roll through it, gives each a different
+time to the bottom. It is the only dry thing found that mixes a released pack, and it mixes it a
+little. Nobody fell off it.
+
+**The course as saved.** The pegboard after the hold, and a short strip of felt before the
+balcony: the pack comes off the board fast, and without the felt eight marbles a race went over
+the balcony's low wall and missed the deck below (resets up to 5.0%); with twice as much felt,
+too few went over at all (skips down to 2.0%). 362.8 units long, falling 59.2.
+
+| Measure | Bound | Five races of 300 | Before the rework |
+|---|---|---|---|
+| Everyone finishes | 100% | all home | all home |
+| First finisher | about 90 s | 87.2 to 90.1 s | 88.0 to 89.8 s |
+| 90% home after the first | under 35 s | 28.6 to 34.3 s | 29.1 to 31.3 s |
+| Resets | under 5% | 0.7 to 2.7% | 0.3 to 1.7% |
+| Marbles taking a skip | 3 to 15% | 3.3 to 8.3% | 3.7 to 7.3% |
+| Start order kept | under 0.4 | 0.15 to 0.30 | 0.23 to 0.31 |
+| Quarter-way order kept | under 0.5 | 0.62 to 0.73, **over** | 0.73 to 0.79 |
+| Step time, 99th percentile | under 8.3 ms | 5.1 to 5.9 ms | 4.4 to 4.8 ms |
+
+The race report and the editor's Measure agree on all five seeds; the recorded races are these.
+Three of the five races are within about a second of the 35 s bound.
+
+**What this means for the order bound.** A dry course can be brought to about 0.65 and no
+further with the pieces there are; only a course with a pool in it has been under 0.5. Either
+the bound is a water-course bound, or a dry course needs a piece that does not exist yet: one
+that lets a held field go all at once, as the pad does, and not through a gate one row at a
+time. That is Joel's to decide, and not built.
+
+**Not verified:** the reworked course has not been looked at in the browser at all. Each trial
+was three races. The quarter-way figure moved by a tenth between two five-race runs of nearly the
+same course, and part of any low figure on this course is marbles falling at the balcony and
+being put back, which reads as mixing and is not. The pegboard was tried at two sizes.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.

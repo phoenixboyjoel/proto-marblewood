@@ -44,7 +44,12 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
    found by marbles that never finished: check `unfinished` with `--census`. What water looks and
    sounds like is drawn from that and simulates nothing (`src/render/water.ts`): a picture carried
    by the current, and spray where the race says a marble went in.
-10. **A piece that needs a pack goes where there is one.** The balcony, the bowl and a peg field
+10. **A dry field does not mix after the start.** Off the pad it is a heap let go at once; from
+    then on it is a queue, and a queue keeps its order through a lift, pendulums, a bucket, a
+    loop or a peg field (0.95 to 1.00 kept on every recorded course). What mixes is a pool behind
+    a hold, a bowl with a pack, the balcony, and, a little, a pegboard steep enough to bounce
+    down. Measured in `docs/spikes/RESULTS.md`.
+    **A piece that needs a pack goes where there is one.** The balcony, the bowl and a peg field
     do their work on a crowd and nothing on a stream. Put them straight after a gate lifts, or
     put a short hold in front of them. Two courses were laid out wrong on this before racing.
 11. **A crowd event is announced before it acts, one at a time, and never names a marble**
