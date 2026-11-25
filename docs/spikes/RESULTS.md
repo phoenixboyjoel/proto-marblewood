@@ -1918,6 +1918,78 @@ expected; no race on it was watched. Each trial was three races. The quarter-way
 same course, and part of any low figure on this course is marbles falling at the balcony and
 being put back, which reads as mixing and is not. The pegboard was tried at two sizes.
 
+## A dry release: a wide hold let go down a narrowing pegboard (2026-11-24)
+
+The section above ended on a piece that did not exist: something to let a held dry field go all
+at once, as the pad does. Joel asked for it. **It needed no new piece.** It is a layout of three
+that exist, and `grand` now passes every bound, the first dry course to.
+
+**What it is.** The floor the field gathers on is twice the track's width (ten across, the track
+is 5.2), with the hold at its foot. The pegboard after the hold starts at that width and narrows
+back to the track's over its length (`ease: 10` on a board 14 long). Behind a narrow gate the
+field stands in a column and leaves as it stood. Behind a wide one it stands in a heap ten
+across, and the board's funnel has to turn that heap back into a line: which marble gets into
+the line first is not the one that arrived first.
+
+In `courses/grand.json` that is three changes: `gather` is `half: 5` (was 2.6), the felt at its
+head is as wide, and `board` eases in over 10 (was 2). The board itself is as it was: 10 down in
+14, eight rows.
+
+| Across the pegboard | Order kept | Quarter-way order kept |
+|---|---|---|
+| Narrow hold, as recorded above | 0.86 | 0.62 to 0.73 |
+| Wide hold, the board narrowing | 0.67 | 0.33 to 0.44 |
+
+The pad and the pegs after it keep 0.63, so this is about as good as a second start.
+
+**The last hold had to change with it.** The funnel strings the pack out, and in some races one
+marble gets clear of it. The last hold opened on a clock (so many seconds after the first marble
+reached it), so that one marble set the length of the whole race.
+
+| The last hold opens | First home | 90% home after the first |
+|---|---|---|
+| 12 s after the first marble arrives | 80.1 to 94.9 s | 24.5 to 38.5 s, over in some races |
+| When 40% are there, or after 15 s | 83.8 to 98.5 s | 21.5 to 34.9 s |
+| When half are there, or after 22 s | 93.1 to 103.0 s | 23.3 to 26.4 s |
+| When a quarter are there, or after 22 s | 93.1 to 96.0 s | 23.6 to 26.4 s |
+| When 15% are there, or after 22 s | 88.6 to 92.4 s | 27.3 to 30.6 s. Kept |
+
+A hold that counts marbles gives the same race every time; a hold on a short clock does not. In
+the recorded races it let go with exactly 45 marbles there, between 84.3 and 86.7 s.
+
+**The course as saved.** 362.8 units long, falling 59.2, as before.
+
+| Measure | Bound | Five races of 300 | Before | |
+|---|---|---|---|---|
+| Everyone finishes | 100% | all home | all home | pass |
+| First finisher | about 90 s | 88.6 to 92.4 s | 87.2 to 90.1 s | on it |
+| 90% home after the first | under 35 s | 27.3 to 30.6 s | 28.6 to 34.3 s | pass |
+| Resets | under 5% | 1.0 to 3.3% | 0.7 to 2.7% | pass |
+| Marbles taking a skip | 3 to 15% | 4.3 to 7.7% | 3.3 to 8.3% | pass |
+| Start order kept | under 0.4 | 0.10 to 0.27 | 0.15 to 0.30 | pass |
+| Quarter-way order kept | under 0.5 | 0.33 to 0.44 | 0.62 to 0.73 | **pass** |
+| Step time, 99th percentile | under 8.3 ms | 4.8 to 5.1 ms | 5.1 to 5.9 ms | pass |
+
+These are the race report's (`race-latest-course-grand.json`). After the board the order holds
+as it did: 0.93 to 1.00 kept on every stretch to the last pegs, where the winner comes from
+third on average.
+
+**The editor's check for a course running through itself** (`crossings` in `course-data.ts`)
+called the wide floor a crossing: two places six units apart on a floor ten across overlap on
+plan. It now looks only at places further apart along the track than the two floors are wide.
+`grand` and `batches` both come up clean.
+
+Seen in the browser: the field held in a heap ten across at the gate; the pack on the balcony.
+
+**Not verified:** the release down the board has not been watched; the two pictures taken are of
+before it and after it. Two or three marbles a race fall off the board, and a marble put back
+loses places, which reads as mixing: at one in a hundred it is a small part of the figure, and
+how small was not measured. One width was tried (ten), and one length of funnel. Why the hold on
+half the field gave a ten-second range and the hold on a quarter gave three was not looked into.
+The kept setting was raced by the report only, not by the editor's Measure. Five races, one set
+of seeds. Not raced with cards, events or wood. The changed check was not tried on a course that
+does run through itself.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.

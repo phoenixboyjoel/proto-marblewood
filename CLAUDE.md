@@ -48,7 +48,11 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     then on it is a queue, and a queue keeps its order through a lift, pendulums, a bucket, a
     loop or a peg field (0.95 to 1.00 kept on every recorded course). What mixes is a pool behind
     a hold, a bowl with a pack, the balcony, and, a little, a pegboard steep enough to bounce
-    down. Measured in `docs/spikes/RESULTS.md`.
+    down. The dry way to mix a field again is a hold twice the track's width, let go down such a
+    pegboard that narrows back to the track (0.67 kept; `courses/grand.json` is the pattern). A
+    hold near the line opens on a share of the field, not a short clock: a clock starts at the
+    first marble, and one that got away alone then sets the race's length. Measured in
+    `docs/spikes/RESULTS.md`.
     **A piece that needs a pack goes where there is one.** The balcony, the bowl and a peg field
     do their work on a crowd and nothing on a stream. Put them straight after a gate lifts, or
     put a short hold in front of them. Two courses were laid out wrong on this before racing.
