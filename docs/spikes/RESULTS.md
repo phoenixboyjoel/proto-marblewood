@@ -2082,6 +2082,68 @@ order, so a sixth race could be over. The lift at this height and speed, and a c
 a lift's batches, were raced only inside this course. Not raced with cards, events or wood. The
 front page lists it under the dry tracks; the sketch on its card was not looked at.
 
+## Your marble: looks, presets, and a marble of your own in the race (2026-11-25)
+
+Joel: the one key thing missing is a menu where people customize their marble, with presets.
+Until now a marble was a plain sphere in one random colour, called by its number, and nobody
+had one of their own. This is the first slice of the Customization section of `docs/design.md`:
+the body, and nothing else.
+
+**A look is data** (`src/core/looks.ts`): a pattern, three colours, and two numbers from 0 to 1
+(how far the pattern winds, how fine it is). The eight patterns are the design's bodies: swirl,
+cat's-eye, onionskin, banded, speckled, steelie, wooden bead, clay. Thirteen presets. A look
+changes nothing about how a marble races.
+
+**How it is drawn** (`src/render/marble-look.ts`). The field is still one instanced sphere and
+one draw. Each marble carries its look as four numbers and three colours, and the pattern is
+worked out in the shader on the marble's own surface, before it is turned and placed, so it
+rolls when the marble rolls. The simulation was already sending every marble's rotation and the
+Stage was already using it; a plain sphere just did not show it. Glass and steel reflect a small
+picture of a room drawn in a canvas.
+
+- **Every marble in a field wears a look**, dealt from the seed, so a field is a crowd of
+  different marbles and not one fancy one among plain ones.
+- **A wooden marble, which floats, is drawn as a wooden bead**, and one that rolled through
+  paint as purple clay: both were recolourings before.
+
+**The Your marble page** (`src/marble.ts`, at `?marble=1`, reached from the front page): the
+marble large and turning, the presets as pictures of themselves, then pattern, colours, two
+sliders and a shuffle. A pattern that does not use a colour or a slider does not show it. The
+choice is kept in the browser (`src/yours.ts`); there are no accounts.
+
+**In a race from the front page one marble is yours**: one of the field, picked by the seed,
+wearing the look you chose.
+
+- **A ring and a pointer mark it**, drawn over everything, so it is found in a pack and behind
+  a wall, and no smaller on the screen when the camera stands back.
+- **A sign says where it stands** all race long ("YOU 121 of 300"), from the simulation's own
+  standings, and the result card says where it came home.
+- **The split board marks it** if it is one of the first five through.
+
+Seen in the browser: the page at desktop and phone width with all thirteen presets; the swirl,
+cat's-eye, onionskin, steelie and speckled patterns large; a preset picked, kept and read back;
+the front page's dot; a race with the ring, the pointer and the sign; the result card saying
+"you 212 of 300" once it was home; a heats session, a raft race, a water race with wooden
+marbles and the editor's own race, none with an error.
+
+**One thing that did not work.** A reflection made with three.js's PMREMGenerator from its
+stand-in room, inside the Stage's constructor, left the whole race undrawn: the background and
+nothing else, with no error. The same material with a picture for its reflection draws. Why was
+not found.
+
+**Not in this slice:** trails, emblems, nameplates, finish effects, anything earned or unlocked,
+accounts, the chat command. In a format, a raft race or a regatta nobody has a marble of their
+own. The camera does not follow yours. If yours is one of the wooden ones in a water race it
+floats, whatever it looks like.
+
+**Not verified:** what it costs to draw. The pane it was looked at in draws a frame or two a
+second, so 300 patterned marbles at 60 frames a second, on this machine or a streamer's, has not
+been measured or watched. The patterns were judged large and still; whether each reads at the
+size a marble is in a race was not. Banded, wooden bead and clay were seen only as their preset
+pictures. The marker was seen in two stills. The pattern, colour, slider and shuffle controls
+were worked by a script and the look read back; nobody has used them by hand. The site was rebuilt and the new files are served; the page on the site itself
+was not opened. Every word on the page and the sign is a working label.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.

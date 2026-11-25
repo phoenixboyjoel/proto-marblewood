@@ -90,10 +90,19 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     after (rule 10). The best one found is a pool behind a hold that waits for nine in ten or
     more, with water running over the balcony after it: `courses/torrent.json` is the pattern.
 
+18. **What a marble looks like is data, and changes nothing about how it races**
+    (`src/core/looks.ts`). A pattern is drawn in the marble shader on the marble's own surface, so
+    it rolls (`src/render/marble-look.ts`): a new one goes in `PATTERNS`, in the shader's branches
+    in the same order, and in the page's tables (`src/marble.ts`). The field stays one instanced
+    draw. The viewer's own marble is a marble in the field with a look and a marker; where it
+    stands comes from the simulation (`watched` in the tick), not the page. Do not make the
+    marbles' reflection with `PMREMGenerator.fromScene` in the Stage: it left the race undrawn.
+
 ## Commands
 
 - `npm run dev` serves the front page on http://localhost:5192: a list of courses, and a click
-  races one (`src/front.ts`). The same address with a scenario, a course or a format is the Stage,
+  races one (`src/front.ts`). With `?marble=1` it is the Your marble page, where a visitor picks
+  a look that is kept in their browser (`src/marble.ts`, `src/yours.ts`). The same address with a scenario, a course or a format is the Stage,
   with nothing to click
   (`?scenario=wide|machines|water|climb|river|stunt|rush|regatta|funnel|sprint|bowl|pileup|jam|loop-tube|loop-open|skip`,
   `?n=300`, `?seed=TEXT`, `?engine=compat|simd|deterministic`, `?hud=0`, `?cards=1` for bots
@@ -101,7 +110,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   however wide the win, `?format=heats|endurance|relay` for a format
   on its own course, `?wood=0.5` for that share of
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
-  `?menu=1` for the way back and the result card the front page's races have, `?look=kit` for
+  `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have, `?look=kit` for
   the Kenney kit's own colours in place of the wood)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`
   opens a saved course, or a copy of a built-in one). It adds, removes, reorders and tunes
