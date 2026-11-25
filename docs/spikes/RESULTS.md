@@ -1795,6 +1795,68 @@ is two turns; no race on it was watched. The jump's landing is shorter and a mar
 off the straight after the loop (four in five races). Everything listed as unverified above
 still is.
 
+## A big water course, `torrent`: the first to pass every bound (2026-11-24)
+
+The water course at `grand`'s scale, for a race of about 90 seconds. `courses/torrent.json`, made
+in the editor from a copy of `sprint`. The id is a working one.
+
+Pad, rapids, a slide plunge of ten units at 45 degrees, a slide bend, a jump of 5 onto an apron
+and into a pool twenty long with a sluice that waits for nearly the whole field, a narrowing
+and the balcony with water running over both, a slide dogleg, a slide helix of three turns
+falling 18, two slide straights round a slide bend, a wet pen with a hold, and a bowl of radius
+8 (the others' is 4.5) before the line. 378.4 units long, falling 56.7.
+
+Wet for all but the pad, the jump with its apron, and the run to the line: about 60 of 378
+units are dry.
+
+| Measure | Bound | Five races of 300 | |
+|---|---|---|---|
+| Everyone finishes | 100% | all home | pass |
+| First finisher | about 90 s | 87.4 to 89.3 s | on it |
+| 90% home after the first | under 35 s | 13.8 to 14.8 s | pass |
+| Resets | under 5% | 0.3 to 1.0% | pass |
+| Marbles taking a skip | 3 to 15% | 8.7 to 10.0% | pass |
+| Start order kept | under 0.4 | 0.19 to 0.31 | pass |
+| Quarter-way order kept | under 0.5 | 0.42 to 0.46 | **pass** |
+| Step time, 99th percentile | under 8.3 ms | 5.4 to 7.1 ms | pass |
+
+No course had held quarter-way order under 0.5 in every race before. The race report and the
+editor's Measure agree on all five seeds (`race-latest-course-torrent.json`). With a quarter of
+the field in wood, as the front page races it (three races): all home, resets 3 to 4,
+skippers 9.7 to 11.3%, quarter-way 0.31 to 0.38, and no wooden marble won.
+
+| Pass (three races each) | Changed going in | Result |
+|---|---|---|
+| 1 | The first layout: a pool twelve long, a helix of two turns, no second slide bend | First home 69 s. Quarter-way 0.43 to 0.49, but a dozen marbles a race were knocked out of the pool: it was asked to hold 276 marbles and was twelve long |
+| 2 | The pool twenty long, and the jump and its landing made as wide as the pool; a third turn on the helix; two slide straights and a bend after it | First home 88 to 90 s. The jump lost 24 a race: off the dished bend, marbles drift sideways across a wide run-up and fly past the landing. Quarter-way 0.31 to 0.36, flattered by those resets |
+| 3 | The jump narrow again (half-width 1.8), and an apron after its landing to widen the floor for the pool | Clean: resets about 1%. Quarter-way 0.52 to 0.54, just over |
+| 4 | The hold before the bowl 16 s, not 12 | First home 89 s, 90% home 25 to 26 s after. Quarter-way still 0.52 |
+| 5 | Water over the narrowing and the balcony (depth 0.15, flow 4) | Every bound. 90% home 14 to 15 s after the first, from 25; quarter-way 0.42 to 0.46; skips 8.7 to 9.0%. Kept |
+
+**What it showed.**
+
+- **A pool behind a hold that waits for nearly everyone is the best mixer there is.** The order
+  marbles leave it in has almost nothing to do with the order they went in (0.18 kept).
+- **Water over the balcony does three things at once**: it carries the pack through, so the field
+  comes home twice as close together; it mixes on the way (0.64 kept onto the upper deck); and it
+  puts more marbles over the low wall, with no trampoline.
+- **The big bowl decides the race.** Behind a 16-second hold the winner goes in 35th on average
+  and the bowl keeps 0.83 of the order: the finish is not known until it empties.
+- **Resets look like mixing.** A marble put back loses places, so a course that drops marbles
+  scores well on order for the wrong reason. Passes 1 and 2 both did. Order is only worth
+  reading once resets are low.
+- **A jump off a dished bend wants a narrow run-up**, to bring the field back to the middle
+  before it leaves the ground.
+
+Seen in the browser: the opening shot, with the plunge, the jump and pool, the helix and the
+bowl all in the frame; the field on the balcony above a slide.
+
+**Not verified:** no race on it has been watched; two of the three pictures taken were from a
+pane too small to show much. The step time was taken with the editor's picture drawing beside
+it. It was not raced with cards or events. Water over a balcony was tried at one depth and one
+flow. Nine marbles in five races still go over the pool's wall. The dry courses were not given
+any of this; `grand` still mixes nothing through its middle.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.

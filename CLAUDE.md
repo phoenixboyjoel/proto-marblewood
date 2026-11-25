@@ -78,7 +78,8 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     (`wet` with a `dish`, `slide` in `pieces.ts`). A course with a dished stretch is meshed with
     the denser floor from end to end, so adding a slide to a course moves every result recorded on
     it. A slide carries the field at one speed and mixes nothing: give it a pack piece before or
-    after (rule 10).
+    after (rule 10). The best one found is a pool behind a hold that waits for nine in ten or
+    more, with water running over the balcony after it: `courses/torrent.json` is the pattern.
 
 ## Commands
 
