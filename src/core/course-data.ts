@@ -222,7 +222,9 @@ export function crossings(track: Track): string[] {
     if (a.d < reportedUntil) continue;
     for (let j = i + 1; j < picked.length; j++) {
       const b = picked[j];
-      if (b.d - a.d < apart) continue;
+      // Two places on one wide floor overlap on plan for as far along it as it is wide: a floor
+      // ten across was reported as running through itself six units on.
+      if (b.d - a.d < Math.max(apart, a.half + b.half + 2)) continue;
       if (Math.abs(a.pos[1] - b.pos[1]) >= clear) continue;
       if (Math.hypot(a.pos[0] - b.pos[0], a.pos[2] - b.pos[2]) >= a.half + b.half - 0.05) continue;
       out.push(`The course runs through itself: ${a.d.toFixed(0)} units in meets ${b.d.toFixed(0)} units in`);
