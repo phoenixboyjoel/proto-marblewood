@@ -302,6 +302,27 @@ export const TUNING = {
   yoursNear: 14,
   /** How much nearer the camera stands to one marble it is following than to the leaders: one marble is small. */
   cameraFollowClose: 0.6,
+  /**
+   * The lobby: how long it is open before a race, how long a result stands before the next one
+   * opens, and how fast the camera circles the course meanwhile, in radians a second.
+   */
+  lobbySeconds: 25,
+  lobbyRestSeconds: 12,
+  lobbyOrbit: 0.12,
+  /** How long a marble stays pointed out after `!me`, how many can be at once, and how many of the leaders carry their names. */
+  pingSeconds: 6,
+  pingMax: 8,
+  namedLeaders: 3,
+  /**
+   * The stand-in chat (chatters.ts). The chance each second that a viewer who has not joined
+   * does, while the lobby is open and while a race is on; the share who set their marble first;
+   * the chance each second that one who is racing says `!me`; and lines of idle chatter a second.
+   */
+  chatJoin: 0.14,
+  chatLateJoin: 0.004,
+  chatDressShare: 0.3,
+  chatPing: 0.004,
+  chatChatter: 1.2,
   /** How many marbles a split shows, and for how long. */
   splitRows: 5,
   splitShowSeconds: 6,

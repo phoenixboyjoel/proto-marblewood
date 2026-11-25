@@ -65,6 +65,32 @@ export function hsl(h: number, s: number, l: number): string {
   return `#${part(0)}${part(8)}${part(4)}`;
 }
 
+/** A #rrggbb colour as a hue, a saturation and a lightness, each 0 to 1. */
+export function toHsl(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  const r = ((n >> 16) & 255) / 255;
+  const g = ((n >> 8) & 255) / 255;
+  const b = (n & 255) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (d === 0) return [0, 0, l];
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h / 6, Math.min(1, s), l];
+}
+
+/** A look with its pattern, its colour, or both changed: what `!marble blue swirl` asks for. */
+export function lookWith(base: MarbleLook, colour: string | null, pattern: Pattern | null): MarbleLook {
+  const next = pattern ?? base.pattern;
+  if (colour === null) return { ...base, pattern: next, colours: [...base.colours] };
+  const [h, s, l] = toHsl(colour);
+  // A cat's-eye is clear glass with the colour inside it; the rest are the colour through and through.
+  if (next === 'catseye') return { ...base, pattern: next, colours: [hsl(h, Math.min(0.3, s), 0.88), colour, base.colours[2]] };
+  return { ...base, pattern: next, colours: [colour, hsl(h + 0.1, s, Math.min(0.8, l + 0.2)), base.colours[2]] };
+}
+
 /** Patterns a marble nobody chose a look for may be given, each as often as it is listed. Wood is left for the marbles that float. */
 const DEALT: Pattern[] = ['swirl', 'swirl', 'swirl', 'catseye', 'catseye', 'catseye', 'onionskin', 'onionskin', 'banded', 'banded', 'speckled', 'speckled', 'clay', 'steelie'];
 
