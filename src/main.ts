@@ -118,7 +118,8 @@ let roundUntil = 0;
 // TODO(joel), and so is what a marble is called: here it is its number.
 const board = document.createElement('div');
 board.style.cssText =
-  'position:fixed;right:24px;top:12%;min-width:210px;padding:10px 14px;border-radius:10px;font:600 17px/1.5 system-ui,sans-serif;' +
+  // Sized by the window, so on a phone it is a corner of the race and not the whole of it.
+  'position:fixed;right:min(24px,2vw);top:12%;min-width:min(210px,44vw);padding:0.6em 0.8em;border-radius:10px;font:600 clamp(10px,2.3vw,17px)/1.5 system-ui,sans-serif;' +
   'color:#3a2a12;background:#f6e6c4;border:3px solid #8a5a1e;box-shadow:0 5px 0 #5e3d12;';
 board.hidden = true;
 document.body.append(board);
@@ -137,7 +138,7 @@ const showSplit = (msg: SplitMessage): void => {
     const line = document.createElement('div');
     line.style.cssText = 'display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums';
     const dot = document.createElement('span');
-    dot.style.cssText = `width:14px;height:14px;border-radius:50%;background:${stage.colourOf(row.marble)};border:1px solid #3a2a12`;
+    dot.style.cssText = `width:0.85em;height:0.85em;border-radius:50%;background:${stage.colourOf(row.marble)};border:1px solid #3a2a12`;
     const name = document.createElement('span');
     name.textContent = `${k + 1}  no. ${row.entrant + 1}`;
     name.style.cssText = 'flex:1;white-space:pre';
