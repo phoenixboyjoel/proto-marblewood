@@ -1638,6 +1638,44 @@ Checked: the front page with no switch and its pictures in wood; a race from it 
 colours with `?look=kit`, on the page and carried into a race and back. Not verified: the same as
 for the two looks above.
 
+## How big each piece can go (2026-11-24)
+
+Joel, having seen the site: the courses should be bigger and bolder. Before laying one out, each
+set piece was raced on its own at several sizes to find where it stops holding a field. Pad, the
+stunt course's feed (pegs and a bend, so the field arrives strung out), the piece, a run-out, the
+line; 300 marbles, two races a size. A scratch script, not kept in the repo.
+
+| Piece | Today | Raced at | Result |
+|---|---|---|---|
+| Jump, gap | 1.5 | 3 and 5 | All home; 0 or 1 marble off in a race |
+| | | 8 | All home; 5 and 7 off (about 2%) |
+| | | 12 | All home; 22 and 35 off (7 to 12%): over the reset bound on its own |
+| Loop, radius | 2.5 | 4, 6 and 8 | All home; 0 or 1 off. At 8 the loop stands 16 high, forty marbles |
+| Corkscrew | 2 turns, radius 1.6 | 4 turns | All home, nobody off |
+| | | 4 turns, radius 2.5 | All home, nobody off; step time 7.8 and 8.2 ms against a budget of 8.3 |
+| Helix | 1 turn, falling 4 | 3 turns, falling 12 | All home; 0 or 1 off |
+| | | 5 turns at radius 5, falling 22 | All home, nobody off; step time 8.6 and 8.7 ms, over budget |
+| Straight drop into a bend | about 1 in 10 | 6 in 10, 10 in 10 | All home; 0 or 1 off, into a bend of radius 6 |
+| | | 16 in 12 | All home; 3 and 6 off, into a bend of radius 10 |
+| Slide drop into a slide bend | 1.6 in 12 | 10 in 12 | All home, nobody off |
+| Bowl, radius | 4.5 | 7 and 10 | All home, nobody off |
+
+- **Everything has room.** The loop can be three times its size, the jump three to five times,
+  the helix a three-turn tower, a drop can be 45 degrees, and the bowl twice as wide, with no
+  change to how any of them is built.
+- **The jump is the one with a ceiling**, between 8 and 12: long flights scatter sideways and
+  some marbles miss the landing.
+- **Step time is the other.** A long narrow piece that holds the whole field at once (five turns
+  of helix, four of a wide corkscrew) is at or past the budget.
+- A jump's speed was set so a marble at the least speed carries the gap, a marble's width and a
+  fifth more; its landing was two and a half times the gap; from 5 up the landing was wider.
+
+**Not verified:** two races a size, on one feed. Nothing here was raced as part of a course, with
+a pack arriving, under cards or events, or looked at. The first runs of the two larger corkscrews
+were wound into the start lane by the test's own layout and are not counted; the rows above are
+the re-run, wound the other way. The top speeds the script printed were of marbles dropping onto
+the pad and say nothing about the pieces; they are not quoted.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
