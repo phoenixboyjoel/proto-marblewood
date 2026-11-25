@@ -1758,6 +1758,43 @@ Step time is close to the budget and was measured with a browser race running be
 course was not raced with cards, events, wood or pickups off. The upper turns of the helix stand
 on nothing: a support cannot go where track is beneath it. No other course was made bigger.
 
+## `grand`, trimmed to 90 seconds (2026-11-24)
+
+Joel chose 90 seconds over the third turn of the helix. The course as it is saved now:
+
+- **The helix is two turns**, falling 14, not three falling 18. That took the first marble home
+  from about 101 s to about 96.
+- **Four straights are shorter** (the flat after the plunge 8 to 5, the jump's landing 22 to 18,
+  the gathering floor 14 to 12, the straight after the loop 14 to 11) **and the last hold is
+  7 s, not 10.** That took the rest.
+
+345.6 units long, falling 49.2.
+
+| Measure | Bound | Five races of 300 | |
+|---|---|---|---|
+| Everyone finishes | 100% | all home | pass |
+| First finisher | about 90 s | 88.0 to 89.8 s | on it |
+| 90% home after the first | under 35 s | 29.1 to 31.3 s | pass |
+| Resets | under 5% | 0.3 to 1.7% | pass |
+| Marbles taking a skip | 3 to 15% | 3.7 to 7.3% | pass |
+| Start order kept | under 0.4 | 0.23 to 0.31 | pass |
+| Quarter-way order kept | under 0.5 | 0.73 to 0.79 | **over** |
+| Step time, 99th percentile | under 8.3 ms | 4.4 to 4.8 ms | pass |
+
+The race report and the editor's Measure agree on all five seeds; the recorded races are these
+(`race-latest-course-grand.json`).
+
+**A correction to the section above.** Its step time, 7.3 to 8.1 ms, was taken with a race
+running in the browser beside the report, and so were the step times given for `slides`. This
+one was taken with nothing else racing, and on a course ten per cent shorter: 4.4 to 4.8 ms. The
+larger part of the difference is the machine being busy, not the course. `slides` has not been
+measured again on a quiet machine, so how near the budget it is, is not known.
+
+**Not verified:** the trimmed course has not been looked at in the browser; the layout is the
+same but for the lengths. The jump's landing is shorter and a marble or two a race still goes
+off the straight after the loop (four in five races). Everything listed as unverified above
+still is.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
