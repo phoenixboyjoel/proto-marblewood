@@ -42,10 +42,21 @@ export function waterPush(s: Sample, pos: V3, vel: V3, material: Material, flood
   ];
 }
 
+/**
+ * A water surface to draw, and what the water is doing at each corner of it, five numbers a
+ * corner: how far along the course it is (rising the way the race runs), how far across, the
+ * current, the depth, and the floor's half-width there. A renderer moves its picture of the water
+ * by the current; nothing in the simulation reads this.
+ */
+export interface WaterMesh extends Mesh {
+  flow: number[];
+}
+
 /** The water's surface over a run of samples, as a strip to draw. */
-export function surfaceMesh(samples: Sample[]): Mesh {
+export function surfaceMesh(samples: Sample[]): WaterMesh {
   const positions: number[] = [];
   const indices: number[] = [];
+  const flow: number[] = [];
   samples.forEach((s, i) => {
     for (const across of [-s.half, s.half]) {
       positions.push(
@@ -53,11 +64,12 @@ export function surfaceMesh(samples: Sample[]): Mesh {
         s.pos[1] + s.side[1] * across + s.nrm[1] * s.depth,
         s.pos[2] + s.side[2] * across + s.nrm[2] * s.depth,
       );
+      flow.push(-s.remaining, across, s.flow, s.depth, s.half);
     }
     if (i > 0) {
       const a = (i - 1) * 2;
       indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
     }
   });
-  return { positions, indices };
+  return { positions, indices, flow };
 }

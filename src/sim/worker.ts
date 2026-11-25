@@ -92,6 +92,8 @@ export interface TickMessage {
   movers: Float32Array;
   /** EFFECT bits per marble: which card effects are on it now. */
   effects: Uint8Array;
+  /** How much of each marble is under water, 0 dry to 255 right under. All dry on a raft or a boat. */
+  wet: Uint8Array;
   cardsFired: number;
   /** What is on the signboard, and whether it has started. */
   event: { name: EventName; running: boolean } | null;
@@ -160,6 +162,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
           gateOpen: [],
           movers: new Float32Array(0),
           effects: new Uint8Array(marbles),
+          wet: new Uint8Array(marbles),
           cardsFired: 0,
           event: null,
           rafts,
@@ -214,6 +217,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
           gateOpen: [],
           movers: new Float32Array(0),
           effects: new Uint8Array(msg.count),
+          wet: new Uint8Array(msg.count),
           cardsFired: 0,
           event: null,
           rafts,
@@ -306,6 +310,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
       const rotations = race.rotations.slice();
       const movers = race.moverPoses.slice();
       const effects = race.effects.slice();
+      const wet = race.wet.slice();
       const leaders = format
         ? format.leaders()
         : race
@@ -326,13 +331,14 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
         gateOpen: race.gateOpen.slice(),
         movers,
         effects,
+        wet,
         cardsFired: race.fired.length,
         event: race.event ? { name: race.event.name, running: race.tick >= race.event.starts } : null,
         rafts: new Float32Array(0),
         wind: null,
         podium: format ? (format.over ? format.standings().slice(0, 3) : []) : race.finishOrder.slice(0, 3),
       };
-      ctx.postMessage(out, [positions.buffer, rotations.buffer, movers.buffer, effects.buffer]);
+      ctx.postMessage(out, [positions.buffer, rotations.buffer, movers.buffer, effects.buffer, wet.buffer]);
     }
     setTimeout(loop, 1);
   };

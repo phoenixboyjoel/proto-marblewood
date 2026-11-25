@@ -1,6 +1,6 @@
 import { merged, pathFrames, resampled, resampledBy, sweep, welded, type Mesh, type Profile, type SweepOptions } from './mesh.ts';
 import { TUNING } from './tuning.ts';
-import { surfaceMesh } from './water.ts';
+import { surfaceMesh, type WaterMesh } from './water.ts';
 import { dist, type Quat, type V3 } from './vec.ts';
 
 export interface Box {
@@ -279,7 +279,7 @@ export interface Track {
   /** Where armed cards fire, as `remaining`, in the order a marble meets them. */
   markers: number[];
   /** The surface of each stretch of water, to draw. Empty on a dry track. */
-  water: Mesh[];
+  water: WaterMesh[];
   pads: Pad[];
   /** Stretches with fans: `remaining` at the front and at the back, and which way they blow. */
   fans: [number, number, number][];

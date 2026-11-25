@@ -147,6 +147,11 @@ export class Race {
   netsUsed = 0;
   /** EFFECT bits per marble, for drawing. Refreshed every tick. */
   readonly effects: Uint8Array;
+  /**
+   * How much of each marble is under water this tick, 0 dry to 255 right under. For whoever
+   * draws the race (a splash as it goes in, a wake while it is in); the race itself reads `submerged`.
+   */
+  readonly wet: Uint8Array;
   private readonly shieldUntil: number[] = [];
   private readonly massUntil: number[] = [];
   private readonly massKind: (CardName | null)[] = [];
@@ -277,6 +282,7 @@ export class Race {
     this.capSeconds = options.capSeconds ?? TUNING.raceCapSeconds;
     this.drainSeconds = options.drainSeconds ?? 0;
     this.effects = new Uint8Array(this.count);
+    this.wet = new Uint8Array(this.count);
     const sp = track.spawn;
     const up: V3 = [0, 1, 0];
     for (let i = 0; i < this.count; i++) {
@@ -336,6 +342,7 @@ export class Race {
     const home: number[] = [];
     for (let i = 0; i < this.count; i++) {
       const st = this.states[i];
+      this.wet[i] = 0;
       if (st.finishedTick >= 0 || this.held[i]) continue;
       const body = this.bodies[i];
       if (st.hoverTicks > 0) {
@@ -384,6 +391,7 @@ export class Race {
         }
       }
       if (event === 'none' && st.airTicks === 0 && st.sample >= 0 && this.track.water.length > 0) {
+        this.wet[i] = Math.round(submerged(this.track.samples[st.sample], [t.x, t.y, t.z]) * 255);
         const push = waterPush(this.track.samples[st.sample], [t.x, t.y, t.z], [v.x, v.y, v.z], this.materials[i], flood);
         if (push) {
           // Kept in `v`, so the shake and the assist below add to it.
