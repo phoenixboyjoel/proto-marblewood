@@ -91,6 +91,8 @@ const ROWS: { title: string; entries: Entry[] }[] = [
       other('heats', 'format=heats', 'two heats and a final', 'wide'),
       other('endurance', 'format=endurance', 'the last marble in the funnel wins', 'funnel'),
       other('relay', 'format=relay', 'teams of four', 'sprint'),
+      // A lobby that fills from a stand-in chat, race after race, with a box to join it from.
+      SAVED.grand ? { id: 'chat lobby', query: 'course=grand&chat=fake', note: 'join from a stand-in chat', track: () => buildCourseData(SAVED.grand) } : other('chat lobby', 'scenario=wide&chat=fake', 'join from a stand-in chat', 'wide'),
     ],
   },
 ];

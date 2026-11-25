@@ -3,7 +3,9 @@ import { SCENARIOS, buildScenario, type ScenarioName } from './core/scenarios.ts
 import { hashStringToSeed, makeRandomSeedString } from './core/rng.ts';
 import { TUNING } from './core/tuning.ts';
 import { ENGINES, type EngineName } from './core/world.ts';
+import type { MarbleLook } from './core/looks.ts';
 import { Stage } from './render/stage.ts';
+import { Session } from './session.ts';
 import type { PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StartMessage, TickMessage } from './sim/worker.ts';
 import { loadFollow, loadLook, saveFollow, swatch } from './yours.ts';
 
@@ -83,6 +85,10 @@ const wood = Math.max(0, Math.min(1, Number(params.get('wood') ?? 0) || 0));
 const events = params.get('events') === '1';
 const alwaysPhoto = params.get('photo') === '1';
 const menu = params.get('menu') === '1';
+// ?chat=fake fills a lobby from a stand-in chat and runs race after race (session.ts). Marbles
+// only: a format, a raft race and a regatta have no lobby yet. ?lobby=SECONDS is how long it is
+// open, ?chatters=N how many made-up viewers there are.
+const chat = params.get('chat') === 'fake' && !format && scenario !== 'rush' && scenario !== 'regatta';
 // The race is a wooden playset. ?look=kit shows the Kenney kit as it comes, which the wood was made from.
 const look = params.get('look') === 'kit' ? 'kit' : 'wood';
 // Where the way back goes: the front page, in the look this race is in.
@@ -99,8 +105,12 @@ const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scena
 // A visitor from the front page has a marble of their own in the field: one of the marbles, picked
 // by the seed, wearing the look they chose on the Your marble page and marked so they can find it.
 // A race only: a format's entrants change places from round to round, and rafts and boats are not marbles.
-const yours = menu && !format && scenario !== 'rush' && scenario !== 'regatta' ? hashStringToSeed(`${seed}-yours`) % count : -1;
-const myLook = loadLook();
+// With a chat, theirs is the marble they joined with, if they did: it is set as each race begins.
+let yours = menu && !chat && !format && scenario !== 'rush' && scenario !== 'regatta' ? hashStringToSeed(`${seed}-yours`) % count : -1;
+let myLook = loadLook();
+let session: Session | null = null;
+/** What an entrant is called: its viewer's name where there is a chat, and its number where there is none. */
+const called = (entrant: number): string => session?.name(entrant) ?? `no. ${entrant + 1}`;
 const wearMine = (): void => {
   if (yours < 0) return;
   stage.setLook(yours, myLook);
@@ -111,6 +121,8 @@ const fit = (): void => stage.resize(window.innerWidth, window.innerHeight);
 window.addEventListener('resize', fit);
 fit();
 
+/** How many marbles are in the race being run. With a chat it is however many joined. */
+let field = count;
 let prevP: Float32Array = new Float32Array(count * 3);
 let prevR: Float32Array = new Float32Array(count * 4);
 let currP: Float32Array = prevP;
@@ -126,7 +138,7 @@ const frameTimes: number[] = [];
 let ticksSeen = 0;
 let lateTicks = 0;
 
-const worker = new Worker(new URL('./sim/worker.ts', import.meta.url), { type: 'module' });
+let worker: Worker | null = null;
 let roundLabel = '';
 let roundUntil = 0;
 
@@ -156,7 +168,7 @@ const showSplit = (msg: SplitMessage): void => {
     const dot = document.createElement('span');
     dot.style.cssText = `width:0.85em;height:0.85em;border-radius:50%;background:${stage.colourOf(row.marble)};border:1px solid #3a2a12`;
     const name = document.createElement('span');
-    name.textContent = `${k + 1}  no. ${row.entrant + 1}${row.marble === yours ? '  you' : ''}`;
+    name.textContent = `${k + 1}  ${called(row.entrant)}${row.marble === yours ? '  you' : ''}`;
     name.style.cssText = 'flex:1;white-space:pre';
     const gap = document.createElement('span');
     gap.textContent = k === 0 ? '' : `+${row.gap.toFixed(2)}`;
@@ -189,7 +201,7 @@ window.addEventListener('resize', placePhoto);
 const showPhoto = (msg: PhotoMessage): void => {
   stage.setPhoto(msg.positions, msg.first, msg.second);
   placePhoto();
-  photoCaption.textContent = `PHOTO   no. ${msg.entrants[0] + 1} beat no. ${msg.entrants[1] + 1} by ${msg.seconds.toFixed(3)} s   ${msg.widths.toFixed(1)} widths`;
+  photoCaption.textContent = `PHOTO   ${called(msg.entrants[0])} beat ${called(msg.entrants[1])} by ${msg.seconds.toFixed(3)} s   ${msg.widths.toFixed(1)} widths`;
   photoFrame.hidden = false;
   photoUntil = performance.now() + TUNING.photoShowSeconds * 1000;
 };
@@ -199,12 +211,13 @@ const hidePhoto = (): void => {
   photoUntil = 0;
 };
 
-worker.onmessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage | SplitMessage | PhotoMessage>) => {
+const onMessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage | SplitMessage | PhotoMessage>): void => {
   const msg = event.data;
   if (msg.type === 'ready') {
     stage.setWood(msg.wood);
-    // Theirs keeps the look they chose, whatever it is made of.
+    // Theirs keeps the look they chose, whatever it is made of, and so does everybody's from a chat.
     wearMine();
+    session?.dress();
   }
   if (msg.type === 'round') {
     // A new round: paint each marble as the entrant it now is, and say which round it is.
@@ -234,8 +247,45 @@ worker.onmessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessag
   stepTimes.push(msg.stepMs);
   if (stepTimes.length > 600) stepTimes.shift();
 };
-const start: StartMessage = { type: 'start', scenario, course, count, seed, engine, cards, wood, events, format, photo: alwaysPhoto, watch: yours };
-worker.postMessage(start);
+/**
+ * Run a race of `n` marbles on a new simulation. Whatever race was being run is dropped. `watch`
+ * is the visitor's own marble, or -1, and with a chat `worn` is the look it joined in.
+ */
+const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | null = null): void => {
+  worker?.terminate();
+  field = n;
+  yours = watch;
+  if (worn) myLook = worn;
+  last = null;
+  prevP = new Float32Array(n * 3);
+  prevR = new Float32Array(n * 4);
+  currP = prevP;
+  currR = prevR;
+  prevM = new Float32Array(0);
+  currM = prevM;
+  board.hidden = true;
+  hidePhoto();
+  results.hidden = true;
+  resultsFor = '';
+  you.hidden = true;
+  youDot.style.background = swatch(myLook);
+  if (chat) stage.setYours(watch);
+  worker = new Worker(new URL('./sim/worker.ts', import.meta.url), { type: 'module' });
+  worker.onmessage = onMessage;
+  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, wood, events, format, photo: alwaysPhoto, watch };
+  worker.postMessage(start);
+};
+/** Drop the race that was run, and everything on the page that was about it. */
+const end = (): void => {
+  worker?.terminate();
+  worker = null;
+  last = null;
+  board.hidden = true;
+  hidePhoto();
+  results.hidden = true;
+  resultsFor = '';
+  you.hidden = true;
+};
 
 // A rolling-noise bed whose loudness follows the field's speed, to prove audio reaches OBS.
 const audio = new AudioContext();
@@ -359,7 +409,7 @@ followButton.addEventListener('click', () => {
 showFollow();
 you.append(youDot, youPlace, followButton);
 you.hidden = true;
-if (yours >= 0) document.body.append(you);
+if (yours >= 0 || chat) document.body.append(you);
 let resultsFor = '';
 const showResults = (podium: number[], watched: TickMessage['watched']): void => {
   const key = `${podium.join(',')}|${watched?.home ? watched.place : ''}`;
@@ -385,7 +435,7 @@ const showResults = (podium: number[], watched: TickMessage['watched']): void =>
         dot.style.cssText = `width:14px;height:14px;border-radius:50%;background:${stage.colourOf(who)};border:1px solid #3a2a12`;
         cell.append(dot);
       }
-      cell.append(`${place + 1}  ${scenario === 'rush' ? 'raft' : 'no.'} ${who + 1}`);
+      cell.append(`${place + 1}  ${scenario === 'rush' ? `raft ${who + 1}` : called(who)}`);
       return cell;
     }),
     ...(watched
@@ -395,7 +445,7 @@ const showResults = (podium: number[], watched: TickMessage['watched']): void =>
             cell.style.cssText = 'display:flex;align-items:center;gap:6px;white-space:pre;font-variant-numeric:tabular-nums;font-weight:800';
             const dot = document.createElement('span');
             dot.style.cssText = `width:14px;height:14px;border-radius:50%;background:${swatch(myLook)};border:1px solid #3a2a12`;
-            cell.append(dot, watched.home ? `you  ${watched.place} of ${count}` : 'you  still racing');
+            cell.append(dot, watched.home ? `you  ${watched.place} of ${field}` : 'you  still racing');
             return cell;
           })(),
         ]
@@ -433,29 +483,35 @@ const frame = (now: number): void => {
     }
     stage.draw(prevP, prevR, currP, currR, alpha, last.leaders, dt);
     // Three home is a result; fewer when there are fewer to come home.
-    if (menu && last.podium.length >= Math.min(3, scenario === 'rush' ? count / TUNING.raftCrew : count)) showResults(last.podium, last.watched);
+    if (menu && last.podium.length >= Math.min(3, scenario === 'rush' ? field / TUNING.raftCrew : field)) showResults(last.podium, last.watched);
     if (last.watched) {
       // Once it is home it is in the stands, and the race is still on: back to the leaders.
       stage.setFollow(following && !last.watched.home);
       followButton.hidden = last.watched.home;
       you.hidden = false;
-      youPlace.textContent = `YOU  ${last.watched.place} of ${count}${last.watched.home ? '  home' : ''}`;
+      youPlace.textContent = `YOU  ${last.watched.place} of ${field}${last.watched.home ? '  home' : ''}`;
     }
     // Mean speed of the field, from the last two ticks.
     let moved = 0;
-    for (let i = 0; i < count * 3; i += 3) moved += Math.hypot(currP[i] - prevP[i], currP[i + 1] - prevP[i + 1], currP[i + 2] - prevP[i + 2]);
-    const speed = (moved / count) * TUNING.simHz;
+    for (let i = 0; i < field * 3; i += 3) moved += Math.hypot(currP[i] - prevP[i], currP[i + 1] - prevP[i + 1], currP[i + 2] - prevP[i + 2]);
+    const speed = (moved / field) * TUNING.simHz;
     gain.gain.setTargetAtTime(Math.min(0.25, speed * 0.03), audio.currentTime, 0.1);
-    streamGain.gain.setTargetAtTime(stage.water.wet > 0 ? Math.min(0.16, 0.02 + 0.2 * Math.sqrt(stage.water.wet / count)) : 0, audio.currentTime, 0.25);
+    streamGain.gain.setTargetAtTime(stage.water.wet > 0 ? Math.min(0.16, 0.02 + 0.2 * Math.sqrt(stage.water.wet / field)) : 0, audio.currentTime, 0.25);
     // Louder for a faster entry and for more marbles going in together.
     if (stage.water.splashes > 0) splashSound(Math.min(1, stage.water.hardest / 8 + stage.water.splashes / 40));
+  } else if (chat) {
+    // No race on: the lobby is open, and the camera goes round the course.
+    stage.idle(dt);
+    gain.gain.setTargetAtTime(0, audio.currentTime, 0.2);
+    streamGain.gain.setTargetAtTime(0, audio.currentTime, 0.2);
   }
+  session?.frame(now, last);
 
   if (showHud && now - hudAt > 250 && last) {
     hudAt = now;
     const fps = 1000 / (frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length);
     hud.textContent = [
-      `${course ? `course ${course.name}` : scenario}  ${count} marbles  seed ${seed}  ${engine}${format ? `  format ${format}: ${roundLabel}` : ''}`,
+      `${course ? `course ${course.name}` : scenario}  ${field} marbles  seed ${seed}  ${engine}${format ? `  format ${format}: ${roundLabel}` : ''}`,
       `sim step  p50 ${pct(stepTimes, 0.5).toFixed(2)}  p95 ${pct(stepTimes, 0.95).toFixed(2)}  max ${Math.max(...stepTimes).toFixed(2)} ms  (budget ${(500 / TUNING.simHz).toFixed(1)})`,
       `render ${fps.toFixed(0)} fps  worst frame ${Math.max(...frameTimes).toFixed(0)} ms  late ticks ${lateTicks}/${ticksSeen}`,
       `finished ${last.finished}  resets ${last.resets}  skipped ${last.skippers}  nudges ${last.nudges}  t ${(last.tick / TUNING.simHz).toFixed(1)} s${cards ? `  cards played ${last.cardsFired}` : ''}`,
@@ -472,6 +528,15 @@ const frame = (now: number): void => {
 
   requestAnimationFrame(frame);
 };
+if (chat) {
+  // The chat box has the bottom of the page: the result goes at the top, where the lobby's sign was.
+  results.style.bottom = 'auto';
+  results.style.top = '112px';
+  const number =(key: string, fallback: number, most: number): number => Math.max(1, Math.min(most, Number(params.get(key) ?? fallback) || fallback));
+  session = new Session({ stage, cap: count, seed, chatters: number('chatters', Math.round(count * 0.6), 2000), lobbySeconds: number('lobby', TUNING.lobbySeconds, 600), visitor: menu, begin, end });
+} else {
+  begin(count, seed, yours);
+}
 requestAnimationFrame(frame);
 
 // Debug hook, as in the studio's other web prototypes.
