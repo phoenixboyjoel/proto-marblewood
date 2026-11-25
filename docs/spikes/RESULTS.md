@@ -2021,6 +2021,26 @@ while these were raced. `grand`, raced once in the middle of it, read 8.1 ms on 
 5.1 the day before. By that ratio `timber` is somewhere near 5.5 ms, a tenth heavier than
 `grand`, but that is arithmetic, not a reading.
 
+**Tried again later the same day, and still not a clean reading.** One of the busy programs had
+been closed; a game and a long-running script were still using a core or two each. Five more
+races of `timber` read 8.7 to 9.1 ms. So the two courses were raced in turn, one race each on the
+same seed, four times over:
+
+| Round | `grand` | `timber` | `timber` over `grand` |
+|---|---|---|---|
+| 1 | 7.77 ms | 9.04 ms | 1.16 |
+| 2 | 7.83 ms | 8.99 ms | 1.15 |
+| 3 | 8.42 ms | 9.30 ms | 1.10 |
+| 4 | 8.26 ms | 9.72 ms | 1.18 |
+
+- **`timber` costs about 15% more a step than `grand`**, at the median as well as the 99th
+  percentile (4.6 to 4.8 ms against 3.9 to 4.2), so it is the whole race and not one pile-up.
+  What in it costs the extra was not looked for; it has eleven moving pieces to `grand`'s three.
+- **On a quiet machine that would put it near 5.8 ms**, from `grand`'s 5.1. Still arithmetic.
+- **On this machine as it was, neither course is inside the budget**: `grand` itself read 8.4 in
+  one round. The bound is half a frame on a machine doing nothing else, and a streamer's is
+  encoding video. That is the gate's own open question (the creator's PC), not this course's.
+
 | Pass | Changed going in | Result |
 |---|---|---|
 | 1 (three races) | The first layout: a corkscrew of four turns before the hold, a jump after the lift. 359 long | All home. First home 103 to 105 s. Skips 17 to 19%, over. Quarter-way 0.30 to 0.34 |
