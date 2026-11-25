@@ -4,9 +4,13 @@ import { PRNG } from '../core/rng.ts';
 import { seatAt, standRows } from '../core/stands.ts';
 import type { FinishLine, Track } from '../core/track.ts';
 import { TUNING } from '../core/tuning.ts';
+import { KIT, bollards, dress, fitted, made, paintedCourse } from './dressing.ts';
 import { Spray, waterSurface, waterTick } from './water.ts';
 
-/** Draws a race: one instanced mesh for the field, the track's collision surface as the track. */
+/**
+ * Draws a race: one instanced mesh for the field, and the track's collision surface as the track,
+ * painted and dressed as the Kenney kit (dressing.ts).
+ */
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
   /** What the GPU driver calls itself, and whether it is a software renderer. */
@@ -90,14 +94,11 @@ export class Stage {
     sun.layers.enable(1);
     this.scene.add(sun);
 
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(track.collider.positions, 3));
-    geometry.setIndex(track.collider.indices);
-    geometry.computeVertexNormals();
-    const wood = new THREE.MeshStandardMaterial({ color: 0xd9a86c, roughness: 0.75, side: THREE.DoubleSide, flatShading: true });
-    const course = new THREE.Mesh(geometry, wood);
+    const course = new THREE.Mesh(paintedCourse(track), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, flatShading: true }));
     course.layers.enable(1);
     this.scene.add(course);
+    // The kit's own models, round the course. They arrive when they have loaded; the race does not wait.
+    dress(this.scene, track, seed).catch((error) => console.warn('The course is not dressed:', error));
 
     // The finish line, painted on the floor.
     if (track.line) {
@@ -115,7 +116,7 @@ export class Stage {
       const rows = standRows(count);
       const wide = TUNING.standColumns * TUNING.standPitch + 0.3;
       const foot = 0.6;
-      const steps = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xb98a54, roughness: 0.8 }), rows);
+      const steps = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: KIT.slate, roughness: 0.8 }), rows);
       const across = new THREE.Vector3(stand.across[0], stand.across[1], stand.across[2]);
       const back = new THREE.Vector3(stand.back[0], stand.back[1], stand.back[2]);
       const up = new THREE.Vector3(0, 1, 0);
@@ -209,22 +210,23 @@ export class Stage {
     this.scene.add(this.halos);
 
     if (track.pegs.length > 0) {
-      const first = track.pegs[0];
-      const posts = new THREE.InstancedMesh(
-        new THREE.CylinderGeometry(first.radius, first.radius, first.halfHeight * 2, 14),
-        new THREE.MeshStandardMaterial({ color: 0xc8553d, roughness: 0.6 }),
-        track.pegs.length,
-      );
-      track.pegs.forEach((peg, i) => {
-        this.dummy.position.set(peg.pos[0], peg.pos[1], peg.pos[2]);
-        this.dummy.quaternion.identity();
-        this.dummy.updateMatrix();
-        posts.setMatrixAt(i, this.dummy.matrix);
-      });
-      this.scene.add(posts);
+      // Pegs are the kit's bollards. Plain posts stand in if the model cannot be had.
+      bollards(track.pegs)
+        .then((posts) => this.scene.add(posts))
+        .catch(() => {
+          const first = track.pegs[0];
+          const posts = new THREE.InstancedMesh(
+            new THREE.CylinderGeometry(first.radius, first.radius, first.halfHeight * 2, 14),
+            new THREE.MeshStandardMaterial({ color: KIT.red, roughness: 0.6 }),
+            track.pegs.length,
+          );
+          const m = new THREE.Matrix4();
+          track.pegs.forEach((peg, i) => posts.setMatrixAt(i, m.makeTranslation(peg.pos[0], peg.pos[1], peg.pos[2])));
+          this.scene.add(posts);
+        });
     }
     for (const gate of track.gates) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry((gate.half + 0.3) * 2, 1.2, 0.12), new THREE.MeshStandardMaterial({ color: 0x3d6fc8, roughness: 0.6 }));
+      const bar = new THREE.Mesh(new THREE.BoxGeometry((gate.half + 0.3) * 2, 1.2, 0.12), new THREE.MeshStandardMaterial({ color: KIT.blue, roughness: 0.6 }));
       bar.position.set(gate.pos[0], gate.pos[1], gate.pos[2]);
       bar.rotation.y = gate.yaw;
       this.scene.add(bar);
@@ -232,7 +234,7 @@ export class Stage {
     }
 
     // Moving pieces: one group each, posed every frame from what the simulation sends.
-    const paint: Record<string, number> = { spinner: 0x3d8f6a, pendulum: 0x7a4fb0, paddle: 0xe0a030, bucket: 0x3d6fc8 };
+    const paint: Record<string, number> = { spinner: KIT.green, pendulum: KIT.violet, paddle: KIT.orange, bucket: KIT.blue };
     for (const mover of track.movers) {
       const group = new THREE.Group();
       const material = new THREE.MeshStandardMaterial({ color: paint[mover.kind], roughness: 0.6 });
@@ -253,6 +255,23 @@ export class Stage {
       this.scene.add(group);
       this.movers.push(group);
     }
+
+    // The gate and the moving pieces are drawn as plain shapes until the models made for them arrive.
+    made()
+      .then((models) => {
+        this.gates.forEach((bar, i) => {
+          bar.geometry = models.gate.geometry;
+          bar.material = models.gate.material;
+          bar.scale.set((track.gates[i].half + 0.3) * 2, 1, 1);
+        });
+        this.movers.forEach((group, i) => {
+          const piece = fitted(models, track.movers[i]);
+          if (!piece) return;
+          group.clear();
+          group.add(piece);
+        });
+      })
+      .catch((error) => console.warn('The moving pieces keep their plain shapes:', error));
 
     const s = track.spawn.origin;
     this.look.set(s[0], s[1], s[2]);
