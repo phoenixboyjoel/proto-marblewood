@@ -1258,11 +1258,9 @@ The pocket closes where the arithmetic says. Against the divider the pegs mix a 
 (0.82 from 0.77): some of what the pocket "mixed" was a held marble blocking the lane. On the
 divider itself they mix nothing. `batches` has them at 0.45.
 
-**Not changed, and Joel's to decide.** The wide and climb courses still have their pegs at 0.28:
-the recorded results were measured on them. The wedge rule still passes a gap of half a marble.
-With its lower bound at a fifth of a marble (0.08) instead of half, the builder reports the four
-pegs on wide and the four on climb and nothing else on any built-in course; that was tried in a
-scratch script and is not in the code.
+**Since changed.** Joel said to fix both courses: see "Wide and climb with the lane pegs moved"
+below, where the pegs move, the wedge rule's band is widened to catch the pocket, and both
+courses are re-recorded.
 
 **Not verified:** nobody has watched this course race; it was measured with nothing drawn and
 seen as a still picture in the editor. The pocket was found from where marbles were when they were
@@ -1271,6 +1269,56 @@ raced on `batches` only, three races each. It was not raced with cards, events, 
 bucket against a gate in the same place was not measured; what is said about it comes from the
 piece-by-piece table and from the built-in courses. Each variant above was three races. The
 editor was driven by script, as before.
+
+## Wide and climb with the lane pegs moved (2026-11-24)
+
+The pocket found on `batches` (above, "Why the lanes hang marbles") was on the wide and climb
+courses too. Their lane pegs now stand at 0.45 across, against the dividers, and everything
+recorded on either course was run again with the same options and seeds: the race report plain,
+with cards and with flat cards on wide; plain, with cards, with events and without pickups on
+climb; the finish report on both; the heats. Sections above this one that quote numbers for wide
+or climb were measured with the pegs at 0.28.
+
+The wedge rule's band now starts at a tenth of a marble, not half (`wedgeGapMarbles`, rule 5).
+A gap of 0.08 still held a marble in two races of three on `batches`; 0.03 held none in eight. No
+built-in course and no saved one is reported under the new band; the old lane pegs are, four
+times a course.
+
+| Record | Races | Resets a race, before | After | Skippers, before | After | Quarter-way, before | After |
+|---|---|---|---|---|---|---|---|
+| wide | 20 | 2 to 12, mean 7.9 | 0 to 5, mean 2.1 | 3.0 to 7.3% | 4.0 to 8.0% | 0.51 to 0.67 | 0.52 to 0.67 |
+| wide, cards | 20 | 9 to 20, mean 14.8 | 1 to 9, mean 4.8 | 5.0 to 19.3% | 9.3 to 17.0% | 0.46 to 0.59 | 0.44 to 0.58 |
+| wide, flat cards | 20 | 8 to 19, mean 13.8 | 0 to 10, mean 3.2 | 7.3 to 14.3% | 6.0 to 17.0% | 0.43 to 0.58 | 0.46 to 0.64 |
+| climb | 10 | 5 to 12, mean 8.4 | 2 to 8, mean 3.8 | 3.3 to 8.0% | 2.3 to 9.3% | 0.48 to 0.66 | 0.52 to 0.65 |
+| climb, cards | 10 | 14 to 28, mean 22.2 | 7 to 16, mean 11.0 | 9.3 to 20.0% | 12.0 to 16.0% | 0.46 to 0.57 | 0.43 to 0.59 |
+| climb, events | 10 | 4 to 13, mean 8.4 | 2 to 5, mean 3.6 | 3.7 to 13.3% | 4.3 to 18.3% | 0.47 to 0.60 | 0.39 to 0.62 |
+| climb, no pickups | 10 | 4 to 11, mean 7.8 | 0 to 3, mean 1.0 | 2.7 to 4.7% | 1.3 to 8.7% | 0.51 to 0.63 | 0.51 to 0.63 |
+
+- **Resets fell by half to seven eighths on every record.** With cards, races over the 5% bound
+  on resets went from 8 of 20 to none on wide, and from 9 of 10 to 2 on climb.
+- **Everyone is home in every race**, as before. In the finish report all ten wide races now have
+  all 300 home inside its window, where two had 298 or 299; climb has 298 to 300, from 296 to 300.
+- **Order is where it was.** Quarter-way order on the plain courses is unchanged in the mean
+  (0.58 and 0.59 on wide, 0.58 both times on climb) and start order is inside the same range. On
+  these two courses the lanes mixed nothing before and mix nothing now (0.99 to 1.00 kept): the
+  field reaches them strung out. The mixing the pegs lost on `batches` was not there to lose here.
+- **How long a race takes is where it was.** First home on wide 57.5 to 63.1 s (58.5 to 63.3), 90%
+  home 26.3 to 31.3 s after that (24.7 to 30.8). No race on either plain course is over 35 s.
+- **Skips spread out, both ways.** More races have more skips, and a few have fewer. Plain climb
+  has one race of ten under the 3% bound (2.3%) where it had none; without pickups it has four
+  where it had two. With cards on wide, three and four races of twenty are over 15% where one and
+  none were. Why moving the pegs does this was not looked into.
+- **Finishes.** Wide now has two photo finishes in ten where it had none, and climb none where it
+  had two; ten races say nothing about which is usual. The winner is never settled by the line
+  in either, as before.
+- **Heats** (four seeds): a session of two heats and a final runs 292 to 299 s, from 299 to 304.
+
+**Not verified:** nobody has watched either course race since the change. The step times in these
+records are not a clean measure: two reports ran at once, with a browser open beside them. Median
+step time is higher than in the old records on most of them (4.1 to 4.6 ms on climb with events,
+from 3.2 to 3.9) and the 99th percentile is not (7.4 ms at most, against 8.1 before and a budget
+of 8.3); a run on a quiet machine would say whether any of that is the course. The cards and
+events records were compared on these headline numbers only, not card by card.
 
 ## A front page, and the site on Vercel (2026-11-24)
 
