@@ -1620,11 +1620,11 @@ on the front page ("Look: the kit / wood") or by `?look=wood` on a race.
 | machines in wood | Board floor, wooden walls and supports, green trees; the spinners still green, the paddles still orange; the pendulums' balls wood |
 | slides in wood, with a quarter of the field in wood marbles | Water as before in a wooden channel; the sluice gate still blue |
 | The front page's switch | "wood" repaints the pictures; every card's race carries the look; the way back from a race returns to the same look |
+| The kit's look, on wide, after the change | As it was: yellow floor, purple walls, slate supports |
 | Console | No errors |
 | `npm run typecheck`, build, the site | Pass |
 
-**Not verified:** the kit look was not looked at again after this change; its colours come from
-the same two numbers as before. Wood was seen on machines and slides only. The wood colours are
+**Not verified:** wood was seen on machines and slides only. The wood colours are
 mine, picked by eye in one sitting, and the boards are a shade of paint, not a grain. The same
 frame-rate caveat as the kit look applies: unmeasured.
 
