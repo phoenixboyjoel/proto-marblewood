@@ -95,11 +95,11 @@ const ROWS: { title: string; entries: Entry[] }[] = [
 ];
 
 /**
- * The two looks a race can be in, to be put side by side: the Kenney kit as it comes, and the
- * same shapes as a wooden playset (src/render/dressing.ts). The front page is in one or the
- * other, by ?look=wood, and sends its races off in the same. Which stays is TODO(joel).
+ * The look is wood (src/render/dressing.ts). ?look=kit puts the page, and the races it starts,
+ * in the Kenney kit's own colours, to see what the wood was made from; nothing on the page
+ * offers it.
  */
-const look = new URLSearchParams(location.search).get('look') === 'wood' ? 'wood' : 'kit';
+const look = new URLSearchParams(location.search).get('look') === 'kit' ? 'kit' : 'wood';
 /** The floor and the wall of each look, as the race paints them, for the pictures on the cards. */
 const colours = look === 'wood' ? { floor: '#e6c48d', wall: '#b5804c' } : { floor: '#ffc044', wall: '#a878e8' };
 
@@ -180,14 +180,6 @@ const sketches: [HTMLCanvasElement, Entry][] = [];
 front.append(
   el('h1', {}, 'Marblewood'),
   el('p', { className: 'lead' }, 'Pick a course. 300 marbles race it.'),
-  el(
-    'p',
-    { className: 'looks' },
-    'Look: ',
-    el('a', { href: './', className: look === 'kit' ? 'on' : '' }, 'the kit'),
-    ' ',
-    el('a', { href: './?look=wood', className: look === 'wood' ? 'on' : '' }, 'wood'),
-  ),
   ...ROWS.filter((row) => row.entries.length > 0).flatMap((row) => [
     el('h2', {}, row.title),
     el(
@@ -197,7 +189,7 @@ front.append(
         const canvas = el('canvas');
         sketches.push([canvas, entry]);
         // The front page's races have no readout, and a way back.
-        return el('a', { className: 'card', href: `./?${entry.query}&menu=1&hud=0${simd ? '&engine=simd' : ''}${look === 'wood' ? '&look=wood' : ''}` }, canvas, el('strong', {}, entry.id), el('span', {}, entry.note));
+        return el('a', { className: 'card', href: `./?${entry.query}&menu=1&hud=0${simd ? '&engine=simd' : ''}${look === 'kit' ? '&look=kit' : ''}` }, canvas, el('strong', {}, entry.id), el('span', {}, entry.note));
       }),
     ),
   ]),

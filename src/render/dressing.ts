@@ -13,11 +13,12 @@ import type { Sample, Track } from '../core/track.ts';
  */
 
 /**
- * Which look the race is in. `kit` is the kit as Kenney made it: a yellow floor, purple walls,
- * slate supports, charcoal trees. `wood` is the same shapes as a wooden playset, which is what the
- * design asks for: the floor, the walls, the supports and the pegs in wood, the trees green, and
- * what was already a painted colour (the gate, the spinners, the paddles) left as it is, the way
- * a wooden toy has painted parts. Both are here to be put side by side; which stays is TODO(joel).
+ * Which look the race is in. `wood` is the game's look, by Joel's choice on 2026-11-24: the kit's
+ * shapes as a wooden playset, which is what the design asks for. The floor, the walls, the
+ * supports and the pegs are wood, the trees green, and what was already a painted colour (the
+ * gate, the spinners, the paddles) is left as it is, the way a wooden toy has painted parts.
+ * `kit` is the kit as Kenney made it: a yellow floor, purple walls, slate supports, charcoal
+ * trees. It is kept, behind ?look=kit, to see what the wood was made from.
  */
 export type Look = 'kit' | 'wood';
 

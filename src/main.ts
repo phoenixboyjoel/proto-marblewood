@@ -82,10 +82,10 @@ const wood = Math.max(0, Math.min(1, Number(params.get('wood') ?? 0) || 0));
 const events = params.get('events') === '1';
 const alwaysPhoto = params.get('photo') === '1';
 const menu = params.get('menu') === '1';
-// ?look=wood dresses the race as a wooden playset; without it, it is the Kenney kit as it comes.
-const look = params.get('look') === 'wood' ? 'wood' : 'kit';
+// The race is a wooden playset. ?look=kit shows the Kenney kit as it comes, which the wood was made from.
+const look = params.get('look') === 'kit' ? 'kit' : 'wood';
 // Where the way back goes: the front page, in the look this race is in.
-const home = look === 'wood' ? './?look=wood' : './';
+const home = look === 'kit' ? './?look=kit' : './';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage')!;
 const hud = document.querySelector<HTMLElement>('#hud')!;

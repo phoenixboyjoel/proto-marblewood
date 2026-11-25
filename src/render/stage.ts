@@ -65,7 +65,7 @@ export class Stage {
   private readonly rings: THREE.Mesh[] = [];
   private photoOn = false;
 
-  constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string, stands = true, look: Look = 'kit') {
+  constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string, stands = true, look: Look = 'wood') {
     this.count = count;
     this.seed = seed;
     this.line = track.line;
