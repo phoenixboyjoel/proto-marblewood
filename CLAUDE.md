@@ -97,6 +97,11 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     draw. The viewer's own marble is a marble in the field with a look and a marker; where it
     stands comes from the simulation (`watched` in the tick), not the page. Do not make the
     marbles' reflection with `PMREMGenerator.fromScene` in the Stage: it left the race undrawn.
+19. **A line of chat is a login, a name and a text, whoever sent it** (`src/core/chat.ts`), **and
+    the lobby does not know who did** (`src/core/lobby.ts`). The stand-in chat
+    (`src/core/chatters.ts`) and Twitch, when there is one, feed the same lobby. A line that is
+    not a command is dropped where it is read and kept nowhere. A look is fixed when the race its
+    marble is in begins. The page's `Session` (`src/session.ts`) stands in for the channel's room.
 
 ## Commands
 
@@ -110,7 +115,8 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   however wide the win, `?format=heats|endurance|relay` for a format
   on its own course, `?wood=0.5` for that share of
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
-  `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have, `?look=kit` for
+  `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have,
+  `?chat=fake` for a lobby filled from a stand-in chat, race after race (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?look=kit` for
   the Kenney kit's own colours in place of the wood)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`
   opens a saved course, or a copy of a built-in one). It adds, removes, reorders and tunes

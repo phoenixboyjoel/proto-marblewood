@@ -9,7 +9,7 @@ Measured on Joel's PC (Node 24.13, Rapier 0.21.0, GeForce RTX 4070 Ti SUPER). Ra
 |---|---|
 | 300 marbles hold 60 Hz in the worst case, step under half a frame (8.3 ms) | **Met in Node.** 99% of steps 3.5 to 7.5 ms depending on build and substeps; 0 of 1,800 steps over a whole frame; at most 1 over half a frame |
 | Smooth in OBS on the creator's PC | **Not run.** Stage page is built; nobody has put it in OBS yet |
-| Chat join working | **Not started.** Needs the Twitch developer application |
+| Chat join working | **Built against a stand-in chat (2026-11-25, below); no Twitch yet.** Reading a real chat needs the Twitch developer application |
 | One loop works | **Met**, with assist (below) |
 | No tunnelling | **Met.** 0 of 300 marbles through the surface in 30 s of pile-up, with or without CCD |
 
@@ -2162,6 +2162,68 @@ how near it stands and how it moves were not seen: in both stills it was still f
 does when the marble is put back at a checkpoint, the hand-back to the leaders when the marble
 gets home, and switching Follow off mid-race were not looked at. `cameraFollowClose` is a first
 guess.
+
+## Joining from chat, with a stand-in for the chat (2026-11-25)
+
+The gate's third item is "chat join working", and it was not started: it waits on a Twitch
+developer application. Everything but Twitch itself is built here against a stand-in, so that
+what is left when the application exists is the wiring.
+
+**The commands** (`src/core/chat.ts`), as in `docs/design.md`: `!play` joins, `!marble <colour>
+<pattern>` sets a marble's look (either word, either order, a colour by name or as #rrggbb),
+`!me` asks the Stage to point your marble out. A line that is none of these is dropped where it
+is read and kept nowhere.
+
+**The lobby** (`src/core/lobby.ts`): one marble a viewer, first come up to the cap. Whoever
+joins past the cap, or while a race is running, is in the race after. A viewer's look is theirs
+from race to race: dealt from their login the first time, so the same login is always the same
+marble, changed with `!marble`, and fixed once the race they are in has begun. The lobby takes a
+line as a login, a name and a text, and does not know where it came from.
+
+**The stand-in chat** (`src/core/chatters.ts`): made-up viewers who join while the lobby is
+open, some setting their marble first, a few turning up late, some saying `!me` in the race, and
+all of them chattering. Run without a page for 25 seconds, 170 of 180 joined; 31 of 255 lines
+asked for nothing and were dropped. Over a race of 90 seconds, 57 asked to be pointed out.
+
+**On the Stage** (`?chat=fake`, and "chat lobby" on the front page):
+
+- **A lobby is open** for 25 seconds: a sign with the countdown and how many are in, the names
+  of who has joined with their marbles' colours, newest first, and the camera going slowly
+  round the empty course.
+- **The race runs with whoever joined**, as many marbles as there are viewers, each in its
+  viewer's look.
+- **Marbles have names**: on the split board, the photo's caption and the result, in place of
+  "no. 12"; over the first three still racing; and over any marble whose viewer said `!me`,
+  with the ring and the pointer, for six seconds. Eight can be pointed out at once.
+- **The result stands** for twelve seconds after the race is over, and the lobby opens again
+  with the late joiners already in it. It goes round for as long as the page is open.
+- **A visitor has a chat box**: the stand-in chat going by, and a line to say something in it
+  under a name of their own. Joined that way, their marble is the one the YOU sign and the
+  Follow button are about. A Stage with no visitor (no `?menu=1`, as in OBS) has no box.
+
+To do this the Stage can be made ready for another race of a different size without being
+built again (`reset`), and a race page starts its simulation when it is told to and can drop it.
+The tick now says when the race is over.
+
+Seen in the browser: a lobby filling on `grand`, with the stand-in chat scrolling; a line typed
+as a viewer joining in a blue swirl, and "YOU 5 of 164" when the race began; names over the
+leaders and over pinged marbles; the split board and the result in names; a whole round on the
+short course, lobby to result to the next lobby with 18 already in, and the second race; the
+Stage with no visitor; an ordinary front-page race, unchanged.
+
+**Not in this:** Twitch. Nothing here reads a real chat, and nothing was sent to one. No list
+of names that are not shown, no bans, no way to hide a name: a name is cut to the shape of a
+Twitch login and that is all. No Deck, so nobody opens or starts a lobby; it runs on a clock. A
+format, a raft race and a regatta have no lobby. Channel points, the Watch page and the
+extension are not started.
+
+**Not verified:** the browser pane was hidden while this was looked at, so the page drew only
+when a picture was taken of it. Nothing was watched moving: the camera circling the course, the
+names following marbles, the lobby's clock. A full lobby of 300 was not run in the browser;
+the largest seen was 164. Names over marbles were seen a few at a time and not in a pack, where
+they will sit on top of each other. In a water race the wooden marbles are drawn in their
+viewers' looks and not as wood. It was not raced with cards or events. The stand-in is not
+reproducible from a seed. Every word on the lobby is a working label.
 
 ## Not done
 
