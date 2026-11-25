@@ -113,6 +113,129 @@
         font-size: 14px;
         color: #6b5230;
       }
+      /* The way to the Your marble page, on the front page: the marble as a dot, and two words. */
+      #front .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      #front .mine {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 14px 6px 8px;
+        font-weight: 700;
+        color: inherit;
+        text-decoration: none;
+        background: #f6e6c4;
+        border: 3px solid #8a5a1e;
+        border-radius: 999px;
+        box-shadow: 0 4px 0 #5e3d12;
+      }
+      #front .mine i {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 2px solid #3a2a12;
+      }
+      /* The Your marble page (src/marble.ts). */
+      #front.locker .back,
+      #front.locker .pick {
+        display: inline-block;
+        font: 700 16px system-ui, sans-serif;
+        color: #3a2a12;
+        background: #f1cf8a;
+        border: 2px solid #8a5a1e;
+        border-radius: 8px;
+        padding: 6px 14px;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      #front.locker .back {
+        margin-bottom: 14px;
+      }
+      #front.locker .pick.on {
+        background: #3a2a12;
+        color: #f6e6c4;
+      }
+      #front.locker .pick.go {
+        background: #8a5a1e;
+        color: #fff8e6;
+      }
+      #front.locker .bench {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 36px;
+        align-items: flex-start;
+        margin-top: 8px;
+      }
+      #front.locker canvas.marble {
+        width: 300px;
+        height: 300px;
+        max-width: 100%;
+        flex: none;
+      }
+      #front.locker .tools {
+        flex: 1;
+        min-width: 280px;
+        max-width: 560px;
+      }
+      #front.locker .tools h2:first-child {
+        margin-top: 6px;
+      }
+      #front.locker .presets {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+        gap: 8px;
+      }
+      #front.locker .preset {
+        padding: 2px;
+        background: none;
+        border: 3px solid transparent;
+        border-radius: 50%;
+        cursor: pointer;
+        line-height: 0;
+      }
+      #front.locker .preset canvas {
+        width: 100%;
+        height: auto;
+      }
+      #front.locker .preset.on {
+        border-color: #3a2a12;
+      }
+      #front.locker .picks,
+      #front.locker .paints {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      #front.locker .paints input {
+        width: 56px;
+        height: 40px;
+        padding: 0;
+        border: 2px solid #8a5a1e;
+        border-radius: 8px;
+        background: #f6e6c4;
+        cursor: pointer;
+      }
+      #front.locker .slide {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+        font-weight: 600;
+      }
+      #front.locker .slide span {
+        width: 3.2em;
+      }
+      #front.locker .slide input {
+        flex: 1;
+        max-width: 320px;
+        accent-color: #8a5a1e;
+      }
     </style>
   </head>
   <body>

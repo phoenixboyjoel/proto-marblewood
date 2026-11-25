@@ -1,10 +1,11 @@
 import { buildCourseData, courseProblems, type CourseData } from './core/course-data.ts';
 import { SCENARIOS, buildScenario, type ScenarioName } from './core/scenarios.ts';
-import { makeRandomSeedString } from './core/rng.ts';
+import { hashStringToSeed, makeRandomSeedString } from './core/rng.ts';
 import { TUNING } from './core/tuning.ts';
 import { ENGINES, type EngineName } from './core/world.ts';
 import { Stage } from './render/stage.ts';
 import type { PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StartMessage, TickMessage } from './sim/worker.ts';
+import { loadLook, swatch } from './yours.ts';
 
 /**
  * The Stage for Phase 0: the race, full window, nothing to click. Point an OBS Browser Source at
@@ -95,6 +96,17 @@ hud.hidden = !showHud;
 const track = course ? buildCourseData(course) : buildScenario(scenario);
 // A raft race and a regatta seat nobody: their finishers are rafts and boats, not marbles.
 const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scenario !== 'regatta', look);
+// A visitor from the front page has a marble of their own in the field: one of the marbles, picked
+// by the seed, wearing the look they chose on the Your marble page and marked so they can find it.
+// A race only: a format's entrants change places from round to round, and rafts and boats are not marbles.
+const yours = menu && !format && scenario !== 'rush' && scenario !== 'regatta' ? hashStringToSeed(`${seed}-yours`) % count : -1;
+const myLook = loadLook();
+const wearMine = (): void => {
+  if (yours < 0) return;
+  stage.setLook(yours, myLook);
+  stage.setYours(yours);
+};
+wearMine();
 const fit = (): void => stage.resize(window.innerWidth, window.innerHeight);
 window.addEventListener('resize', fit);
 fit();
@@ -144,7 +156,7 @@ const showSplit = (msg: SplitMessage): void => {
     const dot = document.createElement('span');
     dot.style.cssText = `width:0.85em;height:0.85em;border-radius:50%;background:${stage.colourOf(row.marble)};border:1px solid #3a2a12`;
     const name = document.createElement('span');
-    name.textContent = `${k + 1}  no. ${row.entrant + 1}`;
+    name.textContent = `${k + 1}  no. ${row.entrant + 1}${row.marble === yours ? '  you' : ''}`;
     name.style.cssText = 'flex:1;white-space:pre';
     const gap = document.createElement('span');
     gap.textContent = k === 0 ? '' : `+${row.gap.toFixed(2)}`;
@@ -189,7 +201,11 @@ const hidePhoto = (): void => {
 
 worker.onmessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage | SplitMessage | PhotoMessage>) => {
   const msg = event.data;
-  if (msg.type === 'ready') stage.setWood(msg.wood);
+  if (msg.type === 'ready') {
+    stage.setWood(msg.wood);
+    // Theirs keeps the look they chose, whatever it is made of.
+    wearMine();
+  }
   if (msg.type === 'round') {
     // A new round: paint each marble as the entrant it now is, and say which round it is.
     stage.paint(msg.entrants, msg.total);
@@ -218,7 +234,7 @@ worker.onmessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessag
   stepTimes.push(msg.stepMs);
   if (stepTimes.length > 600) stepTimes.shift();
 };
-const start: StartMessage = { type: 'start', scenario, course, count, seed, engine, cards, wood, events, format, photo: alwaysPhoto };
+const start: StartMessage = { type: 'start', scenario, course, count, seed, engine, cards, wood, events, format, photo: alwaysPhoto, watch: yours };
 worker.postMessage(start);
 
 // A rolling-noise bed whose loudness follows the field's speed, to prove audio reaches OBS.
@@ -320,9 +336,18 @@ if (menu) {
   back.style.cssText = `position:fixed;left:14px;top:14px;${linkStyle}`;
   document.body.append(back, results);
 }
+// Where the visitor's own marble is, all race long. The words are working labels (TODO(joel)).
+const you = document.createElement('div');
+you.style.cssText = `position:fixed;left:14px;top:60px;display:flex;align-items:center;gap:8px;padding:4px 12px 4px 6px;white-space:pre;font-variant-numeric:tabular-nums;${signStyle}`;
+const youDot = document.createElement('span');
+youDot.style.cssText = `width:22px;height:22px;border-radius:50%;background:${swatch(myLook)};border:2px solid #3a2a12`;
+const youPlace = document.createElement('span');
+you.append(youDot, youPlace);
+you.hidden = true;
+if (yours >= 0) document.body.append(you);
 let resultsFor = '';
-const showResults = (podium: number[]): void => {
-  const key = podium.join(',');
+const showResults = (podium: number[], watched: TickMessage['watched']): void => {
+  const key = `${podium.join(',')}|${watched?.home ? watched.place : ''}`;
   if (key === resultsFor) return;
   resultsFor = key;
   const again = new URL(location.href);
@@ -348,6 +373,18 @@ const showResults = (podium: number[]): void => {
       cell.append(`${place + 1}  ${scenario === 'rush' ? 'raft' : 'no.'} ${who + 1}`);
       return cell;
     }),
+    ...(watched
+      ? [
+          (() => {
+            const cell = document.createElement('span');
+            cell.style.cssText = 'display:flex;align-items:center;gap:6px;white-space:pre;font-variant-numeric:tabular-nums;font-weight:800';
+            const dot = document.createElement('span');
+            dot.style.cssText = `width:14px;height:14px;border-radius:50%;background:${swatch(myLook)};border:1px solid #3a2a12`;
+            cell.append(dot, watched.home ? `you  ${watched.place} of ${count}` : 'you  still racing');
+            return cell;
+          })(),
+        ]
+      : []),
     link('Race again', again.href),
     link('Pick another', home),
   );
@@ -381,7 +418,11 @@ const frame = (now: number): void => {
     }
     stage.draw(prevP, prevR, currP, currR, alpha, last.leaders, dt);
     // Three home is a result; fewer when there are fewer to come home.
-    if (menu && last.podium.length >= Math.min(3, scenario === 'rush' ? count / TUNING.raftCrew : count)) showResults(last.podium);
+    if (menu && last.podium.length >= Math.min(3, scenario === 'rush' ? count / TUNING.raftCrew : count)) showResults(last.podium, last.watched);
+    if (last.watched) {
+      you.hidden = false;
+      youPlace.textContent = `YOU  ${last.watched.place} of ${count}${last.watched.home ? '  home' : ''}`;
+    }
     // Mean speed of the field, from the last two ticks.
     let moved = 0;
     for (let i = 0; i < count * 3; i += 3) moved += Math.hypot(currP[i] - prevP[i], currP[i + 1] - prevP[i + 1], currP[i + 2] - prevP[i + 2]);

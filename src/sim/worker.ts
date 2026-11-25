@@ -31,6 +31,8 @@ export interface StartMessage {
   format: 'heats' | 'endurance' | 'relay' | null;
   /** Show the photo of the finish however wide the win, to look at it. */
   photo: boolean;
+  /** A marble to report the place of in every tick: the viewer's own. -1 for none. A race only, not a format. */
+  watch: number;
 }
 
 /** Sent when a round begins: who each marble on the track now is. */
@@ -106,6 +108,8 @@ export interface TickMessage {
    * regatta, and in a format the entrants standing first once the whole session is over.
    */
   podium: number[];
+  /** Where the watched marble stands, from 1, and whether it is home. Null when none is watched. */
+  watched: { place: number; home: boolean } | null;
 }
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
@@ -168,6 +172,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
           rafts,
           wind: null,
           podium: sim.finishOrder.slice(0, 3),
+          watched: null,
         };
         ctx.postMessage(out, [positions.buffer, rotations.buffer, rafts.buffer]);
       }
@@ -223,6 +228,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
           rafts,
           wind: Math.round((sim.wind * 180) / Math.PI),
           podium: sim.finishOrder.slice(0, 3),
+          watched: null,
         };
         ctx.postMessage(out, [positions.buffer, rotations.buffer, rafts.buffer]);
       }
@@ -311,12 +317,9 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
       const movers = race.moverPoses.slice();
       const effects = race.effects.slice();
       const wet = race.wet.slice();
-      const leaders = format
-        ? format.leaders()
-        : race
-            .standings()
-            .filter((i) => race.states[i].finishedTick < 0)
-            .slice(0, 8);
+      const order = format ? null : race.standings();
+      const leaders = order ? order.filter((i) => race.states[i].finishedTick < 0).slice(0, 8) : format!.leaders();
+      const watching = order !== null && msg.watch >= 0 && msg.watch < msg.count;
       const out: TickMessage = {
         type: 'tick',
         tick: race.tick,
@@ -337,6 +340,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
         rafts: new Float32Array(0),
         wind: null,
         podium: format ? (format.over ? format.standings().slice(0, 3) : []) : race.finishOrder.slice(0, 3),
+        watched: watching ? { place: order.indexOf(msg.watch) + 1, home: race.states[msg.watch].finishedTick >= 0 } : null,
       };
       ctx.postMessage(out, [positions.buffer, rotations.buffer, movers.buffer, effects.buffer, wet.buffer]);
     }

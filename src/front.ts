@@ -1,3 +1,4 @@
+import { loadLook, swatch } from './yours.ts';
 import { buildCourseData, type CourseData } from './core/course-data.ts';
 import { COURSES } from './core/courses.ts';
 import { buildScenario, type ScenarioName } from './core/scenarios.ts';
@@ -177,9 +178,12 @@ document.querySelector<HTMLElement>('#stage')!.hidden = true;
 document.documentElement.classList.add('front');
 document.title = 'Marblewood';
 const sketches: [HTMLCanvasElement, Entry][] = [];
+// The way to the Your marble page: the marble they chose, as a dot. The words are working labels.
+const mine = el('a', { className: 'mine', href: `./?marble=1${look === 'kit' ? '&look=kit' : ''}` }, el('i'), 'Your marble');
+mine.querySelector('i')!.style.background = swatch(loadLook());
 front.append(
-  el('h1', {}, 'Marblewood'),
-  el('p', { className: 'lead' }, 'Pick a course. 300 marbles race it.'),
+  el('div', { className: 'top' }, el('h1', {}, 'Marblewood'), mine),
+  el('p', { className: 'lead' }, 'Pick a course. 300 marbles race it, and one of them is yours.'),
   ...ROWS.filter((row) => row.entries.length > 0).flatMap((row) => [
     el('h2', {}, row.title),
     el(
