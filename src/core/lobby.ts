@@ -34,8 +34,11 @@ export class Lobby {
   readonly entrants: Entrant[] = [];
   /** Joined too late for it: first into the next. */
   readonly waiting: Entrant[] = [];
+  /** A race is being run, or for any other reason the lobby is not open: whoever asks to play is for the next. */
   racing = false;
   private readonly looks = new Map<string, MarbleLook>();
+  /** Viewers the host took out. Nothing they say is acted on again. */
+  private readonly out = new Set<string>();
 
   constructor(cap: number) {
     this.cap = cap;
@@ -55,7 +58,7 @@ export class Lobby {
   line(line: ChatLine): LobbyEvent | null {
     const said = parse(line.text);
     const name = cleanName(line.name) || cleanName(line.user);
-    if (!said || !line.user || !name) return null;
+    if (!said || !line.user || !name || this.out.has(line.user)) return null;
     const index = this.entrants.findIndex((e) => e.user === line.user);
     const queued = this.waiting.find((e) => e.user === line.user);
     if (said.command === 'play') {
@@ -78,6 +81,20 @@ export class Lobby {
       return { type: 'look', index, user: line.user, look };
     }
     return { type: 'look', index: -1, user: line.user, look };
+  }
+
+  /**
+   * Take a viewer out and keep them out. From an open lobby and from the next race they are
+   * gone; a marble already racing races on, with no name on it.
+   */
+  kick(user: string): void {
+    this.out.add(user);
+    const waiting = this.waiting.findIndex((e) => e.user === user);
+    if (waiting >= 0) this.waiting.splice(waiting, 1);
+    const index = this.entrants.findIndex((e) => e.user === user);
+    if (index < 0) return;
+    if (this.racing) this.entrants[index].name = '';
+    else this.entrants.splice(index, 1);
   }
 
   /** The race begins with whoever is in. */
