@@ -46,8 +46,15 @@ const features = (course: CourseData): string => {
 };
 const wet = (course: CourseData): boolean => course.pieces.some((p) => p.wet !== undefined || p.piece === 'flume' || p.piece === 'splashPool' || p.piece === 'bowl');
 
-const builtIn = (id: string): Entry => ({ id, query: `scenario=${id}`, note: features(COURSES[id]), track: () => buildCourseData(COURSES[id]) });
-const saved = Object.entries(SAVED).map(([id, course]): Entry & { wet: boolean } => ({ id, query: `course=${id}`, note: features(course), track: () => buildCourseData(course), wet: wet(course) }));
+/**
+ * A quarter of the field in a water race is wood, so that some of it floats: all glass, every
+ * marble runs along the bottom and the water is only something seen through. Wood is slower in
+ * water as it stands (no wooden marble won in six races), so this is for the look of it and
+ * says nothing about what a wooden marble should be worth.
+ */
+const FLOATING = '&wood=0.25';
+const builtIn = (id: string): Entry => ({ id, query: `scenario=${id}${wet(COURSES[id]) ? FLOATING : ''}`, note: features(COURSES[id]), track: () => buildCourseData(COURSES[id]) });
+const saved = Object.entries(SAVED).map(([id, course]): Entry & { wet: boolean } => ({ id, query: `course=${id}${wet(course) ? FLOATING : ''}`, note: features(course), track: () => buildCourseData(course), wet: wet(course) }));
 const other = (id: string, query: string, note: string, scenario: ScenarioName): Entry => ({ id, query, note, track: () => buildScenario(scenario) });
 
 const ROWS: { title: string; entries: Entry[] }[] = [
