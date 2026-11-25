@@ -94,6 +94,15 @@ const ROWS: { title: string; entries: Entry[] }[] = [
   },
 ];
 
+/**
+ * The two looks a race can be in, to be put side by side: the Kenney kit as it comes, and the
+ * same shapes as a wooden playset (src/render/dressing.ts). The front page is in one or the
+ * other, by ?look=wood, and sends its races off in the same. Which stays is TODO(joel).
+ */
+const look = new URLSearchParams(location.search).get('look') === 'wood' ? 'wood' : 'kit';
+/** The floor and the wall of each look, as the race paints them, for the pictures on the cards. */
+const colours = look === 'wood' ? { floor: '#e6c48d', wall: '#b5804c' } : { floor: '#ffc044', wall: '#a878e8' };
+
 /** The course from above: the floor as wide as it is, water where it is wet, a dot where it starts. */
 function sketch(canvas: HTMLCanvasElement, track: Track): void {
   const ratio = Math.min(2, window.devicePixelRatio || 1);
@@ -134,7 +143,7 @@ function sketch(canvas: HTMLCanvasElement, track: Track): void {
       const b = track.samples[i];
       // Two samples far apart are not joined by floor: a jump's gap, or the next segment.
       if (Math.hypot(b.pos[0] - a.pos[0], b.pos[2] - a.pos[2]) > 3) continue;
-      g.strokeStyle = edge ? '#a878e8' : b.depth > 0 ? '#3aa0dc' : '#ffc044';
+      g.strokeStyle = edge ? colours.wall : b.depth > 0 ? '#3aa0dc' : colours.floor;
       g.lineWidth = Math.max(2, b.half * 2 * scale) + (edge ? 3 : 0);
       g.beginPath();
       g.moveTo(...at(a.pos));
@@ -171,6 +180,14 @@ const sketches: [HTMLCanvasElement, Entry][] = [];
 front.append(
   el('h1', {}, 'Marblewood'),
   el('p', { className: 'lead' }, 'Pick a course. 300 marbles race it.'),
+  el(
+    'p',
+    { className: 'looks' },
+    'Look: ',
+    el('a', { href: './', className: look === 'kit' ? 'on' : '' }, 'the kit'),
+    ' ',
+    el('a', { href: './?look=wood', className: look === 'wood' ? 'on' : '' }, 'wood'),
+  ),
   ...ROWS.filter((row) => row.entries.length > 0).flatMap((row) => [
     el('h2', {}, row.title),
     el(
@@ -180,7 +197,7 @@ front.append(
         const canvas = el('canvas');
         sketches.push([canvas, entry]);
         // The front page's races have no readout, and a way back.
-        return el('a', { className: 'card', href: `./?${entry.query}&menu=1&hud=0${simd ? '&engine=simd' : ''}` }, canvas, el('strong', {}, entry.id), el('span', {}, entry.note));
+        return el('a', { className: 'card', href: `./?${entry.query}&menu=1&hud=0${simd ? '&engine=simd' : ''}${look === 'wood' ? '&look=wood' : ''}` }, canvas, el('strong', {}, entry.id), el('span', {}, entry.note));
       }),
     ),
   ]),
