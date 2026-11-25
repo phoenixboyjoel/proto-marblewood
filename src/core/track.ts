@@ -27,6 +27,8 @@ export interface SegmentDef {
    * two units from the centre line of a wide track is still on it. Defaults to a trough's 0.35.
    */
   halfAt?: (distance: number) => number;
+  /** How far the floor's edges stand above its middle, by distance along this segment. Left out, the floor is flat. */
+  dishAt?: (distance: number) => number;
   /**
    * Spacing of the collision surface's rings, by distance along this segment, where it should
    * not be the usual meshSpacing. Needs `sweep.byDistance`.
@@ -249,6 +251,8 @@ export interface Sample {
   side: V3;
   /** Half-width of the floor here. */
   half: number;
+  /** How far the floor's edges stand above its middle here; 0 where it is flat. */
+  dish: number;
   /** Least speed along the track here; 0 for no assist. */
   assist: number;
   /** Height of the water's surface above the floor here; 0 where the track is dry. */
@@ -334,6 +338,7 @@ export function buildTrack(def: TrackDef): Track {
     const frames = pathFrames(path, def.segments[seg].sweep);
     const assist = def.segments[seg].assist;
     const halfAt = def.segments[seg].halfAt;
+    const dishAt = def.segments[seg].dishAt;
     const wet = (def.water ?? []).filter((w) => w.segment === def.segments[seg].id);
     for (let i = 0; i < path.length; i++) {
       if (i > 0) along += dist(path[i - 1], path[i]);
@@ -350,6 +355,7 @@ export function buildTrack(def: TrackDef): Track {
         nrm: frames[i].nrm,
         side: frames[i].side,
         half,
+        dish: dishAt ? dishAt(along) : 0,
         assist: push,
         depth: water ? Math.max(0, water.depth(along)) : 0,
         flow: water ? water.flow(along) : 0,

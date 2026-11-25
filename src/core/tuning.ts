@@ -116,6 +116,17 @@ export const TUNING = {
   /** Flume: a thin fast film. Depth and speed of the water. */
   flumeDepth: 0.22,
   flumeFlow: 6,
+  /**
+   * Slide: a dished channel of running water. How far its edges stand above its middle, the
+   * depth of water in the middle and its speed. The floor of a course with a slide in it is laid
+   * in this many strips across, so it can curve.
+   */
+  slideDish: 0.5,
+  slideDepth: 0.3,
+  slideFlow: 6,
+  dishSegments: 8,
+  /** A floor goes from flat to dished, and back, over this much track. */
+  dishEase: 2,
   /** Splash pool: depth at the deepest, and the slow current that keeps it draining. */
   poolDepth: 0.6,
   poolFlow: 2.5,

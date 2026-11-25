@@ -1,3 +1,4 @@
+import { dishHeight } from './mesh.ts';
 import { TUNING } from './tuning.ts';
 import { inBox, pastLine, type Sample, type Track } from './track.ts';
 import { dot, len, type V3 } from './vec.ts';
@@ -69,9 +70,12 @@ function sampleDistance(s: Sample, pos: V3): number {
   const dz = pos[2] - (s.pos[2] + s.nrm[2] * r);
   const along = dx * s.tan[0] + dy * s.tan[1] + dz * s.tan[2];
   let off = dx * s.nrm[0] + dy * s.nrm[1] + dz * s.nrm[2];
-  // In water a marble may float: anywhere from the floor up to the surface is on the track.
-  if (s.depth > 0) off -= Math.max(0, Math.min(off, s.depth));
   const lateral = Math.abs(dx * s.side[0] + dy * s.side[1] + dz * s.side[2]);
+  // On a dished floor the surface is higher towards the sides: a marble up a bank is on it.
+  const rise = s.dish > 0 ? dishHeight(s.half, s.dish, lateral) : 0;
+  off -= rise;
+  // In water a marble may float: anywhere from the floor up to the surface is on the track.
+  if (s.depth > 0) off -= Math.max(0, Math.min(off, s.depth - rise));
   // A trough's own 0.35 is covered by the grab radius; only wider floors need the allowance.
   const across = Math.max(0, lateral - Math.max(0, s.half - 0.35));
   return Math.hypot(along, across, off * TUNING.grabVerticalWeight);

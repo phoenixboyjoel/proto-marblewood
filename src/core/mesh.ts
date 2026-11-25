@@ -152,6 +152,16 @@ export interface WideShape {
   /** How far a wall's top leans outward. Lets a lower deck's wall reach up to the deck above. */
   reachL?: number;
   reachR?: number;
+  /** How far the floor's edges stand above its middle: the floor is an arc of a circle. 0 is flat. */
+  dish?: number;
+}
+
+/** How high a dished floor stands above its middle, `lateral` from it. */
+export function dishHeight(half: number, dish: number, lateral: number): number {
+  if (dish <= 0) return 0;
+  const radius = (half * half + dish * dish) / (2 * dish);
+  const x = Math.min(Math.abs(lateral), half);
+  return radius - Math.sqrt(radius * radius - x * x);
 }
 
 /**
@@ -170,6 +180,31 @@ export function wideProfile(length: number, at: (distance: number) => WideShape)
       [w.half, Math.min(0.05, w.wallR)],
       [w.half + (w.reachR ?? 0), w.wallR],
     ];
+  };
+}
+
+/**
+ * The race-track section with a floor that can be dished: the same walls and the same floor as
+ * `wideProfile` where `dish` is 0, with the floor in `segments` strips so it can curve where it
+ * is not. Every ring of a mesh has the same number of points, so a course with a dished stretch
+ * anywhere is built from this throughout, and a course with none is not: it keeps the mesh, and
+ * the results, it had.
+ */
+export function dishedProfile(length: number, at: (distance: number) => WideShape, segments: number): Profile {
+  return (s) => {
+    const w = at(s * length);
+    const dish = w.dish ?? 0;
+    const fillet = Math.min(0.3, w.half * 0.4);
+    const points: [number, number][] = [
+      [-w.half - (w.reachL ?? 0), dish + w.wallL],
+      [-w.half, dish + Math.min(0.05, w.wallL)],
+    ];
+    for (let j = 0; j <= segments; j++) {
+      const x = (w.half - fillet) * ((2 * j) / segments - 1);
+      points.push([x, dishHeight(w.half, dish, x)]);
+    }
+    points.push([w.half, dish + Math.min(0.05, w.wallR)], [w.half + (w.reachR ?? 0), dish + w.wallR]);
+    return points;
   };
 }
 

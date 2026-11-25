@@ -1,5 +1,5 @@
 import { Course } from './course.ts';
-import { blendStops, sweep, wideProfile, type Mesh, type WideShape } from './mesh.ts';
+import { blendStops, dishedProfile, sweep, wideProfile, type Mesh, type WideShape } from './mesh.ts';
 import {
   buildTrack,
   type Box,
@@ -61,6 +61,8 @@ export class Layout {
   /** Stretches where a slow marble is pushed along: from, to, and the least speed it is brought to. */
   readonly assists: [number, number, number][] = [];
   readonly warnings: string[] = [];
+  /** Whether any stretch of the floor is dished. One that is changes how the whole floor is meshed. */
+  private dished = false;
   /** Rows of obstacles, kept so the gaps between them can be checked against the wedge rule. */
   private readonly rows: { d: number; obstacles: Obstacle[] }[] = [];
 
@@ -116,6 +118,19 @@ export class Layout {
     });
   }
 
+  /**
+   * Dish the floor over a stretch: its edges `rise` above its middle, eased in and out at the
+   * ends. Marbles settle to the middle on a straight and ride up the outside in a bend.
+   */
+  dish(from: number, to: number, rise: number): void {
+    this.dished = true;
+    const ease = TUNING.dishEase;
+    this.walls.push((d, w) => {
+      const k = Math.min(1, (d - from) / ease, (to - d) / ease);
+      if (k > 0) w.dish = Math.max(w.dish, rise * k * k * (3 - 2 * k));
+    });
+  }
+
   /** A low ridge along the floor between two distances, at a fixed offset across it. */
   divider(from: number, to: number, across: number): void {
     const path: V3[] = [];
@@ -143,11 +158,13 @@ export class Layout {
     const total = c.distance;
     const half = blendStops<{ half: number }>([...this.widths, [total, { half: this.half }]]);
     const halfAt = (d: number): number => half(d).half;
-    const profile = wideProfile(total, (d) => {
-      const w = { half: halfAt(d), wallL: TUNING.wallHeight, wallR: TUNING.wallHeight, reachL: 0, reachR: 0 };
+    const shape = (d: number): Required<WideShape> => {
+      const w = { half: halfAt(d), wallL: TUNING.wallHeight, wallR: TUNING.wallHeight, reachL: 0, reachR: 0, dish: 0 };
       for (const rule of this.walls) rule(d, w);
       return w;
-    });
+    };
+    // A course with no dished floor keeps the six-point section it has always had.
+    const profile = this.dished ? dishedProfile(total, shape, TUNING.dishSegments) : wideProfile(total, shape);
     this.check(halfAt, total);
     this.checkStand(total);
     let lowest = Infinity;
@@ -161,6 +178,7 @@ export class Layout {
           next: [],
           profile,
           halfAt,
+          dishAt: this.dished ? (d) => shape(d).dish : undefined,
           assist: this.assists.length > 0 ? (d) => this.assists.reduce((most, [from, to, speed]) => (d >= from && d <= to ? Math.max(most, speed) : most), 0) : undefined,
           // Finer rings inside a loop, and for a unit either side so the floor bends into it smoothly.
           meshSpacing: c.ups.length > 0 ? (d) => (c.ups.some((u) => d > u.from - 1 && d < u.to + 1) ? TUNING.loopMeshSpacing : TUNING.meshSpacing) : undefined,
@@ -627,12 +645,14 @@ export const tippingBucket =
  * track, eased in and out over a unit at each end. `flume(...)` is the usual way in.
  */
 export const wet =
-  (o: { depth: number; flow: number; wall?: number }, ...pieces: Piece[]): Piece =>
+  (o: { depth: number; flow: number; wall?: number; dish?: number }, ...pieces: Piece[]): Piece =>
   (l) => {
     const from = l.c.distance;
     for (const piece of pieces) piece(l);
     const to = l.c.distance;
     if (o.wall !== undefined) l.tallWalls(from, to, o.wall);
+    // With a dish it is a slide. The depth is the water's in the middle; up the sides the floor comes out of it.
+    if (o.dish) l.dish(from, to, o.dish);
     l.water.push({ segment: 'course', from, to, depth: (d) => o.depth * Math.min(1, d - from, to - d), flow: () => o.flow });
   };
 
@@ -642,6 +662,17 @@ export const wet =
  */
 export const flume = (o: Run & { depth?: number; flow?: number; name?: string }): Piece =>
   wet({ depth: o.depth ?? TUNING.flumeDepth, flow: o.flow ?? TUNING.flumeFlow }, ramp({ ...o, name: o.name ?? 'flume' }));
+
+/**
+ * Feature: a water slide. A dished channel with a current down its middle: marbles gather there
+ * on a straight and swing up the outside in a bend. This is the straight; a bend, a helix or
+ * anything else that lays track is a slide when it is given `wet` with a `dish`.
+ */
+export const slide = (o: Run & { depth?: number; flow?: number; dish?: number; wall?: number; name?: string }): Piece =>
+  wet(
+    { depth: o.depth ?? TUNING.slideDepth, flow: o.flow ?? TUNING.slideFlow, dish: o.dish ?? TUNING.slideDish, wall: o.wall ?? TUNING.outsideWallHeight },
+    ramp({ run: o.run, drop: o.drop, half: o.half, ease: o.ease, name: o.name ?? 'slide' }),
+  );
 
 /**
  * Mixer and brake: deep, nearly still water. The floor dips under a level surface and comes back

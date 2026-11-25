@@ -19,6 +19,7 @@ import {
   pickup,
   ramp,
   regroupGate,
+  slide,
   spinners,
   splashPool,
   squeeze,
@@ -73,6 +74,7 @@ export const KINDS = {
   lift: kind(lift, 'Feature: paddles push the field up a ramp in batches. It gives height back.', { run: 8, climb: 3, landing: 1.5 }, { lead: 1, holdBack: 6, spacing: TUNING.liftSpacing, speed: TUNING.liftSpeed }),
   tippingBucket: kind(tippingBucket, 'Regroup: a tray that collects `load` marbles and tips them off together.', { run: 10, drop: 1.2, at: 4, load: 30 }, { length: TUNING.bucketLength, maxWait: TUNING.bucketMaxWait, holdBack: 4, ...width }),
   flume: kind(flume, 'Feature: a channel of fast shallow water. Quick even where it is nearly level.', { run: 14, drop: 0.7 }, { depth: TUNING.flumeDepth, flow: TUNING.flumeFlow, name: 'flume', ...width }),
+  slide: kind(slide, 'Feature: a water slide, a dished channel of running water. This is a straight one: give a sweeper or a helix `wet` with a `dish` for a bend.', { run: 12, drop: 1.6 }, { depth: TUNING.slideDepth, flow: TUNING.slideFlow, dish: TUNING.slideDish, wall: TUNING.outsideWallHeight, name: 'slide', ...width }),
   splashPool: kind(splashPool, 'Mixer and brake: deep, nearly still water. Put a gate at its lip or it regroups nobody.', { run: 10, drop: 0.3 }, { depth: TUNING.poolDepth, flow: TUNING.poolFlow, inRun: 2, outRun: 3 }),
   bowl: kind(bowl, 'Mixer: a wet cone the field circles and drops through. Needs a pack.', {}, {
     side: 1,
@@ -103,6 +105,8 @@ export interface Wet {
   depth: number;
   flow: number;
   wall?: number;
+  /** How far the floor's edges stand above its middle. With one, the piece is a slide. */
+  dish?: number;
 }
 
 /** One piece of a course: its kind, its options, and optionally water over it and a note on why it is there. */
