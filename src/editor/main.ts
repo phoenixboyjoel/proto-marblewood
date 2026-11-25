@@ -121,18 +121,21 @@ const heightAt = (distance: number): number => {
   return best.pos[1];
 };
 
-/** Numbers too big to be meant: a slip of the finger must not build a million pegs. */
-function tooBig(value: unknown): boolean {
-  if (typeof value === 'number') return Math.abs(value) > 500;
-  if (Array.isArray(value)) return value.some(tooBig);
-  if (value && typeof value === 'object') return Object.values(value).some(tooBig);
+/**
+ * Numbers too big to be meant: a slip of the finger must not build a million pegs. A turn is in
+ * degrees, and a helix of several turns is meant: that may be ten turns either way.
+ */
+function tooBig(value: unknown, key = ''): boolean {
+  if (typeof value === 'number') return Math.abs(value) > (key === 'degrees' ? 3600 : 500);
+  if (Array.isArray(value)) return value.some((v) => tooBig(v));
+  if (value && typeof value === 'object') return Object.entries(value).some(([k, v]) => tooBig(v, k));
   return false;
 }
 
 function rebuild(): void {
   const problems = courseProblems(course);
   course.pieces.forEach((p, i) => {
-    if (tooBig(p)) problems.push(`Piece ${i + 1} (${p.piece}) has a number over 500 in it`);
+    if (tooBig(p)) problems.push(`Piece ${i + 1} (${p.piece}) has a number in it too big to be meant`);
   });
   let fresh: Laid | null = null;
   if (problems.length === 0) {
