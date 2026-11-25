@@ -1913,8 +1913,8 @@ the bound is a water-course bound, or a dry course needs a piece that does not e
 that lets a held field go all at once, as the pad does, and not through a gate one row at a
 time. That is Joel's to decide, and not built.
 
-**Not verified:** the reworked course has not been looked at in the browser at all. Each trial
-was three races. The quarter-way figure moved by a tenth between two five-race runs of nearly the
+**Not verified:** the reworked course was looked at once, in its opening shot, and builds as
+expected; no race on it was watched. Each trial was three races. The quarter-way figure moved by a tenth between two five-race runs of nearly the
 same course, and part of any low figure on this course is marbles falling at the balcony and
 being put back, which reads as mixing and is not. The pegboard was tried at two sizes.
 
