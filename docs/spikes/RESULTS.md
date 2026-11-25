@@ -1676,6 +1676,88 @@ were wound into the start lane by the test's own layout and are not counted; the
 the re-run, wound the other way. The top speeds the script printed were of marbles dropping onto
 the pad and say nothing about the pieces; they are not quoted.
 
+## A bigger course, `grand`, and a camera that shows it (2026-11-24)
+
+Joel: bigger and bolder, and a race on a big course about 90 seconds. `courses/grand.json`, made
+in the editor from a copy of `sprint`, to the sizes the last section found would hold. The id is
+a working one.
+
+Pad, a light peg field, a 45-degree plunge of ten units, a bend, a jump of 5 (today's is 1.5), a
+floor to gather on with a hold for nearly the whole field, pendulums, the balcony, a dogleg, a
+loop of radius 6 (twelve units tall; today's is 2.5), a long bend, a helix tower of three turns
+falling 18, a second hold, pegs, the line. **382.9 units long, falling 53.4**: the longest dry
+course before it was 163 long and fell about 20.
+
+| Measure | Bound | Five races of 300 | |
+|---|---|---|---|
+| Everyone finishes | 100% | all home | pass |
+| First finisher | about 90 s, Joel's for a big course | 99.6 to 102.9 s | ten seconds long |
+| 90% home after the first | under 35 s | 27.0 to 31.2 s | pass |
+| Resets | under 5% | 0.3 to 1.0% | pass |
+| Marbles taking a skip | 3 to 15% | 4.3 to 8.0% | pass |
+| Start order kept | under 0.4 | 0.25 to 0.36 | pass |
+| Quarter-way order kept | under 0.5 | 0.74 to 0.77 | **over** |
+| Step time, 99th percentile | under 8.3 ms | 7.3 to 8.1 ms | pass, narrowly |
+
+The race report and the editor's Measure give the same ranges on all five seeds
+(`race-latest-course-grand.json`).
+
+**Tried on the way** (three races each, in the editor; several things changed in most passes, so
+what did what is partly inference).
+
+| Pass | Changed going in | Result |
+|---|---|---|
+| 1 | The first layout, with the jump straight after the balcony | The jump lost 40 marbles a race; alone, fed a stream, the same jump lost none or one. The bend after the loop lost 5 a race. Resets 17 to 21% |
+| 2 | The jump moved up to straight after the first bend, where the field is strung out; pendulums on the pack in place of steps; a wider bend after the loop | No falls at the jump. The lanes threw 10 a race over their walls at this speed and mixed nothing. 90% home 44 to 58 s after the first |
+| 3 | A plain wide floor in place of the lanes; the hold made to wait for 80% of the field; balcony and helix widened | Quarter-way order 0.37 to 0.45, the only time any course has been under 0.5. But 90% home 39 to 45 s after the first, resets 5 to 6%, skips 0.7 to 2.3% |
+| 4 | A longer landing; felt after the loop; a steeper helix; the balcony part of the way back | Worse on most rows: 90% home 42 to 56 s, quarter-way 0.52 to 0.61. The course varies a good deal from one set of three races to the next |
+| 5 | The hold waits for 92%; felt at the head of the gathering floor; the first pegs as wide as the pad; the narrow balcony again | Every bound but quarter-way order (0.69 to 0.80): 90% home 24 to 27 s after the first, resets under 1%. First home 104 to 110 s |
+| 6 | A wide balcony with a trampoline beside its low wall, for pass 3's mixing with skips; two rows of pegs off the pad, not four; the last hold 10 s | Neither: skips 0.3 to 1.0%, quarter-way 0.73 to 0.79. First home 99 to 101 s |
+| Kept | Pass 5's narrow balcony, with pass 6's pegs and last hold | The table above |
+
+The census before pass 5 showed why the tail was long: the hold waited for 80%, so the marble
+that marks "90% home" was always one that had missed it.
+
+**What it showed.**
+
+- **A jump is fed a stream, like a loop.** A pack off a balcony goes over in a heap and a
+  seventh of it misses.
+- **A hold has to wait for more than nine in ten**, or the 90%-home bound is being measured on
+  the marbles it left behind.
+- **Fast arrivals and a queue do not mix.** What comes off a jump or out of a loop at speed has
+  to be slowed before it reaches anything waiting: felt on the floor did it both times.
+- **Lanes are for a slow field.** At this speed their dividers are ramps.
+- **The middle of the course mixes nothing**: order is kept through the jump, the hold, the
+  pendulums, the loop and the helix. What decides it is the start, the balcony and the last
+  pegs, where the winner comes from 16th. Pass 3 did mix, and what made it do so was not found.
+
+**The camera** (`stage.ts`). It stood about fourteen units from the leaders at all times, so
+nothing on a course could look big.
+
+- **A race opens on the whole course**, held for two and a half seconds, then comes down to the
+  leaders over three.
+- **It stands back for the big pieces**: further off the faster the leaders are going and the
+  further apart they are, up to a little over twice as far. Three times, tried first, made a
+  marble a speck.
+- **Supports under a loop's foot and a jump's run-up** (`dressing.ts`), which had none: a
+  support was refused anywhere marbles are carried along, where what it needs to avoid is only
+  where there is no floor. A jump's gap still gets none.
+- **The editor takes a helix of several turns.** It had refused any number over 500 as a slip of
+  the finger, and three turns is 1080 degrees.
+
+Seen in the browser: the opening shot with the whole course in it (the plunge on tall columns,
+the loop, the helix tower); the plunge and the first bend with the field on them; the hold with
+the loop beyond it; the balcony's hairpin; the helix from above.
+
+**Not verified:** all of it was seen in still pictures from a pane drawing a few frames a second,
+so the camera's movement (the descent, the standing back and coming in) has not been watched. In
+that pane the descent is slow, because the camera eases by the frame; at a normal frame rate it
+should take the three seconds it is given, and that is not checked. Ten seconds over the 90 asked
+for: a turn off the helix would take about seven, at the cost of the tallest thing on the course.
+Step time is close to the budget and was measured with a browser race running beside it. The
+course was not raced with cards, events, wood or pickups off. The upper turns of the helix stand
+on nothing: a support cannot go where track is beneath it. No other course was made bigger.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.

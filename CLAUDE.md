@@ -71,6 +71,8 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     floor at the top, on a collision surface ringed every 0.125 inside the turn: at the usual 0.5
     a marble hops off every join. A gate before the loop tripled the falls and put steps over
     budget. A corkscrew is wound at about 20 degrees; at 30 a rolling marble will not follow it.
+    A jump is the same: fed the pack off a balcony it lost 40 marbles a race, and fed a stream,
+    none. And what leaves any of them fast is slowed (felt on the floor) before it meets a queue.
 
 17. **A slide is water on a dished floor, and a dish anywhere changes the floor everywhere**
     (`wet` with a `dish`, `slide` in `pieces.ts`). A course with a dished stretch is meshed with
