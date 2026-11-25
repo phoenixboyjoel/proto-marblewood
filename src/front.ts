@@ -134,7 +134,7 @@ function sketch(canvas: HTMLCanvasElement, track: Track): void {
       const b = track.samples[i];
       // Two samples far apart are not joined by floor: a jump's gap, or the next segment.
       if (Math.hypot(b.pos[0] - a.pos[0], b.pos[2] - a.pos[2]) > 3) continue;
-      g.strokeStyle = edge ? '#8a5a1e' : b.depth > 0 ? '#3aa0dc' : '#dcae72';
+      g.strokeStyle = edge ? '#a878e8' : b.depth > 0 ? '#3aa0dc' : '#ffc044';
       g.lineWidth = Math.max(2, b.half * 2 * scale) + (edge ? 3 : 0);
       g.beginPath();
       g.moveTo(...at(a.pos));
