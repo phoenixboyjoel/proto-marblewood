@@ -1,54 +1,54 @@
 {
-  "when": "2026-11-24T05:16:07.681Z",
+  "when": "2026-11-25T00:05:02.421Z",
   "format": "heats",
   "rows": [
     {
       "seed": "heats-0",
       "rounds": 3,
       "through": 150,
-      "heatSeconds": "92.5 95.3",
-      "finalSeconds": 101,
-      "sessionSeconds": 298.9,
-      "winnerHeatPlace": 23,
-      "heatToFinal": -0.02,
+      "heatSeconds": "98.4 96.9",
+      "finalSeconds": 93.7,
+      "sessionSeconds": 299,
+      "winnerHeatPlace": 123,
+      "heatToFinal": -0.04,
       "topTenFromHeatTopTen": 0,
-      "stepP99": 5.2
+      "stepP99": 5.42
     },
     {
       "seed": "heats-1",
       "rounds": 3,
       "through": 150,
-      "heatSeconds": "99.1 97.9",
-      "finalSeconds": 92.3,
-      "sessionSeconds": 299.3,
-      "winnerHeatPlace": 49,
-      "heatToFinal": -0.03,
-      "topTenFromHeatTopTen": 1,
-      "stepP99": 5.58
+      "heatSeconds": "95 96.2",
+      "finalSeconds": 94.9,
+      "sessionSeconds": 296,
+      "winnerHeatPlace": 72,
+      "heatToFinal": -0.04,
+      "topTenFromHeatTopTen": 2,
+      "stepP99": 5.47
     },
     {
       "seed": "heats-2",
       "rounds": 3,
       "through": 150,
-      "heatSeconds": "99.2 98.1",
-      "finalSeconds": 93,
-      "sessionSeconds": 300.2,
-      "winnerHeatPlace": 46,
-      "heatToFinal": 0.07,
-      "topTenFromHeatTopTen": 0,
-      "stepP99": 5.73
+      "heatSeconds": "91.6 97.5",
+      "finalSeconds": 92.9,
+      "sessionSeconds": 292,
+      "winnerHeatPlace": 26,
+      "heatToFinal": 0.04,
+      "topTenFromHeatTopTen": 1,
+      "stepP99": 6.08
     },
     {
       "seed": "heats-3",
       "rounds": 3,
       "through": 150,
-      "heatSeconds": "103.1 91.7",
-      "finalSeconds": 99.2,
-      "sessionSeconds": 304,
-      "winnerHeatPlace": 149,
-      "heatToFinal": -0.17,
-      "topTenFromHeatTopTen": 0,
-      "stepP99": 5.48
+      "heatSeconds": "98.4 94.3",
+      "finalSeconds": 95.3,
+      "sessionSeconds": 297.9,
+      "winnerHeatPlace": 148,
+      "heatToFinal": -0.11,
+      "topTenFromHeatTopTen": 1,
+      "stepP99": 5.7
     }
   ]
 }
