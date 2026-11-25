@@ -2225,6 +2225,59 @@ they will sit on top of each other. In a water race the wooden marbles are drawn
 viewers' looks and not as wood. It was not raced with cards or events. The stand-in is not
 reproducible from a seed. Every word on the lobby is a working label.
 
+## The Deck: a host runs the Stage (2026-11-25)
+
+Until now a lobby opened and closed on a clock. The Deck (`src/deck.ts`, at `?deck=1`, "Host a
+channel" on the front page) is the streamer's page: it draws no race and runs one.
+
+- **Stage.** Which course, the Stage's address to put in an OBS browser source, and a button to
+  open a Stage in a window to try it. It says whether a Stage is on the room.
+- **Race.** Open the lobby for 15, 25, 45 or 90 seconds or until started by hand; start the race
+  with whoever is in; stop. A tick box has the next lobby open by itself when a race is done.
+  One line says how things stand: how many are in and how long is left, how long the race has
+  run and how many are home, or the first three by name.
+- **Crowd events.** The five there are, called in the race being run. The Stage announces one
+  on its signboard before it acts, as it does a crowd's.
+- **Viewers.** Who is in the lobby or the race, with each marble's colours, and a box to find
+  one. Point one out, as `!me` does. Take one out: they are gone from the lobby and from every
+  race after, and a marble of theirs already racing races on with no name on it.
+- **How the Stage is doing.** Frames a second, step time against the budget, late ticks, the
+  graphics card and the sound, and in red: software drawing, a lost graphics context, no
+  sound, or under 30 frames a second.
+
+A Stage with `?room=CODE` in its address waits for a host ("WAITING FOR THE HOST") and does what
+a Deck on that room asks. A Stage without one goes round on its clock as before.
+
+**What they say to each other** is `src/core/room.ts`: nine messages from the Deck, and from
+the Stage, four times a second, everything a host is shown. **How it travels is a stand-in.**
+There is no server yet, so it goes over a BroadcastChannel, which reaches other pages of the
+same site in the same browser and nothing else. A Deck in a browser will not reach a Stage in
+OBS, and the Deck says so. In `docs/design.md` both talk to the channel's room on a server, and
+there the messages can stay as they are.
+
+- **The Stage's clock is a timer now, not its frames.** A browser draws nothing for a tab that
+  is not being looked at, and a streamer looks at the Deck. A lobby run by frames never closed
+  with the Stage in a background tab.
+- **Changing course reloads the Stage** onto it, since a Stage is built for one course. Whoever
+  was waiting has to join again.
+
+Seen in the browser, with a Deck in one tab and a Stage in another: the Stage waiting for a
+host and the Deck finding it; a lobby opened from the Deck and filling; a viewer taken out, off
+the list while still talking in chat; the race started; a tailwind called and announced on the
+Stage's signboard; a marble pointed out, with its ring and name; the Deck's line going from
+lobby to race to "Result: 1 QuietNettle7, 2 NimbleMarrow, 3 MistyPebble71"; Stop; the course
+changed to `timber` and the Stage coming back on it; a lobby open until started; the tick box.
+
+**Not in this:** a server, so no Stage in OBS can be hosted yet. No login, no moderators, no
+stage key: whoever opens the Deck on a room is its host. No choice of mode or ruleset, no
+camera, no ban list kept beyond the page. The Stage's address shows the room's code to anyone
+who sees it.
+
+**Not verified:** in OBS, nothing. Taking a viewer out during a race; setting the clock again on
+an open lobby; stopping mid-race; the next lobby opening by itself under a host: none was tried.
+The warning for under 30 frames a second showed, because the Stage was in a background tab,
+which is what it says may be the cause. Every word on the Deck is a working label.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.

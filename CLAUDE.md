@@ -102,11 +102,17 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     (`src/core/chatters.ts`) and Twitch, when there is one, feed the same lobby. A line that is
     not a command is dropped where it is read and kept nowhere. A look is fixed when the race its
     marble is in begins. The page's `Session` (`src/session.ts`) stands in for the channel's room.
+20. **A Deck and a Stage talk in the messages of `src/core/room.ts`, and for now over a
+    BroadcastChannel**: other pages of the same site in the same browser, and nothing else. It is
+    the shape of the messages that is meant to last, not the way they travel. **The session's
+    clock is a timer, not the page's frames**: a tab nobody is looking at draws nothing, and a
+    streamer looks at the Deck.
 
 ## Commands
 
 - `npm run dev` serves the front page on http://localhost:5192: a list of courses, and a click
-  races one (`src/front.ts`). With `?marble=1` it is the Your marble page, where a visitor picks
+  races one (`src/front.ts`). With `?deck=1` it is the Deck, where a host runs a Stage that has
+  `?room=CODE` in its address, in the same browser (`src/deck.ts`). With `?marble=1` it is the Your marble page, where a visitor picks
   a look that is kept in their browser (`src/marble.ts`, `src/yours.ts`). The same address with a scenario, a course or a format is the Stage,
   with nothing to click
   (`?scenario=wide|machines|water|climb|river|stunt|rush|regatta|funnel|sprint|bowl|pileup|jam|loop-tube|loop-open|skip`,
