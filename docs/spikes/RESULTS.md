@@ -1628,6 +1628,16 @@ on the front page ("Look: the kit / wood") or by `?look=wood` on a race.
 mine, picked by eye in one sitting, and the boards are a shade of paint, not a grain. The same
 frame-rate caveat as the kit look applies: unmeasured.
 
+## The look is wood (2026-11-24)
+
+Joel saw both and chose wood. It is the default now: a race is a wooden playset with nothing
+asked. The switch is off the front page, which is back to a heading and the cards. `?look=kit`
+on the front page or on a race still shows the Kenney kit's own colours.
+
+Checked: the front page with no switch and its pictures in wood; a race from it in wood; the kit's
+colours with `?look=kit`, on the page and carried into a race and back. Not verified: the same as
+for the two looks above.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
