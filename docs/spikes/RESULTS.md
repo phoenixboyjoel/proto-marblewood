@@ -1297,7 +1297,8 @@ times a course.
 - **Resets fell by half to seven eighths on every record.** With cards, races over the 5% bound
   on resets went from 8 of 20 to none on wide, and from 9 of 10 to 2 on climb.
 - **Everyone is home in every race**, as before. In the finish report all ten wide races now have
-  all 300 home inside its window, where two had 298 or 299; climb has 298 to 300, from 296 to 300.
+  all 300 home inside its window, where three had 298 or 299; on climb five of ten do, where one
+  did.
 - **Order is where it was.** Quarter-way order on the plain courses is unchanged in the mean
   (0.58 and 0.59 on wide, 0.58 both times on climb) and start order is inside the same range. On
   these two courses the lanes mixed nothing before and mix nothing now (0.99 to 1.00 kept): the
