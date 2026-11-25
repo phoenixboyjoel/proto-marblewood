@@ -29,6 +29,8 @@ export class Stage {
    */
   private yours = -1;
   private readonly yoursAt = new THREE.Vector3();
+  /** Whether the camera goes with the viewer's own marble in place of the leaders. */
+  private follow = false;
   private readonly marker = new THREE.Group();
   private readonly count: number;
   private readonly seed: string;
@@ -342,6 +344,11 @@ export class Stage {
     this.skin.set(marble, look);
   }
 
+  /** Have the camera go with the viewer's own marble, in place of the leaders. Nothing without one. */
+  setFollow(on: boolean): void {
+    this.follow = on;
+  }
+
   /** Which marble is the viewer's own, to be marked. -1 for none. */
   setYours(marble: number): void {
     this.yours = marble >= 0 && marble < this.count ? marble : -1;
@@ -557,15 +564,18 @@ export class Stage {
         z += currP[i * 3 + 2];
       }
       const middle = this.aim.set(x / leaders.length, y / leaders.length, z / leaders.length);
+      // With the viewer's own marble, if they asked: it is the middle, and nothing is apart from it.
+      const own = this.follow && this.yours >= 0;
+      if (own) middle.copy(this.yoursAt);
       // How fast the leaders are going, smoothed: who the leaders are changes from tick to tick, and so does their middle.
       const moved = dt > 0 ? Math.min(25, middle.distanceTo(this.leadersAt) / dt) : 0;
       this.leadersAt.copy(middle);
       this.pace += (moved - this.pace) * (1 - Math.exp(-dt * 1.5));
       let apart = 0;
-      for (const i of leaders) apart = Math.max(apart, Math.hypot(currP[i * 3] - middle.x, currP[i * 3 + 1] - middle.y, currP[i * 3 + 2] - middle.z));
+      if (!own) for (const i of leaders) apart = Math.max(apart, Math.hypot(currP[i * 3] - middle.x, currP[i * 3 + 1] - middle.y, currP[i * 3 + 2] - middle.z));
       // Further back the faster they go and the further apart they are, to a little over twice as
       // far: at three times, as first tried, a marble was a speck. It comes in more slowly than it goes out.
-      const want = 1 + Math.min(0.8, this.pace / 12) + Math.min(0.5, apart / 10);
+      const want = (1 + Math.min(0.8, this.pace / 12) + Math.min(0.5, apart / 10)) * (own ? TUNING.cameraFollowClose : 1);
       this.back += (want - this.back) * (1 - Math.exp(-dt * (want > this.back ? 2 : 0.7)));
       // The opening: the whole course held for a moment, then down to the leaders.
       const opening = Math.max(0, Math.min(1, (seconds - TUNING.cameraOpenSeconds) / TUNING.cameraDescendSeconds));

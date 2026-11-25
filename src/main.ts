@@ -5,7 +5,7 @@ import { TUNING } from './core/tuning.ts';
 import { ENGINES, type EngineName } from './core/world.ts';
 import { Stage } from './render/stage.ts';
 import type { PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StartMessage, TickMessage } from './sim/worker.ts';
-import { loadLook, swatch } from './yours.ts';
+import { loadFollow, loadLook, saveFollow, swatch } from './yours.ts';
 
 /**
  * The Stage for Phase 0: the race, full window, nothing to click. Point an OBS Browser Source at
@@ -342,7 +342,22 @@ you.style.cssText = `position:fixed;left:14px;top:60px;display:flex;align-items:
 const youDot = document.createElement('span');
 youDot.style.cssText = `width:22px;height:22px;border-radius:50%;background:${swatch(myLook)};border:2px solid #3a2a12`;
 const youPlace = document.createElement('span');
-you.append(youDot, youPlace);
+// The camera goes with the leaders unless they ask for their own marble; what they asked last is kept.
+let following = loadFollow();
+const followButton = document.createElement('button');
+followButton.type = 'button';
+followButton.textContent = 'Follow';
+const showFollow = (): void => {
+  followButton.setAttribute('aria-pressed', String(following));
+  followButton.style.cssText = `${linkStyle}padding:2px 10px;margin-left:4px;cursor:pointer;${following ? 'background:#3a2a12;color:#f6e6c4;' : ''}`;
+};
+followButton.addEventListener('click', () => {
+  following = !following;
+  saveFollow(following);
+  showFollow();
+});
+showFollow();
+you.append(youDot, youPlace, followButton);
 you.hidden = true;
 if (yours >= 0) document.body.append(you);
 let resultsFor = '';
@@ -420,6 +435,9 @@ const frame = (now: number): void => {
     // Three home is a result; fewer when there are fewer to come home.
     if (menu && last.podium.length >= Math.min(3, scenario === 'rush' ? count / TUNING.raftCrew : count)) showResults(last.podium, last.watched);
     if (last.watched) {
+      // Once it is home it is in the stands, and the race is still on: back to the leaders.
+      stage.setFollow(following && !last.watched.home);
+      followButton.hidden = last.watched.home;
       you.hidden = false;
       youPlace.textContent = `YOU  ${last.watched.place} of ${count}${last.watched.home ? '  home' : ''}`;
     }

@@ -26,6 +26,25 @@ export function saveLook(look: MarbleLook): void {
   }
 }
 
+const FOLLOW = 'marblewood.follow';
+
+/** Whether they last asked for the camera to go with their marble. */
+export function loadFollow(): boolean {
+  try {
+    return localStorage.getItem(FOLLOW) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function saveFollow(on: boolean): void {
+  try {
+    localStorage.setItem(FOLLOW, on ? '1' : '0');
+  } catch {
+    // Not kept.
+  }
+}
+
 /** A look as a CSS background, for a dot beside a name: its three colours and a glint. Not the pattern. */
 export function swatch(look: MarbleLook): string {
   const [a, b, c] = look.colours;

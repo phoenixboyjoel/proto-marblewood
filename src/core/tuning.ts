@@ -300,6 +300,8 @@ export const TUNING = {
   yoursRing: [1.5, 1.9],
   yoursPointer: 3.4,
   yoursNear: 14,
+  /** How much nearer the camera stands to one marble it is following than to the leaders: one marble is small. */
+  cameraFollowClose: 0.6,
   /** How many marbles a split shows, and for how long. */
   splitRows: 5,
   splitShowSeconds: 6,

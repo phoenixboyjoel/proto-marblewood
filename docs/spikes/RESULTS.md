@@ -2144,6 +2144,25 @@ pictures. The marker was seen in two stills. The pattern, colour, slider and shu
 were worked by a script and the look read back; nobody has used them by hand. The site was rebuilt and the new files are served; the page on the site itself
 was not opened. Every word on the page and the sign is a working label.
 
+## The camera can follow your marble (2026-11-25)
+
+Joel asked for it after the Your marble page. A Follow button beside the "YOU 121 of 300" sign
+on a front-page race. Pressed, the camera goes with the visitor's own marble in place of the
+leaders, and stands nearer than it does to the leaders (0.6 of the distance, `cameraFollowClose`),
+since one marble is small. The opening shot of the whole course is kept. Once the marble is home
+the camera goes back to the leaders and the button goes away. What was asked last is kept in the
+browser, so it holds from race to race. The Stage for OBS has no viewer and is unchanged.
+
+Seen in the browser: the button, pressed and kept; two stills of a race on `grand` with the
+ring in the middle of the frame, at the hold and on the pendulums, while the leaders were
+elsewhere.
+
+**Not verified:** the pane draws about a frame a second, and the camera eases by the frame, so
+how near it stands and how it moves were not seen: in both stills it was still far off. What it
+does when the marble is put back at a checkpoint, the hand-back to the leaders when the marble
+gets home, and switching Follow off mid-race were not looked at. `cameraFollowClose` is a first
+guess.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
