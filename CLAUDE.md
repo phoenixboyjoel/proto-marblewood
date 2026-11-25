@@ -72,6 +72,12 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     a marble hops off every join. A gate before the loop tripled the falls and put steps over
     budget. A corkscrew is wound at about 20 degrees; at 30 a rolling marble will not follow it.
 
+17. **A slide is water on a dished floor, and a dish anywhere changes the floor everywhere**
+    (`wet` with a `dish`, `slide` in `pieces.ts`). A course with a dished stretch is meshed with
+    the denser floor from end to end, so adding a slide to a course moves every result recorded on
+    it. A slide carries the field at one speed and mixes nothing: give it a pack piece before or
+    after (rule 10).
+
 ## Commands
 
 - `npm run dev` serves the front page on http://localhost:5192: a list of courses, and a click

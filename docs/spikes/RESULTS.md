@@ -1434,6 +1434,96 @@ The cost of the water on a slow GPU or a phone is not measured. The bowl was see
 distance, and the funnel not at all. Spray is drawn as dots facing the camera, which will read worse
 close up than from where the race camera sits.
 
+## The slide, and a course built of it: `slides` (2026-11-24)
+
+Every floor until now was flat between upright walls, so water on it was a wet road. A slide is
+a dished floor: its edges stand above its middle, on the arc of a circle.
+
+**Built.**
+
+- **A dished floor** (`dishedProfile` in `mesh.ts`, `Layout.dish` in `pieces.ts`). The floor is
+  laid in eight strips across so it can curve, eased from flat and back over two units.
+- **A slide is water on a dish.** `wet` takes a `dish`: any piece that lays track becomes a slide
+  with `"wet": {"depth": 0.3, "flow": 6, "dish": 0.5}`. The depth is the water's in the middle;
+  up the sides the floor comes out of it, so the water lies in a band down the channel.
+  `slide` is the straight one, as `flume` is the straight wet ramp. It is in `KINDS`, so the
+  editor has it.
+- **A marble up a bank is on the track.** Progress allowed 0.375 off the floor's own height
+  before calling a marble airborne; on a dish that height now follows the floor.
+- **Only a course with a dish in it changes.** Every ring of a mesh has the same number of
+  points, so a course with a dished stretch anywhere is meshed with the denser floor throughout,
+  and a course with none keeps the six-point section it had. Wide (two races) and river (one)
+  are identical to their recorded rows.
+
+**The slide on its own** (a straight, a bend each way, 300 marbles, two races): all home, no
+resets, nobody over a wall.
+
+| Where | Mean distance from the middle | Mean offset to one side | Furthest out |
+|---|---|---|---|
+| Flat ramp before it (half-width 2) | 1.05 | 0.02 | 2.38 |
+| Slide, straight | 0.55 | -0.01 | 1.78 |
+| Slide, bend one way | 0.87 | -0.84 | 1.80 |
+| Slide, bend the other way | 0.87 | 0.85 | 1.80 |
+
+On a straight the field gathers down the middle; in a bend all of it rides up the outside,
+about 0.85 from the centre line and 0.12 higher, and swaps sides for the bend the other way.
+
+**The course.** `courses/slides.json`, made in the editor from a copy of `sprint`. The id is a
+working one. Pad, rapids (pegs in running water, on the pack), a slide straight, a slide bend,
+another straight, a splash pool with a sluice, the narrows and the balcony, a slide dogleg, a
+slide helix, a wet pen with a hold, the bowl, the line. 200.1 units long, falling 23.3.
+
+It is not water from top to bottom, which is what was promised: the narrows, the balcony and the
+run to the line are dry, about 50 of the 200 units. Water over the balcony's low wall was not tried.
+
+| Measure | Bound | Five races of 300 | |
+|---|---|---|---|
+| Everyone finishes | 100% | all home | pass |
+| First finisher | not set (`TODO(joel)`) | 65.2 to 67.1 s | |
+| 90% home after the first | under 35 s | 20.7 to 23.0 s | pass |
+| Resets | under 5% | 0.3 to 1.3% | pass |
+| Marbles taking a skip | 3 to 15% | 7.0 to 10.7% | pass |
+| Start order kept | under 0.4 | 0.15 to 0.20 | pass |
+| Quarter-way order kept | under 0.5 | 0.50 to 0.60, mean 0.55 | **over** |
+| Step time, 99th percentile | under 8.3 ms | 6.7 to 7.4 ms | pass |
+
+These are the race report's (`race-latest-course-slides.json`). The editor's Measure gave the same
+ranges on the first three seeds.
+
+| Tried, three races each in the editor | Quarter-way | What else |
+|---|---|---|
+| First layout: slides, pool, balcony, helix, and pegs in water as the finale | 0.90 to 0.92 | A procession. Fast water carries everyone at one speed: every slide kept 1.00 of the order |
+| Pegs moved to the pack off the pad; the bowl as the finale behind a 6 s hold | 0.53 to 0.57 | Start order from 0.36-0.39 to 0.16-0.23. The bowl kept 0.96: the leaders reached it strung out |
+| The hold before the bowl 12 s, not 6 | 0.50 to 0.56 | The bowl keeps 0.92 to 0.94, and the winner is about 11th or 12th going into it. 90% home is sooner, not later: 21 to 23 s after the first, from 25 to 27 |
+
+**What it showed.**
+
+- **A slide does not mix.** It is the thing to watch, not the thing that decides: order through
+  each slide is kept exactly. What mixes on this course is the rapids on the pack (0.73 kept),
+  the pool with its sluice (0.76), the balcony (0.90) and the bowl (0.94).
+- **The bowl decides the finish when it is given a pack.** The winner is on average 9th going
+  into the pen and 12th into the bowl.
+- **The balcony works straight after the pool**, with no trampoline: 7 to 11% skip. The river
+  needed one.
+- **With a quarter of the field in wood** (three races; the front page races it so): all home,
+  resets 0 to 1, skippers 8.3 to 9.7%, quarter-way 0.42 to 0.57. No wooden marble won.
+
+**Also fixed.** Saving a course in the editor had begun to reload the editor, losing the Measure
+results on the page. The build's bundling of saved courses (`saved.ts`) had been loaded by the
+dev front page, which made the dev server watch `courses/` and reload every open page on a save.
+The dev front page now reads the course files through the dev server and never loads it. And the
+split board, a fixed size, covered most of a small screen; it now scales with the window.
+
+**Not verified:** nobody has watched this course race at full rate; it was seen in still pictures
+from a pane drawing a few frames a second. The dish shows in those: water down the middle, dry
+floor up the banks. The step time is close to the budget (median 4.5 to 4.9 ms against 2.3 to 4.0
+on wide, 99th percentile up to 7.4 of 8.3) and was measured with a browser race running beside
+it; the denser floor is the likely cost and was not separated out. Two marbles a race go over the
+pool's wall ("pool: fell off 6" in three races) and are put back; why was not looked into. The
+slide's numbers (dish 0.5, depth 0.3, flow 6) are first guesses that worked, not tuned. A dry
+dish, a dished helix alone, and a slide under cards, events or pickups were not raced. The helix
+was not looked at on screen.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
