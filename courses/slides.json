@@ -1,0 +1,25 @@
+{
+  "name": "slides",
+  "pieces": [
+    {"piece":"startPad","run":14,"drop":2.4,"half":2.6,"wall":1.5,"columns":11,"layers":3},
+    {"piece":"pegField","run":10,"drop":1.4,"first":3.5,"rowGap":1.6,"count":4,"rows":[[-1.2,0,1.2],[-0.6,0.6]],"name":"rapids","half":2,"ease":3,"wet":{"depth":0.22,"flow":4,"wall":1.1}},
+    {"piece":"slide","run":12,"drop":1.6,"name":"drop","half":2,"ease":3},
+    {"piece":"cardMarker"},
+    {"piece":"sweeper","degrees":180,"radius":6,"drop":2,"wet":{"depth":0.3,"flow":6,"dish":0.5,"wall":1.1}},
+    {"piece":"slide","run":8,"drop":1,"name":"run"},
+    {"piece":"splashPool","run":10,"drop":0.3},
+    {"piece":"regroupGate","holdBack":9},
+    {"piece":"ramp","name":"narrows","run":5,"drop":0.7,"half":1.4,"ease":4},
+    {"piece":"cardMarker","ahead":3},
+    {"piece":"balcony","run":14,"drop":1,"degrees":-180,"radius":1.5,"turnDrop":0.5},
+    {"piece":"cardMarker"},
+    {"piece":"sweeper","degrees":45,"radius":6,"drop":0.6,"half":1.6,"ease":4,"wet":{"depth":0.3,"flow":6,"dish":0.4,"wall":1.1}},
+    {"piece":"sweeper","degrees":-45,"radius":6,"drop":0.6,"wet":{"depth":0.3,"flow":6,"dish":0.4,"wall":1.1}},
+    {"piece":"helix","degrees":360,"radius":4,"drop":4,"wet":{"depth":0.3,"flow":6,"dish":0.4,"wall":1.1}},
+    {"piece":"ramp","run":8,"drop":0.7,"name":"pen","half":2.6,"ease":4,"wet":{"depth":0.22,"flow":4}},
+    {"piece":"regroupGate","holdBack":9,"maxWait":12},
+    {"piece":"bowl","side":1},
+    {"piece":"cardMarker"},
+    {"piece":"finishLine","run":12,"drop":0.8}
+  ]
+}

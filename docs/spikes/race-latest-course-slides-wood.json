@@ -1,0 +1,255 @@
+{
+  "when": "2026-11-25T01:05:12.144Z",
+  "scenario": "course-slides",
+  "marbles": 300,
+  "without": [],
+  "cards": false,
+  "flat": false,
+  "wood": 0.25,
+  "events": [],
+  "pickups": true,
+  "materialTable": [
+    {
+      "material": "glass",
+      "share": 0.76,
+      "place": 130.6,
+      "inErrors": -6,
+      "topTen": 1,
+      "wins": 1
+    },
+    {
+      "material": "wood",
+      "share": 0.24,
+      "place": 214.7,
+      "inErrors": 10.8,
+      "topTen": 0,
+      "wins": 0
+    }
+  ],
+  "length": 200.10814083149882,
+  "warnings": [],
+  "rows": [
+    {
+      "seed": "report-0",
+      "first": 67.7,
+      "half": 81,
+      "ninety": 90.4,
+      "all": 99.7,
+      "unfinished": 0,
+      "resets": 1,
+      "fell": 1,
+      "skippers": 29,
+      "fallSkippers": 29,
+      "capped": 0,
+      "winnerSkipped": "no",
+      "gate": "26.6s/171 57.1s/128",
+      "runs": "",
+      "cardsFired": 0,
+      "events": "",
+      "pickups": "",
+      "netsUsed": 0,
+      "nudges": 2098,
+      "queueWaits": 508,
+      "leadChanges": 42,
+      "gridToFinish": 0.13,
+      "quarterToFinish": 0.43,
+      "leaderTopSpeed": 6.2,
+      "stepP50": 4.03,
+      "stepP99": 6.66,
+      "stepMax": 56.02,
+      "overHalfFrame": 8
+    },
+    {
+      "seed": "report-1",
+      "first": 66.9,
+      "half": 80.5,
+      "ninety": 89.7,
+      "all": 100.5,
+      "unfinished": 0,
+      "resets": 0,
+      "fell": 0,
+      "skippers": 29,
+      "fallSkippers": 29,
+      "capped": 0,
+      "winnerSkipped": "no",
+      "gate": "26.5s/157 57.2s/118",
+      "runs": "",
+      "cardsFired": 0,
+      "events": "",
+      "pickups": "",
+      "netsUsed": 0,
+      "nudges": 2374,
+      "queueWaits": 640,
+      "leadChanges": 51,
+      "gridToFinish": 0.21,
+      "quarterToFinish": 0.42,
+      "leaderTopSpeed": 6.1,
+      "stepP50": 4.67,
+      "stepP99": 6.67,
+      "stepMax": 9.87,
+      "overHalfFrame": 6
+    },
+    {
+      "seed": "report-2",
+      "first": 66.6,
+      "half": 81.8,
+      "ninety": 90.6,
+      "all": 102.8,
+      "unfinished": 0,
+      "resets": 1,
+      "fell": 1,
+      "skippers": 25,
+      "fallSkippers": 25,
+      "capped": 0,
+      "winnerSkipped": "yes",
+      "gate": "26.7s/180 49.8s/18",
+      "runs": "",
+      "cardsFired": 0,
+      "events": "",
+      "pickups": "",
+      "netsUsed": 0,
+      "nudges": 2124,
+      "queueWaits": 505,
+      "leadChanges": 36,
+      "gridToFinish": 0.21,
+      "quarterToFinish": 0.57,
+      "leaderTopSpeed": 8.1,
+      "stepP50": 4.44,
+      "stepP99": 6.51,
+      "stepMax": 9.43,
+      "overHalfFrame": 7
+    }
+  ],
+  "pieces": [
+    {
+      "mark": "rapids",
+      "at": 14.2,
+      "settled": 0.42,
+      "kept": 0.6,
+      "frontTenKept": 1,
+      "winnerWas": 125.33
+    },
+    {
+      "mark": "drop",
+      "at": 24.3,
+      "settled": 0.57,
+      "kept": 0.75,
+      "frontTenKept": 0.67,
+      "winnerWas": 79
+    },
+    {
+      "mark": "sweeper",
+      "at": 36.4,
+      "settled": 0.58,
+      "kept": 1,
+      "frontTenKept": 0.67,
+      "winnerWas": 79
+    },
+    {
+      "mark": "run",
+      "at": 55.4,
+      "settled": 0.58,
+      "kept": 1,
+      "frontTenKept": 0.67,
+      "winnerWas": 78.67
+    },
+    {
+      "mark": "pool",
+      "at": 63.4,
+      "settled": 0.58,
+      "kept": 1,
+      "frontTenKept": 0.67,
+      "winnerWas": 79
+    },
+    {
+      "mark": "narrows",
+      "at": 73.7,
+      "settled": 0.59,
+      "kept": 0.81,
+      "frontTenKept": 0.33,
+      "winnerWas": 78
+    },
+    {
+      "mark": "deckA",
+      "at": 78.7,
+      "settled": 0.63,
+      "kept": 0.91,
+      "frontTenKept": 1.33,
+      "winnerWas": 46.33
+    },
+    {
+      "mark": "hairpin",
+      "at": 92.8,
+      "settled": 0.69,
+      "kept": 0.94,
+      "frontTenKept": 1.67,
+      "winnerWas": 45.67
+    },
+    {
+      "mark": "deckB",
+      "at": 97.5,
+      "settled": 0.69,
+      "kept": 0.9,
+      "frontTenKept": 2.33,
+      "winnerWas": 21.33
+    },
+    {
+      "mark": "sweeper2",
+      "at": 111.5,
+      "settled": 0.69,
+      "kept": 1,
+      "frontTenKept": 2.33,
+      "winnerWas": 24.33
+    },
+    {
+      "mark": "sweeper3",
+      "at": 116.3,
+      "settled": 0.69,
+      "kept": 1,
+      "frontTenKept": 2.33,
+      "winnerWas": 24.33
+    },
+    {
+      "mark": "helix",
+      "at": 121,
+      "settled": 0.69,
+      "kept": 1,
+      "frontTenKept": 2.33,
+      "winnerWas": 24.33
+    },
+    {
+      "mark": "pen",
+      "at": 146.4,
+      "settled": 0.7,
+      "kept": 1,
+      "frontTenKept": 2.33,
+      "winnerWas": 24.33
+    },
+    {
+      "mark": "bowl",
+      "at": 154.5,
+      "settled": 0.73,
+      "kept": 0.99,
+      "frontTenKept": 2,
+      "winnerWas": 20.33
+    },
+    {
+      "mark": "pan",
+      "at": 182.2,
+      "settled": 1,
+      "kept": 0.73,
+      "frontTenKept": 8.33,
+      "winnerWas": 1.33
+    },
+    {
+      "mark": "home",
+      "at": 188.2,
+      "settled": 1,
+      "kept": 1,
+      "frontTenKept": 9.33,
+      "winnerWas": 1
+    }
+  ],
+  "cardTable": [],
+  "gainTable": []
+}
