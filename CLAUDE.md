@@ -41,7 +41,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 9. **Water is a depth and a current over a stretch of track, not a fluid** (`src/core/water.ts`),
    **and every body of it needs a way out.** A pool's last marbles stop at the lip unless the
    current carries them over; a swirl at one speed holds marbles in orbit for good. Both were
-   found by marbles that never finished: check `unfinished` with `--census`.
+   found by marbles that never finished: check `unfinished` with `--census`. What water looks and
+   sounds like is drawn from that and simulates nothing (`src/render/water.ts`): a picture carried
+   by the current, and spray where the race says a marble went in.
 10. **A piece that needs a pack goes where there is one.** The balcony, the bowl and a peg field
     do their work on a crowd and nothing on a stream. Put them straight after a gate lifts, or
     put a short hold in front of them. Two courses were laid out wrong on this before racing.

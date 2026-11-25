@@ -1372,6 +1372,68 @@ result cards are untried; heats and endurance were not opened. Sound starts only
 after a click on the Stage. Putting a new build on the existing project
 (`vercel build --prod`, `vercel deploy --prebuilt --prod`) has not been done yet.
 
+## Water that looks and sounds like water (2026-11-24)
+
+Until now water was a still, see-through blue sheet, and silent. The simulation under it is
+unchanged: a depth and a current, lift and drag (step D).
+
+**Built.**
+
+- **A surface that moves** (`src/render/water.ts`). A streaked pattern made in the shader, with
+  no textures, carried along the course at the speed of the current at each place: fast in a
+  flume, slow in a pool. Lighter where the water is shallow, foam where it runs fast and along
+  the walls. The current differs from place to place, so two copies of the pattern each slide a
+  while and start again, faded across one another; one slid for good would shear without end.
+- **Spray.** Drops thrown up where a marble goes in, more of them and higher the faster it was
+  going; foam left on the surface behind a marble that breaks it. A marble right under the
+  surface leaves nothing. One set of 4,000 points, used round and round.
+- **Sound.** A burbling hiss that rises with the share of the field in the water, and a slap as
+  marbles go in, louder for a faster entry and for more of them at once. Both are made from the
+  noise the rolling sound already uses; recorded sound is `TODO: generate`.
+- **What the page is told.** The simulation now sends how much of each marble is under water
+  every tick (`Race.wet`), and each water surface carries the current, the depth and the width
+  at its corners. Neither is read by the simulation.
+- **Floating marbles on the front page.** Its two water races put a quarter of the field in
+  wood, which floats. All glass, every marble runs along the bottom.
+
+**Not built: a separate loss of speed on going in.** It was in the plan for this step. The drag
+that is already there takes nearly two thirds of a marble's speed against the water in a third
+of a second, for a marble right under (`waterDrag` 3), so a second, sudden loss would not be seen
+beside it, and it would have meant measuring every water course again. What is seen as a marble hits
+the water is the splash and what is heard is the slap.
+
+| Check | Result |
+|---|---|
+| `water` and `river`, two races each, against the recorded rows | Identical: the new outputs change nothing in a race |
+| River, flume and pool in the browser | The surface is streaked along the current; drops at each entry; foam trails in the flume; the pool's wood marbles float at the sluice |
+| Raft Rush | Rafts ride the new surface; no spray, as nothing there is a marble in water |
+| Console, on river, water and rush | No errors |
+| `npm run typecheck`, `npm run build` | Pass |
+| The site | Put up again from the new build (`vercel build --prod`, `vercel deploy --prebuilt --prod`); that way of updating it now has been done once |
+
+**Wood, measured.** The river had not been raced with wood before.
+
+| Course, share of wood | Races | Everyone home | Resets | Skippers | 90% home after the first | Quarter-way | Wood wins |
+|---|---|---|---|---|---|---|---|
+| river, 0.5 | 5 | yes | 10 to 16 | 12.7 to 15.0% | 38.1 to 43.0 s | 0.43 to 0.55 | 0 of 5 |
+| river, 0.25 | 3 | yes | 6 to 13 | 12.0 to 14.0% | about 36 s | 0.47 to 0.54 | 0 of 3 |
+| water, 0.25 | 3 | yes | 0 to 1 | 7.0 to 9.0% | about 38 s | 0.62 to 0.67 | 0 of 3 |
+
+Wood is slower in water as it stands: a wooden marble's mean place is 189 of 300 at a half share
+on the river and 217 at a quarter. With wood the river mixes more (quarter-way 0.43 to 0.55,
+from 0.51 to 0.66) and its tail is longer (the all-glass river is 32 to 38 s). The river at 0.5
+is recorded (`race-latest-river-wood.json`); the quarter shares were read off the report and not
+kept. What a wooden marble should be worth is not decided here: the front page floats some for
+the look of it.
+
+**Not verified:** nothing of this has been seen moving at full rate. The pane it was checked in
+was drawing one to four frames a second, so the surface's motion, the spray's flight and the
+frame rate with them on are all unseen; what was checked is still pictures of each. The sound
+has not been heard by anyone: the code runs without error and that is all that is known of it.
+The cost of the water on a slow GPU or a phone is not measured. The bowl was seen once, at a
+distance, and the funnel not at all. Spray is drawn as dots facing the camera, which will read worse
+close up than from where the race camera sits.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
