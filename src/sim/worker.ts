@@ -110,6 +110,8 @@ export interface TickMessage {
   podium: number[];
   /** Where the watched marble stands, from 1, and whether it is home. Null when none is watched. */
   watched: { place: number; home: boolean } | null;
+  /** Whether the race is over (`Race.over`), or the whole session in a format. Never in a raft race or a regatta. */
+  over: boolean;
 }
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
@@ -173,6 +175,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
           wind: null,
           podium: sim.finishOrder.slice(0, 3),
           watched: null,
+          over: false,
         };
         ctx.postMessage(out, [positions.buffer, rotations.buffer, rafts.buffer]);
       }
@@ -229,6 +232,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
           wind: Math.round((sim.wind * 180) / Math.PI),
           podium: sim.finishOrder.slice(0, 3),
           watched: null,
+          over: false,
         };
         ctx.postMessage(out, [positions.buffer, rotations.buffer, rafts.buffer]);
       }
@@ -341,6 +345,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
         wind: null,
         podium: format ? (format.over ? format.standings().slice(0, 3) : []) : race.finishOrder.slice(0, 3),
         watched: watching ? { place: order.indexOf(msg.watch) + 1, home: race.states[msg.watch].finishedTick >= 0 } : null,
+        over: format ? format.over : race.over(),
       };
       ctx.postMessage(out, [positions.buffer, rotations.buffer, movers.buffer, effects.buffer, wet.buffer]);
     }

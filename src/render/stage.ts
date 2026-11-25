@@ -31,6 +31,14 @@ export class Stage {
   private readonly yoursAt = new THREE.Vector3();
   /** Whether the camera goes with the viewer's own marble in place of the leaders. */
   private follow = false;
+  /** How many of the marbles are in the race being run. The rest are not drawn. */
+  private active: number;
+  /** Where each marble was last drawn. */
+  private readonly drawn: Float32Array;
+  /** Marbles pointed out for a while because their viewer asked (`!me`): the same ring and pointer. */
+  private readonly pings: { group: THREE.Group; marble: number; until: number }[] = [];
+  /** How far round the course the camera has gone while there is no race to watch. */
+  private orbit = 0;
   private readonly marker = new THREE.Group();
   private readonly count: number;
   private readonly seed: string;
@@ -92,6 +100,8 @@ export class Stage {
 
   constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string, stands = true, look: Look = 'wood') {
     this.count = count;
+    this.active = count;
+    this.drawn = new Float32Array(count * 3);
     this.seed = seed;
     this.line = track.line;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -213,6 +223,11 @@ export class Stage {
     this.marker.add(edge, ring, pointer);
     this.marker.visible = false;
     this.scene.add(this.marker);
+    for (let k = 0; k < TUNING.pingMax; k++) {
+      const group = this.marker.clone();
+      this.scene.add(group);
+      this.pings.push({ group, marble: -1, until: 0 });
+    }
     this.photoCamera.layers.set(1);
     // A ring round the winner and one round the marble it beat, so the photo reads at a glance.
     for (const paint of [0xffc21a, 0xffffff]) {
@@ -344,6 +359,69 @@ export class Stage {
     this.skin.set(marble, look);
   }
 
+  /**
+   * Make ready for another race, of `field` marbles: the rest are not drawn, nothing is left of
+   * the race before, and the camera is back where a race opens. Looks are left as they are.
+   */
+  reset(field: number): void {
+    this.active = Math.max(0, Math.min(this.count, field));
+    this.marbles.count = this.active;
+    this.photoMarbles.count = this.active;
+    this.halos.count = this.active;
+    this.painted.fill(0);
+    this.shown.fill(0);
+    this.wasWet.fill(0);
+    this.wakeDue.fill(0);
+    this.effects = new Uint8Array(0);
+    this.wet = new Uint8Array(0);
+    for (let i = 0; i < this.count; i++) this.halos.setMatrixAt(i, this.hidden);
+    this.halos.instanceMatrix.needsUpdate = true;
+    this.setPhoto(null);
+    this.setYours(-1);
+    this.follow = false;
+    for (const ping of this.pings) {
+      ping.marble = -1;
+      ping.group.visible = false;
+    }
+    this.began = -1;
+    this.pace = 0;
+    this.back = 1;
+    this.look.copy(this.whole.center);
+    this.camera.position.copy(this.wholeFrom);
+  }
+
+  /** Point a marble out for a while: the ring and the pointer. The longest-standing one gives way when all are in use. */
+  ping(marble: number, seconds: number): void {
+    if (marble < 0 || marble >= this.active) return;
+    const free = this.pings.find((p) => p.marble === marble) ?? this.pings.find((p) => p.marble < 0) ?? this.pings.reduce((a, b) => (b.until < a.until ? b : a));
+    free.marble = marble;
+    free.until = performance.now() + seconds * 1000;
+  }
+
+  /** Where a marble was last drawn, in pixels from the top left of the page. False if it is not in the picture. */
+  screenOf(marble: number, out: { x: number; y: number }): boolean {
+    if (marble < 0 || marble >= this.active) return false;
+    const v = this.aim.fromArray(this.drawn, marble * 3).project(this.camera);
+    if (v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) return false;
+    out.x = (v.x * 0.5 + 0.5) * this.width;
+    out.y = (-v.y * 0.5 + 0.5) * this.height;
+    return true;
+  }
+
+  /** Draw the course with no race on it, the camera going slowly round: what a lobby is watched over. */
+  idle(dt: number): void {
+    this.orbit += dt * TUNING.lobbyOrbit;
+    const reach = this.wholeFrom.distanceTo(this.whole.center);
+    const flat = Math.hypot(8, 9) / Math.hypot(8, 7, 9);
+    const angle = Math.atan2(8, 9) + this.orbit;
+    this.camera.position.set(this.whole.center.x + Math.sin(angle) * flat * reach, this.whole.center.y + (7 / Math.hypot(8, 7, 9)) * reach, this.whole.center.z + Math.cos(angle) * flat * reach);
+    this.look.copy(this.whole.center);
+    this.camera.lookAt(this.look);
+    waterTick(dt);
+    this.spray?.update(dt);
+    this.renderer.render(this.scene, this.camera);
+  }
+
   /** Have the camera go with the viewer's own marble, in place of the leaders. Nothing without one. */
   setFollow(on: boolean): void {
     this.follow = on;
@@ -374,7 +452,7 @@ export class Stage {
     if (!positions || !line) return;
     const d = this.dummy;
     d.quaternion.identity();
-    for (let i = 0; i < this.count; i++) {
+    for (let i = 0; i < this.active; i++) {
       d.position.set(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
       d.updateMatrix();
       this.photoMarbles.setMatrixAt(i, d.matrix);
@@ -494,7 +572,7 @@ export class Stage {
     water.wet = 0;
     water.splashes = 0;
     water.hardest = 0;
-    for (let i = 0; i < this.count; i++) {
+    for (let i = 0; i < this.active; i++) {
       const p = i * 3;
       const q = i * 4;
       // A marble put somewhere (back at a checkpoint, onto the pad for a new round) is not drawn flying there.
@@ -532,6 +610,9 @@ export class Stage {
       d.updateMatrix();
       this.marbles.setMatrixAt(i, d.matrix);
       if (i === this.yours) this.yoursAt.copy(d.position);
+      this.drawn[p] = d.position.x;
+      this.drawn[p + 1] = d.position.y;
+      this.drawn[p + 2] = d.position.z;
       const all = i < this.effects.length ? this.effects[i] : 0;
       if (all & EFFECT.paint && !this.painted[i]) {
         // Rolled through paint: the marble keeps the new colour for the race.
@@ -595,6 +676,19 @@ export class Stage {
       this.marker.position.copy(this.yoursAt);
       this.marker.quaternion.copy(this.camera.quaternion);
       this.marker.scale.setScalar(Math.max(1, this.camera.position.distanceTo(this.yoursAt) / TUNING.yoursNear));
+    }
+    const clock = performance.now();
+    for (const ping of this.pings) {
+      if (ping.marble < 0) continue;
+      if (clock > ping.until || ping.marble >= this.active) {
+        ping.marble = -1;
+        ping.group.visible = false;
+        continue;
+      }
+      ping.group.position.fromArray(this.drawn, ping.marble * 3);
+      ping.group.quaternion.copy(this.camera.quaternion);
+      ping.group.scale.setScalar(Math.max(1, this.camera.position.distanceTo(ping.group.position) / TUNING.yoursNear));
+      ping.group.visible = true;
     }
     waterTick(dt);
     this.spray?.update(dt);
