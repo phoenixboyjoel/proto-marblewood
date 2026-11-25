@@ -4,9 +4,10 @@ import { hashStringToSeed, makeRandomSeedString } from './core/rng.ts';
 import { TUNING } from './core/tuning.ts';
 import { ENGINES, type EngineName } from './core/world.ts';
 import type { MarbleLook } from './core/looks.ts';
+import { cleanRoom } from './core/room.ts';
 import { Stage } from './render/stage.ts';
 import { Session } from './session.ts';
-import type { PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StartMessage, TickMessage } from './sim/worker.ts';
+import type { CallMessage, PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StartMessage, TickMessage } from './sim/worker.ts';
 import { loadFollow, loadLook, saveFollow, swatch } from './yours.ts';
 
 /**
@@ -88,7 +89,9 @@ const menu = params.get('menu') === '1';
 // ?chat=fake fills a lobby from a stand-in chat and runs race after race (session.ts). Marbles
 // only: a format, a raft race and a regatta have no lobby yet. ?lobby=SECONDS is how long it is
 // open, ?chatters=N how many made-up viewers there are.
-const chat = params.get('chat') === 'fake' && !format && scenario !== 'rush' && scenario !== 'regatta';
+// ?room=CODE has the Stage wait for a host: a Deck (?deck=1) on the same room, in this browser.
+const room = cleanRoom(params.get('room') ?? '') || null;
+const chat = (params.get('chat') === 'fake' || room !== null) && !format && scenario !== 'rush' && scenario !== 'regatta';
 // The race is a wooden playset. ?look=kit shows the Kenney kit as it comes, which the wood was made from.
 const look = params.get('look') === 'kit' ? 'kit' : 'wood';
 // Where the way back goes: the front page, in the look this race is in.
@@ -505,7 +508,7 @@ const frame = (now: number): void => {
     gain.gain.setTargetAtTime(0, audio.currentTime, 0.2);
     streamGain.gain.setTargetAtTime(0, audio.currentTime, 0.2);
   }
-  session?.frame(now, last);
+  session?.frame(last);
 
   if (showHud && now - hudAt > 250 && last) {
     hudAt = now;
@@ -533,7 +536,42 @@ if (chat) {
   results.style.bottom = 'auto';
   results.style.top = '112px';
   const number =(key: string, fallback: number, most: number): number => Math.max(1, Math.min(most, Number(params.get(key) ?? fallback) || fallback));
-  session = new Session({ stage, cap: count, seed, chatters: number('chatters', Math.round(count * 0.6), 2000), lobbySeconds: number('lobby', TUNING.lobbySeconds, 600), visitor: menu, begin, end });
+  session = new Session({
+    stage,
+    cap: count,
+    seed,
+    chatters: number('chatters', Math.round(count * 0.6), 2000),
+    lobbySeconds: number('lobby', TUNING.lobbySeconds, 600),
+    visitor: menu,
+    room,
+    course: courseName ? `course=${courseName}` : `scenario=${scenario}`,
+    begin,
+    end,
+    tick: () => last,
+    event: (name) => {
+      const said: CallMessage = { type: 'call', name };
+      worker?.postMessage(said);
+    },
+    goto: (query) => {
+      // The same Stage on another course: everything in the address but which course.
+      const next = new URLSearchParams(location.search);
+      next.delete('course');
+      next.delete('scenario');
+      next.delete('seed');
+      for (const [key, value] of new URLSearchParams(query)) if (key === 'course' || key === 'scenario') next.set(key, value);
+      location.search = next.toString();
+    },
+    health: () => ({
+      fps: frameTimes.length > 0 ? 1000 / (frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length) : 0,
+      stepP95: pct(stepTimes, 0.95),
+      lateTicks,
+      ticks: ticksSeen,
+      gpu: stage.gpu.name,
+      software: stage.gpu.software,
+      contextLost: stage.contextLost,
+      audio: audio.state,
+    }),
+  });
 } else {
   begin(count, seed, yours);
 }

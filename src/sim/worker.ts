@@ -35,6 +35,12 @@ export interface StartMessage {
   watch: number;
 }
 
+/** Call a crowd event in the race being run, as a host may. Nothing in a format, a raft race or a regatta. */
+export interface CallMessage {
+  type: 'call';
+  name: EventName;
+}
+
 /** Sent when a round begins: who each marble on the track now is. */
 export interface RoundMessage {
   type: 'round';
@@ -117,8 +123,15 @@ export interface TickMessage {
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 const TICK_MS = 1000 / TUNING.simHz;
 
-ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
+/** Calls an event in the race this worker is running, once there is one. */
+let call: ((name: EventName) => void) | null = null;
+
+ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage>) => {
   const msg = event.data;
+  if (msg.type === 'call') {
+    call?.(msg.name);
+    return;
+  }
   if (msg.type !== 'start') return;
   const R = await loadRapier(msg.engine);
   if (msg.scenario === 'rush') {
@@ -252,6 +265,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage>) => {
           ? new Relay(R, track, { count: msg.count, seed: msg.seed })
           : null;
   const single = format ? null : new Race(R, track, { count: msg.count, seed: msg.seed, woodShare: msg.wood });
+  call = single ? (name) => void single.callEvent(name) : null;
   const bots = single && msg.cards ? new CardBots(single, msg.seed) : null;
   const crowd = single && msg.events ? new EventBots(single, msg.seed) : null;
   const ready: ReadyMessage = { type: 'ready', wood: (format ? format.race : single!).materials.map((m) => m === 'wood') };

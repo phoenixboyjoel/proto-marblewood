@@ -1,7 +1,9 @@
 import type { ChatLine } from './core/chat.ts';
 import { FakeChat } from './core/chatters.ts';
+import type { EventName } from './core/events.ts';
 import { Lobby, type Entrant } from './core/lobby.ts';
 import type { MarbleLook } from './core/looks.ts';
+import { roomChannel, type DeckMessage, type Phase, type StageState } from './core/room.ts';
 import { TUNING } from './core/tuning.ts';
 import type { Stage } from './render/stage.ts';
 import type { TickMessage } from './sim/worker.ts';
@@ -12,6 +14,10 @@ import { swatch } from './yours.ts';
  * whoever is in, the result stands a while, and the lobby opens again. Here the chat is the
  * stand-in (core/chatters.ts) and, for a visitor at the page, a box to type in as one more
  * viewer. The lobby itself (core/lobby.ts) does not know which.
+ *
+ * On its own it goes round by the clock. With a room it waits for a host: a Deck (deck.ts) on
+ * the same room opens the lobby, starts the race and the rest, and is told how things stand
+ * (core/room.ts).
  *
  * This is the page standing in for the channel's room of docs/design.md. Every word it shows is
  * a working label: what a viewer reads is TODO(joel).
@@ -26,10 +32,21 @@ interface Hooks {
   lobbySeconds: number;
   /** Whether somebody is at the page, to be given a chat box. A Stage in OBS has nobody. */
   visitor: boolean;
+  /** The room a Deck may be hosting this Stage from, or null for none. */
+  room: string | null;
+  /** The course being raced, as its part of the address. */
+  course: string;
   /** Run a race of `n` marbles. `watch` is the visitor's own marble, or -1, and `look` what it wears. */
   begin: (n: number, seed: string, watch: number, look: MarbleLook | null) => void;
   /** Drop the race that was run. */
   end: () => void;
+  /** The simulation's latest word on the race being run, or null. */
+  tick: () => TickMessage | null;
+  /** Call a crowd event in the race being run. */
+  event: (name: EventName) => void;
+  /** Load a different course, keeping everything else about this Stage. */
+  goto: (query: string) => void;
+  health: () => StageState['health'];
 }
 
 const SIGN = 'font:600 17px/1.5 system-ui,sans-serif;color:#3a2a12;background:#f6e6c4;border:3px solid #8a5a1e;border-radius:10px;box-shadow:0 5px 0 #5e3d12;';
@@ -38,10 +55,15 @@ export class Session {
   private readonly hooks: Hooks;
   private readonly lobby: Lobby;
   private readonly fake: FakeChat;
+  private readonly channel: BroadcastChannel | null;
+  private phase: Phase = 'idle';
+  /** Whether a new lobby opens by itself once a result has stood. Without a host it always does. */
+  private auto: boolean;
   private round = 0;
   /** Who each marble is in the race being run. */
   private roster: Entrant[] = [];
-  private closes = 0;
+  /** When the lobby closes, by the clock on the wall; null while it is open until the host starts the race. */
+  private closes: number | null = null;
   private restUntil = 0;
   private lastNow = performance.now();
   /** The login the visitor last spoke as. */
@@ -58,6 +80,7 @@ export class Session {
     this.hooks = hooks;
     this.lobby = new Lobby(hooks.cap);
     this.fake = new FakeChat(hooks.seed, hooks.chatters);
+    this.auto = hooks.room === null;
 
     this.sign.style.cssText = `position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:8px 22px;white-space:pre;text-align:center;font-variant-numeric:tabular-nums;${SIGN}font-size:clamp(14px,2.6vw,22px);font-weight:800;letter-spacing:.04em;`;
     // Under the sign, and newest first, so whoever just joined sees their name; what does not fit is cut off at the bottom.
@@ -71,7 +94,15 @@ export class Session {
       document.body.append(plate);
     }
     if (hooks.visitor) this.chatBox();
-    this.open(performance.now());
+
+    this.channel = hooks.room === null ? null : new BroadcastChannel(roomChannel(hooks.room));
+    if (this.channel) this.channel.onmessage = (event: MessageEvent<DeckMessage | StageState>) => this.hear(event.data);
+
+    if (this.auto) this.open(performance.now(), hooks.lobbySeconds);
+    else this.wait();
+    // By a timer and not by frames: a Stage in a tab nobody is looking at draws nothing, and its
+    // lobby still has to close, its chat still be heard and its host still be told.
+    setInterval(() => this.turn(performance.now()), 250);
   }
 
   /** The chat as the visitor sees it, and a box to say something in it as one more viewer. */
@@ -100,9 +131,9 @@ export class Session {
     document.body.append(panel);
   }
 
-  /** What an entrant in the race being run is called. Null if there is no such entrant. */
+  /** What an entrant in the race being run is called. Null if there is no such entrant, or its name is not to be shown. */
   name(entrant: number): string | null {
-    return this.roster[entrant]?.name ?? null;
+    return this.roster[entrant]?.name || null;
   }
 
   /** Give every marble in the race the look its viewer has. */
@@ -118,6 +149,11 @@ export class Session {
     dot.style.cssText = `width:14px;height:14px;border-radius:50%;border:1px solid #3a2a12;background:${swatch(entrant.look)}`;
     chip.append(dot, entrant.name);
     return chip;
+  }
+
+  private point(marble: number): void {
+    this.hooks.stage.ping(marble, TUNING.pingSeconds);
+    this.pinged.set(marble, performance.now() + TUNING.pingSeconds * 1000);
   }
 
   /** A line of chat, from anybody. */
@@ -137,13 +173,75 @@ export class Session {
       const dot = this.chips.querySelector<HTMLElement>(`[data-user="${event.user}"] i`);
       if (dot) dot.style.background = swatch(event.look);
     }
-    if (event.type === 'ping') {
-      this.hooks.stage.ping(event.index, TUNING.pingSeconds);
-      this.pinged.set(event.index, performance.now() + TUNING.pingSeconds * 1000);
-    }
+    if (event.type === 'ping') this.point(event.index);
   }
 
-  private open(now: number): void {
+  /** What a Deck asked for. */
+  private hear(msg: DeckMessage | StageState): void {
+    const now = performance.now();
+    if (msg.type === 'state') return;
+    if (msg.type === 'open' && this.phase !== 'race') this.open(now, msg.seconds);
+    if (msg.type === 'start' && this.phase === 'lobby' && this.lobby.entrants.length > 0) this.start();
+    if (msg.type === 'end' && this.phase !== 'idle') this.wait();
+    if (msg.type === 'auto') this.auto = msg.on;
+    if (msg.type === 'kick') {
+      this.lobby.kick(msg.user);
+      this.chips.querySelector(`[data-user="${msg.user}"]`)?.remove();
+    }
+    if (msg.type === 'point' && (this.phase === 'race' || this.phase === 'result')) {
+      const marble = this.roster.findIndex((e) => e.user === msg.user);
+      if (marble >= 0) this.point(marble);
+    }
+    if (msg.type === 'event' && this.phase === 'race') this.hooks.event(msg.name);
+    if (msg.type === 'course' && this.phase !== 'race') this.hooks.goto(msg.query);
+    this.tell(now);
+  }
+
+  /** Tell whoever is hosting how things stand. */
+  private tell(now: number): void {
+    if (!this.channel) return;
+    const last = this.hooks.tick();
+    const racing = this.phase === 'race' || this.phase === 'result';
+    const state: StageState = {
+      type: 'state',
+      phase: this.phase,
+      course: this.hooks.course,
+      cap: this.lobby.cap,
+      auto: this.auto,
+      left: this.phase === 'lobby' && this.closes !== null ? Math.max(0, (this.closes - now) / 1000) : null,
+      entrants: (racing ? this.roster : this.lobby.entrants).map((e) => ({ user: e.user, name: e.name, colours: e.look.colours })),
+      waiting: this.lobby.waiting.length,
+      raceSeconds: racing && last ? last.tick / TUNING.simHz : 0,
+      home: racing && last ? last.finished : 0,
+      podium: racing && last ? last.podium.map((marble) => this.name(marble) ?? `no. ${marble + 1}`) : [],
+      health: this.hooks.health(),
+    };
+    this.channel.postMessage(state);
+  }
+
+  /** No lobby and no race: whoever asks to play is for the next one. */
+  private wait(): void {
+    this.hooks.end();
+    this.hooks.stage.reset(0);
+    // Whoever raced has to ask again. Whoever was only waiting, in a lobby or behind a race, still is.
+    if (this.phase !== 'lobby') this.lobby.entrants.length = 0;
+    this.lobby.waiting.unshift(...this.lobby.entrants.splice(0));
+    this.lobby.racing = true;
+    this.roster = [];
+    this.pinged.clear();
+    this.phase = 'idle';
+    this.chips.replaceChildren();
+    this.chips.hidden = true;
+    this.sign.hidden = false;
+    this.sign.textContent = 'WAITING FOR THE HOST';
+  }
+
+  private open(now: number, seconds: number | null): void {
+    // Already open: only how long for changes. Nobody loses their place.
+    if (this.phase === 'lobby') {
+      this.closes = seconds === null ? null : now + seconds * 1000;
+      return;
+    }
     this.hooks.end();
     this.hooks.stage.reset(0);
     this.lobby.open();
@@ -151,7 +249,8 @@ export class Session {
     this.roster = [];
     this.pinged.clear();
     this.restUntil = 0;
-    this.closes = now + this.hooks.lobbySeconds * 1000;
+    this.closes = seconds === null ? null : now + seconds * 1000;
+    this.phase = 'lobby';
     this.chips.replaceChildren(...this.lobby.entrants.map((e) => this.chip(e)).reverse());
     this.sign.hidden = false;
     this.chips.hidden = false;
@@ -164,38 +263,46 @@ export class Session {
     this.dress();
     const watch = this.roster.findIndex((e) => e.user === this.me);
     this.hooks.begin(this.roster.length, `${this.hooks.seed}-r${this.round}`, watch, watch >= 0 ? this.roster[watch].look : null);
+    this.phase = 'race';
     this.sign.hidden = true;
     this.chips.hidden = true;
   }
 
-  /** Once a frame: hear the chat, run the lobby's clock, and put the names where their marbles are. */
-  frame(now: number, last: TickMessage | null): void {
-    // By the clock on the wall, not by frames: a page drawing slowly has the same chat.
+  /** A few times a second, whether or not the page is being drawn: the chat, the clock, and word to the host. */
+  private turn(now: number): void {
+    // By the clock on the wall: a page that was not looked at for a while has the same chat.
     const dt = Math.min(2, (now - this.lastNow) / 1000);
     this.lastNow = now;
     for (const line of this.fake.lines(dt, this.lobby.racing)) this.say(line);
+    const last = this.hooks.tick();
 
-    if (!this.lobby.racing) {
-      const left = Math.max(0, (this.closes - now) / 1000);
+    if (this.phase === 'lobby') {
+      const left = this.closes === null ? null : Math.max(0, (this.closes - now) / 1000);
       const waiting = this.lobby.waiting.length;
-      this.sign.textContent = `LOBBY   !play to join   ${Math.ceil(left)} s\n${this.lobby.entrants.length} of ${this.lobby.cap} in${waiting > 0 ? `   ${waiting} for the next race` : ''}`;
-      if (left <= 0) {
+      this.sign.textContent = `LOBBY   !play to join${left === null ? '' : `   ${Math.ceil(left)} s`}\n${this.lobby.entrants.length} of ${this.lobby.cap} in${waiting > 0 ? `   ${waiting} for the next race` : ''}`;
+      if (left !== null && left <= 0) {
         // Nobody to race: wait for somebody.
         if (this.lobby.entrants.length === 0) this.closes = now + 5000;
         else this.start();
       }
-    } else if (last?.over) {
-      if (this.restUntil === 0) this.restUntil = now + TUNING.lobbyRestSeconds * 1000;
-      else if (now > this.restUntil) this.open(now);
+    } else if (this.phase === 'race' && last?.over) {
+      this.phase = 'result';
+      this.restUntil = now + TUNING.lobbyRestSeconds * 1000;
+    } else if (this.phase === 'result' && this.auto && now > this.restUntil) {
+      this.open(now, this.hooks.lobbySeconds);
     }
+    for (const [marble, until] of this.pinged) if (now > until) this.pinged.delete(marble);
+    this.tell(now);
+  }
 
+  /** Once a frame: put the names where their marbles are. */
+  frame(last: TickMessage | null): void {
     // Names on the Stage: the leaders, and whoever asked to be pointed out.
     const named = new Map<number, string>();
-    if (this.lobby.racing && last) {
-      for (const marble of last.leaders.slice(0, TUNING.namedLeaders)) if (this.roster[marble]) named.set(marble, this.roster[marble].name);
-      for (const [marble, until] of this.pinged) {
-        if (now > until) this.pinged.delete(marble);
-        else if (this.roster[marble]) named.set(marble, this.roster[marble].name);
+    if ((this.phase === 'race' || this.phase === 'result') && last) {
+      for (const marble of [...last.leaders.slice(0, TUNING.namedLeaders), ...this.pinged.keys()]) {
+        const name = this.name(marble);
+        if (name) named.set(marble, name);
       }
     }
     const marbles = [...named.keys()];
