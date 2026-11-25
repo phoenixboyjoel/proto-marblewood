@@ -292,6 +292,14 @@ export const TUNING = {
   standWave: 0.12,
   /** Split times are taken at these shares of the way down a course. */
   splitShares: [0.25, 0.5, 0.75],
+  /**
+   * The marker on a viewer's own marble: the ring's inner and outer edge and the pointer's height
+   * above the marble, in marble radii, and the distance from the camera inside which it is drawn
+   * at that size. Further off it is scaled up to stay the same size on the screen.
+   */
+  yoursRing: [1.5, 1.9],
+  yoursPointer: 3.4,
+  yoursNear: 14,
   /** How many marbles a split shows, and for how long. */
   splitRows: 5,
   splitShowSeconds: 6,

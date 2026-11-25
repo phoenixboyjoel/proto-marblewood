@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { EFFECT } from '../core/cards.ts';
-import { PRNG } from '../core/rng.ts';
+import { PAINTED, fieldLooks, woodLook, type MarbleLook } from '../core/looks.ts';
 import { seatAt, standRows } from '../core/stands.ts';
 import type { FinishLine, Track } from '../core/track.ts';
 import { TUNING } from '../core/tuning.ts';
 import { KIT, PAINT, bollards, dress, fitted, made, paintedCourse, type Look } from './dressing.ts';
+import { MarbleSkin } from './marble-look.ts';
 import { Spray, waterSurface, waterTick } from './water.ts';
 
 /**
@@ -20,6 +21,15 @@ export class Stage {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 400);
   private readonly marbles: THREE.InstancedMesh;
+  /** What each marble looks like: its pattern and colours (marble-look.ts). */
+  private readonly skin: MarbleSkin;
+  /**
+   * The viewer's own marble, or -1: marked with a ring and a pointer that are drawn over
+   * everything, so it can be found in a pack and behind a wall.
+   */
+  private yours = -1;
+  private readonly yoursAt = new THREE.Vector3();
+  private readonly marker = new THREE.Group();
   private readonly count: number;
   private readonly seed: string;
   private readonly look = new THREE.Vector3();
@@ -173,26 +183,34 @@ export class Stage {
     rug.layers.enable(1);
     this.scene.add(rug);
 
-    this.marbles = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(TUNING.marbleRadius, 20, 14),
-      new THREE.MeshStandardMaterial({ roughness: 0.18, metalness: 0.05 }),
-      count,
-    );
+    this.skin = new MarbleSkin(count, TUNING.marbleRadius);
+    this.marbles = new THREE.InstancedMesh(this.skin.geometry, this.skin.material, count);
     this.marbles.frustumCulled = false;
-    const rng = new PRNG(`${seed}-colours`);
+    fieldLooks(seed, count).forEach((worn, i) => this.skin.set(i, worn));
     const colour = new THREE.Color();
-    for (let i = 0; i < count; i++) {
-      colour.setHSL(rng.next(), 0.75, 0.45 + rng.next() * 0.2);
-      this.marbles.setColorAt(i, colour);
-    }
     this.scene.add(this.marbles);
 
+    // The same sphere and the same looks: a marble in the photo is the marble in the race.
     this.photoMarbles = new THREE.InstancedMesh(this.marbles.geometry, this.marbles.material, count);
     this.photoMarbles.frustumCulled = false;
     this.photoMarbles.layers.set(1);
     this.photoMarbles.visible = false;
-    for (let i = 0; i < count; i++) this.photoMarbles.setColorAt(i, colour.set(0xffffff));
     this.scene.add(this.photoMarbles);
+
+    // The marker on the viewer's own marble: a ring that faces the camera, and a pointer above it.
+    const r = TUNING.marbleRadius;
+    const over = { depthTest: false, depthWrite: false, transparent: true };
+    const edge = new THREE.Mesh(new THREE.RingGeometry(r * TUNING.yoursRing[0] - 0.03, r * TUNING.yoursRing[1] + 0.03, 40), new THREE.MeshBasicMaterial({ color: 0x2c2118, ...over }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(r * TUNING.yoursRing[0], r * TUNING.yoursRing[1], 40), new THREE.MeshBasicMaterial({ color: 0xffffff, ...over }));
+    const pointer = new THREE.Mesh(new THREE.ConeGeometry(r * 0.8, r * 1.6, 4), new THREE.MeshBasicMaterial({ color: 0xffc21a, ...over }));
+    pointer.rotation.z = Math.PI;
+    pointer.position.y = r * TUNING.yoursPointer;
+    edge.renderOrder = 4;
+    ring.renderOrder = 5;
+    pointer.renderOrder = 5;
+    this.marker.add(edge, ring, pointer);
+    this.marker.visible = false;
+    this.scene.add(this.marker);
     this.photoCamera.layers.set(1);
     // A ring round the winner and one round the marble it beat, so the photo reads at a glance.
     for (const paint of [0xffc21a, 0xffffff]) {
@@ -316,8 +334,18 @@ export class Stage {
 
   /** A marble's colour, for a readout beside the race. */
   colourOf(marble: number): string {
-    this.marbles.getColorAt(Math.min(this.count - 1, Math.max(0, marble)), this.tint);
-    return `#${this.tint.getHexString()}`;
+    return this.skin.colourOf(marble);
+  }
+
+  /** Give one marble a look of its own, in place of the one it was dealt. */
+  setLook(marble: number, look: MarbleLook): void {
+    this.skin.set(marble, look);
+  }
+
+  /** Which marble is the viewer's own, to be marked. -1 for none. */
+  setYours(marble: number): void {
+    this.yours = marble >= 0 && marble < this.count ? marble : -1;
+    this.marker.visible = this.yours >= 0;
   }
 
   /** Where on the page the photo is drawn, in pixels from the top left. */
@@ -343,11 +371,8 @@ export class Stage {
       d.position.set(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
       d.updateMatrix();
       this.photoMarbles.setMatrixAt(i, d.matrix);
-      this.marbles.getColorAt(i, this.tint);
-      this.photoMarbles.setColorAt(i, this.tint);
     }
     this.photoMarbles.instanceMatrix.needsUpdate = true;
-    if (this.photoMarbles.instanceColor) this.photoMarbles.instanceColor.needsUpdate = true;
     // How far along the line each of the two is.
     const along = (m: number): number => (positions[m * 3] - line.pos[0]) * line.side[0] + (positions[m * 3 + 2] - line.pos[2]) * line.side[2];
     const a = along(first);
@@ -378,25 +403,21 @@ export class Stage {
   }
 
   /**
-   * Paint each marble as the entrant it is in this round. An entrant keeps one colour through a
+   * Draw each marble as the entrant it is in this round. An entrant keeps one look through a
    * session, whichever race and whichever place on the pad it is given.
    */
   paint(entrants: number[], total: number): void {
-    const rng = new PRNG(`${this.seed}-colours`);
-    const palette: THREE.Color[] = [];
-    for (let k = 0; k < total; k++) palette.push(new THREE.Color().setHSL(rng.next(), 0.75, 0.45 + rng.next() * 0.2));
+    const looks = fieldLooks(this.seed, total);
     entrants.forEach((id, marble) => {
-      if (marble < this.count && id < total) this.marbles.setColorAt(marble, palette[id]);
+      if (marble < this.count && id < total) this.skin.set(marble, looks[id]);
     });
-    if (this.marbles.instanceColor) this.marbles.instanceColor.needsUpdate = true;
   }
 
-  /** Paint the wooden marbles as wood. */
+  /** Draw the wooden marbles as wood. */
   setWood(wood: boolean[]): void {
     wood.forEach((is, i) => {
-      if (is && i < this.count) this.marbles.setColorAt(i, this.tint.setHSL(0.08, 0.5, 0.32 + (i % 5) * 0.03));
+      if (is && i < this.count) this.skin.set(i, woodLook(i));
     });
-    if (this.marbles.instanceColor) this.marbles.instanceColor.needsUpdate = true;
   }
 
   /** Pose the rafts `alpha` of the way from the previous tick to the latest one. */
@@ -503,12 +524,12 @@ export class Stage {
       d.quaternion.slerpQuaternions(this.qa, this.qb, a);
       d.updateMatrix();
       this.marbles.setMatrixAt(i, d.matrix);
+      if (i === this.yours) this.yoursAt.copy(d.position);
       const all = i < this.effects.length ? this.effects[i] : 0;
       if (all & EFFECT.paint && !this.painted[i]) {
         // Rolled through paint: the marble keeps the new colour for the race.
         this.painted[i] = 1;
-        this.marbles.setColorAt(i, this.tint.set(0x7b5cff));
-        if (this.marbles.instanceColor) this.marbles.instanceColor.needsUpdate = true;
+        this.skin.set(i, PAINTED);
       }
       const flags = all & ~EFFECT.paint;
       this.halos.setMatrixAt(i, flags ? d.matrix : this.hidden);
@@ -559,6 +580,12 @@ export class Stage {
       this.camera.position.lerp(this.standView.from, k);
     }
     this.camera.lookAt(this.look);
+    if (this.yours >= 0) {
+      // Facing the camera, and no smaller on the screen than it is from a pack's length away.
+      this.marker.position.copy(this.yoursAt);
+      this.marker.quaternion.copy(this.camera.quaternion);
+      this.marker.scale.setScalar(Math.max(1, this.camera.position.distanceTo(this.yoursAt) / TUNING.yoursNear));
+    }
     waterTick(dt);
     this.spray?.update(dt);
     this.renderer.render(this.scene, this.camera);
