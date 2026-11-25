@@ -184,7 +184,7 @@ const sketches: [HTMLCanvasElement, Entry][] = [];
 const mine = el('a', { className: 'mine', href: `./?marble=1${look === 'kit' ? '&look=kit' : ''}` }, el('i'), 'Your marble');
 mine.querySelector('i')!.style.background = swatch(loadLook());
 front.append(
-  el('div', { className: 'top' }, el('h1', {}, 'Marblewood'), mine),
+  el('div', { className: 'top' }, el('h1', {}, 'Marblewood'), el('div', { className: 'top' }, el('a', { className: 'mine', href: `./?deck=1${look === 'kit' ? '&look=kit' : ''}` }, 'Host a channel'), mine)),
   el('p', { className: 'lead' }, 'Pick a course. 300 marbles race it, and one of them is yours.'),
   ...ROWS.filter((row) => row.entries.length > 0).flatMap((row) => [
     el('h2', {}, row.title),

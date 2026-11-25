@@ -236,6 +236,80 @@
         max-width: 320px;
         accent-color: #8a5a1e;
       }
+      /* The Deck (src/deck.ts): the same buttons, in rows. */
+      #front.deck {
+        max-width: 820px;
+      }
+      #front.deck .line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 10px;
+        margin: 8px 0;
+      }
+      #front.deck .line input:not([type='checkbox']),
+      #front.deck select {
+        font: inherit;
+        padding: 5px 8px;
+        color: #3a2a12;
+        background: #fff8e6;
+        border: 2px solid #8a5a1e;
+        border-radius: 8px;
+      }
+      #front.deck .line input[readonly] {
+        flex: 1;
+        min-width: 200px;
+      }
+      #front.deck .pick:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      #front.deck .status,
+      #front.deck .phase {
+        margin: 6px 0;
+        font-weight: 600;
+      }
+      #front.deck .phase {
+        font-size: 20px;
+        min-height: 1.45em;
+      }
+      #front.deck .status.off,
+      #front.deck .trouble {
+        color: #b3261e;
+      }
+      #front.deck .trouble {
+        font-weight: 700;
+      }
+      #front.deck .viewers {
+        max-height: 320px;
+        overflow: auto;
+        border: 2px solid #8a5a1e;
+        border-radius: 10px;
+        background: #f6e6c4;
+      }
+      #front.deck .viewer {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 8px;
+        border-bottom: 1px solid #d9c08f;
+      }
+      #front.deck .viewer i {
+        width: 16px;
+        height: 16px;
+        flex: none;
+        border-radius: 50%;
+        border: 1px solid #3a2a12;
+      }
+      #front.deck .viewer span {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #front.deck .viewer .pick {
+        padding: 2px 10px;
+        font-size: 14px;
+      }
     </style>
   </head>
   <body>
