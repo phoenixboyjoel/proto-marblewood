@@ -127,6 +127,9 @@ export const TUNING = {
   dishSegments: 8,
   /** A floor goes from flat to dished, and back, over this much track. */
   dishEase: 2,
+  /** The Stage's camera holds on the whole course for this long as a race begins, then takes this long to come down to the leaders. */
+  cameraOpenSeconds: 2.5,
+  cameraDescendSeconds: 3,
   /** Splash pool: depth at the deepest, and the slow current that keeps it draining. */
   poolDepth: 0.6,
   poolFlow: 2.5,

@@ -23,6 +23,19 @@ export class Stage {
   private readonly count: number;
   private readonly seed: string;
   private readonly look = new THREE.Vector3();
+  /**
+   * The camera's work. A race opens on the whole course, so a viewer sees how big it is, and
+   * then goes to the leaders. From there it stands back by how fast they are going and how far
+   * apart they are: close on a peg field or a hold, well back for a plunge, a jump or a loop.
+   */
+  private readonly whole = new THREE.Sphere();
+  private readonly wholeFrom = new THREE.Vector3();
+  private readonly leadersAt = new THREE.Vector3();
+  private readonly aim = new THREE.Vector3();
+  /** When the first frame was drawn, by the clock on the wall: the opening is timed by that, not by frames. */
+  private began = -1;
+  private pace = 0;
+  private back = 1;
   private readonly dummy = new THREE.Object3D();
   private readonly qa = new THREE.Quaternion();
   private readonly qb = new THREE.Quaternion();
@@ -275,7 +288,12 @@ export class Stage {
 
     const s = track.spawn.origin;
     this.look.set(s[0], s[1], s[2]);
-    this.camera.position.set(s[0] + 8, s[1] + 7, s[2] + 9);
+    this.leadersAt.copy(this.look);
+    // The ball the whole course fits in. Where the camera stands to see it depends on the window's shape: see resize.
+    const box = new THREE.Box3();
+    for (const sample of track.samples) box.expandByPoint(this.aim.set(sample.pos[0], sample.pos[1], sample.pos[2]));
+    box.getBoundingSphere(this.whole);
+    this.look.copy(this.whole.center);
   }
 
   resize(width: number, height: number): void {
@@ -285,6 +303,15 @@ export class Stage {
     this.width = width;
     this.height = height;
     this.spray?.resize(height, this.camera.fov);
+    // The whole course in the frame: far enough off, on the side the race camera stands, for its
+    // ball to fit the narrower way of the window.
+    const tall = (this.camera.fov * Math.PI) / 360;
+    const narrow = Math.min(tall, Math.atan(Math.tan(tall) * this.camera.aspect));
+    const reach = (this.whole.radius / Math.sin(narrow)) * 0.85;
+    this.wholeFrom.copy(this.whole.center).add(new THREE.Vector3(8, 7, 9).normalize().multiplyScalar(reach));
+    this.camera.far = Math.max(400, reach * 2.5);
+    this.camera.updateProjectionMatrix();
+    if (this.began < 0) this.camera.position.copy(this.wholeFrom);
   }
 
   /** A marble's colour, for a readout beside the race. */
@@ -497,6 +524,8 @@ export class Stage {
     this.marbles.instanceMatrix.needsUpdate = true;
     this.halos.instanceMatrix.needsUpdate = true;
 
+    if (this.began < 0) this.began = performance.now();
+    const seconds = (performance.now() - this.began) / 1000;
     if (leaders.length > 0) {
       let x = 0;
       let y = 0;
@@ -506,10 +535,23 @@ export class Stage {
         y += currP[i * 3 + 1];
         z += currP[i * 3 + 2];
       }
-      const k = 1 - Math.exp(-dt * 2.5);
-      this.look.lerp(new THREE.Vector3(x / leaders.length, y / leaders.length, z / leaders.length), k);
+      const middle = this.aim.set(x / leaders.length, y / leaders.length, z / leaders.length);
+      // How fast the leaders are going, smoothed: who the leaders are changes from tick to tick, and so does their middle.
+      const moved = dt > 0 ? Math.min(25, middle.distanceTo(this.leadersAt) / dt) : 0;
+      this.leadersAt.copy(middle);
+      this.pace += (moved - this.pace) * (1 - Math.exp(-dt * 1.5));
+      let apart = 0;
+      for (const i of leaders) apart = Math.max(apart, Math.hypot(currP[i * 3] - middle.x, currP[i * 3 + 1] - middle.y, currP[i * 3 + 2] - middle.z));
+      // Further back the faster they go and the further apart they are, to a little over twice as
+      // far: at three times, as first tried, a marble was a speck. It comes in more slowly than it goes out.
+      const want = 1 + Math.min(0.8, this.pace / 12) + Math.min(0.5, apart / 10);
+      this.back += (want - this.back) * (1 - Math.exp(-dt * (want > this.back ? 2 : 0.7)));
+      // The opening: the whole course held for a moment, then down to the leaders.
+      const opening = Math.max(0, Math.min(1, (seconds - TUNING.cameraOpenSeconds) / TUNING.cameraDescendSeconds));
+      const k = seconds < TUNING.cameraOpenSeconds ? 0 : (1 - Math.exp(-dt * 2.5)) * (0.25 + 0.75 * opening);
+      this.look.lerp(middle, k);
       // Ahead of the leaders and off to one side, looking back up the track at the field.
-      this.camera.position.lerp(new THREE.Vector3(this.look.x + 8, this.look.y + 7, this.look.z + 9), k);
+      this.camera.position.lerp(new THREE.Vector3(this.look.x + 8 * this.back, this.look.y + 7 * this.back, this.look.z + 9 * this.back), k);
     } else if (this.standView) {
       // Nobody left racing: go and look at the stands.
       const k = 1 - Math.exp(-dt * 1.5);
