@@ -4,6 +4,7 @@ import { PRNG } from '../core/rng.ts';
 import { seatAt, standRows } from '../core/stands.ts';
 import type { FinishLine, Track } from '../core/track.ts';
 import { TUNING } from '../core/tuning.ts';
+import { Spray, waterSurface, waterTick } from './water.ts';
 
 /** Draws a race: one instanced mesh for the field, the track's collision surface as the track. */
 export class Stage {
@@ -32,6 +33,16 @@ export class Stage {
   /** A see-through shell round each marble that has a card effect on it. */
   private readonly halos: THREE.InstancedMesh;
   private effects: Uint8Array = new Uint8Array(0);
+  /** How far under water each marble is, as the simulation last said, and whether it was a frame ago. */
+  private wet: Uint8Array = new Uint8Array(0);
+  private readonly wasWet: Uint8Array;
+  private readonly wakeDue: Float32Array;
+  private readonly spray: Spray | null;
+  /**
+   * What the water did in the frame just drawn, for whoever makes the sound: marbles in it, how
+   * many went in, and how fast the fastest of those was going.
+   */
+  readonly water = { wet: 0, splashes: 0, hardest: 0 };
   private readonly shown: Uint8Array;
   private readonly painted: Uint8Array;
   private readonly hidden = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -125,16 +136,12 @@ export class Stage {
       this.standView = { look: middle, from: middle.clone().addScaledVector(back, -(8 + rows * 0.3)).addScaledVector(across, 4).addScaledVector(up, 4 + rows * 0.15) };
     }
 
-    // Water: a see-through sheet at the surface of each wet stretch.
-    for (const surface of track.water) {
-      const sheet = new THREE.BufferGeometry();
-      sheet.setAttribute('position', new THREE.Float32BufferAttribute(surface.positions, 3));
-      sheet.setIndex(surface.indices);
-      sheet.computeVertexNormals();
-      this.scene.add(
-        new THREE.Mesh(sheet, new THREE.MeshStandardMaterial({ color: 0x3aa0dc, roughness: 0.15, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide })),
-      );
-    }
+    // Water: a moving surface over each wet stretch, and the spray marbles throw up in it.
+    for (const surface of track.water) this.scene.add(waterSurface(surface));
+    this.wasWet = new Uint8Array(count);
+    this.wakeDue = new Float32Array(count);
+    this.spray = track.water.length > 0 ? new Spray() : null;
+    if (this.spray) this.scene.add(this.spray.points);
 
     // Pickups: a patch of colour on the floor.
     const padPaint: Record<string, number> = { speed: 0xffd23f, felt: 0x3f7d4f, trampoline: 0xff5d8f, paint: 0x7b5cff };
@@ -258,6 +265,7 @@ export class Stage {
     this.camera.updateProjectionMatrix();
     this.width = width;
     this.height = height;
+    this.spray?.resize(height, this.camera.fov);
   }
 
   /** A marble's colour, for a readout beside the race. */
@@ -385,6 +393,11 @@ export class Stage {
     this.effects = effects;
   }
 
+  /** How much of each marble is under water now, 0 dry to 255 right under. */
+  setWet(wet: Uint8Array): void {
+    this.wet = wet;
+  }
+
   /** Pose the moving pieces `alpha` of the way from the previous tick to the latest one. */
   setMovers(prev: Float32Array, curr: Float32Array, alpha: number): void {
     this.movers.forEach((group, m) => {
@@ -403,6 +416,10 @@ export class Stage {
   /** Draw a moment `alpha` of the way from the previous tick to the latest one. */
   draw(prevP: Float32Array, prevR: Float32Array, currP: Float32Array, currR: Float32Array, alpha: number, leaders: number[], dt: number): void {
     const d = this.dummy;
+    const water = this.water;
+    water.wet = 0;
+    water.splashes = 0;
+    water.hardest = 0;
     for (let i = 0; i < this.count; i++) {
       const p = i * 3;
       const q = i * 4;
@@ -410,6 +427,31 @@ export class Stage {
       const jumped = Math.hypot(currP[p] - prevP[p], currP[p + 1] - prevP[p + 1], currP[p + 2] - prevP[p + 2]) > TUNING.moverJump;
       const a = jumped ? 1 : alpha;
       d.position.set(prevP[p] + (currP[p] - prevP[p]) * a, prevP[p + 1] + (currP[p + 1] - prevP[p + 1]) * a, prevP[p + 2] + (currP[p + 2] - prevP[p + 2]) * a);
+      const under = this.spray && i < this.wet.length ? this.wet[i] : 0;
+      if (under > 0 && this.spray && !jumped) {
+        water.wet++;
+        const vx = (currP[p] - prevP[p]) * TUNING.simHz;
+        const vy = (currP[p + 1] - prevP[p + 1]) * TUNING.simHz;
+        const vz = (currP[p + 2] - prevP[p + 2]) * TUNING.simHz;
+        const speed = Math.hypot(vx, vy, vz);
+        // Where the surface is on the marble: its lowest point, and up by as much of it as is under.
+        const top = d.position.y + TUNING.marbleRadius * ((under / 255) * 2 - 1);
+        if (!this.wasWet[i]) {
+          // No more than a couple of dozen splashes drawn in one frame: a pack going in is one big splash.
+          if (water.splashes < 24) this.spray.splash(d.position.x, top, d.position.z, vx, vz, speed);
+          water.splashes++;
+          water.hardest = Math.max(water.hardest, speed);
+          this.wakeDue[i] = 0.1;
+        } else if (under < 255 && speed > 0.8) {
+          // Only a marble that breaks the surface leaves a wake: one right under leaves nothing to see.
+          this.wakeDue[i] -= dt;
+          if (this.wakeDue[i] <= 0) {
+            this.wakeDue[i] = 0.09;
+            this.spray.wake(d.position.x, top, d.position.z, vx, vz, speed);
+          }
+        }
+      }
+      this.wasWet[i] = under > 0 ? 1 : 0;
       this.qa.set(prevR[q], prevR[q + 1], prevR[q + 2], prevR[q + 3]);
       this.qb.set(currR[q], currR[q + 1], currR[q + 2], currR[q + 3]);
       d.quaternion.slerpQuaternions(this.qa, this.qb, a);
@@ -456,6 +498,8 @@ export class Stage {
       this.camera.position.lerp(this.standView.from, k);
     }
     this.camera.lookAt(this.look);
+    waterTick(dt);
+    this.spray?.update(dt);
     this.renderer.render(this.scene, this.camera);
     if (this.photoOn) {
       const r = this.photoRect();

@@ -233,6 +233,48 @@ source.connect(filter).connect(gain).connect(audio.destination);
 source.start();
 window.addEventListener('pointerdown', () => void audio.resume());
 
+// Water: a hiss that rises with how much of the field is in it, and a slap as marbles go in.
+// Made from the same noise as the rolling; recorded sound is TODO: generate.
+const stream = audio.createBufferSource();
+stream.buffer = noise;
+stream.loop = true;
+stream.playbackRate.value = 1.31;
+const streamFilter = audio.createBiquadFilter();
+streamFilter.type = 'bandpass';
+streamFilter.frequency.value = 1500;
+streamFilter.Q.value = 0.6;
+const streamGain = audio.createGain();
+streamGain.gain.value = 0;
+// A slow swell in its pitch, so it burbles and does not hiss like a tap.
+const swell = audio.createOscillator();
+swell.frequency.value = 0.6;
+const swellDepth = audio.createGain();
+swellDepth.gain.value = 420;
+swell.connect(swellDepth).connect(streamFilter.frequency);
+swell.start();
+stream.connect(streamFilter).connect(streamGain).connect(audio.destination);
+stream.start();
+let splashAt = 0;
+const splashSound = (strength: number): void => {
+  // A pack going in is one sound, not three hundred.
+  if (audio.state !== 'running' || audio.currentTime < splashAt) return;
+  splashAt = audio.currentTime + 0.07;
+  const burst = audio.createBufferSource();
+  burst.buffer = noise;
+  burst.playbackRate.value = 0.7 + Math.random() * 0.6;
+  const tone = audio.createBiquadFilter();
+  tone.type = 'bandpass';
+  tone.frequency.value = 900 + Math.random() * 900;
+  tone.Q.value = 0.8;
+  const level = audio.createGain();
+  const now = audio.currentTime;
+  level.gain.setValueAtTime(0.0001, now);
+  level.gain.exponentialRampToValueAtTime(Math.min(0.3, 0.05 + 0.25 * strength), now + 0.012);
+  level.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+  burst.connect(tone).connect(level).connect(audio.destination);
+  burst.start(now, Math.random() * 1.5, 0.32);
+};
+
 const pct = (values: number[], p: number): number => {
   if (values.length === 0) return 0;
   const sorted = values.slice().sort((a, b) => a - b);
@@ -323,6 +365,7 @@ const frame = (now: number): void => {
     stage.setMovers(prevM, currM, alpha);
     stage.setRafts(prevRafts, currRafts, alpha, scenario === 'regatta' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta');
     stage.setEffects(last.effects);
+    stage.setWet(last.wet);
     const showing = last.event ? `${last.event.name}${last.event.running ? '' : ' ...'}` : now < roundUntil ? roundLabel : '';
     if (showing !== signed) {
       if (last.event && !signed.startsWith(last.event.name)) chime();
@@ -339,6 +382,9 @@ const frame = (now: number): void => {
     for (let i = 0; i < count * 3; i += 3) moved += Math.hypot(currP[i] - prevP[i], currP[i + 1] - prevP[i + 1], currP[i + 2] - prevP[i + 2]);
     const speed = (moved / count) * TUNING.simHz;
     gain.gain.setTargetAtTime(Math.min(0.25, speed * 0.03), audio.currentTime, 0.1);
+    streamGain.gain.setTargetAtTime(stage.water.wet > 0 ? Math.min(0.16, 0.02 + 0.2 * Math.sqrt(stage.water.wet / count)) : 0, audio.currentTime, 0.25);
+    // Louder for a faster entry and for more marbles going in together.
+    if (stage.water.splashes > 0) splashSound(Math.min(1, stage.water.hardest / 8 + stage.water.splashes / 40));
   }
 
   if (showHud && now - hudAt > 250 && last) {
