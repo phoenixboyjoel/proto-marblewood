@@ -1,0 +1,16 @@
+Marblewood: pieces made to match the Kenney Marble Kit
+
+gate.glb, spinner.glb, pendulum.glb, paddle.glb, bucket.glb
+
+Made on 2026-11-24 for the Marblewood prototype (Phoenix Feather Studios) by
+the Blender script tools/make-models.py in the project's repository, run in
+Blender 5.2. The script is the source; no .blend file is kept.
+
+AI involvement: generated. The script was written by an AI assistant (Claude,
+in Claude Code) at the studio head's request. No human has modelled or
+reworked these shapes. They are stand-ins for a prototype.
+
+The texture embedded in each file is the colormap of the Kenney Marble Kit 2.0
+(kenney.nl), which is CC0.
+
+These files are not registered in the studio's asset library.
