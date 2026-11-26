@@ -242,6 +242,10 @@
   box-shadow: 0 calc(var(--u) * 3px) 0 var(--wood-dark);
   will-change: transform;
 }
+/* Its own line height, or the tag's height cuts the tails off a g and an underscore. */
+.mw-tag .mw-name {
+  line-height: 1.4;
+}
 .mw-tag .mw-place {
   width: calc(var(--u) * 36px);
   flex: none;
