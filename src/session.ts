@@ -1,27 +1,32 @@
+import { Channel } from './core/channel.ts';
 import type { ChatLine } from './core/chat.ts';
 import { FakeChat } from './core/chatters.ts';
 import type { EventName } from './core/events.ts';
-import { Lobby, type Entrant } from './core/lobby.ts';
+import type { Entrant } from './core/lobby.ts';
 import type { MarbleLook } from './core/looks.ts';
-import type { DeckMessage, Phase, StageState } from './core/room.ts';
+import type { DeckMessage, Phase, StageReport, StageState, ToStage, Wire } from './core/room.ts';
 import { TUNING } from './core/tuning.ts';
-import { link, type Link } from './link.ts';
+import { ROOM_SERVER, link, type Link } from './link.ts';
 import type { Stage } from './render/stage.ts';
 import type { TickMessage } from './sim/worker.ts';
 import { swatch } from './yours.ts';
 
 /**
- * A channel's evening, on one page: a lobby opens, viewers join from chat, the race runs with
- * whoever is in, the result stands a while, and the lobby opens again. Here the chat is the
- * stand-in (core/chatters.ts) and, for a visitor at the page, a box to type in as one more
- * viewer. The lobby itself (core/lobby.ts) does not know which.
+ * The Stage's side of a channel's evening: a lobby opens, viewers join from chat, the race runs
+ * with whoever is in, the result stands a while, and the lobby opens again. The channel
+ * (core/channel.ts) holds the lobby and says when; this page shows the lobby, runs the race it
+ * is given, and says how the race went.
  *
- * On its own it goes round by the clock. With a room it waits for a host: a Deck (deck.ts) on
- * the same room opens the lobby, starts the race and the rest, and is told how things stand
- * (core/room.ts).
+ * Where the channel is:
+ * - with a room server and a room in the address, in the room (edge/src/room.ts), and this page
+ *   has a WebSocket to it;
+ * - otherwise in this page, going round by the clock on its own, or with a room in the address
+ *   waiting for a Deck in the same browser.
+ * What this page does is the same either way.
  *
- * This is the page standing in for the channel's room of docs/design.md. Every word it shows is
- * a working label: what a viewer reads is TODO(joel).
+ * The chat is the stand-in (core/chatters.ts) and, for a visitor at the page, a box to type in
+ * as one more viewer. Both are sent to the channel as chat, which is where a real chat will be
+ * sent. Every word shown here is a working label: what a viewer reads is TODO(joel).
  */
 interface Hooks {
   stage: Stage;
@@ -53,23 +58,32 @@ interface Hooks {
 }
 
 const SIGN = 'font:600 17px/1.5 system-ui,sans-serif;color:#3a2a12;background:#f6e6c4;border:3px solid #8a5a1e;border-radius:10px;box-shadow:0 5px 0 #5e3d12;';
+/** A login as the channel reads it: lower case letters, digits and underscores. */
+const login = (name: string): string =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, '')
+    .slice(0, 25);
 
 export class Session {
   private readonly hooks: Hooks;
-  private readonly lobby: Lobby;
+  /** The channel, when it is in this page. */
+  private readonly local: Channel | null;
+  /** To the room, when the channel is there; to a Deck in this browser, when the channel is here and has a room. */
+  private readonly link: Link | null;
   private readonly fake: FakeChat;
-  private readonly channel: Link | null;
-  private toldAt = -Infinity;
   private phase: Phase = 'idle';
-  /** Whether a new lobby opens by itself once a result has stood. Without a host it always does. */
-  private auto: boolean;
   private round = 0;
   /** Who each marble is in the race being run. */
   private roster: Entrant[] = [];
-  /** When the lobby closes, by the clock on the wall; null while it is open until the host starts the race. */
+  private inLobby = 0;
+  private waiting = 0;
+  /** When the lobby closes, by this page's clock; null while it is open until the host starts the race. */
   private closes: number | null = null;
-  private restUntil = 0;
   private lastNow = performance.now();
+  private toldAt = -Infinity;
+  /** Whether the channel has been told that the race being run is over. */
+  private toldOver = false;
   /** The login the visitor last spoke as. */
   private me = '';
   private readonly pinged = new Map<number, number>();
@@ -82,9 +96,7 @@ export class Session {
 
   constructor(hooks: Hooks) {
     this.hooks = hooks;
-    this.lobby = new Lobby(hooks.cap);
     this.fake = new FakeChat(hooks.seed, hooks.chatters);
-    this.auto = hooks.room === null;
 
     this.sign.style.cssText = `position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:8px 22px;white-space:pre;text-align:center;font-variant-numeric:tabular-nums;${SIGN}font-size:clamp(14px,2.6vw,22px);font-weight:800;letter-spacing:.04em;`;
     // Under the sign, and newest first, so whoever just joined sees their name; what does not fit is cut off at the bottom.
@@ -99,13 +111,19 @@ export class Session {
     }
     if (hooks.visitor) this.chatBox();
 
-    this.channel = hooks.room === null ? null : link(hooks.room, 'stage', hooks.key);
-    if (this.channel) this.channel.onmessage = (msg) => this.hear(msg);
-
-    if (this.auto) this.open(performance.now(), hooks.lobbySeconds);
-    else this.wait();
+    const remote = hooks.room !== null && ROOM_SERVER !== null;
+    this.local = remote ? null : new Channel({ cap: hooks.cap, lobbySeconds: hooks.lobbySeconds, auto: hooks.room === null });
+    this.link = hooks.room === null ? null : link(hooks.room, 'stage', hooks.key);
+    if (this.link) this.link.onmessage = (msg) => this.hear(msg);
+    this.apply([{ type: 'idle' }]);
+    if (this.local) {
+      const now = Date.now();
+      this.apply(this.local.stageArrived(now));
+      // With no host it opens by itself, now and after every race.
+      if (this.local.auto) this.apply(this.local.deck({ type: 'open', seconds: hooks.lobbySeconds }, now));
+    }
     // By a timer and not by frames: a Stage in a tab nobody is looking at draws nothing, and its
-    // lobby still has to close, its chat still be heard and its host still be told.
+    // chat still has to be heard and its channel still be told.
     setInterval(() => this.turn(performance.now()), 250);
   }
 
@@ -127,9 +145,9 @@ export class Session {
       event.preventDefault();
       const said = text.value.trim();
       const as = name.value.trim() || 'you';
-      if (!said) return;
-      this.me = as.toLowerCase();
-      this.say({ user: this.me, name: as, text: said });
+      if (!said || !login(as)) return;
+      this.me = login(as);
+      this.said([{ user: this.me, name: as, text: said }]);
       text.value = '';
     });
     document.body.append(panel);
@@ -155,158 +173,167 @@ export class Session {
     return chip;
   }
 
-  private point(marble: number): void {
-    this.hooks.stage.ping(marble, TUNING.pingSeconds);
-    this.pinged.set(marble, performance.now() + TUNING.pingSeconds * 1000);
-  }
-
-  /** A line of chat, from anybody. */
-  say(line: ChatLine): void {
+  /** Lines of chat, from anybody: shown to a visitor, and sent to the channel. */
+  private said(lines: ChatLine[]): void {
+    if (lines.length === 0) return;
     if (this.hooks.visitor) {
-      const row = document.createElement('div');
-      const who = document.createElement('b');
-      who.textContent = `${line.name}  `;
-      row.append(who, line.text);
-      this.log.append(row);
+      for (const line of lines.slice(-8)) {
+        const row = document.createElement('div');
+        const who = document.createElement('b');
+        who.textContent = `${line.name}  `;
+        row.append(who, line.text);
+        this.log.append(row);
+      }
       while (this.log.childElementCount > 8) this.log.firstElementChild?.remove();
     }
-    const event = this.lobby.line(line);
-    if (!event) return;
-    if (event.type === 'joined') this.chips.prepend(this.chip(event.entrant));
-    if (event.type === 'look' && event.index >= 0) {
-      const dot = this.chips.querySelector<HTMLElement>(`[data-user="${event.user}"] i`);
-      if (dot) dot.style.background = swatch(event.look);
-    }
-    if (event.type === 'ping') this.point(event.index);
+    if (this.local) this.apply(this.local.chat(lines, Date.now()));
+    else this.link?.send({ type: 'chat', lines });
   }
 
-  /** What a Deck asked for. */
-  private hear(msg: DeckMessage | StageState): void {
-    const now = performance.now();
-    if (msg.type === 'state') return;
-    if (msg.type === 'open' && this.phase !== 'race') this.open(now, msg.seconds);
-    if (msg.type === 'start' && this.phase === 'lobby' && this.lobby.entrants.length > 0) this.start();
-    if (msg.type === 'end' && this.phase !== 'idle') this.wait();
-    if (msg.type === 'auto') this.auto = msg.on;
-    if (msg.type === 'kick') {
-      this.lobby.kick(msg.user);
-      this.chips.querySelector(`[data-user="${msg.user}"]`)?.remove();
+  /** Something over the link: from the channel when it is in the room, from a Deck when it is here. */
+  private hear(msg: Wire): void {
+    if (msg.type === 'state' || msg.type === 'chat' || msg.type === 'report') return;
+    if (this.local) {
+      // Only a Deck speaks to a channel that is in this page.
+      this.apply(this.local.deck(msg as DeckMessage, Date.now()));
+      this.tell(performance.now(), true);
+    } else {
+      this.apply([msg as ToStage]);
     }
-    if (msg.type === 'point' && (this.phase === 'race' || this.phase === 'result')) {
-      const marble = this.roster.findIndex((e) => e.user === msg.user);
-      if (marble >= 0) this.point(marble);
-    }
-    if (msg.type === 'event' && this.phase === 'race') this.hooks.event(msg.name);
-    if (msg.type === 'course' && this.phase !== 'race') this.hooks.goto(msg.query);
-    this.tell(now, true);
   }
 
-  /** Tell whoever is hosting how things stand: at once when they have just asked for something, and otherwise now and then. */
-  private tell(now: number, atOnce = false): void {
-    if (!this.channel) return;
-    if (!atOnce && now - this.toldAt < TUNING.roomTellSeconds * 1000) return;
-    this.toldAt = now;
+  /** Do what the channel says. */
+  private apply(what: ToStage[]): void {
+    const stage = this.hooks.stage;
+    const until = (left: number | null): number | null => (left === null ? null : performance.now() + left * 1000);
+    for (const msg of what) {
+      if (msg.type === 'idle') {
+        this.hooks.end();
+        stage.reset(0);
+        this.roster = [];
+        this.pinged.clear();
+        this.phase = 'idle';
+        this.chips.replaceChildren();
+        this.chips.hidden = true;
+        this.sign.hidden = false;
+        this.sign.textContent = this.idleWords();
+      } else if (msg.type === 'lobby') {
+        if (this.phase !== 'lobby') {
+          this.hooks.end();
+          stage.reset(0);
+          this.fake.opened();
+          this.roster = [];
+          this.pinged.clear();
+          this.phase = 'lobby';
+        }
+        this.closes = until(msg.left);
+        this.inLobby = msg.entrants.length;
+        this.waiting = msg.waiting;
+        this.chips.replaceChildren(...msg.entrants.map((e) => this.chip(e)).reverse());
+        this.sign.hidden = false;
+        this.chips.hidden = false;
+      } else if (msg.type === 'joined') {
+        this.closes = until(msg.left);
+        this.inLobby += msg.entrants.length;
+        this.waiting = msg.waiting;
+        for (const entrant of msg.entrants) this.chips.prepend(this.chip(entrant));
+      } else if (msg.type === 'look') {
+        const dot = this.chips.querySelector<HTMLElement>(`[data-user="${login(msg.user)}"] i`);
+        if (dot) dot.style.background = swatch(msg.look);
+      } else if (msg.type === 'gone') {
+        const chip = this.chips.querySelector(`[data-user="${login(msg.user)}"]`);
+        if (chip) {
+          chip.remove();
+          this.inLobby--;
+        }
+      } else if (msg.type === 'run') {
+        if (msg.roster.length === 0) continue;
+        this.roster = msg.roster.slice(0, this.hooks.cap);
+        this.round = msg.round;
+        this.toldOver = false;
+        this.pinged.clear();
+        stage.reset(this.roster.length);
+        this.dress();
+        const watch = this.roster.findIndex((e) => e.user === this.me);
+        this.hooks.begin(this.roster.length, `${this.hooks.seed}-r${this.round}`, watch, watch >= 0 ? this.roster[watch].look : null);
+        this.phase = 'race';
+        this.sign.hidden = true;
+        this.chips.hidden = true;
+      } else if (msg.type === 'point') {
+        if (this.phase !== 'race' && this.phase !== 'result') continue;
+        stage.ping(msg.marble, TUNING.pingSeconds);
+        this.pinged.set(msg.marble, performance.now() + TUNING.pingSeconds * 1000);
+      } else if (msg.type === 'named') {
+        if (this.roster[msg.marble]) this.roster[msg.marble] = { ...this.roster[msg.marble], name: msg.name };
+      } else if (msg.type === 'event') {
+        if (this.phase === 'race') this.hooks.event(msg.name);
+      } else if (msg.type === 'course') {
+        this.hooks.goto(msg.query);
+      }
+    }
+  }
+
+  /** How the race stands, for the channel. */
+  private report(): StageReport {
     const last = this.hooks.tick();
-    const racing = this.phase === 'race' || this.phase === 'result';
-    const state: StageState = {
-      type: 'state',
-      phase: this.phase,
+    const racing = (this.phase === 'race' || this.phase === 'result') && last !== null;
+    return {
+      type: 'report',
       course: this.hooks.course,
-      cap: this.lobby.cap,
-      auto: this.auto,
-      left: this.phase === 'lobby' && this.closes !== null ? Math.max(0, (this.closes - now) / 1000) : null,
-      entrants: (racing ? this.roster : this.lobby.entrants).map((e) => ({ user: e.user, name: e.name, colours: e.look.colours })),
-      waiting: this.lobby.waiting.length,
-      raceSeconds: racing && last ? last.tick / TUNING.simHz : 0,
-      home: racing && last ? last.finished : 0,
-      podium: racing && last ? last.podium.map((marble) => this.name(marble) ?? `no. ${marble + 1}`) : [],
+      cap: this.hooks.cap,
+      round: racing ? this.round : 0,
+      over: racing && last.over,
+      raceSeconds: racing ? last.tick / TUNING.simHz : 0,
+      home: racing ? last.finished : 0,
+      podium: racing ? last.podium.slice(0, 3) : [],
       health: this.hooks.health(),
     };
-    this.channel.send(state);
   }
 
-  /** No lobby and no race: whoever asks to play is for the next one. */
-  private wait(): void {
-    this.hooks.end();
-    this.hooks.stage.reset(0);
-    // Whoever raced has to ask again. Whoever was only waiting, in a lobby or behind a race, still is.
-    if (this.phase !== 'lobby') this.lobby.entrants.length = 0;
-    this.lobby.waiting.unshift(...this.lobby.entrants.splice(0));
-    this.lobby.racing = true;
-    this.roster = [];
-    this.pinged.clear();
-    this.phase = 'idle';
-    this.chips.replaceChildren();
-    this.chips.hidden = true;
-    this.sign.hidden = false;
-    this.sign.textContent = this.idleWords();
+  /**
+   * Tell the channel how the race stands, now and then and at once when it is over; and when the
+   * channel is here and a Deck may be listening, tell the Deck how the channel stands.
+   */
+  private tell(now: number, atOnce = false): void {
+    if (!atOnce && now - this.toldAt < TUNING.roomTellSeconds * 1000) return;
+    this.toldAt = now;
+    const report = this.report();
+    if (this.local) {
+      this.apply(this.local.stageReport(report, Date.now()));
+      this.link?.send(this.local.state(Date.now()));
+    } else {
+      this.link?.send(report);
+    }
   }
 
   /** What the sign says while there is no lobby: waiting, or why no host can reach this Stage. */
   private idleWords(): string {
-    const status = this.channel?.status();
+    const status = this.link?.status();
     return status === 'refused' ? 'THIS STAGE HAS THE WRONG KEY\nopen it from the Deck again' : status === 'taken' ? 'ANOTHER STAGE HAS THIS ROOM' : status === 'connecting' ? 'FINDING THE ROOM ...' : 'WAITING FOR THE HOST';
   }
 
-  private open(now: number, seconds: number | null): void {
-    // Already open: only how long for changes. Nobody loses their place.
-    if (this.phase === 'lobby') {
-      this.closes = seconds === null ? null : now + seconds * 1000;
-      return;
-    }
-    this.hooks.end();
-    this.hooks.stage.reset(0);
-    this.lobby.open();
-    this.fake.opened();
-    this.roster = [];
-    this.pinged.clear();
-    this.restUntil = 0;
-    this.closes = seconds === null ? null : now + seconds * 1000;
-    this.phase = 'lobby';
-    this.chips.replaceChildren(...this.lobby.entrants.map((e) => this.chip(e)).reverse());
-    this.sign.hidden = false;
-    this.chips.hidden = false;
-  }
-
-  private start(): void {
-    this.roster = this.lobby.close().slice();
-    this.round++;
-    this.hooks.stage.reset(this.roster.length);
-    this.dress();
-    const watch = this.roster.findIndex((e) => e.user === this.me);
-    this.hooks.begin(this.roster.length, `${this.hooks.seed}-r${this.round}`, watch, watch >= 0 ? this.roster[watch].look : null);
-    this.phase = 'race';
-    this.sign.hidden = true;
-    this.chips.hidden = true;
-  }
-
-  /** A few times a second, whether or not the page is being drawn: the chat, the clock, and word to the host. */
+  /** A few times a second, whether or not the page is being drawn: the chat, the clock, and word to the channel. */
   private turn(now: number): void {
     // By the clock on the wall: a page that was not looked at for a while has the same chat.
     const dt = Math.min(2, (now - this.lastNow) / 1000);
     this.lastNow = now;
-    for (const line of this.fake.lines(dt, this.lobby.racing)) this.say(line);
+    this.said(this.fake.lines(dt, this.phase !== 'lobby'));
+    if (this.local) this.apply(this.local.tick(Date.now()));
+
     const last = this.hooks.tick();
+    if (this.phase === 'race' && last?.over) this.phase = 'result';
+    // The channel is told the moment a race is over, so the next lobby is not kept waiting.
+    const over = this.phase === 'result' && !this.toldOver;
+    if (over) this.toldOver = true;
+    this.tell(now, over);
 
     if (this.phase === 'lobby') {
       const left = this.closes === null ? null : Math.max(0, (this.closes - now) / 1000);
-      const waiting = this.lobby.waiting.length;
-      this.sign.textContent = `LOBBY   !play to join${left === null ? '' : `   ${Math.ceil(left)} s`}\n${this.lobby.entrants.length} of ${this.lobby.cap} in${waiting > 0 ? `   ${waiting} for the next race` : ''}`;
-      if (left !== null && left <= 0) {
-        // Nobody to race: wait for somebody.
-        if (this.lobby.entrants.length === 0) this.closes = now + 5000;
-        else this.start();
-      }
-    } else if (this.phase === 'race' && last?.over) {
-      this.phase = 'result';
-      this.restUntil = now + TUNING.lobbyRestSeconds * 1000;
-    } else if (this.phase === 'result' && this.auto && now > this.restUntil) {
-      this.open(now, this.hooks.lobbySeconds);
+      this.sign.textContent = `LOBBY   !play to join${left === null ? '' : `   ${Math.ceil(left)} s`}\n${this.inLobby} of ${this.hooks.cap} in${this.waiting > 0 ? `   ${this.waiting} for the next race` : ''}`;
     } else if (this.phase === 'idle') {
       this.sign.textContent = this.idleWords();
     }
     for (const [marble, until] of this.pinged) if (now > until) this.pinged.delete(marble);
-    this.tell(now);
   }
 
   /** Once a frame: put the names where their marbles are. */

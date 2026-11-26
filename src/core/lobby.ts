@@ -10,7 +10,8 @@ import { PRNG } from './rng.ts';
  * their marble out.
  *
  * This is the part of the channel's room (docs/design.md) that a race needs. It keeps a login, a
- * name and a look for as long as the page is open, and no line of chat.
+ * name and a look, and no line of chat. It can be written down and read back (`snapshot`,
+ * `restore`), which is how it outlives the room that holds it going to sleep.
  */
 export interface Entrant {
   user: string;
@@ -28,15 +29,27 @@ export type LobbyEvent =
   /** They asked to be pointed out, and are marble `index` in the race being run. */
   | { type: 'ping'; index: number; entrant: Entrant };
 
+/** A lobby written down. */
+export interface LobbySnapshot {
+  cap: number;
+  entrants: Entrant[];
+  waiting: Entrant[];
+  racing: boolean;
+  chosen: [string, MarbleLook][];
+  out: string[];
+}
+
 export class Lobby {
-  readonly cap: number;
+  /** The most marbles in one race. A Stage says what it can draw. */
+  cap: number;
   /** The race the lobby is open for, or the one being run: a marble's number is its place here. */
   readonly entrants: Entrant[] = [];
   /** Joined too late for it: first into the next. */
   readonly waiting: Entrant[] = [];
   /** A race is being run, or for any other reason the lobby is not open: whoever asks to play is for the next. */
   racing = false;
-  private readonly looks = new Map<string, MarbleLook>();
+  /** The looks viewers chose with `!marble`. One nobody chose is dealt from the login each time it is wanted, and not kept. */
+  private readonly chosen = new Map<string, MarbleLook>();
   /** Viewers the host took out. Nothing they say is acted on again. */
   private readonly out = new Set<string>();
 
@@ -46,12 +59,21 @@ export class Lobby {
 
   /** The look a viewer's marble has: the one they chose, or the one their login deals them. */
   lookOf(user: string): MarbleLook {
-    let look = this.looks.get(user);
-    if (!look) {
-      look = randomLook(new PRNG(`look-${user}`));
-      this.looks.set(user, look);
-    }
-    return look;
+    return this.chosen.get(user) ?? randomLook(new PRNG(`look-${user}`));
+  }
+
+  snapshot(): LobbySnapshot {
+    return { cap: this.cap, entrants: this.entrants, waiting: this.waiting, racing: this.racing, chosen: [...this.chosen], out: [...this.out] };
+  }
+
+  static restore(from: LobbySnapshot): Lobby {
+    const lobby = new Lobby(from.cap);
+    lobby.entrants.push(...from.entrants);
+    lobby.waiting.push(...from.waiting);
+    lobby.racing = from.racing;
+    for (const [user, look] of from.chosen) lobby.chosen.set(user, look);
+    for (const user of from.out) lobby.out.add(user);
+    return lobby;
   }
 
   /** Take a line of chat. Null if it asked for nothing, or for nothing that can be done now. */
@@ -73,7 +95,7 @@ export class Lobby {
     }
     if (said.command === 'me') return this.racing && index >= 0 ? { type: 'ping', index, entrant: this.entrants[index] } : null;
     const look = lookWith(this.lookOf(line.user), said.colour, said.pattern);
-    this.looks.set(line.user, look);
+    this.chosen.set(line.user, look);
     if (queued) queued.look = look;
     // A marble in a race that has begun keeps the look it began with.
     if (index >= 0 && !this.racing) {

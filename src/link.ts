@@ -1,13 +1,14 @@
-import { roomChannel, type DeckMessage, type StageState } from './core/room.ts';
+import { roomChannel, type Wire } from './core/room.ts';
 
 /**
- * How a Deck and a Stage reach each other. With a room server (edge/src/room.ts) they each hold
- * a WebSocket to it and can be anywhere; without one they use a BroadcastChannel and have to be
- * in the same browser. A built site uses the deployed room, whose address is below; the dev
+ * How a Deck and a Stage reach the channel. With a room server (edge/src/room.ts) the channel
+ * is there, and they each hold a WebSocket to it and can be anywhere; without one the channel is
+ * in the Stage's page, and a Deck reaches it over a BroadcastChannel and has to be in the same
+ * browser. A built site uses the deployed room, whose address is below; the dev
  * server uses none unless `?server=ws://localhost:8787` in a page's address names one, to try
  * a room without building.
  */
-type Said = DeckMessage | StageState;
+type Said = Wire;
 
 export type LinkStatus =
   /** No server: the same browser only. */

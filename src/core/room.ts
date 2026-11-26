@@ -1,11 +1,16 @@
+import type { ChatLine } from './chat.ts';
 import type { EventName } from './events.ts';
+import type { Entrant } from './lobby.ts';
+import type { MarbleLook } from './looks.ts';
 
 /**
- * What a Deck and a Stage say to each other. In docs/design.md they both talk to the channel's
- * room, on a server; in the prototype there is no server, and they talk to each other directly
- * over a BroadcastChannel, which reaches other pages of the same site in the same browser and
- * nothing else. So this is the shape of the messages and not how they will travel: there is no
- * login, no role and no stage key here, and none is needed while both pages are one person's.
+ * What a Deck, a Stage and whatever hears the chat say to the channel, and it to them. The
+ * channel (channel.ts) holds the lobby and decides when a race begins; a Stage runs the race and
+ * says how it went; a Deck asks for things and is shown how they stand.
+ *
+ * With a room server the channel is in the room (edge/src/room.ts) and these travel over a
+ * WebSocket each. With none it is in the Stage's own page, and a Deck reaches it over a
+ * BroadcastChannel, in the same browser only. The messages are the same either way.
  */
 export const roomChannel = (room: string): string => `marblewood-room-${room}`;
 
@@ -34,16 +39,18 @@ export type DeckMessage =
   | { type: 'point'; user: string }
   /** Call a crowd event in the race being run. */
   | { type: 'event'; name: EventName }
-  /** Race a different course. The Stage loads it, and whoever was waiting has to join again. */
+  /** Race a different course. The Stage loads it. */
   | { type: 'course'; query: string };
 
 export type Phase = 'idle' | 'lobby' | 'race' | 'result';
 
-/** From the Stage to the Deck, a few times a second: everything a host is shown. */
+/** From the channel to a Deck, about once a second and when something changes: everything a host is shown. */
 export interface StageState {
   type: 'state';
+  /** Whether a Stage is there. Without one the lobby still fills, and there is nothing to race it on. */
+  stage: boolean;
   phase: Phase;
-  /** The course being raced, as its part of the address: `course=grand`, `scenario=wide`. */
+  /** The course the Stage has, as its part of the address: `course=grand`, `scenario=wide`. Empty with no Stage. */
   course: string;
   cap: number;
   auto: boolean;
@@ -68,3 +75,51 @@ export interface StageState {
     audio: string;
   };
 }
+
+/** From whatever hears the chat to the channel: what was said. The stand-in chat now, Twitch later. */
+export interface ChatMessage {
+  type: 'chat';
+  lines: ChatLine[];
+}
+
+/** From the Stage to the channel, about once a second and at once when a race is over. */
+export interface StageReport {
+  type: 'report';
+  course: string;
+  /** How many marbles this Stage can draw in one race. */
+  cap: number;
+  /** Which race this is about, as the channel numbered it. 0 when there is none. */
+  round: number;
+  over: boolean;
+  raceSeconds: number;
+  home: number;
+  /** The first three home, as marbles. */
+  podium: number[];
+  health: StageState['health'];
+}
+
+/** From the channel to the Stage. */
+export type ToStage =
+  /** No lobby and no race. */
+  | { type: 'idle' }
+  /** The lobby as it stands: sent when it opens, when its clock is set, and to a Stage that has just arrived. `left` is seconds until it closes, or null for until the host starts the race. */
+  | { type: 'lobby'; left: number | null; entrants: Entrant[]; waiting: number }
+  /** More have joined, in this order, after everybody already in. */
+  | { type: 'joined'; entrants: Entrant[]; left: number | null; waiting: number }
+  /** Somebody in the open lobby changed their look. */
+  | { type: 'look'; user: string; look: MarbleLook }
+  /** Somebody was taken out of the open lobby. */
+  | { type: 'gone'; user: string }
+  /** Race these, each marble the entrant in its place. */
+  | { type: 'run'; round: number; roster: Entrant[] }
+  /** Point a marble out. */
+  | { type: 'point'; marble: number }
+  /** What a marble in the race is called from now on: nothing, when its viewer was taken out. */
+  | { type: 'named'; marble: number; name: string }
+  /** Call a crowd event in the race. */
+  | { type: 'event'; name: EventName }
+  /** Load a different course. */
+  | { type: 'course'; query: string };
+
+/** Everything that travels between the pages and the channel. */
+export type Wire = DeckMessage | StageState | ChatMessage | StageReport | ToStage;

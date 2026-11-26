@@ -127,7 +127,8 @@ const health = el('p', { className: 'status' });
 const trouble = el('p', { className: 'trouble' });
 
 function render(): void {
-  const live = state !== null && performance.now() - heardAt < 3000;
+  // Heard from lately, and with a Stage: a channel in the room answers whether or not it has one.
+  const live = state !== null && state.stage && performance.now() - heardAt < 3500;
   const linked = channel.status();
   status.textContent =
     linked === 'refused'

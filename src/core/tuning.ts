@@ -309,8 +309,13 @@ export const TUNING = {
   lobbySeconds: 25,
   lobbyRestSeconds: 12,
   lobbyOrbit: 0.12,
-  /** How often a Stage tells its host how things stand, in seconds, when nothing has just been asked of it. */
+  /** How often a Stage tells its channel how its race stands, in seconds. It says at once when the race is over. */
   roomTellSeconds: 1,
+  /** The most marbles in a race until a Stage says how many it can draw. */
+  roomCap: 300,
+  /** The most lines of chat taken in one go, and the longest line read, in characters. */
+  chatBatch: 200,
+  chatLineLength: 200,
   /** How long a marble stays pointed out after `!me`, how many can be at once, and how many of the leaders carry their names. */
   pingSeconds: 6,
   pingMax: 8,
