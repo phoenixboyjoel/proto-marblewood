@@ -3,9 +3,9 @@ import { roomChannel, type DeckMessage, type StageState } from './core/room.ts';
 /**
  * How a Deck and a Stage reach each other. With a room server (edge/src/room.ts) they each hold
  * a WebSocket to it and can be anywhere; without one they use a BroadcastChannel and have to be
- * in the same browser. Which it is, is decided when the site is built: VITE_ROOM_URL is the
- * server's address, as wss://... . On the dev server `?server=ws://localhost:8787` names one for
- * that page, to try the room without building.
+ * in the same browser. A built site uses the deployed room, whose address is below; the dev
+ * server uses none unless `?server=ws://localhost:8787` in a page's address names one, to try
+ * a room without building.
  */
 type Said = DeckMessage | StageState;
 
@@ -25,9 +25,16 @@ export interface Link {
   status(): LinkStatus;
 }
 
-const named = import.meta.env.DEV ? new URLSearchParams(location.search).get('server') : null;
-/** The room server's address, or null when there is none. */
-export const ROOM_SERVER: string | null = (import.meta.env.VITE_ROOM_URL as string | undefined) || named || null;
+/**
+ * Where the channel's room is deployed (`npm run room:deploy`). Not a secret: it is in every
+ * built page. A build made with VITE_ROOM_URL set uses that one instead.
+ */
+const DEPLOYED = 'wss://marblewood-room.barnyard-baash-signal.workers.dev';
+/**
+ * The room server's address, or null when there is none. A built site uses the deployed room.
+ * The dev server uses none, so that it needs no network, unless its address names one.
+ */
+export const ROOM_SERVER: string | null = import.meta.env.DEV ? new URLSearchParams(location.search).get('server') || null : (import.meta.env.VITE_ROOM_URL as string | undefined) || DEPLOYED;
 
 /** A key nobody could guess, in letters and digits. */
 export function newKey(): string {
