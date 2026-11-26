@@ -411,8 +411,8 @@ you.hidden = true;
 
 // Where each thing stands. Down the left: the way back, the strip and the visitor's chip. The tower is down
 // the side the address says, and the split board down the other. Across the top: the signboard.
-// A visitor's result is at the foot, or with a chat at the top, where the lobby's sign was: the
-// chat box has the bottom of the page.
+// A visitor's result is in the bottom left corner, clear of the photo in the bottom right, or with
+// a chat at the top, where the lobby's sign was: the chat box has that corner.
 if (back) ui.left.append(back);
 ui.left.append(stripBox.el);
 if (yours >= 0 || chat) ui.left.append(you);
@@ -420,7 +420,7 @@ if (towerSide !== 'off') ui[towerSide].append(towerBox.el);
 ui[towerSide === 'left' ? 'right' : 'left'].append(board.el);
 ui.top.append(sign.el);
 ui.corner.append(title.el);
-if (menu) (chat ? ui.top : ui.foot).append(results);
+if (menu) (chat ? ui.top : ui.corner).append(results);
 let resultsFor = '';
 const showResults = (podium: number[], watched: TickMessage['watched']): void => {
   const key = `${podium.join(',')}|${watched?.home ? watched.place : ''}`;

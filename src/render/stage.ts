@@ -440,7 +440,8 @@ export class Stage {
 
   /** Where on the page the photo is drawn, in pixels from the top left. */
   photoRect(): { left: number; top: number; width: number; height: number } {
-    const width = Math.round(this.width * 0.36);
+    // Under the tower when it is on this side, and clear of a visitor's result in the other corner.
+    const width = Math.round(this.width * 0.3);
     const height = Math.round((width * 9) / 16);
     // 5% in from the right and from the foot, as everything the Stage puts up is, with room under it for its caption.
     return { left: Math.round(this.width * 0.95) - width, top: Math.round(this.height * 0.87) - height, width, height };
