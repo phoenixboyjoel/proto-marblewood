@@ -319,10 +319,14 @@ export class Session {
     this.shown.length = 0;
     if ((this.phase === 'race' || this.phase === 'result') && last) {
       const mine = this.watch >= 0 && !last.watched?.home ? [this.watch] : [];
-      for (const marble of new Set([...mine, ...this.pinged.keys(), ...last.leaders.slice(0, TUNING.namedLeaders)])) {
+      const leaders = last.leaders.slice(0, TUNING.namedLeaders);
+      for (const marble of new Set([...mine, ...this.pinged.keys(), ...leaders])) {
         const name = this.name(marble);
         if (!name || !this.hooks.stage.screenOf(marble, this.at)) continue;
-        this.shown.push({ marble, x: this.at.x, y: this.at.y, name, place: standing ? standing.order.indexOf(marble) + 1 : 0 });
+        // A leader's place is this tick's: the standings are a quarter of a second old, and a pack changes places faster.
+        const led = leaders.indexOf(marble);
+        const place = led >= 0 ? last.finished + led + 1 : standing ? standing.order.indexOf(marble) + 1 : 0;
+        this.shown.push({ marble, x: this.at.x, y: this.at.y, name, place });
       }
     }
     this.tags.set(this.shown, TUNING.tagLift * scale());
