@@ -76,6 +76,32 @@ export interface PhotoMessage {
   widths: number;
 }
 
+/** One marble on the tower. */
+export interface StandingRow {
+  marble: number;
+  /** The entrant it is: itself in a race, and in a format whoever is racing as it this round. */
+  entrant: number;
+  /** From 1. */
+  place: number;
+  home: boolean;
+  /** When it came home, in seconds from the start. 0 until it has. */
+  seconds: number;
+  /** How far it has still to go beyond what the leader has, in marble widths: behind the leader, and once the leader is home, from the line. */
+  behind: number;
+}
+
+/**
+ * Sent every towerEveryTicks of a race to a line: how the field stands. A raft race, a regatta,
+ * an endurance round and a relay send none.
+ */
+export interface StandingsMessage {
+  type: 'standings';
+  /** Every marble, best first. */
+  order: Uint16Array;
+  /** The first towerRows, and after them the watched marble where it is not among them. */
+  rows: StandingRow[];
+}
+
 export interface ReadyMessage {
   type: 'ready';
   /** Which marbles are wood. */
@@ -329,6 +355,22 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage>) => {
             ctx.postMessage(photo);
           }
         }
+      }
+      if (timed && race.tick % TUNING.towerEveryTicks === 0) {
+        const standing = race.standings();
+        const lead = race.states[standing[0]].remaining;
+        const row = (marble: number, k: number): StandingRow => {
+          const state = race.states[marble];
+          const home = state.finishedTick >= 0;
+          return { marble, entrant: format ? format.entrants[marble] : marble, place: k + 1, home, seconds: home ? race.crossed[marble] / TUNING.simHz : 0, behind: (state.remaining - lead) / (TUNING.marbleRadius * 2) };
+        };
+        const rows = standing.slice(0, TUNING.towerRows).map(row);
+        // The watched marble is one of a single race's: a format's entrants change marbles from round to round.
+        const at = format ? -1 : standing.indexOf(msg.watch);
+        if (at >= TUNING.towerRows) rows.push(row(msg.watch, at));
+        const order = Uint16Array.from(standing);
+        const stands: StandingsMessage = { type: 'standings', order, rows };
+        ctx.postMessage(stands, [order.buffer]);
       }
       const positions = race.positions.slice();
       const rotations = race.rotations.slice();

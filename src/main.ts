@@ -9,7 +9,7 @@ import { Stage } from './render/stage.ts';
 import { Session } from './session.ts';
 import { cell, linkButton, photoFrame, signboard, splitBoard } from './ui/boards.ts';
 import { dot, el, places, setScale } from './ui/dom.ts';
-import type { CallMessage, PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StartMessage, TickMessage } from './sim/worker.ts';
+import type { CallMessage, PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StandingsMessage, StartMessage, TickMessage } from './sim/worker.ts';
 import { loadFollow, loadLook, saveFollow, swatch } from './yours.ts';
 
 /**
@@ -145,6 +145,8 @@ let prevRafts: Float32Array = new Float32Array(0);
 let currRafts: Float32Array = prevRafts;
 let currAt = performance.now();
 let last: TickMessage | null = null;
+/** How the field stood when the simulation last said. Null where it does not say: rafts, boats, an endurance round, a relay. */
+let standing: StandingsMessage | null = null;
 const stepTimes: number[] = [];
 const frameTimes: number[] = [];
 let ticksSeen = 0;
@@ -188,7 +190,7 @@ const hidePhoto = (): void => {
   photoUntil = 0;
 };
 
-const onMessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage | SplitMessage | PhotoMessage>): void => {
+const onMessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage | SplitMessage | PhotoMessage | StandingsMessage>): void => {
   const msg = event.data;
   if (msg.type === 'ready') {
     stage.setWood(msg.wood);
@@ -203,7 +205,9 @@ const onMessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage
     roundUntil = performance.now() + 4000;
     board.el.hidden = true;
     hidePhoto();
+    standing = null;
   }
+  if (msg.type === 'standings') standing = msg;
   if (msg.type === 'split') showSplit(msg);
   if (msg.type === 'photo') showPhoto(msg);
   if (msg.type !== 'tick') return;
@@ -234,6 +238,7 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   yours = watch;
   if (worn) myLook = worn;
   last = null;
+  standing = null;
   prevP = new Float32Array(n * 3);
   prevR = new Float32Array(n * 4);
   currP = prevP;
@@ -257,6 +262,7 @@ const end = (): void => {
   worker?.terminate();
   worker = null;
   last = null;
+  standing = null;
   board.el.hidden = true;
   hidePhoto();
   results.hidden = true;
