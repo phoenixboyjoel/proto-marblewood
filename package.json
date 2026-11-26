@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p edge",
     "room": "wrangler dev --config edge/wrangler.jsonc --port 8787",
     "room:deploy": "wrangler deploy --config edge/wrangler.jsonc",
+    "twitch:mock": "node tools/twitch-mock.ts",
     "preview": "vite preview",
     "bench": "node tools/bench.ts",
     "skip": "node tools/skip-check.ts",
