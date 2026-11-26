@@ -13,6 +13,10 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChannelRoom"] }],
   "vars": {
     // The sites whose pages may connect: the prototype's site, and the dev server.
-    "ORIGINS": "https://marblewood-proto.vercel.app,http://localhost:5192"
+    "ORIGINS": "https://marblewood-proto.vercel.app,http://localhost:5192",
+    // The Twitch application "Marblewood", registered 2026-11-25 on Joel's account. A client id
+    // is public. Its secret, and the secret Twitch signs with, are not here: they are put on
+    // the room with `npx wrangler secret put TWITCH_CLIENT_SECRET` and `... TWITCH_EVENTSUB_SECRET`.
+    "TWITCH_CLIENT_ID": "t563l6ejxm5tj1ifibd0v4td3eg5gk"
   }
 }

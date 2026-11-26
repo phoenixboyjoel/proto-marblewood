@@ -2526,7 +2526,41 @@ drop repeats are as remembered from that documentation; the pages read today sho
 signature, the challenge and the leaving message, not those two. A room that sleeps forgets
 which messages it has had. How many requests a busy chat's commands come to was not counted.
 
+## The Twitch application is registered (2026-11-25)
+
+Joel asked for it to be submitted. It was done in his own Chrome, signed in as him, with each
+value put to him before Create was clicked.
+
+| | |
+|---|---|
+| Name | Marblewood |
+| Client ID | `t563l6ejxm5tj1ifibd0v4td3eg5gk` (public: Twitch says a client id may be in a page's source) |
+| OAuth redirect URL | `https://marblewood-room.barnyard-baash-signal.workers.dev/twitch/callback` |
+| Category | Game Integration |
+| Client type | Confidential |
+
+- **No client secret has been made.** That is the New Secret button on the application's page,
+  and it is Joel's to press when the room is ready for it: the secret is shown once, and goes
+  straight onto the room with `npx wrangler secret put`.
+- **The redirect URL is an address the room does not answer yet.** It is where Twitch will send
+  a streamer back after they agree to let Marblewood read their chat. It can be changed on the
+  application's page, and has to be if the room's address changes.
+- The account already had one application, `GameDevOS`, which was not touched.
+
+**What is left for real Twitch chat**, now that there is an application to try it against:
+
+1. Two secrets on the room, put there by Joel: the application's client secret, and a signing
+   secret of our own choosing for what Twitch sends.
+2. The consent step, at the redirect URL: the account that reads the chat grants
+   `user:read:chat` and `user:bot`, the channel grants `channel:bot`.
+3. Asking Twitch to send that channel's chat to `/twitch/ROOM`, and to stop.
+4. Deploying the room and the site with the receiver in them, which has not been done.
+
+**Not verified:** that the application works for anything. Nothing has asked Twitch for a token
+with it.
+
 ## Not done
 
-- Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
+- Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
+  tried with mock events; reading a real chat is not done. Spike 5 (ring accuracy): not started.
 - The Kenney Toy Car, Train, Watercraft and Pirate kits are not downloaded; nothing here uses them.

@@ -43,6 +43,8 @@ export interface Env {
   ORIGINS: string;
   /** The secret Twitch signs what it sends with. Set with `wrangler secret put`; never in a file here. */
   TWITCH_EVENTSUB_SECRET?: string;
+  /** The Twitch application's client id, which is public. Not used yet: asking Twitch for a channel's chat is not written. */
+  TWITCH_CLIENT_ID?: string;
 }
 
 type Role = 'stage' | 'deck';
