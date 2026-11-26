@@ -189,6 +189,11 @@ export class MarbleSkin {
     this.p.needsUpdate = true;
   }
 
+  /** The look a marble has on now, or null before it has been given one. */
+  lookOf(marble: number): MarbleLook | null {
+    return this.looks[marble] ?? null;
+  }
+
   /** One colour to stand for a marble in a readout beside the race: its body's. */
   colourOf(marble: number): string {
     return this.looks[Math.min(this.looks.length - 1, Math.max(0, marble))]?.colours[0] ?? '#ffffff';

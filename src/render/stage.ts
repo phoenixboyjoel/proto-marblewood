@@ -354,6 +354,11 @@ export class Stage {
     return this.skin.colourOf(marble);
   }
 
+  /** The look a marble has on now, for its dot beside the race. Null before it has one. */
+  lookOf(marble: number): MarbleLook | null {
+    return this.skin.lookOf(marble);
+  }
+
   /** Give one marble a look of its own, in place of the one it was dealt. */
   setLook(marble: number, look: MarbleLook): void {
     this.skin.set(marble, look);

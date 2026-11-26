@@ -146,8 +146,8 @@
   white-space: nowrap;
 }
 .mw-stat > small {
-  font: 700 calc(var(--u) * 18px) / 1.1 var(--font-name);
-  letter-spacing: 0.08em;
+  font: 700 calc(var(--u) * 20px) / 1.1 var(--font-name);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-soft);
 }
@@ -340,7 +340,7 @@
   white-space: pre;
   font-variant-numeric: tabular-nums;
 }
-.mw-you {
+.mw-yours {
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 10px);
@@ -348,7 +348,7 @@
   white-space: pre;
   font-variant-numeric: tabular-nums;
 }
-.mw-you .mw-dot {
+.mw-yours .mw-dot {
   width: calc(var(--u) * 30px);
   height: calc(var(--u) * 30px);
 }

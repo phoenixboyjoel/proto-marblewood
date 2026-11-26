@@ -9,7 +9,9 @@ import { Stage } from './render/stage.ts';
 import { Session } from './session.ts';
 import { cell, linkButton, photoFrame, signboard, splitBoard } from './ui/boards.ts';
 import { dot, el, places, setScale } from './ui/dom.ts';
-import type { CallMessage, PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StandingsMessage, StartMessage, TickMessage } from './sim/worker.ts';
+import { strip } from './ui/strip.ts';
+import { tower, type TowerRow } from './ui/tower.ts';
+import type { CallMessage, PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StandingRow, StandingsMessage, StartMessage, TickMessage } from './sim/worker.ts';
 import { loadFollow, loadLook, saveFollow, swatch } from './yours.ts';
 
 /**
@@ -24,6 +26,8 @@ import { loadFollow, loadLook, saveFollow, swatch } from './yours.ts';
  * ?menu=1 is how the front page sends a visitor here: a way back, and the first three home with
  * a way to race again. Without it nothing on the Stage can be clicked.
  * ?ui=1.2 draws everything the Stage puts over the race that much bigger (0.5 to 2).
+ * ?tower=left puts the list of the first ten down the left, where a streamer's own picture is on
+ * the right; ?tower=off leaves it out.
  */
 const params = new URLSearchParams(location.search);
 
@@ -90,6 +94,7 @@ const events = params.get('events') === '1';
 const alwaysPhoto = params.get('photo') === '1';
 const menu = params.get('menu') === '1';
 const uiScale = Math.max(0.5, Math.min(2, Number(params.get('ui') ?? 1) || 1));
+const towerSide = params.get('tower') === 'left' ? 'left' : params.get('tower') === 'off' ? 'off' : 'right';
 // ?chat=fake fills a lobby from a stand-in chat and runs race after race (session.ts). Marbles
 // only: a format, a raft race and a regatta have no lobby yet. ?lobby=SECONDS is how long it is
 // open, ?chatters=N how many made-up viewers there are.
@@ -154,7 +159,10 @@ let lateTicks = 0;
 
 let worker: Worker | null = null;
 let roundLabel = '';
-let roundUntil = 0;
+// The strip: the course, how many are racing and home, the clock, and a format's round.
+const stripBox = strip();
+/** The race's clock, in ticks. It stops when the race is over. */
+let clockTicks = 0;
 
 // The split board and the photo's frame. The words are working labels; what a viewer reads is
 // TODO(joel), and so is what a marble is called: here it is its number.
@@ -170,6 +178,24 @@ const showSplit = (msg: SplitMessage): void => {
     `SPLIT ${msg.index} OF ${msg.of}   ${msg.seconds.toFixed(1)} s`,
     msg.through.map((row, k) => ({ swatch: stage.colourOf(row.marble), name: `${k + 1}  ${called(row.entrant)}${row.marble === yours ? '  you' : ''}`, gap: k === 0 ? '' : `+${row.gap.toFixed(2)}` })),
   );
+};
+
+// The tower: the first ten, and the visitor's own marble under them when it is not one of them.
+// What a gap is counted in, marble widths, is not said on it: that word is TODO(joel).
+const towerBox = tower(TUNING.towerRows);
+const showStandings = (msg: StandingsMessage): void => {
+  standing = msg;
+  const row = (r: StandingRow): TowerRow => {
+    const worn = stage.lookOf(r.marble);
+    const gap = r.home ? `${r.seconds.toFixed(1)} s` : r.place === 1 ? '' : `+${r.behind.toFixed(r.behind < 10 ? 1 : 0)}`;
+    return { place: r.place, swatch: worn ? swatch(worn) : stage.colourOf(r.marble), name: called(r.entrant), gap, home: r.home, you: r.marble === yours };
+  };
+  const rows = msg.rows.map(row);
+  towerBox.set(rows.slice(0, TUNING.towerRows), rows[TUNING.towerRows] ?? null);
+};
+const hideStandings = (): void => {
+  standing = null;
+  towerBox.set([], null);
 };
 
 const photoBox = photoFrame();
@@ -202,12 +228,11 @@ const onMessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage
     // A new round: paint each marble as the entrant it now is, and say which round it is.
     stage.paint(msg.entrants, msg.total);
     roundLabel = msg.label;
-    roundUntil = performance.now() + 4000;
     board.el.hidden = true;
     hidePhoto();
-    standing = null;
+    hideStandings();
   }
-  if (msg.type === 'standings') standing = msg;
+  if (msg.type === 'standings') showStandings(msg);
   if (msg.type === 'split') showSplit(msg);
   if (msg.type === 'photo') showPhoto(msg);
   if (msg.type !== 'tick') return;
@@ -238,7 +263,7 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   yours = watch;
   if (worn) myLook = worn;
   last = null;
-  standing = null;
+  hideStandings();
   prevP = new Float32Array(n * 3);
   prevR = new Float32Array(n * 4);
   currP = prevP;
@@ -262,7 +287,8 @@ const end = (): void => {
   worker?.terminate();
   worker = null;
   last = null;
-  standing = null;
+  hideStandings();
+  stripBox.el.hidden = true;
   board.el.hidden = true;
   hidePhoto();
   results.hidden = true;
@@ -356,7 +382,7 @@ const results = el('div', 'mw-panel mw-results');
 results.hidden = true;
 const back = menu ? linkButton('‹ Courses', home) : null;
 // Where the visitor's own marble is, all race long. The words are working labels (TODO(joel)).
-const you = el('div', 'mw-panel mw-you');
+const you = el('div', 'mw-panel mw-yours');
 const youDot = dot(swatch(myLook));
 const youPlace = el('span');
 // The camera goes with the leaders unless they ask for their own marble; what they asked last is kept.
@@ -373,12 +399,15 @@ showFollow();
 you.append(youDot, youPlace, followButton);
 you.hidden = true;
 
-// Where each thing stands. Down the left: the way back, the visitor's chip, the split board.
-// Across the top: the signboard. A visitor's result is at the foot, or with a chat at the top,
-// where the lobby's sign was: the chat box has the bottom of the page.
+// Where each thing stands. Down the left: the way back, the strip and the visitor's chip. The tower is down
+// the side the address says, and the split board down the other. Across the top: the signboard.
+// A visitor's result is at the foot, or with a chat at the top, where the lobby's sign was: the
+// chat box has the bottom of the page.
 if (back) ui.left.append(back);
+ui.left.append(stripBox.el);
 if (yours >= 0 || chat) ui.left.append(you);
-ui.left.append(board.el);
+if (towerSide !== 'off') ui[towerSide].append(towerBox.el);
+ui[towerSide === 'left' ? 'right' : 'left'].append(board.el);
 ui.top.append(sign.el);
 if (menu) (chat ? ui.top : ui.foot).append(results);
 let resultsFor = '';
@@ -416,7 +445,9 @@ const frame = (now: number): void => {
     stage.setRafts(prevRafts, currRafts, alpha, scenario === 'regatta' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta');
     stage.setEffects(last.effects);
     stage.setWet(last.wet);
-    const showing = last.event ? `${last.event.name}${last.event.running ? '' : ' ...'}` : now < roundUntil ? roundLabel : '';
+    const showing = last.event ? `${last.event.name}${last.event.running ? '' : ' ...'}` : '';
+    if (!last.over) clockTicks = last.tick;
+    stripBox.set({ course: course ? course.name : scenario, racing: field - last.finished, home: last.finished, seconds: clockTicks / TUNING.simHz, round: roundLabel });
     if (showing !== signed) {
       if (last.event && !signed.startsWith(last.event.name)) chime();
       signed = showing;
