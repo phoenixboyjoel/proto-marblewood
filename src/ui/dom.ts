@@ -36,6 +36,29 @@ export function setScale(width: number, height: number, asked = 1, root: HTMLEle
   return u;
 }
 
+/**
+ * Dress everything in the wooden pieces, where they are: tools/wood-ui.ts copies them into
+ * public/ui/wood, which is not in the repository. Where they are not, nothing changes, and the
+ * plain boxes of ui.css are what is shown. Says which it was.
+ *
+ * The stylesheet is given the pieces' addresses from here, and does not name the files itself: a
+ * file that is not there when the site is built would be left in it as a path that goes nowhere.
+ */
+export async function dress(root: HTMLElement = document.documentElement): Promise<boolean> {
+  const at = (file: string): string => new URL(`./ui/wood/${file}`, document.baseURI).href;
+  try {
+    const res = await fetch(at('manifest.json'));
+    // A dev server answers for a file it does not have with the front page: that is not a list of pieces.
+    const said = res.ok ? ((await res.json()) as { pieces?: unknown }) : null;
+    if (!said || !Array.isArray(said.pieces)) return false;
+    for (const piece of said.pieces) if (typeof piece === 'string' && /^[a-z]+$/.test(piece)) root.style.setProperty(`--wood-${piece}`, `url("${at(`${piece}.png`)}")`);
+    root.classList.add('wood');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 let current = 1;
 /** The page's scale as last set: how many pixels one --u is. For the few sizes worked out in code. */
 export const scale = (): number => current;

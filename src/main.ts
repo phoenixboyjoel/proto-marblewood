@@ -8,7 +8,7 @@ import { cleanRoom } from './core/room.ts';
 import { Stage } from './render/stage.ts';
 import { Session } from './session.ts';
 import { cell, linkButton, photoFrame, signboard, splitBoard } from './ui/boards.ts';
-import { dot, el, places, setScale } from './ui/dom.ts';
+import { dot, dress, el, places, setScale } from './ui/dom.ts';
 import { strip } from './ui/strip.ts';
 import { titleCard } from './ui/title.ts';
 import { tower, type TowerRow } from './ui/tower.ts';
@@ -170,6 +170,11 @@ const title = titleCard(TUNING.titleCardSeconds);
 // The split board and the photo's frame. The words are working labels; what a viewer reads is
 // TODO(joel), and so is what a marble is called: here it is its number.
 const ui = places();
+// The wooden pieces, where this machine has them; the plain boxes where it has not.
+let dressed = false;
+void dress().then((on) => {
+  dressed = on;
+});
 const board = splitBoard();
 let boardUntil = 0;
 let boardIndex = 0;
@@ -575,6 +580,7 @@ Object.assign(window, {
       photo: photoBox.el.hidden ? null : photoBox.caption.textContent,
       gpu: stage.gpu,
       audio: audio.state,
+      ui: dressed ? 'wood' : 'plain',
     }),
   },
 });

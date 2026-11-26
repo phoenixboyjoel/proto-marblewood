@@ -464,3 +464,37 @@
     display: none;
   }
 }
+
+/*
+ * The wooden pieces, where the page has them (dress in dom.ts): Robert Brooks' "Wood theme game
+ * GUI", which is not in this repository (tools/wood-ui.ts). Each piece is one picture, cut into
+ * corners and edges that keep their shape and a middle that stretches. The first four numbers of
+ * a border-image are where it is cut, in the picture's own pixels from its top, right, foot and
+ * left; the next are how wide those edges are drawn; the last is how far the picture reaches
+ * past the box, which is the clear margin the pictures come with.
+ */
+.wood .mw-panel:where(:not(.mw-tag, .mw-photo-caption)) {
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  border: calc(var(--u) * 14px) solid transparent;
+  border-image: var(--wood-panel) 80 fill / calc(var(--u) * 20px) / calc(var(--u) * 6px) stretch;
+}
+/* A plank painted yellow. Its cracks and its nail are at its ends, which are cut wide to keep them. */
+.wood .mw-sign,
+.wood .mw-title {
+  border-image: var(--wood-sign) 50 175 50 100 fill / calc(var(--u) * 20px) calc(var(--u) * 70px) calc(var(--u) * 20px) calc(var(--u) * 40px) / calc(var(--u) * 6px) stretch;
+}
+.wood .mw-btn {
+  background: none;
+  border-radius: 0;
+  border: calc(var(--u) * 9px) solid transparent;
+  border-image: var(--wood-button) 50 80 50 70 fill / calc(var(--u) * 12px) calc(var(--u) * 19px) calc(var(--u) * 12px) calc(var(--u) * 17px) / calc(var(--u) * 4px) stretch;
+}
+.wood .mw-btn[aria-pressed='true'] {
+  color: var(--ink);
+  filter: brightness(0.72);
+}
+.wood .mw-strip-name {
+  background: none;
+}

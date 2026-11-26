@@ -6,3 +6,6 @@ dist
 .wrangler
 
 *.local
+
+# The wooden UI pieces (tools/wood-ui.ts). Their licence forbids passing the files on.
+/public/ui/wood/
