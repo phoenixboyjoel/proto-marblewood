@@ -144,6 +144,8 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     pieces from the media drive into `public/ui/wood`, which git ignores; a page without them
     shows plain boxes, and `window.game.stats().ui` says which. A build made on this machine
     carries the pieces to the site, which is the use the licence allows.
+    The type is in `public/fonts`, each face with its licence, added by `typeFaces` in `dom.ts`:
+    nothing that counts is written in the signs' face, whose digits are not all one width.
 
 ## Commands
 

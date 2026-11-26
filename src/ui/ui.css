@@ -23,7 +23,7 @@
   --rule: #d9c08f;
   --safe-x: 5vw;
   --safe-y: 5vh;
-  /* The faces are added by dom.ts when their files are there; until then, and without them, the system's. */
+  /* The faces are added by typeFaces in dom.ts; until one has come, and for letters it has not, the system's. */
   --font-display: 'Marblewood Display', system-ui, sans-serif;
   --font-name: 'Marblewood Name', system-ui, sans-serif;
   --font-figure: 'Marblewood Figure', system-ui, sans-serif;
@@ -361,7 +361,8 @@
 /* The lobby: the sign, and under it who is in, newest first. What does not fit is cut off at the bottom. */
 .mw-lobby {
   padding: calc(var(--u) * 10px) calc(var(--u) * 30px);
-  font: 700 calc(var(--u) * 36px) / 1.3 var(--font-display);
+  /* Not the signs' face: it counts down, and that face's digits are not all one width. */
+  font: 700 calc(var(--u) * 36px) / 1.3 var(--font-name);
   letter-spacing: 0.04em;
   text-align: center;
   white-space: pre;

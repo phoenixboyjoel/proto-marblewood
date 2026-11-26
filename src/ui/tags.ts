@@ -31,6 +31,10 @@ export function tags(most: number, rows: number, page: HTMLElement = document.bo
     return { tag, place, name, wide: 0, tall: 0, words: '' };
   });
   const put: { left: number; right: number; top: number; bottom: number }[] = [];
+  // A tag measured before its type face came is the wrong width: have each measured again.
+  document.fonts.addEventListener('loadingdone', () => {
+    for (const m of made) m.words = '';
+  });
   return {
     set: (list, lift) => {
       put.length = 0;

@@ -123,9 +123,10 @@ any form other than their intended use in derivative works". Our reading: images
 the game's own page are the intended use; the files are not passed on, so they stay out of git.
 That is a reading and not legal advice.
 
-**Fonts** (SIL OFL, to be self-hosted): Fredoka and Lilita One for display, Nunito for names (it
-has Cyrillic), Inter for figures (tabular figures confirmed only for Inter). A Twitch login is
-letters, digits and underscore.
+**Fonts** (SIL OFL, self-hosted in `public/fonts`): Fredoka and Lilita One for display, Nunito
+for names (it has Cyrillic), Inter for figures. Measured in a browser afterwards: Inter's and
+Nunito's digits are all one width, Fredoka's are not. A Twitch login is letters, digits and
+underscore.
 
 **No pack fills:** a list of ten built of blocks, a lower-third, a card the size of a playing card,
 swatch and pattern pickers, a frame for a QR code. Those are made.
@@ -136,6 +137,6 @@ swatch and pattern pickers, a frame for a QR code. Those are made.
 - Posts on X and Bluesky could not be read; packs "going round on Twitter" were found through
   itch.io. OpenGameArt pages and itch.io's browse pages refused to load.
 - Whether any Kenney pack other than UI Pack, Board Game Icons and Cursor Pack ships vector files.
-- Tabular figures in any font but Inter.
+- Tabular figures in Lilita One.
 - What is in the chosen zip: names, slice margins, how clean the SVGs are.
 - The screens of Stream Raiders, Words on Stream and Jelle's Marble Runs: nothing usable found.

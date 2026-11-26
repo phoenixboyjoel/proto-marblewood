@@ -2803,7 +2803,10 @@ the other corner.
 - **A phone.** The tower is left out under 700 pixels wide; that was not looked at.
 - **A Stage run from a Deck, and one with a real chat.** Only the stand-in chat was raced.
 - **The site.** Nothing was deployed, so whether the wooden pieces reach it is not known.
-- **The type.** It is the system's. The faces chosen are not downloaded yet.
+- **The type through a stream.** The faces are in (`public/fonts`, SIL OFL, each with its
+  licence): Fredoka for signs, Nunito for names, Inter for figures. Measured in a browser: Inter's
+  and Nunito's digits are all one width, Fredoka's are not, so nothing that counts is in it.
+  Lilita One is there to be tried for signs on the sheet; which is kept is Joel's.
 
 ## Not done
 
