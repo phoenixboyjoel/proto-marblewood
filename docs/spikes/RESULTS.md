@@ -2344,6 +2344,37 @@ chat needs (Twitch sends chat to a server, not to a page). No limit on how many 
 nothing. The room waking from its sleep with sockets still open; a dropped connection coming
 back; two real machines. The cost in running time.
 
+## The room, on Cloudflare (2026-11-25)
+
+Joel logged wrangler in and said to deploy. The room is at
+`wss://marblewood-room.barnyard-baash-signal.workers.dev`, and the site is built to use it: a
+Deck on the site now reaches a Stage anywhere, OBS included.
+
+- **The same eighteen things, tried against the deployed room** from outside a browser, giving
+  the site's own address as where the page was from: all as they should be.
+- **Two browsers, through Cloudflare.** A Deck in one browser and a Stage on the live site in
+  another, which share nothing: the Deck found the Stage, opened a lobby (27 joined), started
+  the race, and called a tailwind, which the Stage showed on its signboard.
+- **The address is in the source** (`DEPLOYED` in `src/link.ts`), since it is no secret and a
+  build then needs nothing set. The dev server still uses no room unless its address names one.
+
+Two things about the account, for Joel:
+
+- **The address has `barnyard-baash-signal` in it.** That is the account's workers.dev name,
+  which every Worker on the account shares. Changing it, or giving the room a domain of its own,
+  is done in Cloudflare and changes the address in `src/link.ts`.
+- **wrangler's login asks for much more than this needs**: the whole account, billing included.
+  A token that can only edit Workers, set as `CLOUDFLARE_API_TOKEN`, would do for deploying.
+
+Deploying is run in a terminal Joel has logged in from: wrangler would not use that login from
+a shell with nobody at it.
+
+**Not verified:** in OBS, still nothing. The room waking from its sleep with sockets open, and a
+dropped connection coming back, were not tried. The Stage in the second browser had no sound
+until clicked, as any browser window has; the Deck says so. What an evening of this costs in
+running time was not worked out, as above. The rooms made by the checks are still there, a key's
+hash each, and nothing removes a room.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.

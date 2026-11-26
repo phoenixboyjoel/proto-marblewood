@@ -109,9 +109,10 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     streamer looks at the Deck.
 21. **The room (`edge/src/room.ts`) passes what a Deck and a Stage say across unread, and lets in
     only who has a key.** A key is the first thing a socket says, never part of an address the
-    server sees, and is kept as its hash. Pages reach it through `src/link.ts`, which falls back
-    to the same browser when the site was built with no `VITE_ROOM_URL`. The room is run here
-    with `npm run room`; it is put on Cloudflare only by Joel, on his account.
+    server sees, and is kept as its hash. Pages reach it through `src/link.ts`: a built site uses
+    the deployed room (`DEPLOYED` there), the dev server none unless `?server=` names one. The room
+    is run here with `npm run room`. It is on Joel's Cloudflare account, and a change to it is
+    deployed only when he says so.
 
 ## Commands
 
@@ -139,7 +140,8 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 - `npm run typecheck` before calling anything done. It checks the room too (`edge/tsconfig.json`)
 - `npm run room` runs the channel's room on http://localhost:8787 with no Cloudflare account. A
   Deck at `?deck=1&server=ws://localhost:8787` (dev server only) then reaches a Stage through it.
-  `npm run room:deploy` puts it on Cloudflare, after `npx wrangler login`: Joel's to do
+  `npm run room:deploy` puts it on Cloudflare. It has to be run in a terminal Joel has logged in
+  from (`npx wrangler login`): wrangler will not use that login from a shell with nobody at it
 - The site is the Vercel project `marblewood-proto` (https://marblewood-proto.vercel.app, open to
   anyone with the address, which Joel chose on 2026-11-24). It is put there by hand, from built files, so nothing but the build
   leaves this machine: `vercel build --prod` then `vercel deploy --prebuilt --prod`. `vercel
