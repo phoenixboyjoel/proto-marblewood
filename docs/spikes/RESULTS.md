@@ -2559,6 +2559,76 @@ value put to him before Create was clicked.
 **Not verified:** that the application works for anything. Nothing has asked Twitch for a token
 with it.
 
+## Joining a room to a Twitch channel: the consent step and the subscription (2026-11-25)
+
+The two pieces that were left, written against Twitch's documentation as read today and tried
+against a stand-in for Twitch's own servers. **Nothing here has been run against Twitch, and
+none of it is deployed.**
+
+**What happens**, when the host presses Connect Twitch chat on the Deck:
+
+1. The room gives the Deck an address on Twitch, with the room's code and a word of the room's
+   own in it. The word is good once and for ten minutes.
+2. The channel's owner agrees there to three things, which are what Twitch asks of an
+   application that has a channel's chat sent to a server: `user:read:chat` and `user:bot` (read
+   the chat as them) and `channel:bot` (in their channel). Twitch asks every time.
+3. Twitch sends them back to `/twitch/callback` with the word and a code. The room trades the
+   code for a token, asks Twitch once whose it is, and checks all three things were agreed to.
+4. The room asks Twitch, as the application, to send that channel's chat to `/twitch/ROOM`.
+   Twitch checks that address with a challenge, and the room's answering it is what joins the
+   room to the channel: the Deck then says whose chat it is.
+5. Disconnect asks Twitch to stop, and the room is back to its stand-in.
+
+- **The owner's token is not kept.** It is used for the one question, who are you, and dropped.
+  What is kept is their Twitch id and login. What Twitch remembers is that they agreed.
+- **A word that is not ours does nothing**, and does not spend the word the host is waiting on.
+  A word that is ours is spent whatever comes of it.
+- **A channel is connected to one room.** Twitch allows one such subscription for a channel, so
+  connecting it to a second room moves it there.
+- With no Twitch secrets on the room, the Deck is told Twitch is not set up.
+
+**Tried against a stand-in for Twitch**, a small server run here that answers the four calls the
+room makes and checks the address with a signed challenge as Twitch does: 30 things, all as they
+should be. The address the Deck is given, piece by piece; a word that is not ours, a refusal on
+Twitch, a spent word, a code Twitch rejects, and agreeing to too little, each turned away with a
+page saying why and nothing asked of Twitch; agreeing, the subscription asked for with the right
+channel, address and secret, the challenge answered, the Deck shown whose chat it is; the
+owner's token used exactly once; a viewer's `!play` delivered and in the lobby; the same channel
+moved to a second room; and disconnecting, with Twitch asked to stop. The 63 from before still
+hold.
+
+**In the browser**: the Deck's Chat line and button; pressing Connect gave the address on the
+stand-in (as a link, since the pane this was tried in stops a tab opened by anything but a
+person's own click); the owner's return was played from the command line; the Deck said "Chat
+is from Twitch: mock_streamer"; Disconnect put it back.
+
+**To try it for real**, in this order. The first two are Joel's, since they are his secrets:
+
+1. On the application's page on Twitch, press New Secret. Then, in a terminal he is logged in
+   from: `npx wrangler secret put TWITCH_CLIENT_SECRET --config edge/wrangler.jsonc`, and paste it
+   when asked.
+2. `npx wrangler secret put TWITCH_EVENTSUB_SECRET --config edge/wrangler.jsonc`, and paste any
+   string of 10 to 100 letters and digits nobody could guess. It is ours to make up.
+3. Deploy the room and the site.
+4. On the live Deck: Connect Twitch chat, agree on Twitch as the channel's owner, open a lobby,
+   and say `!play` in the channel's chat.
+
+**Not verified:** against Twitch, anything. In particular:
+
+- **Whether Twitch goes on sending once we hold no token of the owner's.** Its documentation
+  says the subscription needs the owner to have granted those things, and that it is revoked
+  when they take the grant back. It does not say, where it was read, that we must keep a token.
+- **What Twitch's "already exists" answer looks like.** Its documentation says the answer
+  carries the id of the subscription there already; the stand-in puts it at the top, as a guess.
+  If Twitch puts it elsewhere, moving a channel to a second room will fail with a message.
+- A room the channel was moved away from is not told, and goes on saying it has Twitch chat.
+- Nothing stops asking Twitch while a lobby is not live, as `docs/design.md` wants: once
+  connected, Twitch sends every message that channel's chat has, all the time. Commands are a
+  small part of a chat, and the rest is dropped at the door without waking a room, but each
+  message is still a request to the Worker, and how many of those the free plan allows a day
+  was not looked up.
+- A tab opened by the Connect button was not seen to open: only the fallback link was.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

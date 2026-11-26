@@ -123,6 +123,8 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     there, unread, and wakes no room. A room takes chat from one place: joined to a Twitch
     channel, it does not read the stand-in. The secrets are Joel's, put on the room with
     `wrangler secret put`: never typed here, never in a file in this repository.
+    A room is joined to a channel by its owner agreeing on Twitch, asked for from the Deck; the
+    owner's token is used once, to learn who agreed, and not kept.
 
 ## Commands
 
