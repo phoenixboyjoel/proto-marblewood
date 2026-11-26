@@ -168,7 +168,7 @@ function render(): void {
   chatLine.textContent = !ROOM_SERVER
     ? 'Chat is the stand-in: made-up viewers. Twitch chat needs the room server, which this page is not using.'
     : joined
-      ? `Chat is from Twitch${state?.twitch ? `: ${state.twitch}` : ''}.`
+      ? `Chat is from Twitch${state?.twitch ? `: ${state.twitch}` : ''}. ${state?.hearing ? 'Twitch is sending it now.' : 'Twitch is asked for it while a lobby or a race is on.'}`
       : 'Chat is the stand-in: made-up viewers.';
   chatButton.hidden = !ROOM_SERVER;
   chatButton.disabled = linked !== 'open' || s?.phase === 'race';

@@ -237,6 +237,7 @@ export class Channel {
       // The channel does not know who sends it chat. Whoever holds it and does, says so.
       chat: 'stand-in',
       twitch: null,
+      hearing: false,
       phase: this.phase,
       course: this.report?.course ?? '',
       cap: this.lobby.cap,

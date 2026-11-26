@@ -65,6 +65,8 @@ export interface StageState {
   chat: 'stand-in' | 'twitch';
   /** The Twitch channel's login, when the room has been joined to one by its owner agreeing to it. */
   twitch: string | null;
+  /** Whether Twitch is sending that channel's chat now. It is asked to only while there is a lobby or a race. */
+  hearing: boolean;
   phase: Phase;
   /** The course the Stage has, as its part of the address: `course=grand`, `scenario=wide`. Empty with no Stage. */
   course: string;
