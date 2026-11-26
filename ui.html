@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Marblewood UI sheet (dev)</title>
+    <style>
+      /* A dev tool, like edit.html: served by the dev server, and not in a build. */
+      body {
+        margin: 0;
+        padding: 16px;
+        background: #2c2118;
+        color: #fbf4e6;
+        font: 14px/1.5 system-ui, sans-serif;
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+      .bar button {
+        font: inherit;
+        padding: 4px 12px;
+        border: 1px solid #b89b72;
+        border-radius: 6px;
+        background: #3a2a12;
+        color: inherit;
+        cursor: pointer;
+      }
+      .bar button[aria-pressed='true'] {
+        background: #f1cf8a;
+        color: #2c2118;
+      }
+      .holder {
+        position: relative;
+        overflow: hidden;
+        margin: 4px 0 20px;
+        outline: 1px solid #6b4a1c;
+      }
+      /* One Stage, 1920 by 1080, drawn at whatever size its holder is. Everything in it is placed against it and not the window. */
+      .frame {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        transform-origin: 0 0;
+        overflow: hidden;
+        --u: 1;
+        --safe-x: 96px;
+        --safe-y: 54px;
+        /* Something of a race's colours to be read against: the room, the rug and a run of track. */
+        background:
+          linear-gradient(156deg, transparent 0 38%, #e2bd7c 38% 47%, #c9955a 47% 49%, transparent 49% 100%),
+          linear-gradient(176deg, #f3e9d8 0 16%, #a3b79e 16% 100%);
+      }
+      .frame .mw-title {
+        animation: none;
+      }
+      .safe {
+        position: absolute;
+        inset: 54px 96px;
+        outline: 3px dashed rgba(255, 255, 255, 0.8);
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="sheet"></div>
+    <script type="module" src="/src/ui/sheet.ts"></script>
+  </body>
+</html>
