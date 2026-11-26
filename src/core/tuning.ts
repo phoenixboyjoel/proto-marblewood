@@ -337,6 +337,19 @@ export const TUNING = {
   photoFinishSeconds: 0.1,
   photoShowSeconds: 8,
   /**
+   * What the Stage puts over the race (src/ui). The tower shows this many of the leaders and is
+   * told how they stand every towerEveryTicks; a course's title card stays titleCardSeconds; names
+   * over marbles stack tagStackRows high before one is left out, and stand tagLift pixels above
+   * their marble on a 1080-high Stage; and nothing is drawn smaller than uiMinScale of the size it
+   * has on one, or a phone's would be too small to read.
+   */
+  towerRows: 10,
+  towerEveryTicks: 15,
+  titleCardSeconds: 5,
+  tagStackRows: 3,
+  tagLift: 30,
+  uiMinScale: 0.5,
+  /**
    * A loop is one turn about a level axis, and a corkscrew is the same thing wound tighter,
    * stretched along its axis and turned more than once. Each turn moves the track loopAdvance
    * (or corkscrewAdvance) along the axis, which is what takes the way out past the way in. Both

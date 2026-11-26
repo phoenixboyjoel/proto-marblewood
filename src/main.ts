@@ -7,6 +7,7 @@ import type { MarbleLook } from './core/looks.ts';
 import { cleanRoom } from './core/room.ts';
 import { Stage } from './render/stage.ts';
 import { Session } from './session.ts';
+import { setScale } from './ui/dom.ts';
 import type { CallMessage, PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StartMessage, TickMessage } from './sim/worker.ts';
 import { loadFollow, loadLook, saveFollow, swatch } from './yours.ts';
 
@@ -21,6 +22,7 @@ import { loadFollow, loadLook, saveFollow, swatch } from './yours.ts';
  * is now on the dev server, and as it was when built in a build.
  * ?menu=1 is how the front page sends a visitor here: a way back, and the first three home with
  * a way to race again. Without it nothing on the Stage can be clicked.
+ * ?ui=1.2 draws everything the Stage puts over the race that much bigger (0.5 to 2).
  */
 const params = new URLSearchParams(location.search);
 
@@ -86,6 +88,7 @@ const wood = Math.max(0, Math.min(1, Number(params.get('wood') ?? 0) || 0));
 const events = params.get('events') === '1';
 const alwaysPhoto = params.get('photo') === '1';
 const menu = params.get('menu') === '1';
+const uiScale = Math.max(0.5, Math.min(2, Number(params.get('ui') ?? 1) || 1));
 // ?chat=fake fills a lobby from a stand-in chat and runs race after race (session.ts). Marbles
 // only: a format, a raft race and a regatta have no lobby yet. ?lobby=SECONDS is how long it is
 // open, ?chatters=N how many made-up viewers there are.
@@ -101,6 +104,8 @@ const canvas = document.querySelector<HTMLCanvasElement>('#stage')!;
 const hud = document.querySelector<HTMLElement>('#hud')!;
 const warn = document.querySelector<HTMLElement>('#warn')!;
 hud.hidden = !showHud;
+// The readout has the top left corner, and what the Stage puts there starts under it.
+document.documentElement.classList.toggle('mw-readout', showHud);
 
 const track = course ? buildCourseData(course) : buildScenario(scenario);
 // A raft race and a regatta seat nobody: their finishers are rafts and boats, not marbles.
@@ -120,7 +125,10 @@ const wearMine = (): void => {
   stage.setYours(yours);
 };
 wearMine();
-const fit = (): void => stage.resize(window.innerWidth, window.innerHeight);
+const fit = (): void => {
+  stage.resize(window.innerWidth, window.innerHeight);
+  setScale(window.innerWidth, window.innerHeight, uiScale);
+};
 window.addEventListener('resize', fit);
 fit();
 
