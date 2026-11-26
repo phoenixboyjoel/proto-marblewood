@@ -9,6 +9,8 @@ import { TUNING } from './core/tuning.ts';
 import { ROOM_SERVER, link, type Link } from './link.ts';
 import type { Stage } from './render/stage.ts';
 import type { TickMessage } from './sim/worker.ts';
+import { chatBox, chip } from './ui/boards.ts';
+import { el, places } from './ui/dom.ts';
 import { swatch } from './yours.ts';
 
 /**
@@ -57,7 +59,6 @@ interface Hooks {
   health: () => StageState['health'];
 }
 
-const SIGN = 'font:600 17px/1.5 system-ui,sans-serif;color:#3a2a12;background:#f6e6c4;border:3px solid #8a5a1e;border-radius:10px;box-shadow:0 5px 0 #5e3d12;';
 /** A login as the channel reads it: lower case letters, digits and underscores. */
 const login = (name: string): string =>
   name
@@ -88,12 +89,11 @@ export class Session {
   private me = '';
   /** Whether the chat is this page's stand-in. Not when the room has a real one. */
   private standIn = true;
-  private panel: HTMLFormElement | null = null;
+  private chat: ReturnType<typeof chatBox> | null = null;
   private readonly pinged = new Map<number, number>();
 
-  private readonly sign = document.createElement('div');
-  private readonly chips = document.createElement('div');
-  private readonly log = document.createElement('div');
+  private readonly sign = el('div', 'mw-panel mw-lobby');
+  private readonly chips = el('div', 'mw-panel mw-chips');
   private readonly plates: HTMLDivElement[] = [];
   private readonly at = { x: 0, y: 0 };
 
@@ -101,13 +101,10 @@ export class Session {
     this.hooks = hooks;
     this.fake = new FakeChat(hooks.seed, hooks.chatters);
 
-    this.sign.style.cssText = `position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:8px 22px;white-space:pre;text-align:center;font-variant-numeric:tabular-nums;${SIGN}font-size:clamp(14px,2.6vw,22px);font-weight:800;letter-spacing:.04em;`;
     // Under the sign, and newest first, so whoever just joined sees their name; what does not fit is cut off at the bottom.
-    this.chips.style.cssText = `position:fixed;left:50%;top:104px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:6px;width:min(880px,86vw);max-height:30vh;overflow:hidden;padding:10px;box-sizing:border-box;${SIGN}font-size:14px;`;
-    document.body.append(this.sign, this.chips);
+    places().top.append(this.sign, this.chips);
     for (let k = 0; k < TUNING.pingMax + TUNING.namedLeaders; k++) {
-      const plate = document.createElement('div');
-      plate.style.cssText = `position:fixed;left:0;top:0;padding:1px 8px;white-space:pre;pointer-events:none;${SIGN}font-size:13px;border-width:2px;box-shadow:0 2px 0 #5e3d12;`;
+      const plate = el('div', 'mw-panel mw-tag mw-bare');
       plate.hidden = true;
       this.plates.push(plate);
       document.body.append(plate);
@@ -132,29 +129,13 @@ export class Session {
 
   /** The chat as the visitor sees it, and a box to say something in it as one more viewer. */
   private chatBox(): void {
-    const panel = document.createElement('form');
-    panel.style.cssText = `position:fixed;left:14px;bottom:14px;width:min(300px,36vw);display:flex;flex-direction:column;gap:6px;padding:8px;${SIGN}font-size:13px;`;
-    this.log.style.cssText = 'height:9.2em;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;line-height:1.3;word-break:break-word';
-    const row = document.createElement('div');
-    row.style.cssText = 'display:flex;gap:6px';
-    const field = 'min-width:0;font:inherit;padding:4px 6px;border:2px solid #8a5a1e;border-radius:6px;background:#fff8e6;color:#3a2a12;';
-    const name = Object.assign(document.createElement('input'), { value: 'you', maxLength: 25, ariaLabel: 'your name in chat' });
-    name.style.cssText = `${field}width:4.5em;`;
-    const text = Object.assign(document.createElement('input'), { placeholder: '!play   !marble blue swirl   !me', ariaLabel: 'say in chat' });
-    text.style.cssText = `${field}flex:1;`;
-    row.append(name, text);
-    panel.append(this.log, row);
-    panel.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const said = text.value.trim();
-      const as = name.value.trim() || 'you';
-      if (!said || !login(as) || !this.standIn) return;
+    this.chat = chatBox((as, said) => {
+      if (!login(as) || !this.standIn) return false;
       this.me = login(as);
       this.said([{ user: this.me, name: as, text: said }]);
-      text.value = '';
+      return true;
     });
-    document.body.append(panel);
-    this.panel = panel;
+    places().corner.append(this.chat.el);
   }
 
   /** What an entrant in the race being run is called. Null if there is no such entrant, or its name is not to be shown. */
@@ -167,29 +148,14 @@ export class Session {
     this.roster.forEach((entrant, marble) => this.hooks.stage.setLook(marble, entrant.look));
   }
 
-  private chip(entrant: Entrant): HTMLSpanElement {
-    const chip = document.createElement('span');
-    chip.dataset.user = entrant.user;
-    chip.style.cssText = 'display:flex;align-items:center;gap:5px;padding:1px 9px 1px 4px;background:#fbefd3;border:1px solid #8a5a1e;border-radius:999px;white-space:pre';
-    const dot = document.createElement('i');
-    dot.style.cssText = `width:14px;height:14px;border-radius:50%;border:1px solid #3a2a12;background:${swatch(entrant.look)}`;
-    chip.append(dot, entrant.name);
-    return chip;
+  private chip(entrant: Entrant): HTMLElement {
+    return chip(entrant.user, swatch(entrant.look), entrant.name);
   }
 
   /** Lines of chat, from anybody: shown to a visitor, and sent to the channel. */
   private said(lines: ChatLine[]): void {
     if (lines.length === 0) return;
-    if (this.hooks.visitor) {
-      for (const line of lines.slice(-8)) {
-        const row = document.createElement('div');
-        const who = document.createElement('b');
-        who.textContent = `${line.name}  `;
-        row.append(who, line.text);
-        this.log.append(row);
-      }
-      while (this.log.childElementCount > 8) this.log.firstElementChild?.remove();
-    }
+    for (const line of lines.slice(-8)) this.chat?.log(line.name, line.text);
     if (this.local) this.apply(this.local.chat(lines, Date.now()));
     else this.link?.send({ type: 'chat', lines });
   }
@@ -276,7 +242,7 @@ export class Session {
       } else if (msg.type === 'source') {
         // A real chat: nothing made up here is said, and there is no box to say it in.
         this.standIn = !msg.twitch;
-        if (this.panel) this.panel.hidden = msg.twitch;
+        if (this.chat) this.chat.el.hidden = msg.twitch;
       }
     }
   }
