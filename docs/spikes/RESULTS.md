@@ -2386,6 +2386,78 @@ the Deck showed, whether there were late ticks, whether the sound came through, 
 was recording or streaming at the time were not said and are not recorded here. So: it runs in
 OBS and a Deck elsewhere can run it. How smooth, and on the creator's PC, is still open.
 
+## The lobby is in the room (2026-11-25)
+
+The lobby lived in the Stage's page, and the room passed messages across unread. Twitch sends
+chat to a server, not to a page, so the lobby has to be where a server can reach it.
+
+**The channel** (`src/core/channel.ts`) is the lobby and the round of lobby, race and result,
+taken out of the Stage's page and made one thing. It is told three things, what was said in
+chat, what a Deck asked for and what a Stage reports about its race, and it answers with what
+the Stage is to do: show this lobby, run these marbles, point that one out. It has no clock, no
+socket and no page of its own, so the same code runs in two places:
+
+- **in the room on Cloudflare** (`edge/src/room.ts`), when the site has a room server and the
+  Stage has a room in its address;
+- **in the Stage's own page**, when there is no server: the front page's "chat lobby", and the
+  dev server.
+
+The Stage's session decides nothing about a lobby any more. It sends the chat it hears and how
+its race is going, and does what it is told.
+
+**What the room does with it.** The channel is written to the room's storage whenever it
+changes, and read back when the room wakes. The room's own alarm closes a lobby when its clock
+runs out. A Deck is shown how things stand whether or not a Stage is there.
+
+**Three things that are new because of where it now is:**
+
+- **A lobby outlives the Stage.** Changing course reloads the Stage; the lobby, its clock and
+  everybody in it are still there when it comes back. Before, everybody had to join again.
+- **A Stage that comes back in the middle of a race is given the same race again**, with the
+  same marbles, as `docs/design.md` has it for a Stage that dies.
+- **A lobby outlives the room going to sleep or being redeployed.**
+
+**The chat is still the stand-in**, and it is the Stage that sends it, a few times a second.
+That is the one part that is not where it will be: a real chat will come to the room from
+Twitch and not through any page.
+
+**Tried.**
+
+- **The channel alone, in Node, 36 things**: joining before any lobby, a batch of chat, the
+  clock being set again, taking a viewer out before and during a race, a look asked for
+  mid-race, a Stage coming back, a report about some other race, the result by name, going
+  round by itself, stopping, an empty lobby, a Stage that can draw only two, being written down
+  and read back, and three whole rounds with the stand-in chat (176, 171 and 176 of 180
+  joined).
+- **The room run here, 33 things**, from outside a browser: the keys and the lease as before,
+  and now the lobby opened by a Deck and given to the Stage, chat joining three in order, one
+  taken out and unable to return, the race started with its roster, `!me`, an event, the Deck
+  shown the race and the result, the room's own clock closing a two-second lobby, and a lobby
+  of two found as it was left after the room was stopped and started again.
+- **The deployed room, the same 33**, all as they should be. For the restart, the room was
+  deployed again with a lobby open in it: the host was still its host, and the lobby, its clock
+  and the look one viewer had asked for were as they were left.
+- **In the browser, with no server**: the chat lobby going round twice by itself, with a viewer
+  typed in and placed; and a Deck running a Stage in another tab, through a lobby, a viewer
+  taken out, a race, an event, a marble pointed out, the result and Stop.
+- **In the browser, through the room run here**: the same, and the two new things: a course
+  changed with 33 in the lobby, which went on to 67 on the new course with the same clock; and
+  a Stage reloaded six seconds into a race of 67, which ran the race again.
+- **Through Cloudflare, two browsers**: a Deck in one and a Stage on the live site in another.
+  The Deck found it, a lobby of 29 filled, the race ran, low gravity was called and shown on
+  the Stage, and a marble was pointed out.
+
+Written down, a channel with 176 in its lobby is about 77,000 characters. It is stored as text
+in pieces of 90,000: Cloudflare's documentation gives 128 KiB as the most one value may be on
+one kind of object, and did not say, where it was read, what it is on this kind.
+
+**Not verified:** in OBS, since the lobby moved. A full lobby of 300 through the room. The room
+actually going to sleep and waking on its own, as against being redeployed. A dropped connection
+coming back in the middle of a lobby. Two Stages fighting over a room for longer than one
+exchange. What it costs: a lobby with chat arriving writes the channel down up to four times a
+second, each a few rows, against a free allowance of 100,000 rows a day, and that sum was not
+done for a long evening.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.

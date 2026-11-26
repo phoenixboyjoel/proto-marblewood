@@ -101,14 +101,19 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     the lobby does not know who did** (`src/core/lobby.ts`). The stand-in chat
     (`src/core/chatters.ts`) and Twitch, when there is one, feed the same lobby. A line that is
     not a command is dropped where it is read and kept nowhere. A look is fixed when the race its
-    marble is in begins. The page's `Session` (`src/session.ts`) stands in for the channel's room.
+    marble is in begins.
+    **The channel decides and the Stage does** (`src/core/channel.ts`). The channel holds the
+    lobby and the round of lobby, race and result; it is told chat, a Deck's requests and a
+    Stage's reports, and answers with what the Stage is to do. It has no clock, socket or DOM of
+    its own, so the same code runs in the room on the server and in a Stage's page when there is
+    no server. The Stage's `Session` (`src/session.ts`) decides nothing about a lobby.
 20. **A Deck and a Stage talk in the messages of `src/core/room.ts`, and for now over a
     BroadcastChannel**: other pages of the same site in the same browser, and nothing else. It is
     the shape of the messages that is meant to last, not the way they travel. **The session's
     clock is a timer, not the page's frames**: a tab nobody is looking at draws nothing, and a
     streamer looks at the Deck.
-21. **The room (`edge/src/room.ts`) passes what a Deck and a Stage say across unread, and lets in
-    only who has a key.** A key is the first thing a socket says, never part of an address the
+21. **The room (`edge/src/room.ts`) holds the channel, writes it down whenever it changes, and
+    lets in only who has a key.** A key is the first thing a socket says, never part of an address the
     server sees, and is kept as its hash. Pages reach it through `src/link.ts`: a built site uses
     the deployed room (`DEPLOYED` there), the dev server none unless `?server=` names one. The room
     is run here with `npm run room`. It is on Joel's Cloudflare account, and a change to it is
