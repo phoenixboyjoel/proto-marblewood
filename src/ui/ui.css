@@ -59,19 +59,18 @@
   top: var(--safe-y);
   align-items: flex-end;
 }
+/* Across the whole width, so that what is in them is as wide as it needs to be, and centred. */
 .mw-top {
-  left: 50%;
+  left: var(--safe-x);
+  right: var(--safe-x);
   top: var(--safe-y);
-  transform: translateX(-50%);
   align-items: center;
-  max-width: 90vw;
 }
 .mw-foot {
-  left: 50%;
+  left: var(--safe-x);
+  right: var(--safe-x);
   bottom: var(--safe-y);
-  transform: translateX(-50%);
   align-items: center;
-  max-width: 90vw;
 }
 .mw-corner {
   left: var(--safe-x);

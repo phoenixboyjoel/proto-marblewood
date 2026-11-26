@@ -442,7 +442,8 @@ export class Stage {
   photoRect(): { left: number; top: number; width: number; height: number } {
     const width = Math.round(this.width * 0.36);
     const height = Math.round((width * 9) / 16);
-    return { left: this.width - width - 24, top: this.height - height - 56, width, height };
+    // 5% in from the right and from the foot, as everything the Stage puts up is, with room under it for its caption.
+    return { left: Math.round(this.width * 0.95) - width, top: Math.round(this.height * 0.87) - height, width, height };
   }
 
   /**

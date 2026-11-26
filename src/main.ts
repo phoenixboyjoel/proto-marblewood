@@ -10,6 +10,7 @@ import { Session } from './session.ts';
 import { cell, linkButton, photoFrame, signboard, splitBoard } from './ui/boards.ts';
 import { dot, el, places, setScale } from './ui/dom.ts';
 import { strip } from './ui/strip.ts';
+import { titleCard } from './ui/title.ts';
 import { tower, type TowerRow } from './ui/tower.ts';
 import type { CallMessage, PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StandingRow, StandingsMessage, StartMessage, TickMessage } from './sim/worker.ts';
 import { loadFollow, loadLook, saveFollow, swatch } from './yours.ts';
@@ -163,6 +164,8 @@ let roundLabel = '';
 const stripBox = strip();
 /** The race's clock, in ticks. It stops when the race is over. */
 let clockTicks = 0;
+// The title card: the course, as each race on it begins. Its id and a count are working labels (TODO(joel)).
+const title = titleCard(TUNING.titleCardSeconds);
 
 // The split board and the photo's frame. The words are working labels; what a viewer reads is
 // TODO(joel), and so is what a marble is called: here it is its number.
@@ -277,6 +280,7 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   you.hidden = true;
   youDot.style.background = swatch(myLook);
   if (chat) stage.setYours(watch);
+  title.show(course ? course.name : scenario, `${n} marbles`);
   worker = new Worker(new URL('./sim/worker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = onMessage;
   const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, wood, events, format, photo: alwaysPhoto, watch };
@@ -289,6 +293,7 @@ const end = (): void => {
   last = null;
   hideStandings();
   stripBox.el.hidden = true;
+  title.hide();
   board.el.hidden = true;
   hidePhoto();
   results.hidden = true;
@@ -409,6 +414,7 @@ if (yours >= 0 || chat) ui.left.append(you);
 if (towerSide !== 'off') ui[towerSide].append(towerBox.el);
 ui[towerSide === 'left' ? 'right' : 'left'].append(board.el);
 ui.top.append(sign.el);
+ui.corner.append(title.el);
 if (menu) (chat ? ui.top : ui.foot).append(results);
 let resultsFor = '';
 const showResults = (podium: number[], watched: TickMessage['watched']): void => {
