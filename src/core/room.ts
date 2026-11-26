@@ -49,6 +49,8 @@ export interface StageState {
   type: 'state';
   /** Whether a Stage is there. Without one the lobby still fills, and there is nothing to race it on. */
   stage: boolean;
+  /** Where the chat is coming from: the stand-in, or a Twitch channel the room has been joined to. */
+  chat: 'stand-in' | 'twitch';
   phase: Phase;
   /** The course the Stage has, as its part of the address: `course=grand`, `scenario=wide`. Empty with no Stage. */
   course: string;
@@ -119,7 +121,9 @@ export type ToStage =
   /** Call a crowd event in the race. */
   | { type: 'event'; name: EventName }
   /** Load a different course. */
-  | { type: 'course'; query: string };
+  | { type: 'course'; query: string }
+  /** Where the chat is coming from. With a real one the Stage keeps its stand-in quiet: what it sent would not be read. */
+  | { type: 'source'; twitch: boolean };
 
 /** Everything that travels between the pages and the channel. */
 export type Wire = DeckMessage | StageState | ChatMessage | StageReport | ToStage;

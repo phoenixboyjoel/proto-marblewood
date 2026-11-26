@@ -136,7 +136,7 @@ function render(): void {
       : linked === 'connecting'
         ? 'Finding the room ...'
         : live
-          ? `A Stage is on this room, racing ${COURSES.find((c) => c.query === state!.course)?.id ?? state!.course}.`
+          ? `A Stage is on this room, racing ${COURSES.find((c) => c.query === state!.course)?.id ?? state!.course}. Chat: ${state!.chat === 'twitch' ? 'Twitch' : 'the stand-in'}.`
           : 'No Stage is on this room yet. Open one below, or put its address in an OBS browser source.';
   status.classList.toggle('off', !live);
   const s = live ? state : null;

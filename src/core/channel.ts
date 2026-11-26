@@ -156,6 +156,18 @@ export class Channel {
     return out;
   }
 
+  /**
+   * The chat has changed hands, from a stand-in to a real one or back. Whoever asked to play in
+   * the old one is let go: they are not in the new one's chat. A race being run is left to finish.
+   */
+  newChat(now: number): ToStage[] {
+    this.dirty = true;
+    this.lobby.waiting.length = 0;
+    if (this.phase !== 'lobby') return [];
+    this.lobby.entrants.length = 0;
+    return [this.lobbyAsItStands(now)];
+  }
+
   /** What a Deck asked for. */
   deck(msg: DeckMessage, now: number): ToStage[] {
     if (msg.type === 'open' && this.phase !== 'race') return this.open(now, typeof msg.seconds === 'number' ? Math.max(1, Math.min(3600, msg.seconds)) : null);
@@ -222,6 +234,8 @@ export class Channel {
     return {
       type: 'state',
       stage: this.report !== null,
+      // The channel does not know who sends it chat. Whoever holds it and does, says so.
+      chat: 'stand-in',
       phase: this.phase,
       course: this.report?.course ?? '',
       cap: this.lobby.cap,

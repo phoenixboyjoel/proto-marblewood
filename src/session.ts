@@ -86,6 +86,9 @@ export class Session {
   private toldOver = false;
   /** The login the visitor last spoke as. */
   private me = '';
+  /** Whether the chat is this page's stand-in. Not when the room has a real one. */
+  private standIn = true;
+  private panel: HTMLFormElement | null = null;
   private readonly pinged = new Map<number, number>();
 
   private readonly sign = document.createElement('div');
@@ -145,12 +148,13 @@ export class Session {
       event.preventDefault();
       const said = text.value.trim();
       const as = name.value.trim() || 'you';
-      if (!said || !login(as)) return;
+      if (!said || !login(as) || !this.standIn) return;
       this.me = login(as);
       this.said([{ user: this.me, name: as, text: said }]);
       text.value = '';
     });
     document.body.append(panel);
+    this.panel = panel;
   }
 
   /** What an entrant in the race being run is called. Null if there is no such entrant, or its name is not to be shown. */
@@ -269,6 +273,10 @@ export class Session {
         if (this.phase === 'race') this.hooks.event(msg.name);
       } else if (msg.type === 'course') {
         this.hooks.goto(msg.query);
+      } else if (msg.type === 'source') {
+        // A real chat: nothing made up here is said, and there is no box to say it in.
+        this.standIn = !msg.twitch;
+        if (this.panel) this.panel.hidden = msg.twitch;
       }
     }
   }
@@ -317,7 +325,7 @@ export class Session {
     // By the clock on the wall: a page that was not looked at for a while has the same chat.
     const dt = Math.min(2, (now - this.lastNow) / 1000);
     this.lastNow = now;
-    this.said(this.fake.lines(dt, this.phase !== 'lobby'));
+    if (this.standIn) this.said(this.fake.lines(dt, this.phase !== 'lobby'));
     if (this.local) this.apply(this.local.tick(Date.now()));
 
     const last = this.hooks.tick();
