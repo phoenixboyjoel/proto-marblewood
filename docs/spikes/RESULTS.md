@@ -2696,6 +2696,21 @@ the owner to agree had stayed on the Deck after they agreed; they are now put aw
   woken when a channel is joined or left. What that costs was not measured.
 - A tab opened by the Connect button was still not seen to open: only the fallback link was.
 
+## The Twitch work is deployed, with no secrets on the room yet (2026-11-25)
+
+On Joel's word, the room (version `35f380e8`) and the site (`index-LyyA5zfn.js`) were deployed
+together from commit `b5d2817`: the Twitch receiver, the consent step, and chat asked for only
+while there is a lobby or a race. `wrangler secret list` showed no secrets on the room before the
+deploy, so on the live room Twitch is switched off: the live Deck, asked to connect, says "Twitch
+is not set up on this room server yet." Setting a secret takes effect by itself, with no deploy.
+
+Checked on the live room and site: the 33 things about the lobby and the keys, all as they should
+be; the Twitch address answering that Twitch is not set up; the Deck's Chat line and its answer,
+in Chrome.
+
+**Left, and Joel's:** `TWITCH_EVENTSUB_SECRET` and `TWITCH_CLIENT_SECRET`, as set out two
+sections up. **Not verified:** anything against Twitch; OBS since the lobby moved into the room.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
