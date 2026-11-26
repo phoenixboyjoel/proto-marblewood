@@ -168,7 +168,15 @@ function render(): void {
   chatLine.textContent = !ROOM_SERVER
     ? 'Chat is the stand-in: made-up viewers. Twitch chat needs the room server, which this page is not using.'
     : joined
-      ? `Chat is from Twitch${state?.twitch ? `: ${state.twitch}` : ''}. ${state?.hearing ? 'Twitch is sending it now.' : 'Twitch is asked for it while a lobby or a race is on.'}`
+      ? `Chat is from Twitch${state?.twitch ? `: ${state.twitch}` : ''}. ${
+          state?.hearing
+            ? 'Twitch is sending it now.'
+            : state?.refused
+              ? `Twitch would not send it (${state.refused}).`
+              : state?.phase === 'idle'
+                ? 'Twitch is asked for it while a lobby or a race is on.'
+                : 'Twitch has been asked for it and is not sending yet.'
+        }`
       : 'Chat is the stand-in: made-up viewers.';
   // Joined: the way to Twitch has been taken, and is put away.
   if (joined) {

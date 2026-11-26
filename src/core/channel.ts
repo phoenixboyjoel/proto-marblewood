@@ -238,6 +238,7 @@ export class Channel {
       chat: 'stand-in',
       twitch: null,
       hearing: false,
+      refused: '',
       phase: this.phase,
       course: this.report?.course ?? '',
       cap: this.lobby.cap,

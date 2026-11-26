@@ -251,6 +251,8 @@ export class ChannelRoom extends DurableObject<Env> {
   private tw: Joined | null | undefined;
   /** When Twitch last refused to send the chat here. */
   private refusedAt = -Infinity;
+  /** Why it refused, in its own words, for a Deck to be shown; empty when it has not. */
+  private refused = '';
   /** The last messages had from Twitch, to know one that is sent twice. Forgotten when the object sleeps. */
   private readonly had: string[] = [];
   /** This room's code and the address it is reached at, from the last socket to come. */
@@ -339,7 +341,7 @@ export class ChannelRoom extends DurableObject<Env> {
   /** What a Deck is shown: how the channel stands, and what the room has with Twitch. */
   private async shown(channel: Channel, now: number): Promise<StageState> {
     const tw = await this.joined();
-    return { ...channel.state(now), chat: tw === null ? 'stand-in' : 'twitch', twitch: tw?.login ?? null, hearing: tw?.hearing ?? false };
+    return { ...channel.state(now), chat: tw === null ? 'stand-in' : 'twitch', twitch: tw?.login ?? null, hearing: tw?.hearing ?? false, refused: tw && !tw.sub ? this.refused : '' };
   }
 
   private send(ws: WebSocket, msg: object | string): void {
@@ -404,9 +406,16 @@ export class ChannelRoom extends DurableObject<Env> {
     const at = this.at ?? (await this.ctx.storage.get<{ code: string; origin: string }>('at')) ?? null;
     const secret = this.env.TWITCH_EVENTSUB_SECRET;
     const client = this.env.TWITCH_CLIENT_ID;
-    if (!at || !client || !secret) return null;
+    this.refused = '';
+    const no = (why: string): null => {
+      this.refused = why.slice(0, 200);
+      // For whoever is watching the room's log: what Twitch said, which is no secret.
+      console.log(`Twitch would not send chat for ${broadcaster}: ${this.refused}`);
+      return null;
+    };
+    if (!at || !client || !secret) return no('this room server is not set up for Twitch');
     const app = await this.appToken();
-    if (!app) return null;
+    if (!app) return no('Twitch would not let the application in');
     const twitch = this.twitchAt();
     const ask = (): Promise<Response> =>
       fetch(`${twitch.api}/eventsub/subscriptions`, {
@@ -426,9 +435,12 @@ export class ChannelRoom extends DurableObject<Env> {
       if (typeof there === 'string') await fetch(`${twitch.api}/eventsub/subscriptions?id=${encodeURIComponent(there)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${app}`, 'Client-Id': client } });
       made = await ask();
     }
-    if (made.status !== 202) return null;
+    if (made.status !== 202) {
+      const said = ((await made.json().catch(() => ({}))) as { message?: unknown }).message;
+      return no(`${made.status}${typeof said === 'string' ? `: ${said}` : ''}`);
+    }
     const sub = ((await made.json()) as { data?: { id?: unknown }[] }).data?.[0]?.id;
-    return typeof sub === 'string' ? sub : null;
+    return typeof sub === 'string' ? sub : no('Twitch did not say what it had done');
   }
 
   /** Ask Twitch to stop. */
@@ -453,7 +465,10 @@ export class ChannelRoom extends DurableObject<Env> {
       // Marked as being asked for before asking, so that nothing that happens meanwhile asks again.
       tw.sub = '';
       // Twitch not being there is Twitch saying no.
-      const sub = await this.subscribe(tw.id).catch(() => null);
+      const sub = await this.subscribe(tw.id).catch(() => {
+        this.refused = 'Twitch could not be reached';
+        return null;
+      });
       if (this.tw !== tw) {
         // No longer this room's channel by the time Twitch answered.
         if (sub) await this.unsubscribe(sub).catch(() => {});
@@ -462,7 +477,8 @@ export class ChannelRoom extends DurableObject<Env> {
       tw.sub = sub;
       if (sub === null) this.refusedAt = Date.now();
       else await this.keepJoined();
-      return false;
+      // A Deck is told either way: that Twitch has been asked, or why it said no.
+      return true;
     }
     if (!wanted && tw.sub) {
       const sub = tw.sub;

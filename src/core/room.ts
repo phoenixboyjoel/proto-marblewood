@@ -67,6 +67,8 @@ export interface StageState {
   twitch: string | null;
   /** Whether Twitch is sending that channel's chat now. It is asked to only while there is a lobby or a race. */
   hearing: boolean;
+  /** Why Twitch would not send it when last asked, in Twitch's words; empty when it did not say no. */
+  refused: string;
   phase: Phase;
   /** The course the Stage has, as its part of the address: `course=grand`, `scenario=wide`. Empty with no Stage. */
   course: string;
