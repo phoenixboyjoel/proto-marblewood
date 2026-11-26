@@ -118,6 +118,11 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     the deployed room (`DEPLOYED` there), the dev server none unless `?server=` names one. The room
     is run here with `npm run room`. It is on Joel's Cloudflare account, and a change to it is
     deployed only when he says so.
+22. **Chat from Twitch comes to the room, signed, and is not trusted until the signature is
+    checked** (`/twitch/ROOM` in `edge/src/room.ts`). What does not begin with `!` is dropped
+    there, unread, and wakes no room. A room takes chat from one place: joined to a Twitch
+    channel, it does not read the stand-in. The secrets are Joel's, put on the room with
+    `wrangler secret put`: never typed here, never in a file in this repository.
 
 ## Commands
 
@@ -145,6 +150,8 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 - `npm run typecheck` before calling anything done. It checks the room too (`edge/tsconfig.json`)
 - `npm run room` runs the channel's room on http://localhost:8787 with no Cloudflare account. A
   Deck at `?deck=1&server=ws://localhost:8787` (dev server only) then reaches a Stage through it.
+  `npm run twitch:mock -- --room CODE --secret SECRET join|say "TEXT"|crowd N|leave` stands in for
+  Twitch against a room run with `npm run room -- --var TWITCH_EVENTSUB_SECRET:SECRET`.
   `npm run room:deploy` puts it on Cloudflare. It has to be run in a terminal Joel has logged in
   from (`npx wrangler login`): wrangler will not use that login from a shell with nobody at it
 - The site is the Vercel project `marblewood-proto` (https://marblewood-proto.vercel.app, open to

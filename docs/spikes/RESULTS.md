@@ -2458,6 +2458,74 @@ exchange. What it costs: a lobby with chat arriving writes the channel down up t
 second, each a few rows, against a free allowance of 100,000 rows a day, and that sum was not
 done for a long evening.
 
+## The room's way in for Twitch chat, tried with mock events (2026-11-25)
+
+There is no Twitch application yet, so nothing here has talked to Twitch. What is built is the
+half that does not need one: the address Twitch would send a channel's chat to, tried with
+messages made here and signed as Twitch signs them.
+
+**How Twitch sends chat** (its EventSub, read in its documentation today): a POST to an address
+of ours for each chat message, with a message id, a timestamp and a signature, the signature
+being an HMAC-SHA256, under a secret we gave it, of the id, the timestamp and the body. Before
+it sends anything it checks the address is ours by sending a challenge to be sent back as it
+came. It can also say it will send no more.
+
+**What the room does** (`/twitch/ROOM` in `edge/src/room.ts`):
+
+- **Not signed with the secret, or more than ten minutes old: refused.** The comparison is
+  WebCrypto's own. With no secret set at all, the address answers that Twitch is not set up,
+  which is how it stands on Cloudflare now.
+- **A message that does not begin with `!` is dropped at the door.** It is read no further than
+  that, kept nowhere, and no room is woken for it. Most of a chat is not commands, and each
+  message from Twitch is a whole request, so this is also most of what it would cost.
+- **The first time Twitch checks the address, the room is joined to that channel**, and takes
+  chat from no other. From then on it does not take the stand-in's either: the Stage is told to
+  keep its stand-in quiet and hides its chat box, and the Deck says "Chat: Twitch".
+- **Whoever joined from the old chat is let go when the chat changes hands.** This was found by
+  running it: three stand-in viewers who had asked to play before the room was joined to the
+  mock channel turned up in the first lobby of mock Twitch viewers.
+- **A command becomes a line of chat for the channel** (`src/core/channel.ts`): the login, the
+  display name, the text. A display name with nothing in it we show falls back to the login.
+- The same message sent twice is acted on once, for the last 500 a room has had.
+- In a chat shared between channels, what was said in the other channel is not taken.
+- Told it will send no more, the room goes back to its stand-in.
+
+**`npm run twitch:mock`** (`tools/twitch-mock.ts`) is the stand-in for Twitch: `join`, `say`,
+`crowd N` and `leave`, each sent as Twitch would send it. Against a room run here with
+`npm run room -- --var TWITCH_EVENTSUB_SECRET:SECRET`.
+
+**Tried against the room run here**, from outside a browser, 30 things, all as they should be:
+no secret set; four ways of being wrongly signed or stale; chat before the room is joined; the
+challenge; a challenge for a second channel; a command joining in the look asked for; chatter
+going nowhere; a display name in Japanese; another channel's chat and a shared chat's other
+half; the stand-in ignored; a race of the two who joined; `!me` sent twice pointing once; a
+Stage arriving later; and Twitch leaving. The 33 from before still hold.
+
+**And in the browser**, a Deck and a Stage through the room run here, with the mock tool as
+Twitch: stand-in viewers queued, the room was joined, the lobby opened empty, twelve mock
+viewers joined and were raced under their names, one said `!me` and was ringed, and when Twitch
+left the Stage's chat box came back.
+
+**What is left for real Twitch chat**, none of it built, because none of it can be tried
+without an application:
+
+1. A Twitch developer application (Joel's account).
+2. Its client secret and the signing secret put on the room with `npx wrangler secret put`, by
+   Joel: they are not typed here and not kept in this repository.
+3. Consent: the account that reads the chat grants `user:read:chat` and `user:bot`, and the
+   channel grants `channel:bot` or has that account as a moderator. For a first try both can be
+   Joel's own account on his own channel.
+4. Asking Twitch to send that channel's chat to `/twitch/ROOM`, and to stop when the lobby is
+   not live.
+
+**Not deployed.** The room on Cloudflare and the site are as they were before this section.
+
+**Not verified:** against Twitch, anything. The shape of the mock messages is from Twitch's
+documentation and has not been compared with a real one. The ten-minute rule and the advice to
+drop repeats are as remembered from that documentation; the pages read today showed the
+signature, the challenge and the leaving message, not those two. A room that sleeps forgets
+which messages it has had. How many requests a busy chat's commands come to was not counted.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
