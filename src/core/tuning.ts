@@ -309,6 +309,8 @@ export const TUNING = {
   lobbySeconds: 25,
   lobbyRestSeconds: 12,
   lobbyOrbit: 0.12,
+  /** How often a Stage tells its host how things stand, in seconds, when nothing has just been asked of it. */
+  roomTellSeconds: 1,
   /** How long a marble stays pointed out after `!me`, how many can be at once, and how many of the leaders carry their names. */
   pingSeconds: 6,
   pingMax: 8,

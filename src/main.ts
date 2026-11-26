@@ -544,6 +544,8 @@ if (chat) {
     lobbySeconds: number('lobby', TUNING.lobbySeconds, 600),
     visitor: menu,
     room,
+    // The Stage's key, from the fragment of its address, where the Deck put it and no server sees it.
+    key: new URLSearchParams(location.hash.slice(1)).get('key') ?? '',
     course: courseName ? `course=${courseName}` : `scenario=${scenario}`,
     begin,
     end,
@@ -559,7 +561,10 @@ if (chat) {
       next.delete('scenario');
       next.delete('seed');
       for (const [key, value] of new URLSearchParams(query)) if (key === 'course' || key === 'scenario') next.set(key, value);
-      location.search = next.toString();
+      // The whole address spelt out, so the fragment with the Stage's key goes with it.
+      const there = new URL(location.href);
+      there.search = next.toString();
+      location.href = there.href;
     },
     health: () => ({
       fps: frameTimes.length > 0 ? 1000 / (frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length) : 0,

@@ -3,8 +3,9 @@ import { FakeChat } from './core/chatters.ts';
 import type { EventName } from './core/events.ts';
 import { Lobby, type Entrant } from './core/lobby.ts';
 import type { MarbleLook } from './core/looks.ts';
-import { roomChannel, type DeckMessage, type Phase, type StageState } from './core/room.ts';
+import type { DeckMessage, Phase, StageState } from './core/room.ts';
 import { TUNING } from './core/tuning.ts';
+import { link, type Link } from './link.ts';
 import type { Stage } from './render/stage.ts';
 import type { TickMessage } from './sim/worker.ts';
 import { swatch } from './yours.ts';
@@ -34,6 +35,8 @@ interface Hooks {
   visitor: boolean;
   /** The room a Deck may be hosting this Stage from, or null for none. */
   room: string | null;
+  /** The key the Deck gave this Stage in its address. Used only where there is a room server. */
+  key: string;
   /** The course being raced, as its part of the address. */
   course: string;
   /** Run a race of `n` marbles. `watch` is the visitor's own marble, or -1, and `look` what it wears. */
@@ -55,7 +58,8 @@ export class Session {
   private readonly hooks: Hooks;
   private readonly lobby: Lobby;
   private readonly fake: FakeChat;
-  private readonly channel: BroadcastChannel | null;
+  private readonly channel: Link | null;
+  private toldAt = -Infinity;
   private phase: Phase = 'idle';
   /** Whether a new lobby opens by itself once a result has stood. Without a host it always does. */
   private auto: boolean;
@@ -95,8 +99,8 @@ export class Session {
     }
     if (hooks.visitor) this.chatBox();
 
-    this.channel = hooks.room === null ? null : new BroadcastChannel(roomChannel(hooks.room));
-    if (this.channel) this.channel.onmessage = (event: MessageEvent<DeckMessage | StageState>) => this.hear(event.data);
+    this.channel = hooks.room === null ? null : link(hooks.room, 'stage', hooks.key);
+    if (this.channel) this.channel.onmessage = (msg) => this.hear(msg);
 
     if (this.auto) this.open(performance.now(), hooks.lobbySeconds);
     else this.wait();
@@ -194,12 +198,14 @@ export class Session {
     }
     if (msg.type === 'event' && this.phase === 'race') this.hooks.event(msg.name);
     if (msg.type === 'course' && this.phase !== 'race') this.hooks.goto(msg.query);
-    this.tell(now);
+    this.tell(now, true);
   }
 
-  /** Tell whoever is hosting how things stand. */
-  private tell(now: number): void {
+  /** Tell whoever is hosting how things stand: at once when they have just asked for something, and otherwise now and then. */
+  private tell(now: number, atOnce = false): void {
     if (!this.channel) return;
+    if (!atOnce && now - this.toldAt < TUNING.roomTellSeconds * 1000) return;
+    this.toldAt = now;
     const last = this.hooks.tick();
     const racing = this.phase === 'race' || this.phase === 'result';
     const state: StageState = {
@@ -216,7 +222,7 @@ export class Session {
       podium: racing && last ? last.podium.map((marble) => this.name(marble) ?? `no. ${marble + 1}`) : [],
       health: this.hooks.health(),
     };
-    this.channel.postMessage(state);
+    this.channel.send(state);
   }
 
   /** No lobby and no race: whoever asks to play is for the next one. */
@@ -233,7 +239,13 @@ export class Session {
     this.chips.replaceChildren();
     this.chips.hidden = true;
     this.sign.hidden = false;
-    this.sign.textContent = 'WAITING FOR THE HOST';
+    this.sign.textContent = this.idleWords();
+  }
+
+  /** What the sign says while there is no lobby: waiting, or why no host can reach this Stage. */
+  private idleWords(): string {
+    const status = this.channel?.status();
+    return status === 'refused' ? 'THIS STAGE HAS THE WRONG KEY\nopen it from the Deck again' : status === 'taken' ? 'ANOTHER STAGE HAS THIS ROOM' : status === 'connecting' ? 'FINDING THE ROOM ...' : 'WAITING FOR THE HOST';
   }
 
   private open(now: number, seconds: number | null): void {
@@ -290,6 +302,8 @@ export class Session {
       this.restUntil = now + TUNING.lobbyRestSeconds * 1000;
     } else if (this.phase === 'result' && this.auto && now > this.restUntil) {
       this.open(now, this.hooks.lobbySeconds);
+    } else if (this.phase === 'idle') {
+      this.sign.textContent = this.idleWords();
     }
     for (const [marble, until] of this.pinged) if (now > until) this.pinged.delete(marble);
     this.tell(now);

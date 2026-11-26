@@ -1,16 +1,19 @@
 import type { CourseData } from './core/course-data.ts';
 import { EVENTS } from './core/events.ts';
-import { cleanRoom, roomChannel, type DeckMessage, type StageState } from './core/room.ts';
+import { cleanRoom, type DeckMessage, type StageState } from './core/room.ts';
 import { TUNING } from './core/tuning.ts';
+import { ROOM_SERVER, link, newKey } from './link.ts';
 
 /**
  * The Deck: where a streamer runs their channel's races. They pick a course, open the lobby,
  * start the race, call an event, point a marble out or take a viewer out, and see whether the
  * Stage in OBS is keeping up. It draws no race: the Stage does that.
  *
- * The prototype's Deck reaches a Stage only in this same browser (core/room.ts), and anyone who
- * opens it is the host: there is no login and no moderator. Every word on it is a working label,
- * TODO(joel).
+ * With a room server (link.ts) the Deck reaches a Stage anywhere, and the room is the Deck's own:
+ * the first Deck to come to a room keeps a key for it in this browser, and gives the Stage a key
+ * in its address. Without one it reaches a Stage only in this same browser. Either way there is
+ * no login and no moderator: whoever holds the key is the host. Every word on it is a working
+ * label, TODO(joel).
  */
 const params = new URLSearchParams(location.search);
 let room = cleanRoom(params.get('room') ?? '');
@@ -48,8 +51,27 @@ const button = (text: string, act: () => void): HTMLButtonElement => {
   return b;
 };
 
-const channel = new BroadcastChannel(roomChannel(room));
-const send = (msg: DeckMessage): void => channel.postMessage(msg);
+/** A key kept in this browser under a name, made the first time it is asked for. */
+const kept = (name: string, fresh = false): string => {
+  const at = `marblewood.${name}.${room}`;
+  let key = '';
+  try {
+    key = (!fresh && localStorage.getItem(at)) || '';
+    if (!key) {
+      key = newKey();
+      localStorage.setItem(at, key);
+    }
+  } catch {
+    // A browser that keeps nothing: a key for as long as the page is open.
+    key = newKey();
+  }
+  return key;
+};
+const stageKey = kept('stage');
+const channel = link(room, 'deck', kept('host'), stageKey);
+const send = (msg: DeckMessage): void => channel.send(msg);
+// On the dev server a page is told which room server to use in its address: the Stage needs telling too.
+const server = import.meta.env.DEV && params.get('server') ? `&server=${encodeURIComponent(params.get('server') ?? '')}` : '';
 let state: StageState | null = null;
 let heardAt = -Infinity;
 
@@ -59,7 +81,8 @@ const course = el('select');
 for (const c of COURSES) course.append(el('option', { value: c.query }, c.id));
 course.value = COURSES.some((c) => c.query === 'course=grand') ? 'course=grand' : 'scenario=wide';
 const address = el('input', { readOnly: true, ariaLabel: 'the address of the Stage, for OBS' });
-const stageAt = (visitor: boolean): string => `${location.origin}${location.pathname}?${course.value}&room=${room}&hud=0${simd ? '&engine=simd' : ''}${kit ? '&look=kit' : ''}${visitor ? '&menu=1' : ''}`;
+const stageAt = (visitor: boolean): string =>
+  `${location.origin}${location.pathname}?${course.value}&room=${room}&hud=0${simd ? '&engine=simd' : ''}${kit ? '&look=kit' : ''}${visitor ? '&menu=1' : ''}${server}${ROOM_SERVER ? `#key=${stageKey}` : ''}`;
 const tryIt = el('a', { className: 'pick', target: '_blank', rel: 'noopener' }, 'Open the Stage in a new window');
 const copy = button('Copy', () => {
   void navigator.clipboard?.writeText(address.value);
@@ -105,7 +128,15 @@ const trouble = el('p', { className: 'trouble' });
 
 function render(): void {
   const live = state !== null && performance.now() - heardAt < 3000;
-  status.textContent = live ? `A Stage is on this room, racing ${COURSES.find((c) => c.query === state!.course)?.id ?? state!.course}.` : 'No Stage is on this room yet. Open one below, or put its address in an OBS browser source.';
+  const linked = channel.status();
+  status.textContent =
+    linked === 'refused'
+      ? 'This room has another host. Take the room out of the address to be given one of your own.'
+      : linked === 'connecting'
+        ? 'Finding the room ...'
+        : live
+          ? `A Stage is on this room, racing ${COURSES.find((c) => c.query === state!.course)?.id ?? state!.course}.`
+          : 'No Stage is on this room yet. Open one below, or put its address in an OBS browser source.';
   status.classList.toggle('off', !live);
   const s = live ? state : null;
   if (s && document.activeElement !== course && COURSES.some((c) => c.query === s.course) && course.value !== s.course) {
@@ -161,9 +192,9 @@ function render(): void {
   trouble.hidden = problems.length === 0;
 }
 
-channel.onmessage = (event: MessageEvent<DeckMessage | StageState>) => {
-  if (event.data.type !== 'state') return;
-  state = event.data;
+channel.onmessage = (msg) => {
+  if (msg.type !== 'state') return;
+  state = msg;
   heardAt = performance.now();
   render();
 };
@@ -184,7 +215,11 @@ page.append(
   status,
   el('div', { className: 'line' }, el('label', {}, 'Course ', course), tryIt),
   el('div', { className: 'line' }, address, copy),
-  el('p', { className: 'lead' }, 'For now the Deck reaches a Stage only in this same browser: a Stage in OBS will not hear it.'),
+  el(
+    'p',
+    { className: 'lead' },
+    ROOM_SERVER ? 'This address has the Stage\'s key in it. Anyone who has it can put a Stage on your room: do not show it on stream.' : 'For now the Deck reaches a Stage only in this same browser: a Stage in OBS will not hear it.',
+  ),
   el('h2', {}, 'Race'),
   phase,
   el('div', { className: 'line' }, el('label', {}, 'Lobby open for ', length), open, start, end),
