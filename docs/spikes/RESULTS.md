@@ -2770,6 +2770,41 @@ On Joel's word: the room (version `76616f91`) and the site (`index-DyiJ15C9.js`)
 Deck the right address on Twitch. The room's log went on being watched across the deploy.
 **Not verified:** the why-line itself on the live Deck, which shows only when Twitch says no.
 
+## The stream screen has a UI of its own (2026-11-26)
+
+**What a viewer sees through OBS was a few brown boxes in the system's type. It is now a set of
+pieces made to be read small, in wood where the bought pack is on the machine.** The research
+behind it is `docs/ui-research.md`.
+
+New on the Stage: a tower of the first ten (place, the marble's own swatch, name, how far behind
+in marble widths or its time once home, and a visitor's own marble under a rule), a strip with the
+course, how many are racing and home and the clock, and a title card as a race begins. Names over
+marbles carry their place and go above one another where they would overlap. The split board, the
+photo, the signboard, the lobby and a visitor's result are restyled and stand in five columns 5%
+in from the edge. `?tower=left|off`, `?ui=SCALE`. The simulation says how the field stands four
+times a second (`StandingsMessage`); the page works nothing out.
+
+Seen, in a browser at 1630x926 and on the sheet at 1920x1080, 1280x720 and 854x480: a 300-marble
+race on the wide course with events, a 60-marble sprint to its finish, a lobby and a race from the
+stand-in chat, heats (the tower shows entrants), and the strip alone for endurance, the relay, the
+rafts and the regatta, none with an error. The editor still races a course in its frame. A build
+has no `ui.html` and carries the three wooden pieces.
+
+**The sheet found two things laid over each other**: the photo of the finish over the foot of the
+tower and over a visitor's result. The photo is 30% of the width, from 36%, and the result is in
+the other corner.
+
+**Not verified:**
+- **The cost of it in frames.** The window was not in view and a browser draws a page nobody is
+  looking at twice a second, so no frame rate was measured, before or after. Step times did not
+  move (4.7 ms at the median for 300), but they do not see a message being posted.
+- **A stream.** Nothing was seen through OBS or after an encode. The sheet's small Stages are
+  drawn fresh at their size, which is kinder than a 1080 picture squeezed to 720.
+- **A phone.** The tower is left out under 700 pixels wide; that was not looked at.
+- **A Stage run from a Deck, and one with a real chat.** Only the stand-in chat was raced.
+- **The site.** Nothing was deployed, so whether the wooden pieces reach it is not known.
+- **The type.** It is the system's. The faces chosen are not downloaded yet.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

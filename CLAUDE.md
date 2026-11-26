@@ -130,6 +130,20 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     does, since it waits on Twitch and nothing of the race should). A channel is joined to one
     room, and the room it is taken from is told. A mock joins a room by a challenge alone only
     where the room server has no `TWITCH_CLIENT_SECRET`.
+23. **What the Stage puts over the race is made in `src/ui` and looks as `src/ui/ui.css` says, and
+    it is made to be read through a stream.** A 1080-high picture is 720 or less for most viewers:
+    a name is never under 24px on a 1080-high Stage and is bold, ink is dark on a pale plate, no
+    text is red, nothing is told by a colour alone, and everything stands 5% in from every edge.
+    Every size is a number of `--u`, 1 on a 1920x1080 Stage. A piece is put in one of five places
+    (`places` in `dom.ts`), each a column, and never placed by hand over another. A piece knows
+    nothing of the Stage or the simulation, so the sheet (`ui.html`) can show it with made-up
+    data; a new piece goes on the sheet. The tower and the names show what the simulation said
+    (`StandingsMessage`) and work nothing out. Why: `docs/ui-research.md`.
+    **The wooden look is a bought pack and none of it is in this repository** (Robert Brooks'
+    "Wood theme game GUI"; its licence forbids passing the files on). `npm run ui:wood` copies the
+    pieces from the media drive into `public/ui/wood`, which git ignores; a page without them
+    shows plain boxes, and `window.game.stats().ui` says which. A build made on this machine
+    carries the pieces to the site, which is the use the licence allows.
 
 ## Commands
 
@@ -145,7 +159,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   on its own course, `?wood=0.5` for that share of
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
   `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have,
-  `?chat=fake` for a lobby filled from a stand-in chat, race after race (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?look=kit` for
+  `?chat=fake` for a lobby filled from a stand-in chat, race after race (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?ui=1.2` to draw what the Stage puts over the race that much bigger, `?tower=left|off` for the list of the first ten down the left or not at all, `?look=kit` for
   the Kenney kit's own colours in place of the wood)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`
   opens a saved course, or a copy of a built-in one). It adds, removes, reorders and tunes
@@ -193,6 +207,11 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 - `npm run finish -- --scenario NAME --races 10` (or `--course NAME`) how races end: the winning margin in seconds
   and marble widths, photo finishes, how many places the line settles, where each split's leader
   finished. Writes `docs/spikes/finish-latest.json` or `finish-latest-NAME.json`
+- http://localhost:5192/ui.html while `npm run dev` is up is the UI sheet: every piece the Stage
+  puts over a race, with made-up data, at 1920x1080 and beside it at 1280x720 and 854x480. A dev
+  tool, not in a build. The small ones are kinder than a stream is: OBS is the real check
+- `npm run ui:wood` copies the wooden UI's pieces into `public/ui/wood` from the pack's zip on the
+  media drive (rule 23). Run it once on a machine, and again when `tools/wood-ui.ts` names a new piece
 - `npm run kit` rewrites `docs/spikes/kit-inventory.md` from `public/kit`
 
 Tools run straight from TypeScript on Node 24 (type stripping), so imports carry `.ts` and the
