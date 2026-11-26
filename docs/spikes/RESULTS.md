@@ -2726,6 +2726,22 @@ to remove, and whether to make a new client secret because of it is his call.
 and everything after that, which is the first run against Twitch itself and is Joel's to do as
 the channel's owner: Connect Twitch chat on the live Deck, agree, open a lobby, say `!play`.
 
+## Connected to Twitch for real (2026-11-25)
+
+**Joel connected a Twitch channel from the live Deck, and reports that it worked.** This is the
+first thing here run against Twitch itself. For the room to say a channel is connected, Twitch
+has to have taken the code, said who agreed and that all three things were agreed to, and let
+the application in with its own secret. So the client secret on the room is the right one, and
+the consent step works against Twitch as it did against the stand-in.
+
+**Not known from that**, and not seen by anyone but Joel: whether a lobby then got the channel's
+chat (the Deck saying "Twitch is sending it now"), and whether a `!play` said in the channel put
+a viewer in it. Those are what the gate asks, and its row is not changed until he says. Also
+still open: how long Twitch takes to start sending after a lobby opens; whether it goes on
+sending with no token of the owner's held; stopping and asking again from one round to the next.
+
+The stray third secret is still on the room.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
