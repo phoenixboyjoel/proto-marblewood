@@ -125,6 +125,11 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     `wrangler secret put`: never typed here, never in a file in this repository.
     A room is joined to a channel by its owner agreeing on Twitch, asked for from the Deck; the
     owner's token is used once, to learn who agreed, and not kept.
+    **Joined is not hearing.** Twitch is asked for the chat when a lobby opens and asked to stop
+    when the room has neither a lobby nor a race (`listen` in the room, the last thing `settle`
+    does, since it waits on Twitch and nothing of the race should). A channel is joined to one
+    room, and the room it is taken from is told. A mock joins a room by a challenge alone only
+    where the room server has no `TWITCH_CLIENT_SECRET`.
 
 ## Commands
 

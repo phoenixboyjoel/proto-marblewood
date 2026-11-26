@@ -2629,6 +2629,73 @@ is from Twitch: mock_streamer"; Disconnect put it back.
   was not looked up.
 - A tab opened by the Connect button was not seen to open: only the fallback link was.
 
+## Twitch chat only while there is a use for it (2026-11-25)
+
+Two things the section before this one listed as not done. **Tried against the same stand-in for
+Twitch's servers. Nothing here has been run against Twitch, and none of it is deployed.**
+
+**Joined and hearing are now two things.** Joined is that the channel's owner agreed: the room
+keeps their Twitch id and login, and takes no chat from the stand-in. Hearing is that Twitch is
+sending. The room asks Twitch for the chat when a lobby opens, and asks it to stop when the room
+has neither a lobby nor a race. So agreeing asks Twitch for nothing by itself; with a lobby
+opening by itself after each race the chat is heard from one race to the next; and when the host
+stops, or a result has stood with nothing to follow it, Twitch stops. The Deck says which: "Twitch
+is sending it now", or "Twitch is asked for it while a lobby or a race is on". Those words are
+working labels, `TODO(joel)`.
+
+`docs/design.md` says "only while a lobby is live". This keeps the chat through the race as well,
+because `!me` is said during a race and `!play` then joins the next one.
+
+**A room a channel is taken from is told.** For each channel there is one small object on the
+room server that remembers which room has it. Agreeing from a second room tells the first, which
+asks Twitch to stop and goes back to its stand-in, and its Deck and Stage are told.
+
+**When Twitch stops by itself.** Twitch says why. If the owner took back what they agreed to, or
+their account is gone, the room has no channel. For any other reason (Twitch names, for one, too
+many deliveries failing) the room stays joined and asks again when the chat is next wanted, which
+is at once if a lobby is open.
+
+**A challenge alone no longer joins a room** on a room server that has the application's secret.
+That was how the mock joined one, and it still is where the server has only the signing secret,
+which is how `npm run twitch:mock` is run. It closes one hole: a chat asked for and let go of
+before Twitch had checked the address would have left the room joined to a channel it was not
+hearing.
+
+**Tried against the stand-in: 47 things, all as they should be**, with the 2, 30 and 33 from
+before and the channel's own 36. New among them: agreeing with nothing on asks Twitch for
+nothing; a lobby opening asks, the address is checked, and a viewer's `!play` is in the lobby;
+setting the lobby's clock again does not ask twice; the race goes on being heard; stopping asks
+Twitch to stop, with the room still joined and the Stage told nothing; a lobby opening again asks
+again; Twitch giving up on the address is followed by asking again; the second room's agreeing
+tells the first room's Deck and Stage; the second room hears only once it has a lobby; the first
+room, agreed to again with its lobby still open, hears at once; the owner taking back what they
+agreed to leaves the room with no channel, and a lobby after that asks Twitch for nothing.
+
+**In the browser**: a Deck and a Stage on the room run here. After the owner's return was played
+from the command line the Deck said "Chat is from Twitch: mock_streamer. Twitch is asked for it
+while a lobby or a race is on."; Open the lobby changed it to "Twitch is sending it now."; Stop
+changed it back, and the stand-in had been asked to stop. The link to Twitch and the line asking
+the owner to agree had stayed on the Deck after they agreed; they are now put away.
+
+**Not verified:**
+
+- Against Twitch, anything, as before: whether it goes on sending with no token of the owner's
+  held, and the shape of its "already exists" answer.
+- **How long Twitch takes to start.** A lobby opens, the room asks, and Twitch checks the address
+  before it sends anything. What is said in chat in that time is not heard. The stand-in takes
+  150 ms; Twitch's time is not known, and a `!play` in the first moments of a lobby may be lost.
+  If it is long, the answer is to ask a little before a lobby opens, or to keep hearing for a
+  while after a result.
+- **Whether Twitch minds being asked and told to stop once a round.** Each is two calls (a token
+  for the application, then the asking). No limit on how often was looked up.
+- What Twitch does with a chat said between being told to stop and stopping. The room takes it as
+  it takes any chat with no lobby open.
+- The reasons Twitch gives for stopping, beyond the two the room treats as the owner's doing,
+  were taken from its documentation as read on the 25th and not seen.
+- The object that remembers which room has a channel is one more Durable Object per channel,
+  woken when a channel is joined or left. What that costs was not measured.
+- A tab opened by the Connect button was still not seen to open: only the fallback link was.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
