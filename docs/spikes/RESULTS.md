@@ -2278,6 +2278,72 @@ an open lobby; stopping mid-race; the next lobby opening by itself under a host:
 The warning for under 30 frames a second showed, because the Stage was in a background tab,
 which is what it says may be the cause. Every word on the Deck is a working label.
 
+## The channel's room, on Cloudflare, run here (2026-11-25)
+
+A Deck reached a Stage only in the same browser, so never one in OBS. The room is what goes
+between them: `edge/src/room.ts`, a Worker and a Durable Object for each room code, as
+`docs/design.md` has it. **It is written and run on this machine. It is not on Cloudflare:**
+that needs Joel's account.
+
+**What the room is, as it stands: a relay with two keys and a lease.**
+
+- **The host's key.** The first Deck to come to a room gives a key and the room is that Deck's;
+  a Deck with any other key is turned away. The key is made in the browser and kept there.
+- **The Stage's key.** The host's Deck sets it and puts it in the fragment of the Stage's
+  address, which a browser sends to no server. A new one puts the Stage out.
+- **One Stage a room.** The newest has it and the one before is put out.
+- **Only our own pages.** A socket from a page of any other site is refused before it opens.
+- **A key is the first thing a socket says**, never part of an address, and what is kept is its
+  SHA-256. A socket that says anything else first, more than twenty things in a second, or
+  anything over 400,000 characters, is put out.
+- What a Deck and a Stage say to each other (`src/core/room.ts`) is passed across unread, and is
+  what it was over the BroadcastChannel. The lobby still lives on the Stage.
+
+**On the pages** (`src/link.ts`): with a room server they each hold a WebSocket to it, and come
+back by themselves if it drops, a little later each time. Without one they use the
+BroadcastChannel as before. Which it is, is decided when the site is built (`VITE_ROOM_URL`);
+the site as it is now has none, and behaves as it did. A Stage tells its host how things stand
+once a second now, not four times, and at once when it has just been asked for something.
+
+**Tried against the room run here** (`npm run room`, which needs no account), from outside a
+browser, eighteen things, all as they should be: a page from another site refused; a Stage
+before any Deck, a Stage with the wrong key and a Deck with another host's key each turned
+away; a Deck that says something other than a key first put out; messages across both ways,
+word for word; a second Deck of the same host hearing the Stage; a newer Stage putting the older
+out; a new Stage key putting the Stage out and the old key no longer working; ping answered;
+forty messages in a moment put out.
+
+**And through it in the browser**, a Deck in one tab and a Stage in another, each with its own
+socket to the room: the Deck found the Stage, opened a lobby, started the race and called low
+gravity, which the Stage announced. A change of course brought the Stage back on the new course
+with its key still in its address. A Stage given a wrong key says so on its sign. The room's own
+log shows the sockets. With no server named, the two still find each other as before.
+
+**What it would cost, from Cloudflare's pricing page as read today.** The free plan has Durable
+Objects of this kind (SQLite-backed, the only kind it has), with 100,000 requests and 13,000
+GB-seconds of running time a day. An incoming WebSocket message counts as a twentieth of a
+request, so a Stage speaking once a second is 180 requests an hour. A room that is asleep costs
+no running time, but one with a Stage talking to it every second is not asleep. How many
+GB-seconds an hour that is depends on the memory Cloudflare bills an object at, which was not
+looked up. So: free to try, and how many hours of how many rooms the free plan carries is not
+worked out.
+
+**To put it on Cloudflare** (Joel's, since it is his account):
+
+1. `npx wrangler login`
+2. `npm run room:deploy`, which prints the room's address.
+3. Put that address, as `wss://...`, in a file `.env.production.local` as `VITE_ROOM_URL=...`,
+   and build and deploy the site as usual. The file is not committed.
+4. If the site moves, its new address goes in `ORIGINS` in `edge/wrangler.jsonc`.
+
+**Not in this:** Twitch login, roles, moderators. The room knows a key and not who anybody is,
+so a room code nobody has claimed is anybody's. The lobby on the server, which is what a real
+chat needs (Twitch sends chat to a server, not to a page). No limit on how many rooms there are.
+
+**Not verified:** on Cloudflare, nothing: every check was against the local runtime. In OBS,
+nothing. The room waking from its sleep with sockets still open; a dropped connection coming
+back; two real machines. The cost in running time.
+
 ## Not done
 
 - Spike 4 (Twitch) and spike 5 (ring accuracy): both need the Twitch developer application.
