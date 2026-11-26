@@ -7,7 +7,8 @@ import type { MarbleLook } from './core/looks.ts';
 import { cleanRoom } from './core/room.ts';
 import { Stage } from './render/stage.ts';
 import { Session } from './session.ts';
-import { setScale } from './ui/dom.ts';
+import { cell, linkButton, photoFrame, signboard, splitBoard } from './ui/boards.ts';
+import { dot, el, places, setScale } from './ui/dom.ts';
 import type { CallMessage, PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StartMessage, TickMessage } from './sim/worker.ts';
 import { loadFollow, loadLook, saveFollow, swatch } from './yours.ts';
 
@@ -155,70 +156,35 @@ let roundUntil = 0;
 
 // The split board and the photo's frame. The words are working labels; what a viewer reads is
 // TODO(joel), and so is what a marble is called: here it is its number.
-const board = document.createElement('div');
-board.style.cssText =
-  // Sized by the window, so on a phone it is a corner of the race and not the whole of it.
-  'position:fixed;right:min(24px,2vw);top:12%;min-width:min(210px,44vw);padding:0.6em 0.8em;border-radius:10px;font:600 clamp(10px,2.3vw,17px)/1.5 system-ui,sans-serif;' +
-  'color:#3a2a12;background:#f6e6c4;border:3px solid #8a5a1e;box-shadow:0 5px 0 #5e3d12;';
-board.hidden = true;
-document.body.append(board);
+const ui = places();
+const board = splitBoard();
 let boardUntil = 0;
 let boardIndex = 0;
 const showSplit = (msg: SplitMessage): void => {
   // The clock for taking it down starts when the first marble goes through.
   if (msg.index !== boardIndex || msg.through.length === 1) boardUntil = performance.now() + TUNING.splitShowSeconds * 1000;
   boardIndex = msg.index;
-  board.replaceChildren();
-  const head = document.createElement('div');
-  head.textContent = `SPLIT ${msg.index} OF ${msg.of}   ${msg.seconds.toFixed(1)} s`;
-  head.style.cssText = 'font-weight:800;letter-spacing:.05em;border-bottom:2px solid #8a5a1e;margin-bottom:4px;white-space:pre';
-  board.append(head);
-  msg.through.forEach((row, k) => {
-    const line = document.createElement('div');
-    line.style.cssText = 'display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums';
-    const dot = document.createElement('span');
-    dot.style.cssText = `width:0.85em;height:0.85em;border-radius:50%;background:${stage.colourOf(row.marble)};border:1px solid #3a2a12`;
-    const name = document.createElement('span');
-    name.textContent = `${k + 1}  ${called(row.entrant)}${row.marble === yours ? '  you' : ''}`;
-    name.style.cssText = 'flex:1;white-space:pre';
-    const gap = document.createElement('span');
-    gap.textContent = k === 0 ? '' : `+${row.gap.toFixed(2)}`;
-    line.append(dot, name, gap);
-    board.append(line);
-  });
-  board.hidden = false;
+  board.set(
+    `SPLIT ${msg.index} OF ${msg.of}   ${msg.seconds.toFixed(1)} s`,
+    msg.through.map((row, k) => ({ swatch: stage.colourOf(row.marble), name: `${k + 1}  ${called(row.entrant)}${row.marble === yours ? '  you' : ''}`, gap: k === 0 ? '' : `+${row.gap.toFixed(2)}` })),
+  );
 };
 
-const photoFrame = document.createElement('div');
-photoFrame.style.cssText = 'position:fixed;box-sizing:border-box;border:5px solid #f6e6c4;outline:3px solid #8a5a1e;border-radius:4px;pointer-events:none;';
-const photoLine = document.createElement('div');
-photoLine.style.cssText = 'position:absolute;left:50%;top:0;bottom:0;width:0;border-left:2px dashed rgba(255,255,255,.85);';
-const photoCaption = document.createElement('div');
-photoCaption.style.cssText =
-  'position:absolute;left:-5px;right:-5px;top:100%;margin-top:6px;padding:4px 10px;font:700 16px system-ui,sans-serif;letter-spacing:.04em;' +
-  'color:#3a2a12;background:#f6e6c4;border:3px solid #8a5a1e;border-radius:6px;text-align:center;white-space:pre-wrap';
-photoFrame.append(photoLine, photoCaption);
-photoFrame.hidden = true;
-document.body.append(photoFrame);
+const photoBox = photoFrame();
+document.body.append(photoBox.el);
 let photoUntil = 0;
-const placePhoto = (): void => {
-  const r = stage.photoRect();
-  photoFrame.style.left = `${r.left}px`;
-  photoFrame.style.top = `${r.top}px`;
-  photoFrame.style.width = `${r.width}px`;
-  photoFrame.style.height = `${r.height}px`;
-};
+const placePhoto = (): void => photoBox.place(stage.photoRect());
 window.addEventListener('resize', placePhoto);
 const showPhoto = (msg: PhotoMessage): void => {
   stage.setPhoto(msg.positions, msg.first, msg.second);
   placePhoto();
-  photoCaption.textContent = `PHOTO   ${called(msg.entrants[0])} beat ${called(msg.entrants[1])} by ${msg.seconds.toFixed(3)} s   ${msg.widths.toFixed(1)} widths`;
-  photoFrame.hidden = false;
+  photoBox.caption.textContent = `PHOTO   ${called(msg.entrants[0])} beat ${called(msg.entrants[1])} by ${msg.seconds.toFixed(3)} s   ${msg.widths.toFixed(1)} widths`;
+  photoBox.el.hidden = false;
   photoUntil = performance.now() + TUNING.photoShowSeconds * 1000;
 };
 const hidePhoto = (): void => {
   stage.setPhoto(null);
-  photoFrame.hidden = true;
+  photoBox.el.hidden = true;
   photoUntil = 0;
 };
 
@@ -235,7 +201,7 @@ const onMessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage
     stage.paint(msg.entrants, msg.total);
     roundLabel = msg.label;
     roundUntil = performance.now() + 4000;
-    board.hidden = true;
+    board.el.hidden = true;
     hidePhoto();
   }
   if (msg.type === 'split') showSplit(msg);
@@ -274,7 +240,7 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   currR = prevR;
   prevM = new Float32Array(0);
   currM = prevM;
-  board.hidden = true;
+  board.el.hidden = true;
   hidePhoto();
   results.hidden = true;
   resultsFor = '';
@@ -291,7 +257,7 @@ const end = (): void => {
   worker?.terminate();
   worker = null;
   last = null;
-  board.hidden = true;
+  board.el.hidden = true;
   hidePhoto();
   results.hidden = true;
   resultsFor = '';
@@ -365,12 +331,7 @@ const pct = (values: number[], p: number): number => {
 
 // The signboard: an event is announced here before it does anything. The words are the working
 // ids; what a viewer should read is TODO(joel).
-const sign = document.createElement('div');
-sign.style.cssText =
-  'position:fixed;left:50%;top:12%;transform:translateX(-50%);padding:10px 26px;border-radius:10px;font:700 28px system-ui,sans-serif;' +
-  'letter-spacing:.06em;color:#3a2a12;background:#f1cf8a;border:4px solid #8a5a1e;box-shadow:0 6px 0 #5e3d12;';
-sign.hidden = true;
-document.body.append(sign);
+const sign = signboard();
 let signed = '';
 const chime = (): void => {
   const tone = audio.createOscillator();
@@ -385,33 +346,18 @@ const chime = (): void => {
 
 // For a visitor from the front page: a way back, and the first three home with a way to race
 // again. The words are working labels (TODO(joel)), and a marble is called by its number.
-const signStyle = 'font:600 17px/1.5 system-ui,sans-serif;color:#3a2a12;background:#f6e6c4;border:3px solid #8a5a1e;border-radius:10px;box-shadow:0 5px 0 #5e3d12;';
-const linkStyle = 'font:700 16px system-ui,sans-serif;color:#3a2a12;background:#f1cf8a;border:2px solid #8a5a1e;border-radius:8px;padding:6px 14px;text-decoration:none;';
-const results = document.createElement('div');
-results.style.cssText = `position:fixed;left:50%;bottom:28px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 18px;max-width:92vw;padding:10px 16px;${signStyle}`;
+const results = el('div', 'mw-panel mw-results');
 results.hidden = true;
-if (menu) {
-  const back = document.createElement('a');
-  back.href = home;
-  back.textContent = '‹ Courses';
-  back.style.cssText = `position:fixed;left:14px;top:14px;${linkStyle}`;
-  document.body.append(back, results);
-}
+const back = menu ? linkButton('‹ Courses', home) : null;
 // Where the visitor's own marble is, all race long. The words are working labels (TODO(joel)).
-const you = document.createElement('div');
-you.style.cssText = `position:fixed;left:14px;top:60px;display:flex;align-items:center;gap:8px;padding:4px 12px 4px 6px;white-space:pre;font-variant-numeric:tabular-nums;${signStyle}`;
-const youDot = document.createElement('span');
-youDot.style.cssText = `width:22px;height:22px;border-radius:50%;background:${swatch(myLook)};border:2px solid #3a2a12`;
-const youPlace = document.createElement('span');
+const you = el('div', 'mw-panel mw-you');
+const youDot = dot(swatch(myLook));
+const youPlace = el('span');
 // The camera goes with the leaders unless they ask for their own marble; what they asked last is kept.
 let following = loadFollow();
-const followButton = document.createElement('button');
+const followButton = el('button', 'mw-btn', 'Follow');
 followButton.type = 'button';
-followButton.textContent = 'Follow';
-const showFollow = (): void => {
-  followButton.setAttribute('aria-pressed', String(following));
-  followButton.style.cssText = `${linkStyle}padding:2px 10px;margin-left:4px;cursor:pointer;${following ? 'background:#3a2a12;color:#f6e6c4;' : ''}`;
-};
+const showFollow = (): void => followButton.setAttribute('aria-pressed', String(following));
 followButton.addEventListener('click', () => {
   following = !following;
   saveFollow(following);
@@ -420,7 +366,15 @@ followButton.addEventListener('click', () => {
 showFollow();
 you.append(youDot, youPlace, followButton);
 you.hidden = true;
-if (yours >= 0 || chat) document.body.append(you);
+
+// Where each thing stands. Down the left: the way back, the visitor's chip, the split board.
+// Across the top: the signboard. A visitor's result is at the foot, or with a chat at the top,
+// where the lobby's sign was: the chat box has the bottom of the page.
+if (back) ui.left.append(back);
+if (yours >= 0 || chat) ui.left.append(you);
+ui.left.append(board.el);
+ui.top.append(sign.el);
+if (menu) (chat ? ui.top : ui.foot).append(results);
 let resultsFor = '';
 const showResults = (podium: number[], watched: TickMessage['watched']): void => {
   const key = `${podium.join(',')}|${watched?.home ? watched.place : ''}`;
@@ -429,40 +383,12 @@ const showResults = (podium: number[], watched: TickMessage['watched']): void =>
   const again = new URL(location.href);
   // A named seed would run the same race over again.
   again.searchParams.delete('seed');
-  const link = (text: string, href: string): HTMLAnchorElement => {
-    const a = document.createElement('a');
-    a.href = href;
-    a.textContent = text;
-    a.style.cssText = linkStyle;
-    return a;
-  };
   results.replaceChildren(
-    ...podium.map((who, place) => {
-      const cell = document.createElement('span');
-      cell.style.cssText = 'display:flex;align-items:center;gap:6px;white-space:pre;font-variant-numeric:tabular-nums';
-      // In a race a marble keeps its own colour; a raft and a format's entrant have none here.
-      if (!format && scenario !== 'rush') {
-        const dot = document.createElement('span');
-        dot.style.cssText = `width:14px;height:14px;border-radius:50%;background:${stage.colourOf(who)};border:1px solid #3a2a12`;
-        cell.append(dot);
-      }
-      cell.append(`${place + 1}  ${scenario === 'rush' ? `raft ${who + 1}` : called(who)}`);
-      return cell;
-    }),
-    ...(watched
-      ? [
-          (() => {
-            const cell = document.createElement('span');
-            cell.style.cssText = 'display:flex;align-items:center;gap:6px;white-space:pre;font-variant-numeric:tabular-nums;font-weight:800';
-            const dot = document.createElement('span');
-            dot.style.cssText = `width:14px;height:14px;border-radius:50%;background:${swatch(myLook)};border:1px solid #3a2a12`;
-            cell.append(dot, watched.home ? `you  ${watched.place} of ${field}` : 'you  still racing');
-            return cell;
-          })(),
-        ]
-      : []),
-    link('Race again', again.href),
-    link('Pick another', home),
+    // In a race a marble keeps its own colour; a raft and a format's entrant have none here.
+    ...podium.map((who, place) => cell(!format && scenario !== 'rush' ? stage.colourOf(who) : null, `${place + 1}  ${scenario === 'rush' ? `raft ${who + 1}` : called(who)}`)),
+    ...(watched ? [cell(swatch(myLook), watched.home ? `you  ${watched.place} of ${field}` : 'you  still racing', true)] : []),
+    linkButton('Race again', again.href),
+    linkButton('Pick another', home),
   );
   results.hidden = false;
 };
@@ -475,7 +401,7 @@ const frame = (now: number): void => {
   if (frameTimes.length > 240) frameTimes.shift();
   lastFrame = now;
 
-  if (!board.hidden && now > boardUntil) board.hidden = true;
+  if (!board.el.hidden && now > boardUntil) board.el.hidden = true;
   if (photoUntil > 0 && now > photoUntil) hidePhoto();
   if (last) {
     const alpha = Math.min(1, (now - currAt) / (1000 / TUNING.simHz));
@@ -488,9 +414,7 @@ const frame = (now: number): void => {
     if (showing !== signed) {
       if (last.event && !signed.startsWith(last.event.name)) chime();
       signed = showing;
-      sign.hidden = showing === '';
-      sign.textContent = showing.toUpperCase();
-      sign.style.opacity = last.event && !last.event.running ? '0.8' : '1';
+      sign.set(showing, last.event !== null && !last.event.running);
     }
     stage.draw(prevP, prevR, currP, currR, alpha, last.leaders, dt);
     // Three home is a result; fewer when there are fewer to come home.
@@ -540,9 +464,6 @@ const frame = (now: number): void => {
   requestAnimationFrame(frame);
 };
 if (chat) {
-  // The chat box has the bottom of the page: the result goes at the top, where the lobby's sign was.
-  results.style.bottom = 'auto';
-  results.style.top = '112px';
   const number =(key: string, fallback: number, most: number): number => Math.max(1, Math.min(most, Number(params.get(key) ?? fallback) || fallback));
   session = new Session({
     stage,
@@ -607,8 +528,8 @@ Object.assign(window, {
       ticksSeen,
       finished: last?.finished ?? 0,
       resets: last?.resets ?? 0,
-      split: board.hidden ? null : board.textContent,
-      photo: photoFrame.hidden ? null : photoCaption.textContent,
+      split: board.el.hidden ? null : board.el.textContent,
+      photo: photoBox.el.hidden ? null : photoBox.caption.textContent,
       gpu: stage.gpu,
       audio: audio.state,
     }),
