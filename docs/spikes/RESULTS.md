@@ -2742,6 +2742,27 @@ sending with no token of the owner's held; stopping and asking again from one ro
 
 The stray third secret is still on the room.
 
+## A `!play` said on Twitch did not arrive (2026-11-25)
+
+**Joel reports that a `!play` typed in the channel's chat put nobody in the lobby. The cause is
+not found.** Nothing of his attempt could be seen from here: the room kept no log, and the Deck
+he hosted from is not in a browser this session can read.
+
+**Ruled out, by reading and by trying:** both secrets are on the room; Twitch's timestamps, which
+carry nine decimal places, are read as times; the longest message taken is a hundred thousand
+characters, far more than a chat message; the live room gives a Deck the right address on Twitch.
+
+**Not ruled out:** that Twitch said no when asked for the chat, which the room swallowed without
+a word; that Twitch asked and its check of the address failed; that a real chat message is not
+shaped as the mocks are; and the plain ones, that there was no Stage on the room and so no lobby,
+or that the chat typed in was not the channel that agreed.
+
+**So that the next try says which**, not deployed: the room keeps what Twitch says when it
+refuses (its status and message) and the Deck shows it, and the Deck tells "asked and not sending
+yet" from "not asked". 50 things against the stand-in, all as they should be, with a refusal
+among them. And the live room's log is being watched (`npx wrangler tail --config
+edge/wrangler.jsonc`), where everything Twitch posts to the room shows as a line.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
