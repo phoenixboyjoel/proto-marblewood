@@ -8,13 +8,13 @@ Measured on Joel's PC (Node 24.13, Rapier 0.21.0, GeForce RTX 4070 Ti SUPER). Ra
 | Gate item | Result |
 |---|---|
 | 300 marbles hold 60 Hz in the worst case, step under half a frame (8.3 ms) | **Met in Node.** 99% of steps 3.5 to 7.5 ms depending on build and substeps; 0 of 1,800 steps over a whole frame; at most 1 over half a frame |
-| Smooth in OBS on the creator's PC | **Not run.** Stage page is built; nobody has put it in OBS yet |
+| Smooth in OBS on the creator's PC | **Run in OBS by Joel (2026-11-25, below): he reports it works**, hosted from the Deck through the room. Not on the creator's PC, and no frame rate, late ticks or sound were recorded |
 | Chat join working | **Built against a stand-in chat (2026-11-25, below); no Twitch yet.** Reading a real chat needs the Twitch developer application |
 | One loop works | **Met**, with assist (below) |
 | No tunnelling | **Met.** 0 of 300 marbles through the surface in 30 s of pile-up, with or without CCD |
 
 So the physics half of the gate passes and the fallback to rail-and-spline tracks is not needed.
-The gate as a whole is still open on OBS and Twitch.
+The gate as a whole is still open: on how smooth it is in OBS on the creator's PC, and on Twitch.
 
 ## Spike 1: physics
 
@@ -2374,6 +2374,17 @@ dropped connection coming back, were not tried. The Stage in the second browser 
 until clicked, as any browser window has; the Deck says so. What an evening of this costs in
 running time was not worked out, as above. The rooms made by the checks are still there, a key's
 hash each, and nothing removes a room.
+
+## In OBS (2026-11-25)
+
+Joel put the Stage in an OBS browser source, hosted from the Deck through the room, and reports
+that it works. That is the first time the Stage has been in OBS at all.
+
+**What that does and does not settle.** The gate's item is "smooth in OBS on the creator's PC".
+This was Joel's report of his own try, in one sentence: which machine, how many frames a second
+the Deck showed, whether there were late ticks, whether the sound came through, and whether OBS
+was recording or streaming at the time were not said and are not recorded here. So: it runs in
+OBS and a Deck elsewhere can run it. How smooth, and on the creator's PC, is still open.
 
 ## Not done
 
