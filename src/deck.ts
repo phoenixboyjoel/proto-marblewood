@@ -170,6 +170,11 @@ function render(): void {
     : joined
       ? `Chat is from Twitch${state?.twitch ? `: ${state.twitch}` : ''}. ${state?.hearing ? 'Twitch is sending it now.' : 'Twitch is asked for it while a lobby or a race is on.'}`
       : 'Chat is the stand-in: made-up viewers.';
+  // Joined: the way to Twitch has been taken, and is put away.
+  if (joined) {
+    chatNote.textContent = '';
+    chatLink.hidden = true;
+  }
   chatButton.hidden = !ROOM_SERVER;
   chatButton.disabled = linked !== 'open' || s?.phase === 'race';
   chatButton.textContent = joined ? 'Disconnect Twitch chat' : 'Connect Twitch chat';
