@@ -335,6 +335,8 @@
   align-items: center;
   gap: calc(var(--u) * 8px) calc(var(--u) * 22px);
   padding: calc(var(--u) * 12px) calc(var(--u) * 20px);
+  /* No wider than the room beside the photo of the finish: past that it goes onto a second line. */
+  max-width: calc(var(--u) * 1100px);
 }
 .mw-cell {
   display: flex;
