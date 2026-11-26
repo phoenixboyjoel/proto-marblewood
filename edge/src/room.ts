@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Channel, type ChannelSnapshot } from '../../src/core/channel.ts';
 import type { ChatLine } from '../../src/core/chat.ts';
-import type { ChatMessage, DeckMessage, StageReport, StageState, ToStage } from '../../src/core/room.ts';
+import type { ChatMessage, DeckMessage, StageReport, StageState, ToStage, TwitchLink } from '../../src/core/room.ts';
 import { TUNING } from '../../src/core/tuning.ts';
 
 /**
@@ -29,8 +29,14 @@ import { TUNING } from '../../src/core/tuning.ts';
  * is dropped there and then, read no further than that, and never reaches a room. The first
  * time Twitch checks that this address is ours, the room is joined to the channel it was asked
  * about, and takes chat from no other; from then on it does not take the stand-in's either.
- * Asking Twitch to send a channel's chat here is not written yet: it needs a Twitch
- * application. Until the secret is set this address answers that Twitch is not set up.
+ * Until the secret is set this address answers that Twitch is not set up.
+ *
+ * **Joining a channel** is the host's to ask for, from the Deck. The room gives the Deck an
+ * address on Twitch, with a word of its own in it that is good once and for ten minutes. The
+ * channel's owner agrees there, Twitch sends them back to `/twitch/callback` with that word and
+ * a code, and the room trades the code for proof of who agreed, asks Twitch to send that
+ * channel's chat to `/twitch/ROOM`, and keeps nothing of the owner's but their Twitch id and
+ * login: no token of theirs is kept. Leaving asks Twitch to stop.
  *
  * A key is the first thing a socket says and is never in an address the server sees. What is
  * kept is its SHA-256. The channel is written to the object's storage whenever it changes, and
@@ -43,8 +49,13 @@ export interface Env {
   ORIGINS: string;
   /** The secret Twitch signs what it sends with. Set with `wrangler secret put`; never in a file here. */
   TWITCH_EVENTSUB_SECRET?: string;
-  /** The Twitch application's client id, which is public. Not used yet: asking Twitch for a channel's chat is not written. */
+  /** The Twitch application's client id, which is public. */
   TWITCH_CLIENT_ID?: string;
+  /** The Twitch application's secret. Set with `wrangler secret put`; never in a file here. */
+  TWITCH_CLIENT_SECRET?: string;
+  /** Where Twitch is, for trying this against a stand-in for it. Left unset, it is Twitch. */
+  TWITCH_ID_URL?: string;
+  TWITCH_API_URL?: string;
 }
 
 type Role = 'stage' | 'deck';
@@ -68,6 +79,17 @@ interface KeyMessage {
 
 const PATH = /^\/room\/([a-z0-9-]{1,32})\/(stage|deck)$/;
 const HOOK = /^\/twitch\/([a-z0-9-]{1,32})$/;
+/** Where Twitch sends a channel's owner back after they have agreed, and what it brings: our room and our one-time word. */
+const CALLBACK = '/twitch/callback';
+const STATE = /^([a-z0-9-]{1,32})\.([0-9a-f]{32})$/;
+/** How long the word is good for. */
+const STATE_MS = 10 * 60 * 1000;
+/**
+ * What the channel's owner is asked to agree to, and nothing more: reading the chat as them
+ * (`user:read:chat`, `user:bot`) in their own channel (`channel:bot`). This is what Twitch asks
+ * of an application that has a channel's chat sent to a server.
+ */
+const SCOPES = ['user:read:chat', 'user:bot', 'channel:bot'];
 /** How old a message from Twitch may be, and how big, before it is refused. */
 const HOOK_MAX_AGE_MS = 10 * 60 * 1000;
 const HOOK_LONGEST = 100_000;
@@ -152,8 +174,33 @@ async function fromTwitch(request: Request, env: Env, room: string): Promise<Res
   return new Response(null, { status: 204 });
 }
 
+/** A page for whoever Twitch sent back, saying what came of it. The words are working labels, TODO(joel). */
+function page(say: string, status: number): Response {
+  const safe = say.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
+  const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Marblewood</title><body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#f3e9d8;color:#3a2a12;font:600 20px/1.5 system-ui,sans-serif"><p style="max-width:32em;padding:24px;text-align:center">${safe}</p>`;
+  return new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+}
+
+/** The channel's owner, back from Twitch. */
+async function backFromTwitch(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  const state = STATE.exec(url.searchParams.get('state') ?? '');
+  if (!state) return page('This did not come from a Deck. Start again from the Deck.', 400);
+  const stub = env.ROOMS.get(env.ROOMS.idFromName(state[1]));
+  const refused = url.searchParams.get('error');
+  if (refused) {
+    await stub.twitchForget(state[2]);
+    return page('Twitch chat was not connected: it was not agreed to on Twitch. Nothing has changed.', 200);
+  }
+  const code = url.searchParams.get('code');
+  if (!code || code.length > 200) return page('Twitch sent nothing to go on. Start again from the Deck.', 400);
+  const done = await stub.twitchConnect(code, state[2]);
+  return page(done.say, done.ok ? 200 : 400);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    if (new URL(request.url).pathname === CALLBACK && request.method === 'GET') return backFromTwitch(request, env);
     const hook = HOOK.exec(new URL(request.url).pathname);
     if (hook && request.method === 'POST') return fromTwitch(request, env, hook[1]);
     const match = PATH.exec(new URL(request.url).pathname);
@@ -179,6 +226,10 @@ export class ChannelRoom extends DurableObject<Env> {
   private twitch: string | null | undefined;
   /** The last messages had from Twitch, to know one that is sent twice. Forgotten when the object sleeps. */
   private readonly had: string[] = [];
+  /** That channel's login, for a Deck to be shown; null when the room was joined without its owner being asked, as a mock does. */
+  private login: string | null = null;
+  /** This room's code and the address it is reached at, from the last socket to come. */
+  private at: { code: string; origin: string } | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -187,7 +238,14 @@ export class ChannelRoom extends DurableObject<Env> {
   }
 
   async fetch(request: Request): Promise<Response> {
-    const role: Role = new URL(request.url).pathname.endsWith('/stage') ? 'stage' : 'deck';
+    const url = new URL(request.url);
+    const role: Role = url.pathname.endsWith('/stage') ? 'stage' : 'deck';
+    // Where this room is: an object is not told its own name, and needs it to tell Twitch where to send things.
+    const code = PATH.exec(url.pathname)?.[1];
+    if (code && (this.at?.code !== code || this.at.origin !== url.origin)) {
+      this.at = { code, origin: url.origin };
+      await this.ctx.storage.put('at', this.at);
+    }
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server, [role]);
@@ -236,7 +294,7 @@ export class ChannelRoom extends DurableObject<Env> {
     const stages = this.seated('stage');
     for (const msg of toStage) for (const stage of stages) this.send(stage, msg);
     if (tellDecks || toStage.length > 0 || channel.dirty) {
-      const shown: StageState = { ...channel.state(now), chat: (await this.joined()) === null ? 'stand-in' : 'twitch' };
+      const shown: StageState = { ...channel.state(now), chat: (await this.joined()) === null ? 'stand-in' : 'twitch', twitch: this.login };
       const state = JSON.stringify(shown);
       for (const deck of this.seated('deck')) this.send(deck, state);
     }
@@ -259,8 +317,130 @@ export class ChannelRoom extends DurableObject<Env> {
 
   /** The Twitch channel this room takes its chat from, or null. */
   private async joined(): Promise<string | null> {
-    if (this.twitch === undefined) this.twitch = (await this.ctx.storage.get<string>('twitch')) ?? null;
+    if (this.twitch === undefined) {
+      this.twitch = (await this.ctx.storage.get<string>('twitch')) ?? null;
+      this.login = (await this.ctx.storage.get<string>('twitch:login')) ?? null;
+    }
     return this.twitch;
+  }
+
+  /** Twitch's two addresses, or a stand-in's. */
+  private twitchAt(): { id: string; api: string } {
+    return { id: this.env.TWITCH_ID_URL ?? 'https://id.twitch.tv', api: this.env.TWITCH_API_URL ?? 'https://api.twitch.tv/helix' };
+  }
+
+  /** A token of the application's own, to ask Twitch for things as the application. Asked for each time: it is seldom needed. */
+  private async appToken(): Promise<string | null> {
+    const res = await fetch(`${this.twitchAt().id}/oauth2/token`, {
+      method: 'POST',
+      body: new URLSearchParams({ client_id: this.env.TWITCH_CLIENT_ID ?? '', client_secret: this.env.TWITCH_CLIENT_SECRET ?? '', grant_type: 'client_credentials' }),
+    });
+    if (!res.ok) return null;
+    const token = ((await res.json()) as { access_token?: unknown }).access_token;
+    return typeof token === 'string' ? token : null;
+  }
+
+  /** The host asks to join a channel: the address on Twitch to agree at, with a word in it that is good once. */
+  private async twitchAsk(): Promise<TwitchLink> {
+    const no = (why: string): TwitchLink => ({ type: 'twitch-url', url: null, why });
+    if (!this.env.TWITCH_CLIENT_ID || !this.env.TWITCH_CLIENT_SECRET || !this.env.TWITCH_EVENTSUB_SECRET) return no('Twitch is not set up on this room server yet.');
+    const at = this.at ?? (await this.ctx.storage.get<{ code: string; origin: string }>('at')) ?? null;
+    if (!at) return no('This room does not know its own address yet.');
+    const word = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    await this.ctx.storage.put('twitch:word', { word, until: Date.now() + STATE_MS });
+    const url = new URL(`${this.twitchAt().id}/oauth2/authorize`);
+    url.search = new URLSearchParams({
+      response_type: 'code',
+      client_id: this.env.TWITCH_CLIENT_ID,
+      redirect_uri: `${at.origin}${CALLBACK}`,
+      scope: SCOPES.join(' '),
+      state: `${at.code}.${word}`,
+      // Asked every time, so that who is agreeing sees what to.
+      force_verify: 'true',
+    }).toString();
+    return { type: 'twitch-url', url: url.href, why: '' };
+  }
+
+  /** The word was brought back with a refusal: it is spent. */
+  async twitchForget(word: string): Promise<void> {
+    const kept = await this.ctx.storage.get<{ word: string }>('twitch:word');
+    if (kept?.word === word) await this.ctx.storage.delete('twitch:word');
+  }
+
+  /**
+   * The channel's owner is back from Twitch having agreed, with our word and a code. The code is
+   * traded for proof of who they are, and Twitch is asked to send their channel's chat here.
+   * Their own token is used for that one question and not kept.
+   */
+  async twitchConnect(code: string, word: string): Promise<{ ok: boolean; say: string }> {
+    const no = (say: string): { ok: boolean; say: string } => ({ ok: false, say });
+    const kept = await this.ctx.storage.get<{ word: string; until: number }>('twitch:word');
+    // Not our word: nothing is done, and the word the host is waiting on is left alone.
+    if (!kept || kept.word !== word) return no('This was not asked for from a Deck, or was asked for before. Start again from the Deck.');
+    // Ours, and good once: whatever comes of this, it is spent.
+    await this.ctx.storage.delete('twitch:word');
+    if (Date.now() > kept.until) return no('This was asked for too long ago. Start again from the Deck.');
+    const at = this.at ?? (await this.ctx.storage.get<{ code: string; origin: string }>('at')) ?? null;
+    const secret = this.env.TWITCH_EVENTSUB_SECRET;
+    if (!at || !this.env.TWITCH_CLIENT_ID || !this.env.TWITCH_CLIENT_SECRET || !secret) return no('Twitch is not set up on this room server yet.');
+    const twitch = this.twitchAt();
+
+    const traded = await fetch(`${twitch.id}/oauth2/token`, {
+      method: 'POST',
+      body: new URLSearchParams({ client_id: this.env.TWITCH_CLIENT_ID, client_secret: this.env.TWITCH_CLIENT_SECRET, code, grant_type: 'authorization_code', redirect_uri: `${at.origin}${CALLBACK}` }),
+    });
+    if (!traded.ok) return no('Twitch did not accept that. Start again from the Deck.');
+    const theirs = ((await traded.json()) as { access_token?: unknown }).access_token;
+    if (typeof theirs !== 'string') return no('Twitch did not say who agreed. Start again from the Deck.');
+    const asked = await fetch(`${twitch.id}/oauth2/validate`, { headers: { Authorization: `OAuth ${theirs}` } });
+    if (!asked.ok) return no('Twitch did not say who agreed. Start again from the Deck.');
+    const who = (await asked.json()) as { user_id?: unknown; login?: unknown; scopes?: unknown; client_id?: unknown };
+    if (typeof who.user_id !== 'string' || typeof who.login !== 'string' || who.client_id !== this.env.TWITCH_CLIENT_ID) return no('Twitch did not say who agreed. Start again from the Deck.');
+    const agreed = Array.isArray(who.scopes) ? who.scopes : [];
+    if (!SCOPES.every((scope) => agreed.includes(scope))) return no('Not everything that reading the chat needs was agreed to. Start again from the Deck.');
+
+    // A room joined to some other channel leaves it first.
+    const now = await this.joined();
+    if (now !== null && now !== who.user_id) await this.twitchDisconnect();
+    const app = await this.appToken();
+    if (!app) return no('Twitch would not let the application in. Its secret on this room server may be wrong.');
+    const subscribe = (): Promise<Response> =>
+      fetch(`${twitch.api}/eventsub/subscriptions`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${app}`, 'Client-Id': this.env.TWITCH_CLIENT_ID ?? '', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'channel.chat.message',
+          version: '1',
+          condition: { broadcaster_user_id: who.user_id, user_id: who.user_id },
+          transport: { method: 'webhook', callback: `${at.origin}/twitch/${at.code}`, secret },
+        }),
+      });
+    let made = await subscribe();
+    if (made.status === 409) {
+      // Twitch is already sending this channel's chat somewhere for us, to another room perhaps: here now, and not there.
+      const there = ((await made.json()) as { id?: unknown }).id;
+      if (typeof there === 'string') await fetch(`${twitch.api}/eventsub/subscriptions?id=${encodeURIComponent(there)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${app}`, 'Client-Id': this.env.TWITCH_CLIENT_ID } });
+      made = await subscribe();
+    }
+    if (made.status !== 202) return no(`Twitch would not send the chat here (it answered ${made.status}).`);
+    const sub = ((await made.json()) as { data?: { id?: unknown }[] }).data?.[0]?.id;
+    this.login = who.login;
+    await this.ctx.storage.put({ 'twitch:login': who.login, ...(typeof sub === 'string' ? { 'twitch:sub': sub } : {}) });
+    // Twitch now checks that the address is ours, which is what joins the room to the channel.
+    return { ok: true, say: `Twitch chat is connected: ${who.login}. You can close this tab and go back to the Deck.` };
+  }
+
+  /** The host asks to leave the channel: Twitch is asked to stop, and the room is back to its stand-in either way. */
+  private async twitchDisconnect(): Promise<void> {
+    const sub = await this.ctx.storage.get<string>('twitch:sub');
+    if (sub && this.env.TWITCH_CLIENT_ID) {
+      const app = await this.appToken();
+      if (app) await fetch(`${this.twitchAt().api}/eventsub/subscriptions?id=${encodeURIComponent(sub)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${app}`, 'Client-Id': this.env.TWITCH_CLIENT_ID } });
+    }
+    const now = await this.joined();
+    await this.ctx.storage.delete(['twitch:sub', 'twitch:login']);
+    this.login = null;
+    if (now !== null) await this.twitchLeave(now);
   }
 
   /**
@@ -281,7 +461,8 @@ export class ChannelRoom extends DurableObject<Env> {
   async twitchLeave(broadcaster: string): Promise<void> {
     if ((await this.joined()) !== broadcaster) return;
     this.twitch = null;
-    await this.ctx.storage.delete('twitch');
+    this.login = null;
+    await this.ctx.storage.delete(['twitch', 'twitch:login', 'twitch:sub']);
     const channel = await this.channel();
     await this.settle(channel, [{ type: 'source', twitch: false }, ...channel.newChat(Date.now())], true);
   }
@@ -364,13 +545,18 @@ export class ChannelRoom extends DurableObject<Env> {
       // A Stage is told where things are and where its chat comes from; a Deck is shown.
       const real = (await this.joined()) !== null;
       if (seat.role === 'stage') await this.settle(channel, [{ type: 'source', twitch: real }, ...channel.stageArrived(now)], true);
-      else this.send(ws, { ...channel.state(now), chat: real ? 'twitch' : 'stand-in' });
+      else this.send(ws, { ...channel.state(now), chat: real ? 'twitch' : 'stand-in', twitch: this.login });
       return;
     }
     ws.serializeAttachment(seat);
 
     const channel = await this.channel();
-    if (seat.role === 'deck') {
+    if (seat.role === 'deck' && said.type === 'twitch') {
+      // The host asks to join a Twitch channel's chat, or to leave it.
+      if ((said as { connect?: unknown }).connect === false) await this.twitchDisconnect();
+      else this.send(ws, await this.twitchAsk());
+      await this.settle(channel, [], true);
+    } else if (seat.role === 'deck') {
       await this.settle(channel, channel.deck(said as DeckMessage, now), true);
     } else if (said.type === 'chat') {
       const lines = (said as Partial<ChatMessage>).lines;

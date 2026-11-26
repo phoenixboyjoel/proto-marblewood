@@ -236,6 +236,7 @@ export class Channel {
       stage: this.report !== null,
       // The channel does not know who sends it chat. Whoever holds it and does, says so.
       chat: 'stand-in',
+      twitch: null,
       phase: this.phase,
       course: this.report?.course ?? '',
       cap: this.lobby.cap,

@@ -40,7 +40,19 @@ export type DeckMessage =
   /** Call a crowd event in the race being run. */
   | { type: 'event'; name: EventName }
   /** Race a different course. The Stage loads it. */
-  | { type: 'course'; query: string };
+  | { type: 'course'; query: string }
+  /** Join the room to a Twitch channel's chat, or leave it. Only a room on a server can: the answer to joining is a TwitchLink. */
+  | { type: 'twitch'; connect: boolean };
+
+/**
+ * From the room to the Deck that asked to join a Twitch channel: where to send the host to agree
+ * to it on Twitch, or why it cannot be done.
+ */
+export interface TwitchLink {
+  type: 'twitch-url';
+  url: string | null;
+  why: string;
+}
 
 export type Phase = 'idle' | 'lobby' | 'race' | 'result';
 
@@ -51,6 +63,8 @@ export interface StageState {
   stage: boolean;
   /** Where the chat is coming from: the stand-in, or a Twitch channel the room has been joined to. */
   chat: 'stand-in' | 'twitch';
+  /** The Twitch channel's login, when the room has been joined to one by its owner agreeing to it. */
+  twitch: string | null;
   phase: Phase;
   /** The course the Stage has, as its part of the address: `course=grand`, `scenario=wide`. Empty with no Stage. */
   course: string;
@@ -126,4 +140,4 @@ export type ToStage =
   | { type: 'source'; twitch: boolean };
 
 /** Everything that travels between the pages and the channel. */
-export type Wire = DeckMessage | StageState | ChatMessage | StageReport | ToStage;
+export type Wire = DeckMessage | StageState | ChatMessage | StageReport | ToStage | TwitchLink;

@@ -99,6 +99,24 @@ course.addEventListener('change', () => {
 });
 addressed();
 
+// The chat. A room on a server can be joined to a Twitch channel's chat by the channel's owner
+// agreeing to it on Twitch; until then, and where there is no server, it is the stand-in.
+const chatLine = el('p', { className: 'status' });
+const chatNote = el('p', { className: 'lead' });
+const chatLink = el('a', { className: 'pick go', target: '_blank', rel: 'noopener', hidden: true }, 'Continue on Twitch');
+/** A tab opened as the button is pressed, for Twitch's page to go in: opened any later, a browser would stop it. */
+let waiting: Window | null = null;
+const chatButton = button('Connect Twitch chat', () => {
+  chatNote.textContent = '';
+  chatLink.hidden = true;
+  if (state?.chat === 'twitch') {
+    send({ type: 'twitch', connect: false });
+    return;
+  }
+  waiting = window.open('', '_blank');
+  send({ type: 'twitch', connect: true });
+});
+
 // The race.
 const phase = el('p', { className: 'phase' });
 const length = el('select');
@@ -145,6 +163,16 @@ function render(): void {
     addressed();
   }
   if (s && document.activeElement !== auto) auto.checked = s.auto;
+  // What the room last said about its chat holds whether or not there is a Stage.
+  const joined = linked === 'open' && state?.chat === 'twitch';
+  chatLine.textContent = !ROOM_SERVER
+    ? 'Chat is the stand-in: made-up viewers. Twitch chat needs the room server, which this page is not using.'
+    : joined
+      ? `Chat is from Twitch${state?.twitch ? `: ${state.twitch}` : ''}.`
+      : 'Chat is the stand-in: made-up viewers.';
+  chatButton.hidden = !ROOM_SERVER;
+  chatButton.disabled = linked !== 'open' || s?.phase === 'race';
+  chatButton.textContent = joined ? 'Disconnect Twitch chat' : 'Connect Twitch chat';
   phase.textContent = !s
     ? ''
     : s.phase === 'idle'
@@ -194,6 +222,22 @@ function render(): void {
 }
 
 channel.onmessage = (msg) => {
+  if (msg.type === 'twitch-url') {
+    // Where to agree on Twitch, into the tab that was opened for it; or why it cannot be done.
+    if (msg.url) {
+      if (waiting && !waiting.closed) waiting.location.href = msg.url;
+      else {
+        chatLink.href = msg.url;
+        chatLink.hidden = false;
+      }
+      chatNote.textContent = 'Agree on Twitch, as the owner of the channel, and come back here.';
+    } else {
+      waiting?.close();
+      chatNote.textContent = msg.why;
+    }
+    waiting = null;
+    return;
+  }
   if (msg.type !== 'state') return;
   state = msg;
   heardAt = performance.now();
@@ -221,6 +265,10 @@ page.append(
     { className: 'lead' },
     ROOM_SERVER ? 'This address has the Stage\'s key in it. Anyone who has it can put a Stage on your room: do not show it on stream.' : 'For now the Deck reaches a Stage only in this same browser: a Stage in OBS will not hear it.',
   ),
+  el('h2', {}, 'Chat'),
+  chatLine,
+  el('div', { className: 'line' }, chatButton, chatLink),
+  chatNote,
   el('h2', {}, 'Race'),
   phase,
   el('div', { className: 'line' }, el('label', {}, 'Lobby open for ', length), open, start, end),

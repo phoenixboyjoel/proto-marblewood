@@ -196,7 +196,7 @@ export class Session {
 
   /** Something over the link: from the channel when it is in the room, from a Deck when it is here. */
   private hear(msg: Wire): void {
-    if (msg.type === 'state' || msg.type === 'chat' || msg.type === 'report') return;
+    if (msg.type === 'state' || msg.type === 'chat' || msg.type === 'report' || msg.type === 'twitch-url') return;
     if (this.local) {
       // Only a Deck speaks to a channel that is in this page.
       this.apply(this.local.deck(msg as DeckMessage, Date.now()));
