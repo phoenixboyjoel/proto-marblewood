@@ -2711,6 +2711,21 @@ in Chrome.
 **Left, and Joel's:** `TWITCH_EVENTSUB_SECRET` and `TWITCH_CLIENT_SECRET`, as set out two
 sections up. **Not verified:** anything against Twitch; OBS since the lobby moved into the room.
 
+## The room's Twitch secrets are set (2026-11-25)
+
+Joel set `TWITCH_EVENTSUB_SECRET` and `TWITCH_CLIENT_SECRET` on the room; `wrangler secret list`
+names both. The live room now offers Twitch: a Deck asking to connect is given an address on
+`id.twitch.tv` with the application's client id, the room's own `/twitch/callback` to come back
+to, and the three scopes; and the address Twitch will post to answers something unsigned with
+"Not from Twitch" where before it said Twitch was not set up.
+
+A third secret is on the room under a name that is not one of ours. It does nothing; it is Joel's
+to remove, and whether to make a new client secret because of it is his call.
+
+**Not verified:** that the client secret is the right one, which only agreeing on Twitch shows;
+and everything after that, which is the first run against Twitch itself and is Joel's to do as
+the channel's owner: Connect Twitch chat on the live Deck, agree, open a lobby, say `!play`.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
