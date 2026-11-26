@@ -32,8 +32,13 @@ export function say(where: HTMLElement, text: string): void {
 export function setScale(width: number, height: number, asked = 1, root: HTMLElement = document.documentElement): number {
   const u = Math.max(TUNING.uiMinScale, Math.min(width / 1920, height / 1080)) * asked;
   root.style.setProperty('--u', u.toFixed(4));
+  if (root === document.documentElement) current = u;
   return u;
 }
+
+let current = 1;
+/** The page's scale as last set: how many pixels one --u is. For the few sizes worked out in code. */
+export const scale = (): number => current;
 
 /** Where things are put: down the left, down the right, across the top, across the foot, and the bottom left corner. */
 export interface Places {

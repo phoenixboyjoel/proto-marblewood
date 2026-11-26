@@ -477,7 +477,7 @@ const frame = (now: number): void => {
     gain.gain.setTargetAtTime(0, audio.currentTime, 0.2);
     streamGain.gain.setTargetAtTime(0, audio.currentTime, 0.2);
   }
-  session?.frame(last);
+  session?.frame(last, standing);
 
   if (showHud && now - hudAt > 250 && last) {
     hudAt = now;

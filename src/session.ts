@@ -8,9 +8,10 @@ import type { DeckMessage, Phase, StageReport, StageState, ToStage, Wire } from 
 import { TUNING } from './core/tuning.ts';
 import { ROOM_SERVER, link, type Link } from './link.ts';
 import type { Stage } from './render/stage.ts';
-import type { TickMessage } from './sim/worker.ts';
+import type { StandingsMessage, TickMessage } from './sim/worker.ts';
 import { chatBox, chip } from './ui/boards.ts';
-import { el, places } from './ui/dom.ts';
+import { el, places, scale } from './ui/dom.ts';
+import { tags, type Tag } from './ui/tags.ts';
 import { swatch } from './yours.ts';
 
 /**
@@ -94,7 +95,11 @@ export class Session {
 
   private readonly sign = el('div', 'mw-panel mw-lobby');
   private readonly chips = el('div', 'mw-panel mw-chips');
-  private readonly plates: HTMLDivElement[] = [];
+  /** The visitor's own marble in the race being run, or -1. */
+  private watch = -1;
+  /** Names over marbles: the visitor's own, whoever is pointed out, and the leaders. */
+  private readonly tags = tags(1 + TUNING.pingMax + TUNING.namedLeaders, TUNING.tagStackRows);
+  private readonly shown: Tag[] = [];
   private readonly at = { x: 0, y: 0 };
 
   constructor(hooks: Hooks) {
@@ -103,12 +108,6 @@ export class Session {
 
     // Under the sign, and newest first, so whoever just joined sees their name; what does not fit is cut off at the bottom.
     places().top.append(this.sign, this.chips);
-    for (let k = 0; k < TUNING.pingMax + TUNING.namedLeaders; k++) {
-      const plate = el('div', 'mw-panel mw-tag mw-bare');
-      plate.hidden = true;
-      this.plates.push(plate);
-      document.body.append(plate);
-    }
     if (hooks.visitor) this.chatBox();
 
     const remote = hooks.room !== null && ROOM_SERVER !== null;
@@ -225,6 +224,7 @@ export class Session {
         stage.reset(this.roster.length);
         this.dress();
         const watch = this.roster.findIndex((e) => e.user === this.me);
+        this.watch = watch;
         this.hooks.begin(this.roster.length, `${this.hooks.seed}-r${this.round}`, watch, watch >= 0 ? this.roster[watch].look : null);
         this.phase = 'race';
         this.sign.hidden = true;
@@ -310,24 +310,21 @@ export class Session {
     for (const [marble, until] of this.pinged) if (now > until) this.pinged.delete(marble);
   }
 
-  /** Once a frame: put the names where their marbles are. */
-  frame(last: TickMessage | null): void {
-    // Names on the Stage: the leaders, and whoever asked to be pointed out.
-    const named = new Map<number, string>();
+  /**
+   * Once a frame: put the names where their marbles are. Most wanted first, since one that would
+   * lie on another is moved up or left out: the visitor's own until it is home, whoever asked to
+   * be pointed out, and the leaders. `standing` is where each marble's place is read from.
+   */
+  frame(last: TickMessage | null, standing: StandingsMessage | null): void {
+    this.shown.length = 0;
     if ((this.phase === 'race' || this.phase === 'result') && last) {
-      for (const marble of [...last.leaders.slice(0, TUNING.namedLeaders), ...this.pinged.keys()]) {
+      const mine = this.watch >= 0 && !last.watched?.home ? [this.watch] : [];
+      for (const marble of new Set([...mine, ...this.pinged.keys(), ...last.leaders.slice(0, TUNING.namedLeaders)])) {
         const name = this.name(marble);
-        if (name) named.set(marble, name);
+        if (!name || !this.hooks.stage.screenOf(marble, this.at)) continue;
+        this.shown.push({ marble, x: this.at.x, y: this.at.y, name, place: standing ? standing.order.indexOf(marble) + 1 : 0 });
       }
     }
-    const marbles = [...named.keys()];
-    this.plates.forEach((plate, k) => {
-      const marble = marbles[k];
-      const shown = marble !== undefined && this.hooks.stage.screenOf(marble, this.at);
-      plate.hidden = !shown;
-      if (!shown) return;
-      plate.textContent = named.get(marble) ?? '';
-      plate.style.transform = `translate(${Math.round(this.at.x)}px, ${Math.round(this.at.y - 22)}px) translate(-50%, -100%)`;
-    });
+    this.tags.set(this.shown, TUNING.tagLift * scale());
   }
 }
