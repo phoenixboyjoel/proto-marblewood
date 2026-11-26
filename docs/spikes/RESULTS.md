@@ -2763,6 +2763,13 @@ yet" from "not asked". 50 things against the stand-in, all as they should be, wi
 among them. And the live room's log is being watched (`npx wrangler tail --config
 edge/wrangler.jsonc`), where everything Twitch posts to the room shows as a line.
 
+## The Deck's why-line is deployed (2026-11-25)
+
+On Joel's word: the room (version `76616f91`) and the site (`index-DyiJ15C9.js`), from commit
+`8a3b030`. The 33 things about the lobby and the keys hold on the live room, and it still hands a
+Deck the right address on Twitch. The room's log went on being watched across the deploy.
+**Not verified:** the why-line itself on the live Deck, which shows only when Twitch says no.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
