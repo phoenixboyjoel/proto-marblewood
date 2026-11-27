@@ -54,6 +54,8 @@ export class Channel {
   private vote: Vote | null = null;
   private votes = 0;
   private hype: Hype | null = null;
+  /** When the channel last had the Stage call an event. */
+  private calledAt = -Infinity;
   /** Set when anything that is written down has changed. Whoever holds the channel clears it once it is written. */
   dirty = false;
 
@@ -123,6 +125,7 @@ export class Channel {
   private run(): ToStage[] {
     this.vote = null;
     this.votes = 0;
+    this.calledAt = -Infinity;
     this.hype = new Hype(this.roster.length);
     return [
       { type: 'run', round: this.round, roster: this.roster },
@@ -139,8 +142,13 @@ export class Channel {
     return this.hype;
   }
 
-  /** The crowd events the Stage last said it could run, in the race being run. */
-  private callable(): EventName[] {
+  /**
+   * The crowd events the Stage last said it could run, in the race being run. None for a moment
+   * after the channel has had one called: the Stage's word is up to a second old and it hears the
+   * call later still, so a report made before it heard says things can be called that cannot.
+   */
+  private callable(now: number): EventName[] {
+    if (now - this.calledAt < TUNING.eventHeardSeconds * 1000) return [];
     return this.phase === 'race' && this.report !== null && this.report.round === this.round && !this.report.over ? this.report.callable : [];
   }
 
@@ -149,9 +157,9 @@ export class Channel {
     return new PRNG(`crowd-${this.round}-${this.votes}-${what}`);
   }
 
-  /** Have the Stage call an event. Until it says otherwise, nothing more can be called. */
-  private call(name: EventName): ToStage {
-    if (this.report) this.report = { ...this.report, callable: [] };
+  /** Have the Stage call an event. Nothing more can be called until the Stage has had time to hear it and say so. */
+  private call(name: EventName, now: number): ToStage {
+    this.calledAt = now;
     return { type: 'event', name };
   }
 
@@ -161,7 +169,7 @@ export class Channel {
    * and its event's announcement take; a host who asks is not held to that.
    */
   private openVote(now: number, asked: boolean): ToStage[] {
-    const can = this.callable();
+    const can = this.callable(now);
     if (this.vote || can.length < 2 || !this.report) return [];
     const room = TUNING.voteSeconds + TUNING.voteLateSeconds + TUNING.eventAnnounceSeconds;
     if (!asked && (this.report.raceSeconds < TUNING.voteFirstSeconds || this.report.ahead < room)) return [];
@@ -182,7 +190,7 @@ export class Channel {
   private crowd(now: number): ToStage[] {
     if (this.phase !== 'race') return [];
     const hype = this.meter();
-    const can = this.callable();
+    const can = this.callable(now);
     if (this.vote) {
       if (now < this.vote.closes) return [];
       const vote = this.vote;
@@ -191,14 +199,14 @@ export class Channel {
       // The most voted that can still be run: a host may have called something meanwhile.
       const winner = vote.ranked(() => luck.next()).find((name) => can.includes(name)) ?? null;
       const out: ToStage[] = [{ type: 'voted', winner, counts: vote.counts() }];
-      if (winner) out.push(this.call(winner));
+      if (winner) out.push(this.call(winner, now));
       return out;
     }
     if (hype.full && !hype.fired) {
       if (can.length === 0) return [];
       hype.fired = true;
       const luck = this.luck('hype');
-      return [{ type: 'hype', ...hype.shown() }, this.call(can[Math.floor(luck.next() * can.length) % can.length])];
+      return [{ type: 'hype', ...hype.shown() }, this.call(can[Math.floor(luck.next() * can.length) % can.length], now)];
     }
     return this.openVote(now, false);
   }
@@ -309,7 +317,7 @@ export class Channel {
       const marble = this.roster.findIndex((e) => e.user === msg.user);
       if (marble >= 0) return [{ type: 'point', marble }];
     }
-    if (msg.type === 'event' && this.phase === 'race') return [this.call(msg.name)];
+    if (msg.type === 'event' && this.phase === 'race') return [this.call(msg.name, now)];
     if (msg.type === 'ballot' && this.phase === 'race') return this.openVote(now, true);
     if (msg.type === 'course' && this.phase !== 'race' && typeof msg.query === 'string') return [{ type: 'course', query: msg.query.slice(0, 200) }];
     return [];
@@ -375,7 +383,7 @@ export class Channel {
       home: about?.home ?? 0,
       podium: (about?.podium ?? []).map((marble) => this.roster[marble]?.name || `no. ${marble + 1}`),
       vote: this.phase === 'race' && this.vote ? this.vote.shown(now) : null,
-      canVote: !this.vote && this.callable().length >= 2,
+      canVote: !this.vote && this.callable(now).length >= 2,
       hype: racing && this.hype ? this.hype.shown() : null,
       health: this.report?.health ?? NO_HEALTH,
     };

@@ -165,6 +165,14 @@ export const TUNING = {
    */
   eventAnnounceSeconds: 3,
   eventCooldownSeconds: 8,
+  /**
+   * After the channel has an event called, how long it takes the Stage's word on what can be
+   * called to be out of date. A Stage reports once a second and hears the call a moment after it
+   * is made. On the live room, with none of this, a full hype meter called its event on a report
+   * made before the Stage had heard a vote's winner called: the meter's event was refused, and
+   * the meter was spent.
+   */
+  eventHeardSeconds: 3,
   /** Tailwind: the back half of the field is brought up to this speed, this hard, for this long. */
   tailwindSpeed: 6,
   tailwindAcceleration: 12,
