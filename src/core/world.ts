@@ -723,14 +723,23 @@ export class Race {
   }
 
   /**
-   * Call a crowd event. It goes up on the signboard now and starts after the announce time. Says
-   * no if another is up or cooling down, or if this track has nothing for it to act on.
+   * Whether a crowd event could be called now: none is up or cooling down, and this track has
+   * something for it to act on. It changes nothing, so a vote can be offered only what would happen.
    */
-  callEvent(name: EventName): boolean {
+  canCall(name: EventName): boolean {
     if (this.event || this.tick < this.eventsAllowedFrom) return false;
     if (name === 'openGate' && this.gateToOpen() < 0) return false;
     if (name === 'flood' && this.track.water.length === 0) return false;
     if (name === 'fans' && this.track.fans.length === 0) return false;
+    return true;
+  }
+
+  /**
+   * Call a crowd event. It goes up on the signboard now and starts after the announce time. Says
+   * no where `canCall` does.
+   */
+  callEvent(name: EventName): boolean {
+    if (!this.canCall(name)) return false;
     const seconds = name === 'tailwind' ? TUNING.tailwindSeconds : name === 'lowGravity' ? TUNING.lowGravitySeconds : name === 'flood' ? TUNING.floodSeconds : name === 'fans' ? TUNING.fanSeconds : 0;
     const starts = this.tick + Math.round(TUNING.eventAnnounceSeconds * TUNING.simHz);
     this.event = { name, called: this.tick, starts, ends: starts + Math.round(seconds * TUNING.simHz) };
