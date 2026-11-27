@@ -2937,6 +2937,27 @@ says too little. A vote opens later than it could; none opens too late.
 looked at in time); the fix on the live room; frame rate, OBS, a phone. The room `votelive1126`
 made for this is still on Cloudflare, idle, with eleven made-up viewers waiting in it.
 
+## The fix is deployed, and held on the live room (2026-11-26)
+
+On Joel's word: the room (version `b4befcc8`) and the site (`index-Bk_lU2NO.js`), from commit
+`5eecb2a`.
+
+The same race again on the live site through the live room, 170 marbles from the stand-in chat:
+
+| When, in the race | What the Deck and the Stage showed |
+|---|---|
+| 6 s | A vote opened: lowGravity against tailwind |
+| 21 s | The clock out, late votes still counted: 33 against 36, the meter at 80 of 85 |
+| 29 s | The vote closed. The meter, full at 85 of 85, had **not** called its event |
+| 47 s | The meter called its event, 18 s after the vote closed: the winner's event announced, run and cooled |
+| 49 s, 56 s | The Stage's signboard read `TAILWIND ...` and then `TAILWIND`: the meter's event, happening |
+
+No error in the Stage's console from when it was first read.
+
+**Not verified:** a real Twitch chat; the signboard for the vote's own winner on the live Stage
+(the first look at it was at 43 s, after that event had ended; the meter's was seen); frame rate,
+OBS, a phone. The room `votelive1126` is still on Cloudflare, idle.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
