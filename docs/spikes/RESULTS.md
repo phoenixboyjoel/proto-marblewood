@@ -3052,7 +3052,11 @@ Seen in a race from the stand-in chat on the dev server, 167 marbles, at 11 s, 1
 first three all had their names each time, the last with the front of the field level and a
 pointed-out name stacked under them. No error in the console.
 
-**Not deployed**: the site still places pointed-out names first. The room is not concerned.
+**Deployed** on Joel's word: the site only (`index-B-88Qmfd.js`), from commit `d405135`. A race
+on the live site from the stand-in chat, 181 marbles, with the channel in the page: at 17 s and
+at 30 s the first three had their names, the second time in a pack with pointed-out names beside
+them. At 30 s the signboard read `TAILWIND ...`, what the vote had just chosen. No error in the
+console from when it was first read.
 **Not verified:** a pointed-out viewer now loses their name where it would lie over three
 others, leaders among them; how often that happens with a real chat is not known.
 
