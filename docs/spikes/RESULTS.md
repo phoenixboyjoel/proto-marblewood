@@ -3305,6 +3305,78 @@ site at the next deploy.** It stands beside `wide` and does not take its place: 
   first page opened after a new file was written into `courses/` with the dev server up, which
   may be the dev server reloading part of the page. Not found out, and not seen in a build.
 
+## The other older courses, each with the release (2026-11-27)
+
+Joel asked for the same on the rest. Five more copies, each standing beside its original, the
+release the one `wide-release` has (a floor ten across, felt, a hold for 92% or 32 s, eight rows
+of pegs falling 10 and narrowing back). Where it goes is each course's own:
+
+| Course | Where the release is | Why there |
+|---|---|---|
+| `water-release` | Where the squeeze was, as on `wide` | The course is `wide` with water in it |
+| `climb-release` | After the bend that follows the balcony, before the lift | The lift's queue takes a pack; the bucket is still the finale |
+| `river-release` | After the second wet bend, before the speed slide | The bowl at the end needs a pack and now gets one |
+| `machines-release` | After the lift, with the pendulums straight after the board | As `grand` has them. It is a third of the way round, not late: the bucket and the pegs are this course's finale |
+| `stunt-release` | In the finale's place, after the corkscrew, with felt first | A loop and a corkscrew are fed a stream, so nothing can gather before either |
+
+Five races of 300 each, the report's seeds. Every one finishes everybody.
+
+| Measure | Bound | water | climb | river | machines | stunt |
+|---|---|---|---|---|---|---|
+| First finisher, s | | 92.7 to 104.3 | 91.8 to 93.9 | 90.0 to 93.5 | 50.8 to 52.6 | 60.0 to 62.3 |
+| 90% home after the first, s | under 35 | 22.7 to 30.7 | 19.6 to 21.8 | 23.9 to 28.8 | 25.8 to 26.8 | 8.7 to 12.6 |
+| Resets | under 5% | 1.0 to 2.3% | 2.0 to 3.7% | 2.3 to 4.3% | 0.3 to 1.7% | 1.0 to 2.7% |
+| Marbles taking a skip | 3 to 15% | 4.7 to 8.7% | 5.3 to 8.3% | 10 to 13% | none: it has no balcony | 1.3 to 2.3%: nor has it |
+| Start order kept | under 0.4 | 0.09 to 0.29 | 0.09 to 0.22 | 0.08 to 0.19 | 0.17 to 0.26 | 0.20 to 0.29 |
+| Quarter-way order kept | under 0.5 | 0.27 to 0.41 | 0.27 to 0.32 | 0.31 to 0.46 | 0.34 to 0.42 | 0.40 to 0.45 |
+| Step time, 99th percentile, ms | under 8.3 | 4.9 to 7.2 | 5.1 to 6.9 | 5.0 to 6.9 | 5.9 to 6.4 | 6.6 to 7.5 |
+
+What one marble's race is like, each beside its original (`npm run story`):
+
+| | Order at half | at three quarters | Places moved after half | Back half to front quarter | First home, s |
+|---|---|---|---|---|---|
+| water, then with the release | 0.92, 0.54 | 0.96, 0.72 | 26, 63 | 1%, 10% | 66, 100 |
+| climb | 0.88, 0.40 | 0.95, 0.72 | 33, 74 | 2%, 13% | 63, 93 |
+| river | 0.92, 0.53 | 0.95, 0.83 | 27, 66 | 1%, 8% | 57, 93 |
+| machines | 0.93, 0.64 | 0.93, 0.88 | 26, 56 | 0%, 4% | 35, 52 |
+| stunt | 0.84, 0.50 | 0.94, 0.60 | 34, 66 | 0%, 8% | 35, 61 |
+
+- **It carries over.** On every course the order at halfway falls from about 0.9 to about 0.5,
+  and a marble at the back has a chance where it had none.
+- **Every race is 17 to 36 seconds longer.** `river` gains most: its pool and sluice were already
+  one wait, and this is a second.
+- **`stunt-release` ends on the release.** The whole field comes down the board to the line
+  together: nine in ten are home within 9 to 13 s of the first, and third is 0.2 s behind the
+  winner. Its hold never filled: the clock ran out each time, with 227 to 265 there, so the
+  leaders stand the full 32 s on a course that takes 61. `water-release` ran its clock out too
+  (232 to 266 there).
+- **`machines-release` mixes least** (0.64, 4%): its release is early, and behind it a lift, a
+  bucket and pegs keep what order they are given.
+- **Skips on `machines` and `stunt` are under the 3% bound, as they were**: the bound is a
+  balcony's and neither has one.
+
+**None runs through itself.** That check is the editor's (`crossings`) and the tools do not make
+it, so it was run by hand on all six new courses: clean. The builder had no warning for any.
+
+Seen in the browser, each once with 300 marbles at about the moment its hold opens: all five
+draw, with no error in the console. `stunt-release` at 55 s has the field gathered below the
+corkscrew, and at 61 s all of it on the board. On `water-release` the Stage's own step time read
+7.7 ms at the 95th percentile at that moment, with nothing else running.
+
+**They are in `courses/`**, so they are on the dev server's front page and would be on the site at
+the next deploy: eleven saved courses where there were five.
+
+**Not verified:**
+- **Nobody watched any of them as a race**, and the wait is the thing to judge. On
+  `stunt-release` it is half the race.
+- Five races each, one set of seeds. How each ends (`npm run finish`) was run for `wide-release`
+  only.
+- No tuning: each has the release as `wide-release` has it. A shorter clock on `stunt-release`
+  and `water-release`, where the hold never fills, was not tried.
+- Not raced with cards, events, wood or a chat.
+- `water-release`'s step time on the Stage is close to the budget; it was read once.
+- The front page's sketch for each was not looked at.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

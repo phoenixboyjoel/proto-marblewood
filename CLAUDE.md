@@ -185,7 +185,12 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     **What a release does is set by how much of the field is in the hold when it opens**: on
     `courses/wide-release.json`, the wide course with `grand`'s release two thirds of the way
     round, 92% there left the order 0.43 settled at halfway, 75% left it 0.64, and under half
-    left it where `wide` has it, 0.86. The price is the leaders' wait: about 23 s.
+    left it where `wide` has it, 0.86. The price is the leaders' wait: about 23 s. Each older
+    course has a copy with the release in it (`NAME-release.json`), standing beside the original
+    (Joel, 2026-11-27). A loop and a corkscrew are fed a stream (rule 16), so on `stunt-release`
+    the release comes after both and is the finale. **The check for a course running through
+    itself is the editor's alone** (`crossings` in `course-data.ts`): a course written as data
+    and raced only with the tools has not had it.
     **After a banked turn, a loop or a corkscrew every marble runs down the same
     side of the floor**: lanes side by side sort nothing unless something scatters the field
     across it first. What one marble's race is like is measured with `npm run story`, beside
