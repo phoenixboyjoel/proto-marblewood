@@ -3508,7 +3508,10 @@ about 16 mm in the hand, so a unit is about 4 cm, and everything is sized from t
 The room is as big as the course needs, so it is not one room: `sprint` stands in a small one and
 `grand` in a hall.
 
-**Two things that went wrong on the way:**
+**Three things that went wrong on the way:**
+- The boards first went on 300 units past the walls, for a camera that had stood back through
+  one. From the high camera that opens a race on `grand` they showed as a brown strip over the
+  top of the far wall. The floor now stops at the walls.
 - Walls lit like everything else came out grey: a wall gets only the sky's light unless it faces
   the sun. And a lit wall on the sun's side would cast its shadow across the floor. They are flat
   paint now, each wall a shade off the next, which is what shows the corners.
@@ -3534,8 +3537,9 @@ with the photo up, the kit look, and `?playroom=0`. No error in the console.
   taste and Joel has not seen them.
 - A block can land where a tree stands: they are placed apart from each other only by chance.
   None was seen to.
-- No camera was seen to stand back through a wall, so what that looks like is untried. Nor was
-  the top of a wall seen in any picture.
+- No camera was seen to stand back through a wall. It would see a room with a side cut away and
+  nothing under its own feet; that is untried. The top of the far wall is in `grand`'s opening
+  shot, and is hard to tell from the colour behind it.
 - Heats, endurance, relay, the editor's race and the front page were not opened.
 - What it costs on a weak card.
 - The design's own list (toy chest, shelf, bed leg, window) is not made: those want models.
