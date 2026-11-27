@@ -129,6 +129,9 @@ const end = button('Stop', () => send({ type: 'end' }));
 const auto = el('input', { type: 'checkbox' });
 auto.addEventListener('change', () => send({ type: 'auto', on: auto.checked }));
 const events = el('div', { className: 'picks' }, ...EVENTS.map((name) => button(name, () => send({ type: 'event', name }))));
+// The crowd's own: a vote between events, which also opens by itself, and the hype meter.
+const crowd = el('p', { className: 'status' });
+const ballot = button('Open a vote', () => send({ type: 'ballot' }));
 
 // The viewers.
 const count = el('h2');
@@ -201,6 +204,15 @@ function render(): void {
   end.disabled = !s || s.phase === 'idle';
   course.disabled = s?.phase === 'race';
   for (const b of events.querySelectorAll('button')) b.disabled = s?.phase !== 'race';
+  ballot.disabled = !s || s.phase !== 'race' || !s.canVote;
+  const vote = s?.vote ?? null;
+  crowd.textContent =
+    s?.phase !== 'race'
+      ? ''
+      : [
+          vote ? `Vote: ${vote.choices.map((name, k) => `${name} ${vote.counts[k] ?? 0}`).join(', ')}; ${vote.left > 0 ? `${Math.ceil(vote.left)} s left` : 'counting late votes'}.` : 'No vote is open.',
+          s.hype ? `Hype: ${s.hype.count} of ${s.hype.need}${s.hype.fired ? ', and it has called its event' : ''}.` : '',
+        ].join('  ');
 
   const entrants = s?.entrants ?? [];
   count.textContent = `Viewers in the ${s?.phase === 'race' || s?.phase === 'result' ? 'race' : 'lobby'} (${entrants.length})`;
@@ -288,6 +300,8 @@ page.append(
   el('label', { className: 'line' }, auto, ' Open the next lobby by itself when a race is done'),
   el('h2', {}, 'Crowd events'),
   events,
+  el('div', { className: 'line' }, ballot),
+  crowd,
   count,
   el('div', { className: 'line' }, find),
   list,

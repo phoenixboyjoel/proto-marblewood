@@ -14,7 +14,14 @@ export interface ChatLine {
   text: string;
 }
 
-export type Command = { command: 'play' } | { command: 'me' } | { command: 'marble'; colour: string | null; pattern: Pattern | null };
+export type Command =
+  | { command: 'play' }
+  | { command: 'me' }
+  | { command: 'marble'; colour: string | null; pattern: Pattern | null }
+  /** A vote for a choice on the vote board, counted from 1 as it is there. The word is a working one: TODO(joel). */
+  | { command: 'vote'; choice: number }
+  /** Nothing but being there: it fills the hype meter. The word is a working one: TODO(joel). */
+  | { command: 'cheer' };
 
 /** Colour words `!marble` takes, as #rrggbb. A colour may also be given as #rrggbb. */
 export const COLOURS: Record<string, string> = {
@@ -49,6 +56,12 @@ export function parse(text: string): Command | null {
   const words = text.trim().toLowerCase().split(/\s+/);
   if (words[0] === '!play') return { command: 'play' };
   if (words[0] === '!me') return { command: 'me' };
+  if (words[0] === '!cheer') return { command: 'cheer' };
+  if (words[0] === '!vote') {
+    // A whole number and nothing else: `!vote 2`. Which numbers there are is the vote's to say.
+    const choice = /^[1-9]$/.test(words[1] ?? '') ? Number(words[1]) : 0;
+    return choice > 0 ? { command: 'vote', choice } : null;
+  }
   if (words[0] !== '!marble') return null;
   let colour: string | null = null;
   let pattern: Pattern | null = null;

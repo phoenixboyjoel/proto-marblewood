@@ -2,6 +2,7 @@ import type { ChatLine } from './chat.ts';
 import type { EventName } from './events.ts';
 import type { Entrant } from './lobby.ts';
 import type { MarbleLook } from './looks.ts';
+import type { HypeShown, VoteShown } from './vote.ts';
 
 /**
  * What a Deck, a Stage and whatever hears the chat say to the channel, and it to them. The
@@ -39,6 +40,8 @@ export type DeckMessage =
   | { type: 'point'; user: string }
   /** Call a crowd event in the race being run. */
   | { type: 'event'; name: EventName }
+  /** Open a vote between crowd events now, where the Stage has two it could run. Not `vote`: that is what the channel tells a Stage. */
+  | { type: 'ballot' }
   /** Race a different course. The Stage loads it. */
   | { type: 'course'; query: string }
   /** Join the room to a Twitch channel's chat, or leave it. Only a room on a server can: the answer to joining is a TwitchLink. */
@@ -84,6 +87,12 @@ export interface StageState {
   raceSeconds: number;
   home: number;
   podium: string[];
+  /** The vote that is open, or null. */
+  vote: VoteShown | null;
+  /** Whether a vote could be opened now: a race is on, none is open, and the Stage has two events it could run. */
+  canVote: boolean;
+  /** The hype meter of the race being run, or null. */
+  hype: HypeShown | null;
   health: {
     fps: number;
     stepP95: number;
@@ -115,6 +124,10 @@ export interface StageReport {
   home: number;
   /** The first three home, as marbles. */
   podium: number[];
+  /** The crowd events that could be called now: only the Stage knows what its course has, and whether one is up. */
+  callable: EventName[];
+  /** The Stage's reckoning of the seconds until the first marble is home. */
+  ahead: number;
   health: StageState['health'];
 }
 
@@ -138,6 +151,12 @@ export type ToStage =
   | { type: 'named'; marble: number; name: string }
   /** Call a crowd event in the race. */
   | { type: 'event'; name: EventName }
+  /** A vote has opened, or its count has changed. */
+  | ({ type: 'vote' } & VoteShown)
+  /** The vote is over. `winner` is what it chose, which follows as an event, or null when nobody voted or nothing voted for can be run any more. */
+  | { type: 'voted'; winner: EventName | null; counts: number[] }
+  /** The hype meter of the race being run: sent as the race begins and whenever it moves. */
+  | ({ type: 'hype' } & HypeShown)
   /** Load a different course. */
   | { type: 'course'; query: string }
   /** Where the chat is coming from. With a real one the Stage keeps its stand-in quiet: what it sent would not be read. */

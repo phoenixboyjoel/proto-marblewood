@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import { CardBots, EventBots } from '../core/bots.ts';
 import { buildCourseData, type CourseData } from '../core/course-data.ts';
-import type { EventName } from '../core/events.ts';
+import { EVENTS, type EventName } from '../core/events.ts';
 import { Endurance, Heats, Relay, type Format } from '../core/formats.ts';
 import { RaftRun, turn } from '../core/rafts.ts';
 import { Regatta } from '../core/regatta.ts';
@@ -131,6 +131,13 @@ export interface TickMessage {
   cardsFired: number;
   /** What is on the signboard, and whether it has started. */
   event: { name: EventName; running: boolean } | null;
+  /** The crowd events that could be called now (`Race.canCall`), looked at every towerEveryTicks. None in a format, a raft race or a regatta. */
+  callable: EventName[];
+  /**
+   * A reckoning of the seconds until the first marble is home, at the pace the leader has kept so
+   * far: what a vote is given room by. 0 once one is home, and where there is no race to a line.
+   */
+  ahead: number;
   /** xyz then xyzw per raft, in a raft race, or per boat in a regatta; empty otherwise. */
   rafts: Float32Array;
   /** In a regatta, the way the wind is going, in degrees from +Z towards +X. */
@@ -210,6 +217,8 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage>) => {
           wet: new Uint8Array(marbles),
           cardsFired: 0,
           event: null,
+          callable: [],
+          ahead: 0,
           rafts,
           wind: null,
           podium: sim.finishOrder.slice(0, 3),
@@ -267,6 +276,8 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage>) => {
           wet: new Uint8Array(msg.count),
           cardsFired: 0,
           event: null,
+          callable: [],
+          ahead: 0,
           rafts,
           wind: Math.round((sim.wind * 180) / Math.PI),
           podium: sim.finishOrder.slice(0, 3),
@@ -302,6 +313,8 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage>) => {
   const timed = msg.format !== 'endurance' && msg.format !== 'relay';
   let splitShown = '';
   let photoRound = -1;
+  let callable: EventName[] = [];
+  let ahead = 0;
 
   let next = performance.now();
   const loop = (): void => {
@@ -380,6 +393,13 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage>) => {
       const order = format ? null : race.standings();
       const leaders = order ? order.filter((i) => race.states[i].finishedTick < 0).slice(0, 8) : format!.leaders();
       const watching = order !== null && msg.watch >= 0 && msg.watch < msg.count;
+      if (single && order && race.tick % TUNING.towerEveryTicks === 0) {
+        callable = EVENTS.filter((name) => single.canCall(name));
+        const lead = race.states[order[0]].remaining;
+        const done = track.length - lead;
+        // Too early to say is a long way off, not no time at all.
+        ahead = race.finishOrder.length > 0 ? 0 : done > 1 ? Math.min(999, (lead / done) * (race.tick / TUNING.simHz)) : 999;
+      }
       const out: TickMessage = {
         type: 'tick',
         tick: race.tick,
@@ -397,6 +417,8 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage>) => {
         wet,
         cardsFired: race.fired.length,
         event: race.event ? { name: race.event.name, running: race.tick >= race.event.starts } : null,
+        callable,
+        ahead,
         rafts: new Float32Array(0),
         wind: null,
         podium: format ? (format.over ? format.standings().slice(0, 3) : []) : race.finishOrder.slice(0, 3),

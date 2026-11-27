@@ -1,7 +1,10 @@
-import type { ChatLine } from './chat.ts';
+import { parse, type ChatLine } from './chat.ts';
+import { EVENTS, type EventName } from './events.ts';
 import { Lobby, type Entrant, type LobbySnapshot } from './lobby.ts';
+import { PRNG } from './rng.ts';
 import type { DeckMessage, Phase, StageReport, StageState, ToStage } from './room.ts';
 import { TUNING } from './tuning.ts';
+import { Hype, Vote } from './vote.ts';
 
 /**
  * A channel: its lobby, and where it is in the round of lobby, race and result. It is told what
@@ -14,6 +17,9 @@ import { TUNING } from './tuning.ts';
  * there is no server. It keeps no clock of its own: whoever holds it calls `tick` at the time
  * `due` gives. It can be written down and read back, which is how it outlives the room going to
  * sleep.
+ *
+ * In a race it also holds the crowd's part (vote.ts): a vote between the events the Stage says it
+ * could run, and the hype meter. Those are not written down.
  *
  * Times are milliseconds as Date.now() gives them, on the clock of whoever holds it.
  */
@@ -44,6 +50,10 @@ export class Channel {
   private lobbySeconds: number;
   /** The Stage's last word on its race. Not written down: a Stage says it again every second. */
   private report: StageReport | null = null;
+  /** The vote that is open in the race being run, how many the race has had, and its hype meter. Not written down (vote.ts). */
+  private vote: Vote | null = null;
+  private votes = 0;
+  private hype: Hype | null = null;
   /** Set when anything that is written down has changed. Whoever holds the channel clears it once it is written. */
   dirty = false;
 
@@ -73,6 +83,7 @@ export class Channel {
   /** When `tick` next has something to do, or null for never as things stand. */
   due(): number | null {
     if (this.phase === 'lobby') return this.closes;
+    if (this.phase === 'race' && this.vote) return this.vote.closes;
     if (this.phase === 'result' && this.auto) return this.restUntil;
     return null;
   }
@@ -93,6 +104,8 @@ export class Channel {
       this.lobby.open();
       this.roster = [];
       this.phase = 'lobby';
+      this.vote = null;
+      this.hype = null;
     }
     return [this.lobbyAsItStands(now)];
   }
@@ -103,7 +116,91 @@ export class Channel {
     this.round++;
     this.closes = null;
     this.phase = 'race';
-    return [{ type: 'run', round: this.round, roster: this.roster }];
+    return this.run();
+  }
+
+  /** Race the roster, from the start: with no vote open and an empty meter. */
+  private run(): ToStage[] {
+    this.vote = null;
+    this.votes = 0;
+    this.hype = new Hype(this.roster.length);
+    return [
+      { type: 'run', round: this.round, roster: this.roster },
+      { type: 'hype', ...this.hype.shown() },
+    ];
+  }
+
+  /**
+   * The meter of the race being run. A channel read back in the middle of a race has none, since
+   * none is written down: it starts again, empty, and the race has its votes for what is left of it.
+   */
+  private meter(): Hype {
+    this.hype ??= new Hype(this.roster.length);
+    return this.hype;
+  }
+
+  /** The crowd events the Stage last said it could run, in the race being run. */
+  private callable(): EventName[] {
+    return this.phase === 'race' && this.report !== null && this.report.round === this.round && !this.report.over ? this.report.callable : [];
+  }
+
+  /** Luck for one thing in this race: the same room on the same race draws the same. */
+  private luck(what: string): PRNG {
+    return new PRNG(`crowd-${this.round}-${this.votes}-${what}`);
+  }
+
+  /** Have the Stage call an event. Until it says otherwise, nothing more can be called. */
+  private call(name: EventName): ToStage {
+    if (this.report) this.report = { ...this.report, callable: [] };
+    return { type: 'event', name };
+  }
+
+  /**
+   * Open a vote between up to voteChoices of the events the Stage could run. By itself only once
+   * the race is under way and the Stage reckons the first marble further from home than a vote
+   * and its event's announcement take; a host who asks is not held to that.
+   */
+  private openVote(now: number, asked: boolean): ToStage[] {
+    const can = this.callable();
+    if (this.vote || can.length < 2 || !this.report) return [];
+    const room = TUNING.voteSeconds + TUNING.voteLateSeconds + TUNING.eventAnnounceSeconds;
+    if (!asked && (this.report.raceSeconds < TUNING.voteFirstSeconds || this.report.ahead < room)) return [];
+    this.votes++;
+    const luck = this.luck('choices');
+    const from = can.slice();
+    const choices: EventName[] = [];
+    while (choices.length < TUNING.voteChoices && from.length > 0) choices.push(from.splice(Math.floor(luck.next() * from.length) % from.length, 1)[0]);
+    this.vote = new Vote(choices, now);
+    return [{ type: 'vote', ...this.vote.shown(now) }];
+  }
+
+  /**
+   * The crowd's part of a race, looked at whenever the Stage reports and when a vote is due to
+   * close: close the vote and call what it chose, or have a full meter call its event, or open a
+   * vote. One thing at a time, as the signboard has it.
+   */
+  private crowd(now: number): ToStage[] {
+    if (this.phase !== 'race') return [];
+    const hype = this.meter();
+    const can = this.callable();
+    if (this.vote) {
+      if (now < this.vote.closes) return [];
+      const vote = this.vote;
+      this.vote = null;
+      const luck = this.luck('level');
+      // The most voted that can still be run: a host may have called something meanwhile.
+      const winner = vote.ranked(() => luck.next()).find((name) => can.includes(name)) ?? null;
+      const out: ToStage[] = [{ type: 'voted', winner, counts: vote.counts() }];
+      if (winner) out.push(this.call(winner));
+      return out;
+    }
+    if (hype.full && !hype.fired) {
+      if (can.length === 0) return [];
+      hype.fired = true;
+      const luck = this.luck('hype');
+      return [{ type: 'hype', ...hype.shown() }, this.call(can[Math.floor(luck.next() * can.length) % can.length])];
+    }
+    return this.openVote(now, false);
   }
 
   /** No lobby and no race. Whoever raced has to ask again; whoever was only waiting, in a lobby or behind a race, still is. */
@@ -115,11 +212,14 @@ export class Channel {
     this.roster = [];
     this.closes = null;
     this.phase = 'idle';
+    this.vote = null;
+    this.hype = null;
     return [{ type: 'idle' }];
   }
 
   /** The clock has come round to `due`. */
   tick(now: number): ToStage[] {
+    if (this.phase === 'race') return this.crowd(now);
     if (this.phase === 'lobby' && this.closes !== null && now >= this.closes) {
       if (this.lobby.entrants.length > 0) return this.start();
       // Nobody to race: wait for somebody.
@@ -135,6 +235,8 @@ export class Channel {
   chat(lines: readonly ChatLine[], now: number): ToStage[] {
     const out: ToStage[] = [];
     const joined: Entrant[] = [];
+    let voted = false;
+    let hyped = false;
     for (const said of lines.slice(0, TUNING.chatBatch)) {
       if (typeof said?.user !== 'string' || typeof said.name !== 'string' || typeof said.text !== 'string') continue;
       // A login is lower case letters, digits and underscores, whoever sent this.
@@ -142,10 +244,25 @@ export class Channel {
         .toLowerCase()
         .replace(/[^a-z0-9_]/g, '')
         .slice(0, 25);
-      const event = this.lobby.line({ user, name: said.name.slice(0, 40), text: said.text.slice(0, TUNING.chatLineLength) });
+      const text = said.text.slice(0, TUNING.chatLineLength);
+      // A vote and a cheer are anybody's who is in the chat, racing or not, while a race is on.
+      const crowd = this.phase === 'race' && user && !this.lobby.isOut(user) ? parse(text) : null;
+      if (crowd?.command === 'vote') {
+        if (this.vote && now < this.vote.closes && this.vote.cast(user, crowd.choice)) {
+          voted = true;
+          if (this.meter().add(user)) hyped = true;
+        }
+        continue;
+      }
+      if (crowd?.command === 'cheer') {
+        if (this.meter().add(user)) hyped = true;
+        continue;
+      }
+      const event = this.lobby.line({ user, name: said.name.slice(0, 40), text });
       if (!event) continue;
       if (event.type === 'ping') {
         out.push({ type: 'point', marble: event.index });
+        if (this.phase === 'race' && this.meter().add(user)) hyped = true;
         continue;
       }
       this.dirty = true;
@@ -153,6 +270,9 @@ export class Channel {
       if (event.type === 'look' && event.index >= 0) out.push({ type: 'look', user: event.user, look: event.look });
     }
     if (joined.length > 0) out.unshift({ type: 'joined', entrants: joined, left: this.left(now), waiting: this.lobby.waiting.length });
+    // One word on the vote and one on the meter for the lot, however many lines moved them.
+    if (voted && this.vote) out.push({ type: 'vote', ...this.vote.shown(now) });
+    if (hyped && this.hype) out.push({ type: 'hype', ...this.hype.shown() });
     return out;
   }
 
@@ -189,7 +309,8 @@ export class Channel {
       const marble = this.roster.findIndex((e) => e.user === msg.user);
       if (marble >= 0) return [{ type: 'point', marble }];
     }
-    if (msg.type === 'event' && this.phase === 'race') return [{ type: 'event', name: msg.name }];
+    if (msg.type === 'event' && this.phase === 'race') return [this.call(msg.name)];
+    if (msg.type === 'ballot' && this.phase === 'race') return this.openVote(now, true);
     if (msg.type === 'course' && this.phase !== 'race' && typeof msg.query === 'string') return [{ type: 'course', query: msg.query.slice(0, 200) }];
     return [];
   }
@@ -202,7 +323,7 @@ export class Channel {
   stageArrived(now: number): ToStage[] {
     this.report = null;
     if (this.phase === 'lobby') return [this.lobbyAsItStands(now)];
-    if (this.phase === 'race') return [{ type: 'run', round: this.round, roster: this.roster }];
+    if (this.phase === 'race') return this.run();
     if (this.phase === 'result') return this.auto ? this.open(now, this.lobbySeconds) : this.wait();
     return [{ type: 'idle' }];
   }
@@ -214,7 +335,9 @@ export class Channel {
 
   /** The Stage's word on its race. */
   stageReport(report: StageReport, now: number): ToStage[] {
-    this.report = report;
+    // A Stage older than votes says neither of these, and one that is not ours could say anything.
+    const callable = Array.isArray(report.callable) ? EVENTS.filter((name) => report.callable.includes(name)) : [];
+    this.report = { ...report, callable, ahead: Number.isFinite(report.ahead) ? report.ahead : 0 };
     if (Number.isFinite(report.cap) && report.cap >= 1 && report.cap !== this.lobby.cap) {
       this.lobby.cap = Math.min(1000, Math.floor(report.cap));
       this.dirty = true;
@@ -223,8 +346,10 @@ export class Channel {
       this.phase = 'result';
       this.restUntil = now + TUNING.lobbyRestSeconds * 1000;
       this.dirty = true;
+      // A vote still open has nothing left to choose for.
+      this.vote = null;
     }
-    return [];
+    return this.crowd(now);
   }
 
   /** Everything a host is shown. */
@@ -249,6 +374,9 @@ export class Channel {
       raceSeconds: about?.raceSeconds ?? 0,
       home: about?.home ?? 0,
       podium: (about?.podium ?? []).map((marble) => this.roster[marble]?.name || `no. ${marble + 1}`),
+      vote: this.phase === 'race' && this.vote ? this.vote.shown(now) : null,
+      canVote: !this.vote && this.callable().length >= 2,
+      hype: racing && this.hype ? this.hype.shown() : null,
       health: this.report?.health ?? NO_HEALTH,
     };
   }

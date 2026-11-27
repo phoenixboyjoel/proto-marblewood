@@ -11,7 +11,9 @@ import type { Stage } from './render/stage.ts';
 import type { StandingsMessage, TickMessage } from './sim/worker.ts';
 import { chatBox, chip } from './ui/boards.ts';
 import { el, places, scale } from './ui/dom.ts';
+import { hypeMeter } from './ui/hype.ts';
 import { tags, type Tag } from './ui/tags.ts';
+import { voteBoard } from './ui/vote.ts';
 import { swatch } from './yours.ts';
 
 /**
@@ -30,6 +32,9 @@ import { swatch } from './yours.ts';
  * The chat is the stand-in (core/chatters.ts) and, for a visitor at the page, a box to type in
  * as one more viewer. Both are sent to the channel as chat, which is where a real chat will be
  * sent. Every word shown here is a working label: what a viewer reads is TODO(joel).
+ *
+ * In a race the channel may open a vote between crowd events and keeps a hype meter (core/vote.ts).
+ * This page shows both as it is told they stand, and keeps the vote's clock between tellings.
  */
 interface Hooks {
   stage: Stage;
@@ -95,6 +100,13 @@ export class Session {
 
   private readonly sign = el('div', 'mw-panel mw-lobby');
   private readonly chips = el('div', 'mw-panel mw-chips');
+  /** The vote board and the hype meter. Their words are working ones: TODO(joel). */
+  private readonly voteBox = voteBoard(TUNING.voteChoices);
+  private readonly meter = hypeMeter();
+  /** The vote that is open, as the channel last said: when its clock reads nothing and when it closes, by this page's clock. */
+  private voting: { choices: EventName[]; counts: number[]; shuts: number; closes: number } | null = null;
+  /** When a board that says nobody voted is taken down, or 0. */
+  private voteGone = 0;
   /** The visitor's own marble in the race being run, or -1. */
   private watch = -1;
   /** Names over marbles: the visitor's own, whoever is pointed out, and the leaders. */
@@ -108,6 +120,9 @@ export class Session {
 
     // Under the sign, and newest first, so whoever just joined sees their name; what does not fit is cut off at the bottom.
     places().top.append(this.sign, this.chips);
+    // Along the foot, the board over the meter. Not at the top with the signboard: a board wide
+    // enough to read is wider than the room between the strip and the tower.
+    places().foot.append(this.voteBox.el, this.meter.el);
     if (hooks.visitor) this.chatBox();
 
     const remote = hooks.room !== null && ROOM_SERVER !== null;
@@ -171,12 +186,44 @@ export class Session {
     }
   }
 
+  /** Take the vote board and the meter down: there is no race for them to be about. */
+  private noCrowd(): void {
+    this.voting = null;
+    this.voteGone = 0;
+    this.voteBox.hide();
+    this.meter.el.hidden = true;
+  }
+
+  /** The vote board as the vote stands, with what is left on its clock. */
+  private showVote(now: number): void {
+    if (this.voteGone > 0 && now > this.voteGone) {
+      this.voteGone = 0;
+      this.voteBox.hide();
+    }
+    const vote = this.voting;
+    if (!vote) return;
+    // Never closed by the channel, which it would have been seconds ago: the way to it is gone.
+    if (now > vote.closes + 5000) {
+      this.voting = null;
+      this.voteBox.hide();
+      return;
+    }
+    const left = Math.ceil((vote.shuts - now) / 1000);
+    this.voteBox.set(
+      'VOTE',
+      left > 0 ? `${left} s` : 'counting',
+      '!vote 1',
+      vote.choices.map((label, k) => ({ label, count: vote.counts[k] ?? 0 })),
+    );
+  }
+
   /** Do what the channel says. */
   private apply(what: ToStage[]): void {
     const stage = this.hooks.stage;
     const until = (left: number | null): number | null => (left === null ? null : performance.now() + left * 1000);
     for (const msg of what) {
       if (msg.type === 'idle') {
+        this.noCrowd();
         this.hooks.end();
         stage.reset(0);
         this.roster = [];
@@ -188,6 +235,7 @@ export class Session {
         this.sign.textContent = this.idleWords();
       } else if (msg.type === 'lobby') {
         if (this.phase !== 'lobby') {
+          this.noCrowd();
           this.hooks.end();
           stage.reset(0);
           this.fake.opened();
@@ -221,6 +269,7 @@ export class Session {
         this.round = msg.round;
         this.toldOver = false;
         this.pinged.clear();
+        this.noCrowd();
         stage.reset(this.roster.length);
         this.dress();
         const watch = this.roster.findIndex((e) => e.user === this.me);
@@ -237,6 +286,31 @@ export class Session {
         if (this.roster[msg.marble]) this.roster[msg.marble] = { ...this.roster[msg.marble], name: msg.name };
       } else if (msg.type === 'event') {
         if (this.phase === 'race') this.hooks.event(msg.name);
+      } else if (msg.type === 'vote') {
+        if (this.phase !== 'race') continue;
+        // A clock that has run out ran out before now: put a moment ago, or a turn of this page begun
+        // just before this was heard would read a second left on it.
+        const heard = performance.now();
+        const shuts = msg.left > 0 ? heard + msg.left * 1000 : heard - 1000;
+        this.voting = { choices: msg.choices, counts: msg.counts, shuts, closes: Math.max(heard, shuts) + msg.late * 1000 };
+        this.voteGone = 0;
+        this.showVote(heard);
+      } else if (msg.type === 'voted') {
+        const vote = this.voting;
+        this.voting = null;
+        // What it chose goes up on the signboard, and the board comes down for it. Nothing chosen: say so a moment.
+        if (msg.winner || !vote) this.voteBox.hide();
+        else {
+          this.voteBox.set(
+            'VOTE',
+            'no votes',
+            '',
+            vote.choices.map((label, k) => ({ label, count: msg.counts[k] ?? 0 })),
+          );
+          this.voteGone = performance.now() + TUNING.voteShowSeconds * 1000;
+        }
+      } else if (msg.type === 'hype') {
+        if (this.phase === 'race') this.meter.set('HYPE', msg.count, msg.need, msg.fired || msg.count >= msg.need ? 'full' : '!cheer');
       } else if (msg.type === 'course') {
         this.hooks.goto(msg.query);
       } else if (msg.type === 'source') {
@@ -260,6 +334,8 @@ export class Session {
       raceSeconds: racing ? last.tick / TUNING.simHz : 0,
       home: racing ? last.finished : 0,
       podium: racing ? last.podium.slice(0, 3) : [],
+      callable: racing && !last.over ? last.callable : [],
+      ahead: racing ? last.ahead : 0,
       health: this.hooks.health(),
     };
   }
@@ -291,11 +367,17 @@ export class Session {
     // By the clock on the wall: a page that was not looked at for a while has the same chat.
     const dt = Math.min(2, (now - this.lastNow) / 1000);
     this.lastNow = now;
-    if (this.standIn) this.said(this.fake.lines(dt, this.phase !== 'lobby'));
+    const open = this.voting !== null && now < this.voting.closes ? this.voting.choices.length : 0;
+    if (this.standIn) this.said(this.fake.lines(dt, this.phase !== 'lobby', open));
     if (this.local) this.apply(this.local.tick(Date.now()));
 
     const last = this.hooks.tick();
-    if (this.phase === 'race' && last?.over) this.phase = 'result';
+    if (this.phase === 'race' && last?.over) {
+      this.phase = 'result';
+      // The race is over: nothing is left to vote for, and the photo of the finish may want the meter's room.
+      this.noCrowd();
+    }
+    this.showVote(now);
     // The channel is told the moment a race is over, so the next lobby is not kept waiting.
     const over = this.phase === 'result' && !this.toldOver;
     if (over) this.toldOver = true;

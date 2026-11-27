@@ -76,11 +76,18 @@ export class Lobby {
     return lobby;
   }
 
+  /** Whether the host took this viewer out. */
+  isOut(user: string): boolean {
+    return this.out.has(user);
+  }
+
   /** Take a line of chat. Null if it asked for nothing, or for nothing that can be done now. */
   line(line: ChatLine): LobbyEvent | null {
     const said = parse(line.text);
     const name = cleanName(line.name) || cleanName(line.user);
     if (!said || !line.user || !name || this.out.has(line.user)) return null;
+    // A vote and a cheer are the channel's, which has the vote and the meter: nothing of the lobby's.
+    if (said.command === 'vote' || said.command === 'cheer') return null;
     const index = this.entrants.findIndex((e) => e.user === line.user);
     const queued = this.waiting.find((e) => e.user === line.user);
     if (said.command === 'play') {
