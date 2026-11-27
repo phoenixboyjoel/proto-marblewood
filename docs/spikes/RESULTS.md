@@ -3603,6 +3603,43 @@ No change to what a frame costs: the shots are worked out when the window is siz
 - No shot yet for a helix, a bowl, a pool, the balcony, or the finish. The design's spotlight on
   one viewer's marble is not made either.
 
+## The look: wood grain (2026-11-27)
+
+The wood was flat paint: one colour to a board on the floor, one to the walls, the kit's swatches
+on the supports. It read as painted card.
+
+**Made:** grain drawn in the shader over what is already painted (`src/render/grain.ts`). Long
+streaks along the wood, a third of a marble wide and a few units long, over a slower, broader
+grain. It takes the colour up to an eighth either way of what it was painted. No picture of wood
+is loaded. On the course each board has its own grain, running along the board; on a wall it
+runs along the track; on the supports, banners, trees and nothing else of the kit, up and down.
+
+- The first strength tried (a twelfth either way) could be seen on the supports and hardly at
+  all on the floor. The one kept is half as strong again.
+- The fine grain fades out where a streak is under about two dots of the picture wide, so from
+  across the room only the broad grain is drawn.
+- The moving pieces, the gates, the pegs and the stands have none. The grain is placed by where a
+  thing is in the room, so on a moving piece it would stay still while the piece went through it.
+
+**Cost**, `wide`, 300 marbles, 1920x1080, two runs each way made together: the page's side 0.7 to
+0.8 ms at the median without it and 0.8 with it (95th 1.1 to 1.3, and 1.2). Nothing to tell
+apart.
+- **This is the change that card cannot speak for.** The grain is sums done for every dot of
+  wood in the picture, which is most of the picture, and that is what a weak or built-in card is
+  slow at. `?grain=0` is there for that.
+
+Seen as stills: `machines` near and at its opening, `grand`, `torrent`, the kit look (which has
+none, as meant). No error in the console.
+
+**Not verified:**
+- **Nothing was watched moving.** Grain is the kind of fine pattern that crawls as a camera
+  moves; the fade is meant to stop that and stills cannot show whether it does.
+- Through a stream: fine detail on the floor under every marble is more for the video to carry.
+- A weak card, as above.
+- The strength and the size are mine, from screenshots.
+- The pegs and the moving pieces are flat paint beside grained wood. Seen in passing, not judged.
+- Heats, endurance, relay, rafts, the regatta, the editor's race and the front page.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

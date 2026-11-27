@@ -233,6 +233,15 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     track knows of itself (the marks `loop`, `corkscrew` and `jump` that those pieces leave, and
     the gates), never from a name an author gave a piece: a new showpiece gets its shot by a rule
     in `shots.ts`. `?shots=0` keeps the camera with the leaders all race.
+30. **Wood grain is drawn in the shader, over the paint** (`src/render/grain.ts`, numbers in
+    `grain` in `tuning.ts`). There is no picture of wood: the grain is worked out from where a
+    point of the surface is, so the course needs no texture coordinates, which it does not have.
+    Each face of the course says which way its grain runs and which board it is of (`aGrain` and
+    `aPlank`, set in `paintedCourse`): along a board on the floor, along the track on a wall.
+    The fine grain is left out where a streak would be under about two dots of the picture wide.
+    **Nothing that moves is grained**: the grain is placed by where a thing stands in the room,
+    and a moving piece would pass through its own grain. Only the wooden look has it.
+    `?grain=0` leaves the wood as flat paint.
 
 ## Commands
 
@@ -249,7 +258,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
   `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have,
   `?chat=fake` for a lobby filled from a stand-in chat, race after race, whose viewers also vote, cheer and play their cards (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?ui=1.2` to draw what the Stage puts over the race that much bigger, `?tower=left|off` for the list of the first ten down the left or not at all, `?look=kit` for
-  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?drawtime=1` to
+  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?grain=0` for the wood as flat paint, `?drawtime=1` to
   time each frame's drawing and `?size=1920x1080` to draw at that many pixels whatever the
   window's size: see Debugging)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`
