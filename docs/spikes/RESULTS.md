@@ -2884,8 +2884,7 @@ from a viewer who had voted in an earlier vote of the same race was answered 204
 showed. The same sequence run twice more counted it, and so did every other mock vote, about 75
 in all. The channel alone counts it in the scratch script.
 
-**Not deployed.** The room on Cloudflare and the site are as they were. Until the room is
-deployed a real chat's votes do nothing, and until the site is, a Stage shows neither piece.
+**Not deployed** when this was written. It has been since: the next section.
 
 **Not verified:**
 - **A real Twitch chat.** Only the stand-in and the mock.
@@ -2903,6 +2902,40 @@ deployed a real chat's votes do nothing, and until the site is, a Stage shows ne
   each Deck. Not measured.
 - **Frame rate, OBS, a phone**, as for the rest of the stream screen. The board and the meter
   were seen in the browser pane at 1024x768 and on the sheet.
+
+## Votes and the hype meter are deployed, and the live room found a fault (2026-11-26)
+
+On Joel's word: the room (version `79b31062`) and the site (`index-BNRageDt.js`), from commit
+`b832ddf`.
+
+**A race on the live site through the live room**, from a Deck and a Stage in Chrome, a new room,
+156 marbles from the stand-in chat: the board and the meter came up in wood over the race; a
+vote opened 14 s in, counted to 18 against 49 with late votes still landing while it read
+"counting", and closed; the meter filled to 78 of 78. No error in the Stage's console from when
+it was first read.
+
+**The fault: the meter's event was called over the vote's winner, and lost.** The moment the
+vote closed and its winner was called, the Deck read that the meter had called its event too.
+The channel had taken the Stage's next report, made before the Stage had heard the winner
+called, as saying something could still be called. The Stage refuses a second event while one
+is up, so the meter was spent on nothing. The same out-of-date report could open a vote over an
+event. With the channel in the page, and on the local room, the report is not that late, and
+neither showed it.
+
+**Fixed, and the fix is not deployed.** After it has an event called, the channel takes nothing
+as callable for `eventHeardSeconds` (3 s). Checked in a scratch script, ten things: a report
+made before the Stage heard calls nothing and opens nothing; the meter calls its event once the
+first has cooled; a host's own call is covered too. The live room still has the fault until it
+is deployed again.
+
+**Also seen:** the vote opened 14 s into the live race, where it opened about 6 s in on the dev
+server. The Stage's reckoning of how long until the first marble is home goes by the leader's
+pace so far, which is fast off the start pad and slow at the first gate, so early in a race it
+says too little. A vote opens later than it could; none opens too late.
+
+**Not verified:** a real Twitch chat on the live room; the signboard after the live vote (not
+looked at in time); the fix on the live room; frame rate, OBS, a phone. The room `votelive1126`
+made for this is still on Cloudflare, idle, with eleven made-up viewers waiting in it.
 
 ## Not done
 

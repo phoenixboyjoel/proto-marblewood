@@ -151,7 +151,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     second it says which events it could call (`Race.canCall`) and how long it reckons until the
     first marble is home; the channel opens a vote between two or more of those, by itself only
     with room left for a whole vote, or when the Deck asks (`ballot`, which is not the `vote` the
-    channel tells a Stage). **A vote has two ends**: when its clock on the Stage reads nothing,
+    channel tells a Stage). After it has an event called, the channel takes nothing as callable
+    for `eventHeardSeconds`: the Stage's word is a second old, and on the live room a full meter
+    called its event over a vote's winner and lost it. **A vote has two ends**: when its clock on the Stage reads nothing,
     and `voteLateSeconds` later, when votes stop being counted, since a viewer sees the Stage
     late. One vote a viewer, anybody in the chat; a later one takes the place of an earlier.
     The meter counts a viewer once a race and fires once a race, or a few people could fill it
