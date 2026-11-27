@@ -3290,8 +3290,8 @@ the hold; at 73 s all of it going down the pegboard together, which is a picture
 got.
 
 **The course is in `courses/`, so it is on the front page of the dev server, and would be on the
-site at the next deploy.** Whether it takes `wide`'s place, stands beside it, or stays a trial is
-Joel's.
+site at the next deploy.** It stands beside `wide` and does not take its place: Joel's choice,
+2026-11-27. `wide` is still the course a Stage opens on and its records are as they were.
 
 **Not verified:**
 - **Nobody watched it as a race.** Whether 23 seconds of waiting is a lull or a gathering, and
