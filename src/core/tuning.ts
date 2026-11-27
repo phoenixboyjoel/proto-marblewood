@@ -330,6 +330,32 @@ export const TUNING = {
   chatDressShare: 0.3,
   chatPing: 0.004,
   chatChatter: 1.2,
+  /**
+   * A vote between crowd events (src/core/vote.ts). How many are offered; how long its clock runs
+   * on the Stage, and how long after that votes are still counted, since a viewer sees the Stage
+   * 2 to 10 seconds late; how far into a race the first may open; and how long a vote nobody
+   * voted in says so. One opens only when the Stage reckons the first marble is further from
+   * home than a whole vote and its event's announcement take.
+   */
+  voteChoices: 3,
+  voteSeconds: 15,
+  voteLateSeconds: 8,
+  voteFirstSeconds: 5,
+  voteShowSeconds: 3,
+  /**
+   * The hype meter: full when this share of the field's number of different viewers have done
+   * something in the race, and never at fewer than hypeLeast, or five people could fill it. At
+   * 0.25 the stand-in chat filled it with the votes of its first vote, 13 s into a race. Neither
+   * number has been set against a real chat.
+   */
+  hypeShare: 0.5,
+  hypeLeast: 5,
+  /**
+   * The stand-in chat and a vote: the chance each second that a viewer who has not voted in the
+   * open vote does, and that one who has not cheered in this race does.
+   */
+  chatVote: 0.03,
+  chatCheer: 0.004,
   /** How many marbles a split shows, and for how long. */
   splitRows: 5,
   splitShowSeconds: 6,

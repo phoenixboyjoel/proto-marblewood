@@ -272,6 +272,90 @@
   opacity: 0.8;
 }
 
+/*
+ * The vote board: what the crowd is choosing between, how each stands, and how long is left. And
+ * the hype meter. A bar is never the only word on anything: its count is written beside it.
+ */
+.mw-vote {
+  width: min(calc(var(--u) * 680px), 88vw);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 4px);
+  padding: calc(var(--u) * 12px) calc(var(--u) * 10px) calc(var(--u) * 10px);
+}
+.mw-vote-head {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 20px);
+  padding: 0 calc(var(--u) * 6px) calc(var(--u) * 4px);
+  margin-bottom: calc(var(--u) * 4px);
+  border-bottom: calc(var(--u) * 3px) solid var(--wood);
+  white-space: nowrap;
+}
+.mw-vote-head > b,
+.mw-hype > b {
+  font: 700 calc(var(--u) * 34px) / 1.1 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* The clock is in the figures' face: it counts down, and the signs' digits are not all one width. */
+.mw-vote-head > .mw-figure {
+  flex: 1;
+  font-size: calc(var(--u) * 30px);
+}
+/* How to take part. It is what a viewer has to be able to read, so it is in full ink. */
+.mw-hint {
+  font: 700 calc(var(--u) * 26px) / 1.1 var(--font-name);
+}
+.mw-vote-row {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 46px) minmax(0, 1fr) calc(var(--u) * 230px) calc(var(--u) * 60px);
+  align-items: center;
+  gap: calc(var(--u) * 12px);
+  height: calc(var(--u) * 42px);
+  padding: 0 calc(var(--u) * 10px) 0 0;
+  border-radius: calc(var(--u) * 8px);
+  background: var(--paper-light);
+}
+.mw-vote-row .mw-name {
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.mw-vote-row .mw-gap {
+  text-align: right;
+  font-size: calc(var(--u) * 26px);
+  color: var(--ink);
+}
+.mw-bar {
+  display: block;
+  box-sizing: border-box;
+  height: calc(var(--u) * 22px);
+  border: calc(var(--u) * 2px) solid var(--wood);
+  border-radius: 999px;
+  background: var(--field);
+  overflow: hidden;
+}
+.mw-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--wood-dark);
+  transition: width 0.3s;
+}
+.mw-hype {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 18px);
+  padding: calc(var(--u) * 8px) calc(var(--u) * 22px);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.mw-hype .mw-bar {
+  width: min(calc(var(--u) * 420px), 30vw);
+}
+.mw-hype .mw-figure {
+  font-size: calc(var(--u) * 26px);
+}
+
 /* The split board. */
 .mw-board {
   min-width: calc(var(--u) * 360px);

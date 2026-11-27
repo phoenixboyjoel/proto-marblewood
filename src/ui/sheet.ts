@@ -3,10 +3,12 @@ import { TUNING } from '../core/tuning.ts';
 import { swatch } from '../yours.ts';
 import { cell, chatBox, chip, linkButton, photoFrame, signboard, splitBoard } from './boards.ts';
 import { dot, dress, el, places, typeFaces } from './dom.ts';
+import { hypeMeter } from './hype.ts';
 import { strip } from './strip.ts';
 import { tags } from './tags.ts';
 import { titleCard } from './title.ts';
 import { tower, type TowerRow } from './tower.ts';
+import { voteBoard } from './vote.ts';
 
 /**
  * The UI sheet (ui.html): every piece the Stage puts over a race, with made-up data, on a
@@ -19,8 +21,8 @@ import { tower, type TowerRow } from './tower.ts';
  */
 const NAMES = ['JollyFerret', 'CobaltThimble', 'NimbleFerret13', 'PluckyRook71', 'FrostyLantern', 'LuckyOsprey26', 'DustyFerret', 'QuietPickle33', 'SunnyLantern16', 'HazelOtter12', 'a_very_long_viewer_name25', 'SaltyAcorn48', 'TidyBramble98', 'GentleSparrow', 'MossyQuill', 'AmberNettle85', 'VelvetComet', 'RustyThimble', 'WoollyPebble74', 'BriskAcorn93'];
 const worn = (k: number): string => swatch(PRESETS[k % PRESETS.length].look);
-type Scene = 'race' | 'finish' | 'lobby';
-const SCENES: Scene[] = ['race', 'finish', 'lobby'];
+type Scene = 'race' | 'vote' | 'finish' | 'lobby';
+const SCENES: Scene[] = ['race', 'vote', 'finish', 'lobby'];
 const SIZES: [number, number][] = [
   [1920, 1080],
   [1280, 720],
@@ -63,9 +65,23 @@ function fill(frame: HTMLElement): void {
   list.set(rows, { place: 57, swatch: worn(3), name: 'you', gap: home ? '74.9 s' : '+212', home, you: true });
   at[side].append(list.el);
 
-  const sign = signboard();
-  sign.set(home ? '' : 'tailwind ...', !home);
-  at.top.append(sign.el);
+  // A vote and the signboard are never up together: what a vote chooses goes on the signboard after it.
+  // The board is along the foot, over the meter: at the top it is wider than the room between the strip and the tower.
+  if (scene === 'vote') {
+    const vote = voteBoard(TUNING.voteChoices);
+    vote.set('VOTE', '12 s', '!vote 1', [
+      { label: 'tailwind', count: 41 },
+      { label: 'lowGravity', count: 14 },
+      { label: 'flood', count: 127 },
+    ]);
+    const meter = hypeMeter();
+    meter.set('HYPE', 38, 75, '!cheer');
+    at.foot.append(vote.el, meter.el);
+  } else {
+    const sign = signboard();
+    sign.set(home ? '' : 'tailwind ...', !home);
+    at.top.append(sign.el);
+  }
 
   if (home) {
     const result = el('div', 'mw-panel mw-results');
