@@ -427,17 +427,19 @@ export class Session {
 
   /**
    * Once a frame: put the names where their marbles are. Most wanted first, since one that would
-   * lie on another is moved up or left out: the visitor's own until it is home, whoever asked to
-   * be pointed out, and the leaders. `standing` is where each marble's place is read from.
+   * lie on another is moved up or left out: the visitor's own until it is home, the leaders, and
+   * whoever was pointed out, the newest first. The leaders before those pointed out is Joel's
+   * choice (2026-11-26): the other way, a leader in a pack had no name. `standing` is where each
+   * marble's place is read from.
    */
   frame(last: TickMessage | null, standing: StandingsMessage | null): void {
     this.shown.length = 0;
     if ((this.phase === 'race' || this.phase === 'result') && last) {
       const mine = this.watch >= 0 && !last.watched?.home ? [this.watch] : [];
       const leaders = last.leaders.slice(0, TUNING.namedLeaders);
-      // No more than pingMax of those pointed out, the newest: or enough of them would leave the leaders no names.
-      const pointed = [...this.pinged.keys()].slice(-TUNING.pingMax);
-      for (const marble of new Set([...mine, ...pointed, ...leaders])) {
+      // No more than pingMax of those pointed out, the newest of them first.
+      const pointed = [...this.pinged.keys()].slice(-TUNING.pingMax).reverse();
+      for (const marble of new Set([...mine, ...leaders, ...pointed])) {
         const name = this.name(marble);
         if (!name || !this.hooks.stage.screenOf(marble, this.at)) continue;
         // A leader's place is this tick's: the standings are a quarter of a second old, and a pack changes places faster.
