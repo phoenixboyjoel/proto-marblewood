@@ -111,10 +111,17 @@ export class Stage {
   private readonly line: FinishLine | null;
   private readonly photoMarbles: THREE.InstancedMesh;
   private readonly photoCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60);
+  /** The sun, when it casts shadows, and which way it lies: towards it, and across and up as it sees the ground. */
+  private sun: THREE.DirectionalLight | null = null;
+  private readonly sunFrom = new THREE.Vector3();
+  private readonly sunAcross = new THREE.Vector3();
+  private readonly sunUp = new THREE.Vector3();
   private readonly rings: THREE.Mesh[] = [];
   private photoOn = false;
+  /** The middle of the photo, on the line. */
+  private readonly photoAt = new THREE.Vector3();
 
-  constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string, stands = true, look: Look = 'wood') {
+  constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string, stands = true, look: Look = 'wood', shadows = true) {
     this.count = count;
     this.active = count;
     this.drawn = new Float32Array(count * 3);
@@ -144,12 +151,33 @@ export class Stage {
     sun.position.set(6, 14, -4);
     sun.layers.enable(1);
     this.scene.add(sun);
+    if (shadows) {
+      // The sun casts shadows; the sky's light does not, so a shadow is the sky's colour and not black.
+      this.renderer.shadowMap.enabled = true;
+      // Drawn once a frame, when `light` says: the photo of the finish is a second picture of the same frame.
+      this.renderer.shadowMap.autoUpdate = false;
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(TUNING.shadowMapSize, TUNING.shadowMapSize);
+      sun.shadow.camera.near = 1;
+      sun.shadow.camera.far = TUNING.shadowFrom * 2 + TUNING.shadowMost;
+      // Enough that a floor does not shade itself in stripes, little enough that a marble's shadow still meets it.
+      sun.shadow.bias = -0.0004;
+      sun.shadow.normalBias = 0.03;
+      sun.shadow.radius = 2;
+      this.scene.add(sun.target);
+      this.sunFrom.copy(sun.position).normalize();
+      this.sunAcross.crossVectors(new THREE.Vector3(0, 1, 0), this.sunFrom).normalize();
+      this.sunUp.crossVectors(this.sunFrom, this.sunAcross);
+      this.sun = sun;
+    }
 
     const course = new THREE.Mesh(paintedCourse(track, look), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, flatShading: true }));
     course.layers.enable(1);
     this.scene.add(course);
     // The kit's own models, round the course. They arrive when they have loaded; the race does not wait.
-    dress(this.scene, track, seed, look).catch((error) => console.warn('The course is not dressed:', error));
+    dress(this.scene, track, seed, look)
+      .then(() => this.shade())
+      .catch((error) => console.warn('The course is not dressed:', error));
 
     // The finish line, painted on the floor.
     if (track.line) {
@@ -276,7 +304,10 @@ export class Stage {
     if (track.pegs.length > 0) {
       // Pegs are the kit's bollards. Plain posts stand in if the model cannot be had.
       bollards(track.pegs, look)
-        .then((posts) => this.scene.add(posts))
+        .then((posts) => {
+          this.scene.add(posts);
+          this.shade();
+        })
         .catch(() => {
           const first = track.pegs[0];
           const posts = new THREE.InstancedMesh(
@@ -287,6 +318,7 @@ export class Stage {
           const m = new THREE.Matrix4();
           track.pegs.forEach((peg, i) => posts.setMatrixAt(i, m.makeTranslation(peg.pos[0], peg.pos[1], peg.pos[2])));
           this.scene.add(posts);
+          this.shade();
         });
     }
     for (const gate of track.gates) {
@@ -334,6 +366,7 @@ export class Stage {
           group.clear();
           group.add(piece);
         });
+        this.shade();
       })
       .catch((error) => console.warn('The moving pieces keep their plain shapes:', error));
 
@@ -345,6 +378,7 @@ export class Stage {
     for (const sample of track.samples) box.expandByPoint(this.aim.set(sample.pos[0], sample.pos[1], sample.pos[2]));
     box.getBoundingSphere(this.whole);
     this.look.copy(this.whole.center);
+    this.shade();
   }
 
   resize(width: number, height: number): void {
@@ -501,6 +535,7 @@ export class Stage {
     // Looking straight down, with the race running left to right.
     cam.up.set(line.dir[2], 0, -line.dir[0]);
     cam.lookAt(x, line.pos[1], z);
+    this.photoAt.set(x, line.pos[1], z);
   }
 
   /** Show each gate's bar while it is down. */
@@ -544,6 +579,7 @@ export class Stage {
         this.mast.makeTranslation(0, hy + 0.3, -hz * 0.35);
         this.scene.add(this.sails);
       }
+      this.shade();
     }
     const d = this.dummy;
     for (let r = 0; r < n; r++) {
@@ -719,7 +755,53 @@ export class Stage {
   }
 
   /** Draw the frame: the race, and over a corner of it the photo of the finish while that is up. */
+  /**
+   * Have everything solid cast a shadow and take one. Called again whenever a model arrives.
+   * Solid is told by what a thing is drawn with: the course, the models, the marbles are lit
+   * (MeshStandardMaterial). What is flat paint or drawn over the picture (the line, a pad's patch,
+   * the rings and pointers, a card's shell, water) is not, and does neither.
+   */
+  private shade(): void {
+    if (!this.sun) return;
+    this.scene.traverse((thing) => {
+      const mesh = thing as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const lit = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).every((m) => (m as THREE.MeshStandardMaterial).isMeshStandardMaterial && !m.transparent);
+      mesh.castShadow = lit;
+      mesh.receiveShadow = lit;
+    });
+  }
+
+  /**
+   * Lay the sun's shadow picture over the ground round `at`, wide enough for a camera standing
+   * `off` from it. Its size goes up in steps and its middle moves a whole dot at a time: moved
+   * smoothly, every shadow's edge would crawl. The shadows are then drawn afresh by the next
+   * picture taken, with whatever that picture's camera can see.
+   */
+  private light(at: THREE.Vector3, off: number): void {
+    const sun = this.sun;
+    if (!sun) return;
+    const want = Math.min(TUNING.shadowMost, Math.max(TUNING.shadowLeast, off * TUNING.shadowReach));
+    const half = Math.min(TUNING.shadowMost, TUNING.shadowLeast * 1.25 ** Math.ceil(Math.log(want / TUNING.shadowLeast) / Math.log(1.25)));
+    const picture = sun.shadow.camera;
+    if (picture.right !== half) {
+      picture.left = -half;
+      picture.right = half;
+      picture.top = half;
+      picture.bottom = -half;
+      picture.updateProjectionMatrix();
+    }
+    const dot = (half * 2) / TUNING.shadowMapSize;
+    const across = Math.round(at.dot(this.sunAcross) / dot) * dot;
+    const up = Math.round(at.dot(this.sunUp) / dot) * dot;
+    sun.target.position.set(0, 0, 0).addScaledVector(this.sunAcross, across).addScaledVector(this.sunUp, up).addScaledVector(this.sunFrom, at.dot(this.sunFrom));
+    sun.position.copy(sun.target.position).addScaledVector(this.sunFrom, TUNING.shadowFrom);
+    sun.target.updateMatrixWorld();
+    this.renderer.shadowMap.needsUpdate = true;
+  }
+
   private present(): void {
+    this.light(this.look, this.camera.position.distanceTo(this.look));
     const from = this.timed ? performance.now() : 0;
     const gl = this.renderer.getContext() as WebGL2RenderingContext;
     if (this.timed && this.cardClock === undefined) this.cardClock = (gl.getExtension('EXT_disjoint_timer_query_webgl2') as typeof this.cardClock) ?? null;
@@ -739,6 +821,9 @@ export class Stage {
     }
     this.renderer.render(this.scene, this.camera);
     if (this.photoOn) {
+      // The photo is of an earlier moment, so it has shadows of its own: of its marbles where they
+      // were, and not of the marbles going over the line now.
+      this.light(this.photoAt, 0);
       const r = this.photoRect();
       const bottom = this.height - r.top - r.height;
       this.renderer.setScissorTest(true);

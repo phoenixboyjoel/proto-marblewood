@@ -121,7 +121,8 @@ document.documentElement.classList.toggle('mw-readout', showHud);
 
 const track = course ? buildCourseData(course) : buildScenario(scenario);
 // A raft race and a regatta seat nobody: their finishers are rafts and boats, not marbles.
-const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scenario !== 'regatta', look);
+// ?shadows=0 draws the race without shadows, as it was before there were any.
+const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scenario !== 'regatta', look, params.get('shadows') !== '0');
 // ?drawtime=1 has each frame timed with the graphics card made to finish it: `stats().draw`. For measuring only.
 stage.timed = params.get('drawtime') === '1';
 // A visitor from the front page has a marble of their own in the field: one of the marbles, picked

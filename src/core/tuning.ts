@@ -401,6 +401,18 @@ export const TUNING = {
   tagLift: 30,
   uiMinScale: 0.5,
   /**
+   * Shadows (src/render/stage.ts). One sun casts them, into a square picture shadowMapSize across
+   * that is laid over the ground round where the camera is looking: shadowReach times as far
+   * across, each way, as the camera stands from it, never under shadowLeast nor over shadowMost.
+   * A marble is 0.4 across, so at the least a marble's shadow is 25 dots of the picture wide and at
+   * the most 4. shadowFrom is how far off the sun is put, which only has to clear the course.
+   */
+  shadowMapSize: 2048,
+  shadowReach: 1.1,
+  shadowLeast: 16,
+  shadowMost: 96,
+  shadowFrom: 150,
+  /**
    * A loop is one turn about a level axis, and a corkscrew is the same thing wound tighter,
    * stretched along its axis and turned more than once. Each turn moves the track loopAdvance
    * (or corkscrewAdvance) along the axis, which is what takes the way out past the way in. Both
