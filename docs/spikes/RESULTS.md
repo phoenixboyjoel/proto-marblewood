@@ -3719,6 +3719,59 @@ the track is waiting behind it. Tried on `wide`, three races, same seeds:
 - Not looked at: the one 59.7 ms step seen in one race in Node, the rattle between the sides of a
   trough, marble on marble bounce, and whether marbles roll as fast as they travel.
 
+## Physics: a trial of heavier gravity (2026-11-27)
+
+Joel asked to see a heavier gravity behind a switch.
+
+**Gravity cannot be changed alone.** A jump's take-off speed is a number of its own (5.5), and at
+that speed a marble carries 2.2 units over a gap that needs 1.9; at twice the gravity it carries
+1.6 and falls short. The shake, the Hop and Boost cards, the water's speed, the lift and the
+moving pieces' periods are numbers of their own too.
+
+**Changed in step with everything else, a heavier gravity is the same race played faster.** If
+gravity is N times, every speed the square root of N times and every wait divided by that, each
+marble goes exactly where it went before, sooner. So the trial changes nothing in the simulation:
+`?gravity=N` on the Stage runs it the square root of N times as fast, and draws between its ticks
+at that pace. No course can break and no recorded result moves.
+
+| `?gravity=` | Pace | A marble falls its own width in | `wide`, last marble home |
+|---|---|---|---|
+| 1 (as it is) | 1 | 0.29 s | 95 s |
+| 2 | 1.41 | 0.20 s | 67 s |
+| 3 | 1.73 | 0.16 s | 55 s |
+| 4 | 2 | 0.14 s | 48 s |
+| a real 16 mm marble (25) | 5 | 0.06 s | 19 s |
+
+The last column is the 95 s divided by the pace, not a race run.
+
+**Whether the simulation keeps up**, `wide`, in Chrome on this machine, ticks done in 20 s
+against ticks wanted:
+
+| | Step, median | Ticks done |
+|---|---|---|
+| 300 marbles, as it is | 5.0 ms | 99% |
+| 300, twice | 5.1 ms | 99% |
+| 300, three times | 4.9 ms | 95% |
+| 300, four times | 4.9 ms | 81% |
+| 300, four times, the simd build (`&engine=simd`) | 3.8 ms | 95% |
+| 100, four times | 1.8 ms | 98% |
+
+- **Twice the gravity holds with a full field. Four times does not**: at that pace a tick has
+  8.3 ms and a step takes 5, in a browser. To look at four times, use `&n=100`.
+- So a real marble's gravity is out of reach for 300 marbles at any setting of this trial, and
+  would be whatever was done to the numbers: the work to be done each second is the same.
+
+**Not verified:**
+- **Nobody has watched it.** This is a switch made so that Joel can.
+- How smooth it is. Past a pace of about 1.5 the ticks reach the page in twos, and the page
+  draws between them as if they came evenly. Not looked at.
+- The Stage's clock, the split times and the times on the tower count the simulation's seconds,
+  so with the trial on they run fast. A lobby, a vote, how long a shot or a card's flash is held,
+  and the water's picture and sound keep to real seconds and do not speed up with the race.
+- What a race would need if a heavier gravity were kept: every number of speed and time in
+  `tuning.ts` and in every course moved in step, or the pace kept as it is here and the clock
+  made to count real seconds. Not started.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

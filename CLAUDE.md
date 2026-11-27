@@ -251,6 +251,14 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     is told from where the two are, not from how far round each has got, which is only known to
     the nearest sample. `--shake all` on `npm run race`, and `?shake=all` on the Stage, are the
     shake as it was. **Every result recorded before 2026-11-27 was raced with the old shake.**
+32. **Gravity, every speed and every wait are one choice.** Gravity is 9.81 units and a marble
+    0.4 across, so everything falls five times as slowly as a real marble its size. Change
+    gravity alone and the jumps fall short (a jump's speed, the shake, the cards and the water's
+    speed are all numbers of their own). Change all of them in step and nothing about the race
+    changes but how fast it is played: twice the gravity is the same race at 1.41 times the pace.
+    So `?gravity=N` on the Stage is a trial that changes nothing in the simulation: it runs it
+    the square root of N times as fast. It is for looking at, not a setting: the Stage's clock
+    runs fast with it, and four times is more than 300 marbles keep up with here.
 
 ## Commands
 
@@ -267,7 +275,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
   `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have,
   `?chat=fake` for a lobby filled from a stand-in chat, race after race, whose viewers also vote, cheer and play their cards (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?ui=1.2` to draw what the Stage puts over the race that much bigger, `?tower=left|off` for the list of the first ten down the left or not at all, `?look=kit` for
-  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?drawtime=1` to
+  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?gravity=2` to see the race as it would be with twice the gravity (rule 32), `?drawtime=1` to
   time each frame's drawing and `?size=1920x1080` to draw at that many pixels whatever the
   window's size: see Debugging)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`
