@@ -147,6 +147,8 @@ export class Race {
   netsUsed = 0;
   /** EFFECT bits per marble, for drawing. Refreshed every tick. */
   readonly effects: Uint8Array;
+  /** EFFECT bits per marble: the cards it has armed that have not fired yet. For drawing: nothing here reads it. */
+  readonly armedBits: Uint8Array;
   /**
    * How much of each marble is under water this tick, 0 dry to 255 right under. For whoever
    * draws the race (a splash as it goes in, a wake while it is in); the race itself reads `submerged`.
@@ -282,6 +284,7 @@ export class Race {
     this.capSeconds = options.capSeconds ?? TUNING.raceCapSeconds;
     this.drainSeconds = options.drainSeconds ?? 0;
     this.effects = new Uint8Array(this.count);
+    this.armedBits = new Uint8Array(this.count);
     this.wet = new Uint8Array(this.count);
     const sp = track.spawn;
     const up: V3 = [0, 1, 0];
@@ -503,6 +506,7 @@ export class Race {
   setLoadout(i: number, cards: CardName[]): void {
     this.loadouts[i] = cards.slice(0, CARDS_PER_RACE);
     this.armed[i] = [];
+    this.armedBits[i] = 0;
   }
 
   /** Arm one of a marble's cards. It fires at the next marker the marble rolls over. Each card is played once. */
@@ -511,6 +515,7 @@ export class Race {
     if (held < 0) return false;
     this.loadouts[i].splice(held, 1);
     this.armed[i].push(card);
+    this.armedBits[i] |= EFFECT[card];
     return true;
   }
 
@@ -533,7 +538,11 @@ export class Race {
       if (racing && this.markersPassed[i] < markers.length && st.remaining <= markers[this.markersPassed[i]]) {
         this.markersPassed[i]++;
         const card = this.armed[i].shift();
-        if (card) this.fire(i, card, st.remaining - lead);
+        if (card) {
+          // Two of the same card armed: one has fired, one has not.
+          if (!this.armed[i].includes(card)) this.armedBits[i] &= ~EFFECT[card];
+          this.fire(i, card, st.remaining - lead);
+        }
       }
       if (this.massKind[i] && this.tick >= this.massUntil[i]) {
         this.colliders[i].setDensity(TUNING.marbleDensity);
