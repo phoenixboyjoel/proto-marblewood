@@ -30,8 +30,6 @@ const SIZES: [number, number][] = [
 let scene: Scene = 'race';
 let safe = true;
 let side: 'left' | 'right' = 'right';
-/** Which of the two faces tried for signs is shown. */
-let lilita = false;
 
 function fill(frame: HTMLElement): void {
   const at = places(frame);
@@ -127,10 +125,6 @@ function draw(): void {
     button('5% margin', safe, () => (safe = !safe)),
     button(`tower ${side}`, false, () => (side = side === 'left' ? 'right' : 'left')),
     button('wood', document.documentElement.classList.contains('wood'), () => document.documentElement.classList.toggle('wood')),
-    button(lilita ? 'signs in Lilita One' : 'signs in Fredoka', false, () => {
-      lilita = !lilita;
-      document.documentElement.style.setProperty('--font-display', `'Marblewood Display${lilita ? ' B' : ''}', system-ui, sans-serif`);
-    }),
   );
   sheet.replaceChildren(bar);
   // The big one is fitted to the window; the small ones are their own size, pixel for pixel.
@@ -149,7 +143,7 @@ function draw(): void {
   }
 }
 // The wooden pieces, if this machine has them, and then the sheet either way.
-typeFaces(true);
+typeFaces();
 void dress().then(draw);
 window.addEventListener('resize', draw);
 // Sizes on the sheet are measured once a face has come.

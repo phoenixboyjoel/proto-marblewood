@@ -2806,7 +2806,7 @@ the other corner.
 - **The type through a stream.** The faces are in (`public/fonts`, SIL OFL, each with its
   licence): Fredoka for signs, Nunito for names, Inter for figures. Measured in a browser: Inter's
   and Nunito's digits are all one width, Fredoka's are not, so nothing that counts is in it.
-  Lilita One is there to be tried for signs on the sheet; which is kept is Joel's.
+  Fredoka for the signs is Joel's choice, over Lilita One, which was tried on the sheet and taken out.
 
 ## Not done
 

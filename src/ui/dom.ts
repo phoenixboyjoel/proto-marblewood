@@ -63,18 +63,15 @@ export async function dress(root: HTMLElement = document.documentElement): Promi
  * The Stage's own type, from public/fonts, where each face has its licence beside it (SIL OFL):
  * Fredoka for signs and titles, Nunito for names, Inter for clocks and figures, whose digits are
  * all one width. They are asked for from this site and no other, and only when something is
- * written in them. A name in letters none of them has is in the system's type.
- *
- * `second` also adds Lilita One, the other face tried for signs, as 'Marblewood Display B': the
- * sheet shows both. Which is kept is TODO(joel).
+ * written in them. A name in letters none of them has is in the system's type. Fredoka for the
+ * signs is Joel's choice on 2026-11-26, over Lilita One.
  */
-export function typeFaces(second = false): void {
+export function typeFaces(): void {
   const face = (family: string, file: string, unicodeRange?: string): void => {
     // One weight of each is here, so it stands for every weight: a browser asked for a bolder one would smear this one.
     document.fonts.add(new FontFace(family, `url("${new URL(`./fonts/${file}`, document.baseURI).href}")`, { weight: '100 900', display: 'swap', ...(unicodeRange ? { unicodeRange } : {}) }));
   };
   face('Marblewood Display', 'fredoka-600.woff2');
-  if (second) face('Marblewood Display B', 'lilita-one-400.woff2');
   face('Marblewood Name', 'nunito-800.woff2', 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212');
   face('Marblewood Name', 'nunito-800-cyrillic.woff2', 'U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116');
   face('Marblewood Figure', 'inter-700.woff2');
