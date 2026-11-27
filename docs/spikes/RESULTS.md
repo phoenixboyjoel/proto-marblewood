@@ -3043,6 +3043,19 @@ leaders first would keep them, at the cost of a viewer's own pointed-out name: n
 **Not verified:** a real Twitch chat; a card seen firing on the live Stage; a person playing a
 card; frame rate, OBS, a phone. The room `votelive1126` is still on Cloudflare, idle.
 
+## The leaders' names come first (2026-11-26)
+
+Joel's choice, after the live race above: a leader's name is placed before the names of marbles
+pointed out, and among those the newest is placed first. A visitor's own is still first of all.
+
+Seen in a race from the stand-in chat on the dev server, 167 marbles, at 11 s, 18 s and 26 s: the
+first three all had their names each time, the last with the front of the field level and a
+pointed-out name stacked under them. No error in the console.
+
+**Not deployed**: the site still places pointed-out names first. The room is not concerned.
+**Not verified:** a pointed-out viewer now loses their name where it would lie over three
+others, leaders among them; how often that happens with a real chat is not known.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

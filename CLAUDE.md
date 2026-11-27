@@ -167,8 +167,10 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     dealt: in a bot's hands they did nothing for whoever played them, and the Shield hurt the
     race. The race keeps each marble's hand and says what is armed (`Race.armedBits`); the
     channel passes each play on once and keeps no ledger of charges. A played card points its
-    marble out, with the card on its name until it fires. No more than `pingMax` of the marbles
-    pointed out take a name, the newest, so the leaders always keep theirs. No hand is shown
+    marble out, with the card on its name until it fires. Names are placed most wanted first:
+    a visitor's own, then the leaders', then those of marbles pointed out, the newest first and
+    no more than `pingMax` of them. The leaders before the pointed out is Joel's choice
+    (2026-11-26): the other way, a leader in a pack had no name. No hand is shown
     anywhere: that waits for the Watch page. The words are the cards' working ids, `TODO(joel)`.
 
 ## Commands
