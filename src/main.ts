@@ -127,6 +127,8 @@ const track = course ? buildCourseData(course) : buildScenario(scenario);
 const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scenario !== 'regatta', look, params.get('shadows') !== '0', params.get('light') !== '0', params.get('playroom') !== '0');
 // ?drawtime=1 has each frame timed with the graphics card made to finish it: `stats().draw`. For measuring only.
 stage.timed = params.get('drawtime') === '1';
+// ?shots=0 keeps the camera with the leaders all race, as it was before the showpieces had shots of their own.
+stage.features = params.get('shots') !== '0';
 // A visitor from the front page has a marble of their own in the field: one of the marbles, picked
 // by the seed, wearing the look they chose on the Your marble page and marked so they can find it.
 // A race only: a format's entrants change places from round to round, and rafts and boats are not marbles.
@@ -605,6 +607,8 @@ Object.assign(window, {
       split: board.el.hidden ? null : board.el.textContent,
       photo: photoBox.el.hidden ? null : photoBox.caption.textContent,
       gpu: stage.gpu,
+      // Which showpiece's own shot is up, or null while the camera is with the race.
+      shot: stage.shotName,
       // What a frame costs to draw, in ms, over the last frames timed. Null unless ?drawtime=1.
       draw: stage.drawTimes.length > 0 ? { p50: pct(stage.drawTimes, 0.5), p95: pct(stage.drawTimes, 0.95), max: Math.max(...stage.drawTimes), frames: stage.drawTimes.length } : null,
       // The same by the graphics card's own clock, where the browser has one.

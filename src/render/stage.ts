@@ -7,6 +7,7 @@ import { TUNING } from '../core/tuning.ts';
 import { KIT, PAINT, bollards, dress, fitted, made, paintedCourse, type Look } from './dressing.ts';
 import { MarbleSkin } from './marble-look.ts';
 import { room } from './room.ts';
+import { featureShots, type Shot } from './shots.ts';
 import { Spray, waterSurface, waterTick } from './water.ts';
 
 /**
@@ -26,6 +27,8 @@ export class Stage {
    * rate says nothing: a page nobody is looking at is drawn a frame or two a second.
    */
   timed = false;
+  /** Whether the camera cuts to a showpiece's own shot when the race comes to it. Off, it stays with the leaders. */
+  features = true;
   readonly drawTimes: number[] = [];
   /**
    * The same frames by the graphics card's own clock, where the browser has one: how long the
@@ -73,6 +76,19 @@ export class Stage {
   private began = -1;
   private pace = 0;
   private back = 1;
+  /**
+   * Where the race camera stands, going with the leaders, whether or not the picture is being
+   * taken from there; and where the picture's camera is looking, which is not the leaders while
+   * a showpiece's shot is up.
+   */
+  private readonly chase = new THREE.Vector3();
+  private readonly sight = new THREE.Vector3();
+  private readonly track: Track;
+  private shots: Shot[] = [];
+  private shot: Shot | null = null;
+  private shotSince = 0;
+  /** A shot that was held as long as one is, and is not to go up again this race. */
+  private spent: Shot | null = null;
   private readonly dummy = new THREE.Object3D();
   private readonly qa = new THREE.Quaternion();
   private readonly qb = new THREE.Quaternion();
@@ -125,6 +141,7 @@ export class Stage {
   constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string, stands = true, look: Look = 'wood', shadows = true, lit = true, playroom = true) {
     this.count = count;
     this.active = count;
+    this.track = track;
     this.drawn = new Float32Array(count * 3);
     this.seed = seed;
     this.line = track.line;
@@ -406,7 +423,15 @@ export class Stage {
     this.wholeFrom.copy(this.whole.center).add(new THREE.Vector3(8, 7, 9).normalize().multiplyScalar(reach));
     this.camera.far = Math.max(400, reach * 2.5);
     this.camera.updateProjectionMatrix();
-    if (this.began < 0) this.camera.position.copy(this.wholeFrom);
+    if (this.began < 0) this.chase.copy(this.wholeFrom);
+    // How far off a showpiece's shot stands depends on the window's shape too.
+    this.shots = featureShots(this.track, narrow);
+    this.shot = null;
+  }
+
+  /** Which showpiece's shot is up: its name, or null while the camera is with the race. */
+  get shotName(): string | null {
+    return this.shot?.name ?? null;
   }
 
   /** A marble's colour, for a readout beside the race. */
@@ -452,7 +477,9 @@ export class Stage {
     this.pace = 0;
     this.back = 1;
     this.look.copy(this.whole.center);
-    this.camera.position.copy(this.wholeFrom);
+    this.chase.copy(this.wholeFrom);
+    this.shot = null;
+    this.spent = null;
   }
 
   /** Point a marble out for a while: the ring and the pointer. The longest-standing one gives way when all are in use. */
@@ -481,6 +508,7 @@ export class Stage {
     const angle = Math.atan2(8, 9) + this.orbit;
     this.camera.position.set(this.whole.center.x + Math.sin(angle) * flat * reach, this.whole.center.y + (7 / Math.hypot(8, 7, 9)) * reach, this.whole.center.z + Math.cos(angle) * flat * reach);
     this.look.copy(this.whole.center);
+    this.sight.copy(this.look);
     this.camera.lookAt(this.look);
     waterTick(dt);
     this.spray?.update(dt);
@@ -704,6 +732,7 @@ export class Stage {
 
     if (this.began < 0) this.began = performance.now();
     const seconds = (performance.now() - this.began) / 1000;
+    let shot: Shot | null = null;
     if (leaders.length > 0) {
       let x = 0;
       let y = 0;
@@ -732,14 +761,29 @@ export class Stage {
       const k = seconds < TUNING.cameraOpenSeconds ? 0 : (1 - Math.exp(-dt * 2.5)) * (0.25 + 0.75 * opening);
       this.look.lerp(middle, k);
       // Ahead of the leaders and off to one side, looking back up the track at the field.
-      this.camera.position.lerp(new THREE.Vector3(this.look.x + 8 * this.back, this.look.y + 7 * this.back, this.look.z + 9 * this.back), k);
+      this.chase.lerp(new THREE.Vector3(this.look.x + 8 * this.back, this.look.y + 7 * this.back, this.look.z + 9 * this.back), k);
+      // A showpiece's own shot, when those being watched have come to one: the leaders, or the viewer's own marble.
+      const places: number[] = [];
+      for (const i of own ? [this.yours] : leaders) {
+        const at = this.alongOf(this.drawn[i * 3], this.drawn[i * 3 + 1], this.drawn[i * 3 + 2]);
+        if (at >= 0) places.push(at);
+      }
+      places.sort((p, q) => q - p);
+      // Of eight leaders, the second and the sixth: the very first is often alone and well ahead,
+      // and a shot that went up for it showed a loop with nothing in it until the others came.
+      const n = places.length - 1;
+      shot = this.direct(n < 0 ? -1 : places[Math.floor(n / 4)], n < 0 ? -1 : places[Math.floor((n * 3) / 4)], seconds);
     } else if (this.standView) {
       // Nobody left racing: go and look at the stands.
       const k = 1 - Math.exp(-dt * 1.5);
       this.look.lerp(this.standView.look, k);
-      this.camera.position.lerp(this.standView.from, k);
+      this.chase.lerp(this.standView.from, k);
+      this.shot = null;
     }
-    this.camera.lookAt(this.look);
+    // A cut, both ways: the race camera has gone on with the leaders meanwhile, so it is where it should be.
+    this.camera.position.copy(shot ? shot.from : this.chase);
+    this.sight.copy(shot ? shot.at : this.look);
+    this.camera.lookAt(this.sight);
     if (this.yours >= 0) {
       // Facing the camera, and no smaller on the screen than it is from a pack's length away.
       this.marker.position.copy(this.yoursAt);
@@ -810,8 +854,58 @@ export class Stage {
     this.renderer.shadowMap.needsUpdate = true;
   }
 
+  /**
+   * How far round the course a point is: the nearest of the path's samples. -1 where none is
+   * near, as in the air over a jump.
+   */
+  private alongOf(x: number, y: number, z: number): number {
+    let nearest = Infinity;
+    let remaining = -1;
+    for (const k of this.track.near([x, y, z])) {
+      const s = this.track.samples[k];
+      const d = (s.pos[0] - x) ** 2 + (s.pos[1] - y) ** 2 + (s.pos[2] - z) ** 2;
+      if (d < nearest) {
+        nearest = d;
+        remaining = s.remaining;
+      }
+    }
+    return remaining < 0 ? -1 : this.track.length - remaining;
+  }
+
+  /**
+   * Which showpiece's shot to show, if any. `first` and `last` are how far round the course the
+   * front and the back of those being watched are: the body of the leaders, or the viewer's own
+   * marble, which is both. Not during the opening. A shot goes up as the front comes to its
+   * piece and stays until the back has left it.
+   */
+  private direct(first: number, last: number, seconds: number): Shot | null {
+    if (!this.features || seconds < TUNING.cameraOpenSeconds + TUNING.cameraDescendSeconds) return (this.shot = null);
+    if (first < 0) return this.shot;
+    const S = TUNING.shots;
+    if (this.shot) {
+      const held = seconds - this.shotSince;
+      if (held < S.seconds) return this.shot;
+      // A gate is waited at for as long as it holds. Anything else has had its turn after a while, and does not get another.
+      const over = this.shot.name !== 'gate' && held > S.longest;
+      if (over) this.spent = this.shot;
+      else {
+        if (first >= this.shot.a - S.lead - 2 && last <= this.shot.b + S.tail) return this.shot;
+        // Not back to the race camera for a moment only: with the next showpiece that close, this shot is held until it.
+        const coming = this.shots.find((s) => s !== this.shot && s.a - S.lead > first);
+        if (coming && first > this.shot.b && (coming.a - S.lead - first) / Math.max(this.pace, 1) < S.rest) return this.shot;
+      }
+      this.shot = null;
+    }
+    const next = this.shots.find((s) => s !== this.spent && first >= s.a - S.lead && first <= s.b);
+    if (next) {
+      this.shot = next;
+      this.shotSince = seconds;
+    }
+    return this.shot;
+  }
+
   private present(): void {
-    this.light(this.look, this.camera.position.distanceTo(this.look));
+    this.light(this.sight, this.camera.position.distanceTo(this.sight));
     const from = this.timed ? performance.now() : 0;
     const gl = this.renderer.getContext() as WebGL2RenderingContext;
     if (this.timed && this.cardClock === undefined) this.cardClock = (gl.getExtension('EXT_disjoint_timer_query_webgl2') as typeof this.cardClock) ?? null;
