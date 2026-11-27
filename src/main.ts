@@ -21,6 +21,7 @@ import { loadFollow, loadLook, saveFollow, swatch } from './yours.ts';
  * it, with a scenario, a course or a format named: an address with none of them is the front page
  * (boot.ts). Options: ?scenario=wide|machines|water|climb|river|rush|regatta|pileup|jam|loop-tube|loop-open|skip  ?n=300  ?seed=TEXT
  * ?engine=compat|simd|deterministic  ?hud=0 to hide the readout  ?cards=1 for bots playing cards
+ * ?catchup=1 tries a steady push for the back of the field
  * ?wood=0.5 makes that share of the field wood, which floats  ?events=1 for a stand-in crowd
  * ?photo=1 shows the photo of the finish however wide the win.
  * ?course=NAME races courses/NAME.json, a course saved from the editor (edit.html): as the file
@@ -93,6 +94,8 @@ const showHud = params.get('hud') !== '0';
 const cards = params.get('cards') === '1';
 const wood = Math.max(0, Math.min(1, Number(params.get('wood') ?? 0) || 0));
 const events = params.get('events') === '1';
+// ?catchup=1 tries the steady push for the back of the field, that strong. Not part of a race otherwise.
+const catchUp = Math.max(0, Math.min(10, Number(params.get('catchup') ?? 0) || 0));
 const alwaysPhoto = params.get('photo') === '1';
 const menu = params.get('menu') === '1';
 const uiScale = Math.max(0.5, Math.min(2, Number(params.get('ui') ?? 1) || 1));
@@ -291,7 +294,7 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   title.show(course ? course.name : scenario, chat ? `${n} marbles   ${DEALT.map((card) => `!${card}`).join('   ')}` : `${n} marbles`);
   worker = new Worker(new URL('./sim/worker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = onMessage;
-  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, events, format, photo: alwaysPhoto, watch };
+  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, events, format, photo: alwaysPhoto, watch };
   worker.postMessage(start);
 };
 /** Drop the race that was run, and everything on the page that was about it. */

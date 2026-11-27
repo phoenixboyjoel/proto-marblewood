@@ -51,6 +51,8 @@ export interface RaceOptions {
   woodShare?: number;
   /** Off to measure what "stronger at the back" does: every card is then worth the same anywhere. */
   cardScaling?: boolean;
+  /** How hard the back of the field is pushed: speed added a second to a marble catchUpShare behind the leader. Default catchUp, which is none. */
+  catchUp?: number;
   /**
    * Seconds after the first marble home at which the race is over; null for never, when a format
    * decides for itself. Default raceEndSeconds.
@@ -161,6 +163,7 @@ export class Race {
   private readonly flashKind: number[] = [];
   private readonly net: boolean[] = [];
   private readonly cardScaling: boolean;
+  private readonly catchUp: number;
   private readonly gateColliders: Collider[] = [];
   private readonly gateFirstArrival: number[] = [];
   /** Whether each of the track's gates has lifted. */
@@ -279,6 +282,7 @@ export class Race {
     this.rng = rng;
     this.nudges = options.nudges ?? true;
     this.cardScaling = options.cardScaling ?? true;
+    this.catchUp = options.catchUp ?? TUNING.catchUp;
     this.pickups = options.pickups ?? true;
     this.endSeconds = options.endSeconds === undefined ? TUNING.raceEndSeconds : options.endSeconds;
     this.capSeconds = options.capSeconds ?? TUNING.raceCapSeconds;
@@ -341,6 +345,12 @@ export class Race {
     // How fast the water runs: more in a flood, less as a draining funnel runs down.
     const drained = this.drainSeconds > 0 ? Math.max(TUNING.funnelFloor, 1 - this.tick / (this.drainSeconds * TUNING.simHz)) : 1;
     const flood = (this.eventRunning('flood') ? TUNING.floodFlow : 1) * drained;
+    // The leader, for the push at the back. Once anyone is home the leader is at the line.
+    let lead = 0;
+    if (this.catchUp > 0 && this.finishOrder.length === 0) {
+      lead = Infinity;
+      for (let i = 0; i < this.count; i++) if (!this.held[i]) lead = Math.min(lead, this.states[i].remaining);
+    }
     // Marbles home this tick. They are placed once all of them are known.
     const home: number[] = [];
     for (let i = 0; i < this.count; i++) {
@@ -407,8 +417,11 @@ export class Race {
       if (event === 'none' && st.airTicks === 0 && st.sample >= 0) {
         // Pickups, the tailwind and the fans all change `v`, so the shake and the assist add to them.
         // No tailwind inside a bowl: pushed round the cone at tailwind speed, 114 marbles a race went over its wall.
-        const windy = st.remaining >= windLine && !this.track.free.some(([front, back]) => st.remaining >= front && st.remaining <= back);
-        if (this.onFloor(i, st.remaining, this.track.samples[st.sample], [t.x, t.y, t.z], v, windy)) body.setLinvel(v, true);
+        const free = this.track.free.some(([front, back]) => st.remaining >= front && st.remaining <= back);
+        const windy = st.remaining >= windLine && !free;
+        // The push at the back: none in a bowl, as for the tailwind, and none into a queue at a gate.
+        const behind = this.catchUp > 0 && !free && !this.waiting(st.remaining) ? Math.min(1, Math.max(0, st.remaining - lead) / (this.track.length * TUNING.catchUpShare)) : 0;
+        if (this.onFloor(i, st.remaining, this.track.samples[st.sample], [t.x, t.y, t.z], v, windy, this.catchUp * behind)) body.setLinvel(v, true);
       }
       if (event === 'none' && st.airTicks === 0 && st.sample >= 0) {
         const s = this.track.samples[st.sample];
@@ -672,7 +685,7 @@ export class Race {
    * What the floor does to a marble standing on it this tick: pickups, and a running tailwind or
    * fans. Changes `v` in place and says whether it did.
    */
-  private onFloor(i: number, remaining: number, s: Sample, p: V3, v: { x: number; y: number; z: number }, tailwind: boolean): boolean {
+  private onFloor(i: number, remaining: number, s: Sample, p: V3, v: { x: number; y: number; z: number }, tailwind: boolean, catchUp = 0): boolean {
     let changed = false;
     const dt = 1 / TUNING.simHz;
     const push = (speed: number, acceleration: number): void => {
@@ -685,6 +698,7 @@ export class Race {
       changed = true;
     };
     if (tailwind) push(TUNING.tailwindSpeed, TUNING.tailwindAcceleration);
+    if (catchUp > 0) push(TUNING.catchUpTop, catchUp);
     if (this.eventRunning('fans')) {
       for (const [front, back, towards] of this.track.fans) {
         if (remaining < front || remaining > back) continue;

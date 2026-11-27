@@ -15,6 +15,7 @@
  *                     adds a table of how the holders of each card finished
  *   --flat            with --cards: no card is worth more at the back
  *   --deal CARDS      with --cards: deal only these (comma separated), to see what one card does
+ *   --catchup N       try the steady push for the back of the field, that strong (`catchUp` in a race's options)
  * Also prints, piece by piece, how much of the finishing order is already decided there.
  * Writes docs/spikes/race-latest.json for the wide course, race-latest-NAME.json for any other,
  * with -cards or -cards-flat on the end when cards are played. A saved course writes
@@ -51,6 +52,7 @@ const eventKinds = (named && !named.startsWith('--') ? named.split(',') : [...EV
 const pickups = !process.argv.includes('--no-pickups');
 const flat = process.argv.includes('--flat');
 const deal = arg('deal', '').split(',').filter(Boolean) as CardName[];
+const catchUp = Number(arg('catchup', '0')) || 0;
 const HZ = TUNING.simHz;
 const r1 = (n: number): number => Math.round(n * 10) / 10;
 const r2 = (n: number): number => Math.round(n * 100) / 100;
@@ -63,6 +65,7 @@ console.log(
 if (without.length > 0) console.log(`without ${without.join(', ')}`);
 if (events) console.log(`events: ${eventKinds.join(', ')}`);
 if (!pickups) console.log('pickups off');
+if (catchUp > 0) console.log(`catch-up: ${catchUp}`);
 if (wood > 0) console.log(`wood: ${wood} of the field floats`);
 if (cards) console.log(`cards: ${track.markers.length} markers${flat ? ', worth the same anywhere in the field' : ''}`);
 for (const warning of track.warnings) console.log(`RULE  ${warning}`);
@@ -91,7 +94,7 @@ const GAIN_TICKS = 5 * HZ;
 const gains = Object.fromEntries([...CARDS, 'none'].map((card) => [card, { uses: 0, sum: 0, squares: 0 }]));
 const dealt = Object.fromEntries(CARDS.map((card) => [card, { holders: 0, fired: 0, scale: 0, place: 0, topTen: 0, wins: 0, skippers: 0, resets: 0 }]));
 for (let run = 0; run < races; run++) {
-  const race = new Race(R, track, { count: marbles, seed: `report-${run}`, without, cardScaling: !flat, woodShare: wood, pickups });
+  const race = new Race(R, track, { count: marbles, seed: `report-${run}`, without, cardScaling: !flat, woodShare: wood, pickups, ...(catchUp > 0 ? { catchUp } : {}) });
   const crowd = events ? new EventBots(race, `report-${run}`, eventKinds) : null;
   const bots = cards ? new CardBots(race, `report-${run}`, deal.length > 0 ? deal : CARDS) : null;
   // Grid order: the order marbles were placed in, front row first.
@@ -326,9 +329,9 @@ console.log(`first ${range('first')} | 90% ${range('ninety')} | last ${range('al
 console.log(`resets ${range('resets')} | skippers ${range('skippers')} | unfinished ${rows.reduce((n, row) => n + Number(row.unfinished), 0)}`);
 console.log(`start order kept ${range('gridToFinish')} | quarter-way order kept ${range('quarterToFinish')}`);
 writeFileSync(
-  new URL(`../docs/spikes/race-latest${scenario === 'wide' ? '' : `-${scenario}`}${cards ? (flat ? '-cards-flat' : '-cards') : ''}${deal.length > 0 ? '-trial' : ''}${wood > 0 ? '-wood' : ''}${events ? '-events' : ''}${pickups ? '' : '-nopickups'}.json`, import.meta.url),
+  new URL(`../docs/spikes/race-latest${scenario === 'wide' ? '' : `-${scenario}`}${cards ? (flat ? '-cards-flat' : '-cards') : ''}${deal.length > 0 ? '-trial' : ''}${wood > 0 ? '-wood' : ''}${events ? '-events' : ''}${pickups ? '' : '-nopickups'}${catchUp > 0 ? `-catchup${catchUp}` : ''}.json`, import.meta.url),
   JSON.stringify(
-    { when: new Date().toISOString(), scenario, marbles, without, cards, flat, wood, events: events ? eventKinds : [], pickups, materialTable, length: track.length, warnings: track.warnings, rows, pieces, cardTable, gainTable },
+    { when: new Date().toISOString(), scenario, marbles, without, cards, flat, wood, events: events ? eventKinds : [], pickups, catchUp, materialTable, length: track.length, warnings: track.warnings, rows, pieces, cardTable, gainTable },
     null,
     2,
   ),

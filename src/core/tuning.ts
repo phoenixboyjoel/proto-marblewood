@@ -177,6 +177,16 @@ export const TUNING = {
   tailwindSpeed: 6,
   tailwindAcceleration: 12,
   tailwindSeconds: 6,
+  /**
+   * A steady push for the back of the field. Off (0) unless a race asks for it with `catchUp` in
+   * its options: it is being tried, and every recorded result was raced without it. The strength
+   * is speed added along the track each second to a marble catchUpShare of the course or more
+   * behind the leader, and in proportion to one nearer. Nothing to the leader, to a marble held
+   * at a gate or in a bowl, or to one already going catchUpTop.
+   */
+  catchUp: 0,
+  catchUpShare: 0.25,
+  catchUpTop: 12,
   /** Low gravity: this share of gravity, for this long. At 0.45, 17 marbles a race bounced off the course. */
   lowGravity: 0.65,
   lowGravitySeconds: 6,

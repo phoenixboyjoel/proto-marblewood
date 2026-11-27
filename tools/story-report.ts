@@ -5,6 +5,7 @@
  *   --marbles N       default 300
  *   --races N         seeds to run, default 5; the same seeds as `npm run race`
  *   --events KINDS    a stand-in crowd calls these events whenever the signboard is free
+ *   --catchup N       try the steady push for the back of the field, that strong
  *
  * `npm run race` asks whether a course races and where the field's order is made. This asks what
  * a viewer with one marble in it gets. At the moments the leader is a quarter, a half, three
@@ -20,7 +21,7 @@
  * ten take to come home after the first, and lead changes in each quarter of the leader's way.
  *
  * Writes docs/spikes/story-latest.json for the wide course and story-latest-NAME.json otherwise,
- * with the events on the end of the name when any are called.
+ * with the events and the catch-up on the end of the name when either is on.
  */
 import { writeFileSync } from 'node:fs';
 import { EventBots } from '../src/core/bots.ts';
@@ -42,13 +43,14 @@ const races = Number(arg('races', '5'));
 const eventKinds = arg('events', '')
   .split(',')
   .filter((name): name is EventName => (EVENTS as readonly string[]).includes(name));
+const catchUp = Number(arg('catchup', '0')) || 0;
 const HZ = TUNING.simHz;
 const r1 = (n: number): number => Math.round(n * 10) / 10;
 const r2 = (n: number): number => Math.round(n * 100) / 100;
 
 const R = await loadRapier('simd');
 const track = saved ? courseTrack(saved) : buildScenario(scenario as ScenarioName);
-console.log(`${scenario}: ${r1(track.length)} units long${eventKinds.length > 0 ? `, events: ${eventKinds.join(', ')}` : ''}`);
+console.log(`${scenario}: ${r1(track.length)} units long${eventKinds.length > 0 ? `, events: ${eventKinds.join(', ')}` : ''}${catchUp > 0 ? `, catch-up: ${catchUp}` : ''}`);
 
 const SHARES = [0.25, 0.5, 0.75, 0.9];
 interface Then {
@@ -77,7 +79,7 @@ interface Row {
 const rows: Row[] = [];
 for (let run = 0; run < races; run++) {
   const seed = `report-${run}`;
-  const race = new Race(R, track, { count: marbles, seed });
+  const race = new Race(R, track, { count: marbles, seed, ...(catchUp > 0 ? { catchUp } : {}) });
   const crowd = eventKinds.length > 0 ? new EventBots(race, seed, eventKinds) : null;
   const snaps: (number[] | null)[] = SHARES.map(() => null);
   const snapAt: number[] = SHARES.map(() => 0);
@@ -161,6 +163,6 @@ console.log(
   `first home ${summary.first} s | 90% home ${summary.ninetyAfterFirst} s after | won by ${summary.winBy} s | third ${summary.thirdBehind} s back, tenth ${summary.tenthBehind} s | lead changes by quarter ${summary.leadChanges} | resets ${summary.resets} | unfinished ${summary.unfinished}`,
 );
 writeFileSync(
-  new URL(`../docs/spikes/story-latest${scenario === 'wide' ? '' : `-${scenario}`}${eventKinds.length > 0 ? `-${eventKinds.join('-')}` : ''}.json`, import.meta.url),
-  JSON.stringify({ when: new Date().toISOString(), scenario, marbles, events: eventKinds, length: track.length, shares: SHARES, summary, rows }, null, 2),
+  new URL(`../docs/spikes/story-latest${scenario === 'wide' ? '' : `-${scenario}`}${eventKinds.length > 0 ? `-${eventKinds.join('-')}` : ''}${catchUp > 0 ? `-catchup${catchUp}` : ''}.json`, import.meta.url),
+  JSON.stringify({ when: new Date().toISOString(), scenario, marbles, events: eventKinds, catchUp, length: track.length, shares: SHARES, summary, rows }, null, 2),
 );

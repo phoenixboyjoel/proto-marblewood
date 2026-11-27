@@ -28,6 +28,8 @@ export interface StartMessage {
   deal: CardName[] | null;
   /** Share of the field made of wood. */
   wood: number;
+  /** How hard the back of the field is pushed (`catchUp` in a race's options). 0 for the usual, which is not at all. A race only, not a format. */
+  catchUp: number;
   /** A stand-in crowd calls events. */
   events: boolean;
   /** Run a format in place of one race. */
@@ -321,7 +323,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
         : msg.format === 'relay'
           ? new Relay(R, track, { count: msg.count, seed: msg.seed })
           : null;
-  const single = format ? null : new Race(R, track, { count: msg.count, seed: msg.seed, woodShare: msg.wood });
+  const single = format ? null : new Race(R, track, { count: msg.count, seed: msg.seed, woodShare: msg.wood, ...(msg.catchUp > 0 ? { catchUp: msg.catchUp } : {}) });
   call = single ? (name) => void single.callEvent(name) : null;
   const bots = single && msg.cards ? new CardBots(single, msg.seed) : null;
   // Dealt to be played from outside: every marble the same cards.
