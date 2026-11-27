@@ -21,7 +21,8 @@ import { loadFollow, loadLook, saveFollow, swatch } from './yours.ts';
  * it, with a scenario, a course or a format named: an address with none of them is the front page
  * (boot.ts). Options: ?scenario=wide|machines|water|climb|river|rush|regatta|pileup|jam|loop-tube|loop-open|skip  ?n=300  ?seed=TEXT
  * ?engine=compat|simd|deterministic  ?hud=0 to hide the readout  ?cards=1 for bots playing cards
- * ?catchup=1 tries a steady push for the back of the field
+ * ?catchup=1 tries a steady push for the back of the field  ?drawtime=1 times each frame's drawing
+ * ?size=1920x1080 draws at that many pixels whatever the window's size
  * ?wood=0.5 makes that share of the field wood, which floats  ?events=1 for a stand-in crowd
  * ?photo=1 shows the photo of the finish however wide the win.
  * ?course=NAME races courses/NAME.json, a course saved from the editor (edit.html): as the file
@@ -121,6 +122,8 @@ document.documentElement.classList.toggle('mw-readout', showHud);
 const track = course ? buildCourseData(course) : buildScenario(scenario);
 // A raft race and a regatta seat nobody: their finishers are rafts and boats, not marbles.
 const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scenario !== 'regatta', look);
+// ?drawtime=1 has each frame timed with the graphics card made to finish it: `stats().draw`. For measuring only.
+stage.timed = params.get('drawtime') === '1';
 // A visitor from the front page has a marble of their own in the field: one of the marbles, picked
 // by the seed, wearing the look they chose on the Your marble page and marked so they can find it.
 // A race only: a format's entrants change places from round to round, and rafts and boats are not marbles.
@@ -136,8 +139,12 @@ const wearMine = (): void => {
   stage.setYours(yours);
 };
 wearMine();
+// ?size=1920x1080 draws the race at that many pixels whatever size the window is, to measure what a
+// stream's picture costs from a small window. The page still lays itself out to the window.
+const sized = /^(\d{3,4})x(\d{3,4})$/.exec(params.get('size') ?? '');
 const fit = (): void => {
-  stage.resize(window.innerWidth, window.innerHeight);
+  if (sized) stage.resize(Number(sized[1]), Number(sized[2]));
+  else stage.resize(window.innerWidth, window.innerHeight);
   setScale(window.innerWidth, window.innerHeight, uiScale);
 };
 window.addEventListener('resize', fit);
@@ -447,6 +454,12 @@ const showResults = (podium: number[], watched: TickMessage['watched']): void =>
 
 let lastFrame = performance.now();
 let hudAt = 0;
+// The next frame: when the browser is ready to show one. Being timed, by a timer instead: a window
+// that is not in view is given no frames at all, and a timer still comes round, about once a second.
+const again = (): void => {
+  if (stage.timed) setTimeout(() => frame(performance.now()), 50);
+  else requestAnimationFrame(frame);
+};
 const frame = (now: number): void => {
   const dt = Math.min(0.1, (now - lastFrame) / 1000);
   frameTimes.push(now - lastFrame);
@@ -515,7 +528,7 @@ const frame = (now: number): void => {
   warn.hidden = problems.length === 0;
   warn.textContent = problems.join(' ');
 
-  requestAnimationFrame(frame);
+  again();
 };
 if (chat) {
   const number =(key: string, fallback: number, most: number): number => Math.max(1, Math.min(most, Number(params.get(key) ?? fallback) || fallback));
@@ -567,7 +580,7 @@ if (chat) {
 } else {
   begin(count, seed, yours);
 }
-requestAnimationFrame(frame);
+again();
 
 // Debug hook, as in the studio's other web prototypes.
 Object.assign(window, {
@@ -589,6 +602,10 @@ Object.assign(window, {
       split: board.el.hidden ? null : board.el.textContent,
       photo: photoBox.el.hidden ? null : photoBox.caption.textContent,
       gpu: stage.gpu,
+      // What a frame costs to draw, in ms, over the last frames timed. Null unless ?drawtime=1.
+      draw: stage.drawTimes.length > 0 ? { p50: pct(stage.drawTimes, 0.5), p95: pct(stage.drawTimes, 0.95), max: Math.max(...stage.drawTimes), frames: stage.drawTimes.length } : null,
+      // The same by the graphics card's own clock, where the browser has one.
+      card: stage.cardTimes.length > 0 ? { p50: pct(stage.cardTimes, 0.5), p95: pct(stage.cardTimes, 0.95), max: Math.max(...stage.cardTimes), frames: stage.cardTimes.length } : null,
       audio: audio.state,
       ui: dressed ? 'wood' : 'plain',
     }),

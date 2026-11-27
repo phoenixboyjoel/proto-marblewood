@@ -17,6 +17,22 @@ export class Stage {
   /** What the GPU driver calls itself, and whether it is a software renderer. */
   readonly gpu: { name: string; software: boolean };
   contextLost = false;
+  /**
+   * How long each of the last frames took to draw, in milliseconds, when `timed` is on. The
+   * graphics card is made to finish the frame before the clock is read, which a page does not
+   * normally do and which costs something itself: it is for measuring, not for a race anyone is
+   * watching. It says what a frame costs whether or not the window is in view, where the frame
+   * rate says nothing: a page nobody is looking at is drawn a frame or two a second.
+   */
+  timed = false;
+  readonly drawTimes: number[] = [];
+  /**
+   * The same frames by the graphics card's own clock, where the browser has one: how long the
+   * card worked on each, which the time above only bounds. A result comes a frame or more late.
+   */
+  readonly cardTimes: number[] = [];
+  private cardClock: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null | undefined;
+  private readonly cardAsked: WebGLQuery[] = [];
 
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 400);
@@ -424,7 +440,7 @@ export class Stage {
     this.camera.lookAt(this.look);
     waterTick(dt);
     this.spray?.update(dt);
-    this.renderer.render(this.scene, this.camera);
+    this.present();
   }
 
   /** Have the camera go with the viewer's own marble, in place of the leaders. Nothing without one. */
@@ -699,6 +715,28 @@ export class Stage {
     }
     waterTick(dt);
     this.spray?.update(dt);
+    this.present();
+  }
+
+  /** Draw the frame: the race, and over a corner of it the photo of the finish while that is up. */
+  private present(): void {
+    const from = this.timed ? performance.now() : 0;
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    if (this.timed && this.cardClock === undefined) this.cardClock = (gl.getExtension('EXT_disjoint_timer_query_webgl2') as typeof this.cardClock) ?? null;
+    const clock = this.timed ? this.cardClock : null;
+    let asked: WebGLQuery | null = null;
+    if (clock) {
+      // Answers to what was asked on earlier frames, oldest first. One taken while the card's clock jumped is thrown away.
+      const jumped = gl.getParameter(clock.GPU_DISJOINT_EXT) as boolean;
+      while (this.cardAsked.length > 0 && (gl.getQueryParameter(this.cardAsked[0], gl.QUERY_RESULT_AVAILABLE) as boolean)) {
+        const query = this.cardAsked.shift()!;
+        if (!jumped) this.cardTimes.push((gl.getQueryParameter(query, gl.QUERY_RESULT) as number) / 1e6);
+        gl.deleteQuery(query);
+        if (this.cardTimes.length > 240) this.cardTimes.shift();
+      }
+      asked = gl.createQuery();
+      if (asked) gl.beginQuery(clock.TIME_ELAPSED_EXT, asked);
+    }
     this.renderer.render(this.scene, this.camera);
     if (this.photoOn) {
       const r = this.photoRect();
@@ -709,6 +747,15 @@ export class Stage {
       this.renderer.render(this.scene, this.photoCamera);
       this.renderer.setScissorTest(false);
       this.renderer.setViewport(0, 0, this.width, this.height);
+    }
+    if (clock && asked) {
+      gl.endQuery(clock.TIME_ELAPSED_EXT);
+      this.cardAsked.push(asked);
+    }
+    if (this.timed) {
+      gl.finish();
+      this.drawTimes.push(performance.now() - from);
+      if (this.drawTimes.length > 240) this.drawTimes.shift();
     }
   }
 }
