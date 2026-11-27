@@ -22,6 +22,7 @@
     "regatta": "node tools/regatta-report.ts",
     "formats": "node tools/formats.ts",
     "finish": "node tools/finish-report.ts",
+    "story": "node tools/story-report.ts",
     "kit": "node tools/kit-inventory.ts",
     "ui:wood": "node tools/wood-ui.ts"
   },
