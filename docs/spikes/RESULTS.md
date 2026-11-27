@@ -3224,6 +3224,87 @@ error in the console.
 of push was tried: a steady one that is a speed to be brought up to, as the tailwind is, was not.
 Skips and falls were not counted here, only resets. Not raced with cards or events on.
 
+## `wide`, reworked with a late release: `wide-release` (2026-11-26)
+
+The three trials above said the order is made where a pack meets a piece that needs one. `wide`
+has that twice, both in its first third. `courses/wide-release.json` is a copy of it with the
+release from `grand` where the squeeze was, about two thirds of the way round: a floor ten across
+to gather on, felt on it, a hold that waits for 92% of the field or 32 s, and a pegboard of eight
+rows that falls 10 and narrows back to the track. Everything before and after is `wide`'s. 184.3
+units long, where `wide` is 163.1. The id is a working one.
+
+| Measure | Bound | `wide` | `wide-release`, five races of 300 | |
+|---|---|---|---|---|
+| Everyone finishes | 100% | all home | all home | pass |
+| First finisher | | 58 to 63 s | 85.5 to 94.0 s | 29 s longer |
+| 90% home after the first | under 35 s | 29 s | 21.3 to 24.6 s | pass |
+| Resets | under 5% | 1.0% | 1.0 to 2.7% | pass |
+| Marbles taking a skip | 3 to 15% | 3 to 7% | 7.0 to 8.3% | pass |
+| Start order kept | under 0.4 | 0.20 to 0.32 | 0.06 to 0.19 | pass |
+| Quarter-way order kept | under 0.5 | 0.51 to 0.67, over | 0.27 to 0.32 | **pass** |
+| Step time, 99th percentile | under 8.3 ms | | 5.4 to 6.5 ms, with other races running beside it | pass |
+
+And what one marble's race is like (`npm run story`):
+
+| | `wide` | `wide-release` |
+|---|---|---|
+| Order at half | 0.88 | 0.43 |
+| Order at three quarters | 0.93 | 0.77 |
+| Order at nine tenths | 0.98 | 0.93 |
+| Places a marble moves after half | 32 | 72 |
+| after three quarters | 23 | 45 |
+| Back half at halfway that finish in the front quarter | 3% | 11% |
+| Lead changes in the third quarter of the course | 4 | 18 |
+| Third behind the winner | 1.2 s | 0.9 s |
+
+Piece by piece: the order is 0.41 to 0.44 settled all the way to the hold, at 62% of the course,
+where on `wide` it was 0.87 from the first sweeper. The board keeps 0.72 of it and the helix
+after the board 0.88, so it is 0.94 settled only at the pen, with the finale still to come. The
+hold opened 67 to 72 s in with 276 or 277 marbles there in every race. Ten races for how they
+end: won by 0.07 to 1.79 s, one photo finish.
+
+**What sets how much it mixes is how much of the field is in the hold when it opens.** Six
+variants, five races each:
+
+| The release waits for | In the hold when it opened | First home | Order at half | Back half to front quarter |
+|---|---|---|---|---|
+| 92% or 32 s (kept) | 276 to 277 | 90 s | 0.43 | 11% |
+| 80% or 24 s | 216 to 240 | 86 s | 0.64 | 8% |
+| 92% or 32 s, with no gate at the lanes | 174 to 224, the clock ran out | 77 s | 0.69 | 6% |
+| 60% or 16 s | 121 to 149 | 79 s | 0.82 | 3% |
+| 80% or 24 s, with no gate at the lanes | 114 to 147, the clock ran out | 70 s | 0.86 | 0% |
+| `wide` itself | | 61 s | 0.88 | 3% |
+
+- **Under half the field in the hold is no release at all.** It costs nine to eighteen seconds
+  and buys nothing.
+- **The gate at the lanes earns its keep here**: it is what gets the field to the hold close
+  enough together for the hold to fill before its clock runs out.
+- A last hold that waits for 15% of the field in place of six seconds changed nothing.
+
+**The price** is the wait. The first marble reaches the hold about 47 s in and it opens about
+70 s in: 23 seconds with the leaders standing on the felt and the field arriving round them, in
+a race that is half as long again as `wide`.
+
+Seen in the browser, two stills of one race: at 58 s the field gathered on the wide floor behind
+the hold; at 73 s all of it going down the pegboard together, which is a picture `wide` has not
+got.
+
+**The course is in `courses/`, so it is on the front page of the dev server, and would be on the
+site at the next deploy.** Whether it takes `wide`'s place, stands beside it, or stays a trial is
+Joel's.
+
+**Not verified:**
+- **Nobody watched it as a race.** Whether 23 seconds of waiting is a lull or a gathering, and
+  whether the release reads as the second start it is, is for looking at.
+- Five races for each number, one set of seeds; the kept version twice, the same both times.
+- Not raced with cards, events, wood or a chat. A vote's tailwind while the field stands at the
+  hold was not tried.
+- The step time was read with eleven other races running.
+- **A course opened for the first time drew nothing, twice.** The strip and the tower ran over a
+  blank picture for the whole race; the same address opened again drew. Both times it was the
+  first page opened after a new file was written into `courses/` with the dev server up, which
+  may be the dev server reloading part of the page. Not found out, and not seen in a build.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

@@ -182,6 +182,10 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     queue. A steady push for the back (`catchUp`, off; `--catchup N`, `?catchup=N`) took ten
     seconds off the tail of `stunt` and `machines` and changed no place; it mixes only where a
     piece that needs a pack comes after, and how much differs wildly from course to course.
+    **What a release does is set by how much of the field is in the hold when it opens**: on
+    `courses/wide-release.json`, the wide course with `grand`'s release two thirds of the way
+    round, 92% there left the order 0.43 settled at halfway, 75% left it 0.64, and under half
+    left it where `wide` has it, 0.86. The price is the leaders' wait: about 23 s.
     **After a banked turn, a loop or a corkscrew every marble runs down the same
     side of the floor**: lanes side by side sort nothing unless something scatters the field
     across it first. What one marble's race is like is measured with `npm run story`, beside
