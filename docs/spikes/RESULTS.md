@@ -2802,11 +2802,32 @@ the other corner.
   drawn fresh at their size, which is kinder than a 1080 picture squeezed to 720.
 - **A phone.** The tower is left out under 700 pixels wide; that was not looked at.
 - **A Stage run from a Deck, and one with a real chat.** Only the stand-in chat was raced.
-- **The site.** Nothing was deployed, so whether the wooden pieces reach it is not known.
+- **The site.** Nothing was deployed when this was written. It has been since: the next section.
 - **The type through a stream.** The faces are in (`public/fonts`, SIL OFL, each with its
   licence): Fredoka for signs, Nunito for names, Inter for figures. Measured in a browser: Inter's
   and Nunito's digits are all one width, Fredoka's are not, so nothing that counts is in it.
   Fredoka for the signs is Joel's choice, over Lilita One, which was tried on the sheet and taken out.
+
+## The stream screen's UI is on the site (2026-11-26)
+
+On Joel's word: the site only (`index-DK0zJBAq.js`), from commit `789c9c1`. The room was not
+touched; the standings are worked out in the page's worker.
+
+**A folder git ignores does reach the site.** `vercel build` copies `public/` as it is on this
+machine, and `vercel deploy --prebuilt` sends what was built, so the three wooden pieces went up.
+
+| What | Result |
+|---|---|
+| `ui/wood/manifest.json`, `panel.png`, `sign.png`, `button.png` | 200, each the size of the local file; `panel.png` the same sha256 |
+| The four fonts in `fonts/` | 200 as `font/woff2`, each the size of the local file; Fredoka the same sha256 |
+| `ui.html`, `edit.html` | 404: the dev pages are not there |
+| A 60-marble sprint on the live Stage, in Chrome at 1630x926 | `stats().ui` is `wood`, the three faces loaded, the strip, the split board and the tower of ten drawn in wood |
+
+**Not verified:** the first seconds of that page's console (it was read only after the page had
+loaded, and showed no error from then on); a race to its finish on the live site, a lobby there,
+or a Stage run from a Deck; the frame rate; OBS; a phone. The wooden pieces are now served to
+anyone with the address, which is the use the licence names and was read as allowing
+(`docs/ui-research.md`): a reading, not legal advice.
 
 ## Not done
 
