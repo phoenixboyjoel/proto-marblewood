@@ -97,6 +97,8 @@ const wood = Math.max(0, Math.min(1, Number(params.get('wood') ?? 0) || 0));
 const events = params.get('events') === '1';
 // ?catchup=1 tries the steady push for the back of the field, that strong. Not part of a race otherwise.
 const catchUp = Math.max(0, Math.min(10, Number(params.get('catchup') ?? 0) || 0));
+// ?shake=all shakes every marble that has stopped, as it was before only the front of a jam was shaken.
+const shakeAll = params.get('shake') === 'all';
 const alwaysPhoto = params.get('photo') === '1';
 const menu = params.get('menu') === '1';
 const uiScale = Math.max(0.5, Math.min(2, Number(params.get('ui') ?? 1) || 1));
@@ -307,7 +309,7 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   title.show(course ? course.name : scenario, chat ? `${n} marbles   ${DEALT.map((card) => `!${card}`).join('   ')}` : `${n} marbles`);
   worker = new Worker(new URL('./sim/worker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = onMessage;
-  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, events, format, photo: alwaysPhoto, watch };
+  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, shakeAll, events, format, photo: alwaysPhoto, watch };
   worker.postMessage(start);
 };
 /** Drop the race that was run, and everything on the page that was about it. */

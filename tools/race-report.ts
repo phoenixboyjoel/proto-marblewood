@@ -51,6 +51,8 @@ const named = arg('events', '');
 const eventKinds = (named && !named.startsWith('--') ? named.split(',') : [...EVENTS]) as EventName[];
 const pickups = !process.argv.includes('--no-pickups');
 const flat = process.argv.includes('--flat');
+// --shake all shakes every stopped marble, as it was before only the front of a jam was shaken.
+const shake = arg('shake', '') === 'all' ? ('all' as const) : undefined;
 const deal = arg('deal', '').split(',').filter(Boolean) as CardName[];
 const catchUp = Number(arg('catchup', '0')) || 0;
 const HZ = TUNING.simHz;
@@ -94,7 +96,7 @@ const GAIN_TICKS = 5 * HZ;
 const gains = Object.fromEntries([...CARDS, 'none'].map((card) => [card, { uses: 0, sum: 0, squares: 0 }]));
 const dealt = Object.fromEntries(CARDS.map((card) => [card, { holders: 0, fired: 0, scale: 0, place: 0, topTen: 0, wins: 0, skippers: 0, resets: 0 }]));
 for (let run = 0; run < races; run++) {
-  const race = new Race(R, track, { count: marbles, seed: `report-${run}`, without, cardScaling: !flat, woodShare: wood, pickups, ...(catchUp > 0 ? { catchUp } : {}) });
+  const race = new Race(R, track, { count: marbles, seed: `report-${run}`, without, cardScaling: !flat, woodShare: wood, pickups, ...(catchUp > 0 ? { catchUp } : {}), ...(shake ? { shake } : {}) });
   const crowd = events ? new EventBots(race, `report-${run}`, eventKinds) : null;
   const bots = cards ? new CardBots(race, `report-${run}`, deal.length > 0 ? deal : CARDS) : null;
   // Grid order: the order marbles were placed in, front row first.
@@ -243,6 +245,7 @@ for (let run = 0; run < races; run++) {
     pickups: Object.entries(race.padHits).filter(([, n]) => n > 0).map(([kind, n]) => `${kind} ${n}`).join(' '),
     netsUsed: race.netsUsed,
     nudges: race.nudgeCount,
+    shoves: race.shoveCount,
     queueWaits: race.queueWaits,
     leadChanges,
     // 1 means the finishing order is the starting order: a queue, not a race.

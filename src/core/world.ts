@@ -43,6 +43,11 @@ export interface RaceOptions {
   substeps?: number;
   /** Shake marbles that stop making progress. On by default. */
   nudges?: boolean;
+  /**
+   * Which of them are sent up off the floor by it: `front`, only those with no marble touching
+   * them ahead, the rest being shoved along the floor; or `all`, as it was. Default nudgeFront.
+   */
+  shake?: 'front' | 'all';
   /** Kinds of moving piece to leave out, to measure what each one does. */
   without?: MoverKind[];
   /** Off to race a course as if it had no pickups on it. */
@@ -137,6 +142,9 @@ export class Race {
   private readonly bodies: RigidBody[] = [];
   private readonly colliders: Collider[] = [];
   private readonly marbleHandles = new Set<number>();
+  /** Which marble a collider is, by its handle. */
+  private readonly marbleOf = new Map<number, number>();
+  private readonly shakeFront: boolean;
   private readonly marbleByHandle = new Map<number, number>();
   /** The cards each marble holds, and which of them it has armed, in the order it armed them. */
   readonly loadouts: CardName[][] = [];
@@ -206,6 +214,8 @@ export class Race {
   private readonly nudges: boolean;
   private readonly rng: PRNG;
   nudgeCount = 0;
+  /** Shakes that sent nothing up: a marble waiting behind another, shoved along the floor. */
+  shoveCount = 0;
   /** Times a stall reset was held back because the marble was in a queue. */
   queueWaits = 0;
 
@@ -281,6 +291,7 @@ export class Race {
     const woodShare = options.woodShare ?? 0;
     this.rng = rng;
     this.nudges = options.nudges ?? true;
+    this.shakeFront = (options.shake ?? (TUNING.nudgeFront ? 'front' : 'all')) === 'front';
     this.cardScaling = options.cardScaling ?? true;
     this.catchUp = options.catchUp ?? TUNING.catchUp;
     this.pickups = options.pickups ?? true;
@@ -306,6 +317,7 @@ export class Race {
       this.bodies.push(body);
       this.colliders.push(collider);
       this.marbleHandles.add(collider.handle);
+      this.marbleOf.set(collider.handle, i);
       this.marbleByHandle.set(collider.handle, i);
       this.loadouts.push([]);
       this.armed.push([]);
@@ -428,12 +440,15 @@ export class Race {
         const along = v.x * s.tan[0] + v.y * s.tan[1] + v.z * s.tan[2];
         const waited = st.noGainTicks - Math.round(TUNING.nudgeAfterSeconds * TUNING.simHz);
         if (this.nudges && waited >= 0 && waited % Math.round(TUNING.nudgeEverySeconds * TUNING.simHz) === 0) {
-          // Shake a marble that is going nowhere: mostly up and along, a little sideways.
+          // Shake a marble that is going nowhere: mostly up and along, a little sideways. One that
+          // is waiting behind another is not sent up: it is shoved along the floor, into the queue.
+          const shoved = this.shakeFront && this.behindAnother(i, s.tan);
           const k = TUNING.nudgeSpeed;
           const sx = (this.rng.next() - 0.5) * k;
           const sz = (this.rng.next() - 0.5) * k;
-          body.setLinvel({ x: v.x + s.tan[0] * k * 0.6 + sx, y: v.y + k, z: v.z + s.tan[2] * k * 0.6 + sz }, true);
-          this.nudgeCount++;
+          body.setLinvel({ x: v.x + s.tan[0] * k * 0.6 + sx, y: v.y + (shoved ? 0 : k), z: v.z + s.tan[2] * k * 0.6 + sz }, true);
+          if (shoved) this.shoveCount++;
+          else this.nudgeCount++;
           continue;
         }
         if (s.assist > 0 && along < s.assist) {
@@ -507,6 +522,23 @@ export class Race {
    * By how much the race was won, once two marbles are home: in seconds, and in marble widths at
    * the moment the winner crossed. Null before that, and on a track with no line.
    */
+  /**
+   * Whether a marble is touching one that is further down the track than it is: it is waiting
+   * behind that one, not holding anything up. Measured along the track where the marble is, from
+   * where the two are: how far round the course each has got is only known to the nearest sample.
+   */
+  private behindAnother(i: number, tan: readonly number[]): boolean {
+    let behind = false;
+    const p = this.positions;
+    this.world.contactPairsWith(this.colliders[i], (other) => {
+      const k = this.marbleOf.get(other.handle);
+      if (k === undefined) return;
+      const ahead = (p[k * 3] - p[i * 3]) * tan[0] + (p[k * 3 + 1] - p[i * 3 + 1]) * tan[1] + (p[k * 3 + 2] - p[i * 3 + 2]) * tan[2];
+      if (ahead > TUNING.nudgeAheadBy) behind = true;
+    });
+    return behind;
+  }
+
   margin(): { seconds: number; widths: number } | null {
     const line = this.track.line;
     if (!line || !this.photo || this.finishOrder.length < 2) return null;

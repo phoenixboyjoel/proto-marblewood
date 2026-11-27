@@ -548,6 +548,17 @@ export const TUNING = {
   nudgeAfterSeconds: 0.75,
   nudgeEverySeconds: 0.35,
   nudgeSpeed: 1.6,
+  /**
+   * Only the front of a jam is sent up. A marble touching another that is nudgeAheadBy or more
+   * further down the track is waiting behind it: it gets the same shake along the floor and none
+   * of it upward. A marble is 0.4 across, so at 0.35 that is one with another almost straight
+   * ahead of it; two side by side, as in an arch across a gap, are both the front.
+   * Sending up every marble that had stopped made the whole heap at the start hop, 6,000 times a
+   * race. Leaving the ones behind alone altogether brought the back of the field home seven
+   * seconds later. Measured in docs/spikes/RESULTS.md.
+   */
+  nudgeFront: true,
+  nudgeAheadBy: 0.35,
   /** How long a reset marble hangs above its checkpoint before it is released. */
   hoverSeconds: 1.5,
   hoverHeight: 0.6,
