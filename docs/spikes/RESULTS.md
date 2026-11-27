@@ -3237,7 +3237,7 @@ units long, where `wide` is 163.1. The id is a working one.
 |---|---|---|---|---|
 | Everyone finishes | 100% | all home | all home | pass |
 | First finisher | | 58 to 63 s | 85.5 to 94.0 s | 29 s longer |
-| 90% home after the first | under 35 s | 29 s | 21.3 to 24.6 s | pass |
+| 90% home after the first | under 35 s | 29 s | 21.4 to 24.6 s | pass |
 | Resets | under 5% | 1.0% | 1.0 to 2.7% | pass |
 | Marbles taking a skip | 3 to 15% | 3 to 7% | 7.0 to 8.3% | pass |
 | Start order kept | under 0.4 | 0.20 to 0.32 | 0.06 to 0.19 | pass |
