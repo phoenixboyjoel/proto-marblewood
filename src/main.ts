@@ -10,6 +10,7 @@ import { Stage } from './render/stage.ts';
 import { Session } from './session.ts';
 import { cell, linkButton, photoFrame, signboard, splitBoard } from './ui/boards.ts';
 import { dot, dress, el, places, setScale, typeFaces } from './ui/dom.ts';
+import { podium, type PodiumRow } from './ui/podium.ts';
 import { strip } from './ui/strip.ts';
 import { titleCard } from './ui/title.ts';
 import { tower, type TowerRow } from './ui/tower.ts';
@@ -233,6 +234,45 @@ const hideStandings = (): void => {
   standing = null;
   towerBox.set([], null);
 };
+// The podium. The first home is called out as it crosses the line, for a few seconds; when the
+// race is over the first three stand until the next race. No words: a place is its number.
+const stand = podium();
+let stood: 'none' | 'winner' | 'all' = 'none';
+let standUntil = 0;
+let standShows = '';
+const hidePodium = (): void => {
+  stand.hide();
+  stood = 'none';
+  standShows = '';
+};
+const showPodium = (tick: TickMessage, now: number): void => {
+  if (tick.podium.length === 0) return;
+  if (tick.over) stood = 'all';
+  else if (stood === 'none') {
+    stood = 'winner';
+    standUntil = now + TUNING.winnerSeconds * 1000;
+  }
+  if (stood === 'winner' && now > standUntil) {
+    stand.hide();
+    return;
+  }
+  // A raft and a format's entrant have no marble of their own to show, and no time on the tower.
+  const plain = format !== null || scenario === 'rush' || scenario === 'regatta';
+  const rows: PodiumRow[] = tick.podium.slice(0, stood === 'all' ? 3 : 1).map((who, k) => {
+    const worn = plain ? null : stage.lookOf(who);
+    const row = plain ? undefined : standing?.rows.find((r) => r.marble === who && r.home);
+    return {
+      place: k + 1,
+      swatch: plain ? null : worn ? swatch(worn) : stage.colourOf(who),
+      name: scenario === 'rush' ? `raft ${who + 1}` : called(who),
+      figure: row ? `${row.seconds.toFixed(1)} s` : '',
+    };
+  });
+  const shows = JSON.stringify(rows);
+  if (shows === standShows) return;
+  standShows = shows;
+  stand.set(rows);
+};
 
 const photoBox = photoFrame();
 document.body.append(photoBox.el);
@@ -300,6 +340,7 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   if (worn) myLook = worn;
   last = null;
   hideStandings();
+  hidePodium();
   prevP = new Float32Array(n * 3);
   prevR = new Float32Array(n * 4);
   currP = prevP;
@@ -326,6 +367,7 @@ const end = (): void => {
   worker = null;
   last = null;
   hideStandings();
+  hidePodium();
   stripBox.el.hidden = true;
   title.hide();
   board.el.hidden = true;
@@ -415,8 +457,8 @@ const chime = (): void => {
   tone.stop(audio.currentTime + 0.4);
 };
 
-// For a visitor from the front page: a way back, and the first three home with a way to race
-// again. The words are working labels (TODO(joel)), and a marble is called by its number.
+// For a visitor from the front page: a way back, and once three are home, how their own marble
+// did and a way to race again. The words are working labels (TODO(joel)).
 const results = el('div', 'mw-panel mw-results');
 results.hidden = true;
 const back = menu ? linkButton('‹ Courses', home) : null;
@@ -447,7 +489,7 @@ ui.left.append(stripBox.el);
 if (yours >= 0 || chat) ui.left.append(you);
 if (towerSide !== 'off') ui[towerSide].append(towerBox.el);
 ui[towerSide === 'left' ? 'right' : 'left'].append(board.el);
-ui.top.append(sign.el);
+ui.top.append(sign.el, stand.el);
 ui.corner.append(title.el);
 if (menu) (chat ? ui.top : ui.corner).append(results);
 let resultsFor = '';
@@ -459,8 +501,7 @@ const showResults = (podium: number[], watched: TickMessage['watched']): void =>
   // A named seed would run the same race over again.
   again.searchParams.delete('seed');
   results.replaceChildren(
-    // In a race a marble keeps its own colour; a raft and a format's entrant have none here.
-    ...podium.map((who, place) => cell(!format && scenario !== 'rush' ? stage.colourOf(who) : null, `${place + 1}  ${scenario === 'rush' ? `raft ${who + 1}` : called(who)}`)),
+    // The first three are on the podium, over the race. Here: how the visitor's own did, and the ways on.
     ...(watched ? [cell(swatch(myLook), watched.home ? `you  ${watched.place} of ${field}` : 'you  still racing', true)] : []),
     linkButton('Race again', again.href),
     linkButton('Pick another', home),
@@ -500,6 +541,7 @@ const frame = (now: number): void => {
       sign.set(showing, last.event !== null && !last.event.running);
     }
     stage.draw(prevP, prevR, currP, currR, alpha, last.leaders, dt);
+    showPodium(last, now);
     // Three home is a result; fewer when there are fewer to come home.
     if (menu && last.podium.length >= Math.min(3, scenario === 'rush' ? field / TUNING.raftCrew : field)) showResults(last.podium, last.watched);
     if (last.watched) {

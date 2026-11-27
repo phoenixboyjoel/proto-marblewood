@@ -4,6 +4,7 @@ import { swatch } from '../yours.ts';
 import { cell, chatBox, chip, linkButton, photoFrame, signboard, splitBoard } from './boards.ts';
 import { dot, dress, el, places, typeFaces } from './dom.ts';
 import { hypeMeter } from './hype.ts';
+import { podium } from './podium.ts';
 import { strip } from './strip.ts';
 import { tags } from './tags.ts';
 import { titleCard } from './title.ts';
@@ -84,8 +85,12 @@ function fill(frame: HTMLElement): void {
   }
 
   if (home) {
+    // The first three, one of them with the longest name a viewer may have.
+    const stand = podium();
+    stand.set([NAMES[0], NAMES[10], NAMES[2]].map((name, k) => ({ place: k + 1, swatch: worn(k), name, figure: `${(61.2 + k * 0.4).toFixed(1)} s` })));
+    at.top.append(stand.el);
     const result = el('div', 'mw-panel mw-results');
-    result.append(...NAMES.slice(0, 3).map((name, k) => cell(worn(k), `${k + 1}  ${name}`)), cell(worn(3), 'you  57 of 300', true), linkButton('Race again', '#'), linkButton('Pick another', '#'));
+    result.append(cell(worn(3), 'you  57 of 300', true), linkButton('Race again', '#'), linkButton('Pick another', '#'));
     at.corner.append(result);
     const photo = photoFrame();
     // Where the Stage draws it: Stage.photoRect.

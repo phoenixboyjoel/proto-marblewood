@@ -414,6 +414,13 @@ export const TUNING = {
   towerRows: 10,
   towerEveryTicks: 15,
   titleCardSeconds: 5,
+  /**
+   * The podium (src/ui/podium.ts): the first marble home is called out for winnerSeconds, and
+   * when the race is over the first three stand until the next one. The hype meter, once it has
+   * called its event, is taken down after hypeFiredSeconds: full, it has nothing more to say.
+   */
+  winnerSeconds: 6,
+  hypeFiredSeconds: 5,
   tagStackRows: 3,
   tagLift: 30,
   uiMinScale: 0.5,

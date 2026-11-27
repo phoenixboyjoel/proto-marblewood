@@ -223,6 +223,64 @@
   border-radius: 2px;
 }
 
+/*
+ * The podium: the first home, large, and the second and third under it. A place is its number on
+ * ink, as on the tower; the time is in the figures' face and has its unit. It stands at the top,
+ * between the strip and the tower, and is no wider than the room there: a name too long for it
+ * is cut short, as on the tower.
+ */
+.mw-podium {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 8px);
+  padding: calc(var(--u) * 10px) calc(var(--u) * 20px) calc(var(--u) * 12px);
+  /* The room between the strip and the tower on a 1920-wide Stage, kept to either side of the middle. */
+  max-width: calc(var(--u) * 640px);
+}
+.mw-podium-row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 12px);
+  min-width: 0;
+  max-width: 100%;
+  font: 800 calc(var(--u) * 32px) / 1.15 var(--font-name);
+  white-space: nowrap;
+}
+.mw-podium-row .mw-place {
+  align-self: auto;
+  flex: none;
+  min-width: 1.5em;
+  height: 1.5em;
+  border-radius: calc(var(--u) * 8px);
+  font-size: 0.85em;
+}
+.mw-podium-row .mw-dot {
+  width: 1em;
+  height: 1em;
+}
+.mw-podium-row .mw-figure {
+  font-weight: 700;
+  font-size: 0.8em;
+  color: var(--ink-soft);
+}
+.mw-podium > .mw-podium-row {
+  font-size: calc(var(--u) * 48px);
+}
+.mw-podium-time {
+  margin-top: calc(var(--u) * -6px);
+  font-weight: 700;
+  font-size: calc(var(--u) * 30px);
+  color: var(--ink-soft);
+}
+.mw-podium-rest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 4px);
+  max-width: 100%;
+}
+
 /* A name over a marble. Placed by its transform, once a frame. */
 .mw-tag {
   position: fixed;

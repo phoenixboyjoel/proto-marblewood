@@ -113,6 +113,8 @@ export class Session {
   private voting: { choices: EventName[]; counts: number[]; shuts: number; closes: number } | null = null;
   /** When a board that says nobody voted is taken down, or 0. */
   private voteGone = 0;
+  /** When the meter comes down, having called its event. 0 while it has not. */
+  private meterGone = 0;
   /** The visitor's own marble in the race being run, or -1. */
   private watch = -1;
   /** Names over marbles: the visitor's own, whoever is pointed out, and the leaders. */
@@ -210,6 +212,7 @@ export class Session {
     this.voteGone = 0;
     this.voteBox.hide();
     this.meter.el.hidden = true;
+    this.meterGone = 0;
   }
 
   /** The vote board as the vote stands, with what is left on its clock. */
@@ -336,7 +339,9 @@ export class Session {
           this.voteGone = performance.now() + TUNING.voteShowSeconds * 1000;
         }
       } else if (msg.type === 'hype') {
-        if (this.phase === 'race') this.meter.set('HYPE', msg.count, msg.need, msg.fired || msg.count >= msg.need ? 'full' : '!cheer');
+        // Once it has called its event it is full and stays full: shown a moment more, then taken down.
+        if (msg.fired && this.meterGone === 0) this.meterGone = performance.now() + TUNING.hypeFiredSeconds * 1000;
+        if (this.phase === 'race' && !(this.meterGone > 0 && performance.now() > this.meterGone)) this.meter.set('HYPE', msg.count, msg.need, msg.fired || msg.count >= msg.need ? 'full' : '!cheer');
       } else if (msg.type === 'course') {
         this.hooks.goto(msg.query);
       } else if (msg.type === 'source') {
@@ -404,6 +409,7 @@ export class Session {
       this.noCrowd();
     }
     this.showVote(now);
+    if (this.meterGone > 0 && now > this.meterGone) this.meter.el.hidden = true;
     // The channel is told the moment a race is over, so the next lobby is not kept waiting.
     const over = this.phase === 'result' && !this.toldOver;
     if (over) this.toldOver = true;
@@ -434,7 +440,13 @@ export class Session {
    */
   frame(last: TickMessage | null, standing: StandingsMessage | null): void {
     this.shown.length = 0;
-    if ((this.phase === 'race' || this.phase === 'result') && last) {
+    if (this.phase === 'result' && last) {
+      // The race is over: the first three, where they sit in the stands. Whoever played a card that never fired is no longer pointed out.
+      last.podium.slice(0, 3).forEach((marble, k) => {
+        const name = this.name(marble);
+        if (name && this.hooks.stage.screenOf(marble, this.at)) this.shown.push({ marble, x: this.at.x, y: this.at.y, name, place: k + 1, card: '' });
+      });
+    } else if (this.phase === 'race' && last) {
       const mine = this.watch >= 0 && !last.watched?.home ? [this.watch] : [];
       const leaders = last.leaders.slice(0, TUNING.namedLeaders);
       // No more than pingMax of those pointed out, the newest of them first.
