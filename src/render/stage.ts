@@ -6,6 +6,7 @@ import type { FinishLine, Track } from '../core/track.ts';
 import { TUNING } from '../core/tuning.ts';
 import { KIT, PAINT, bollards, dress, fitted, made, paintedCourse, type Look } from './dressing.ts';
 import { MarbleSkin } from './marble-look.ts';
+import { room } from './room.ts';
 import { Spray, waterSurface, waterTick } from './water.ts';
 
 /**
@@ -121,7 +122,7 @@ export class Stage {
   /** The middle of the photo, on the line. */
   private readonly photoAt = new THREE.Vector3();
 
-  constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string, stands = true, look: Look = 'wood', shadows = true, lit = true) {
+  constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string, stands = true, look: Look = 'wood', shadows = true, lit = true, playroom = true) {
     this.count = count;
     this.active = count;
     this.drawn = new Float32Array(count * 3);
@@ -236,12 +237,17 @@ export class Stage {
       this.scene.add(new THREE.Mesh(patch, new THREE.MeshBasicMaterial({ color: padPaint[pad.kind], side: THREE.DoubleSide })));
     }
 
-    // The floor the playset stands on; anything that reaches it is off the course.
-    const rug = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x9db8a4, roughness: 1 }));
-    rug.rotation.x = -Math.PI / 2;
-    rug.position.y = track.killY;
-    rug.layers.enable(1);
-    this.scene.add(rug);
+    // What the playset stands on; anything that reaches it is off the course. A room with a rug
+    // in it, or the one green sheet there was before there was a room.
+    if (playroom) {
+      this.scene.add(room(track, seed, this.renderer.capabilities.getMaxAnisotropy()));
+    } else {
+      const rug = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x9db8a4, roughness: 1 }));
+      rug.rotation.x = -Math.PI / 2;
+      rug.position.y = track.killY;
+      rug.layers.enable(1);
+      this.scene.add(rug);
+    }
 
     this.skin = new MarbleSkin(count, TUNING.marbleRadius);
     this.marbles = new THREE.InstancedMesh(this.skin.geometry, this.skin.material, count);

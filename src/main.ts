@@ -122,8 +122,9 @@ document.documentElement.classList.toggle('mw-readout', showHud);
 const track = course ? buildCourseData(course) : buildScenario(scenario);
 // A raft race and a regatta seat nobody: their finishers are rafts and boats, not marbles.
 // ?shadows=0 draws the race without shadows, as it was before there were any. ?light=0 lights it
-// as it was before the warmer sun and the tone curve.
-const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scenario !== 'regatta', look, params.get('shadows') !== '0', params.get('light') !== '0');
+// as it was before the warmer sun and the tone curve. ?playroom=0 stands it on the one green sheet
+// there was before there was a room (?room is taken: it is the channel's room).
+const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scenario !== 'regatta', look, params.get('shadows') !== '0', params.get('light') !== '0', params.get('playroom') !== '0');
 // ?drawtime=1 has each frame timed with the graphics card made to finish it: `stats().draw`. For measuring only.
 stage.timed = params.get('drawtime') === '1';
 // A visitor from the front page has a marble of their own in the field: one of the marbles, picked

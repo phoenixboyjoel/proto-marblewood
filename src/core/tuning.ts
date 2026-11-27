@@ -422,6 +422,34 @@ export const TUNING = {
   light: { sun: 0xffe4c0, sunPower: 2.6, sky: 0xeef3ff, ground: 0xb89b72, skyPower: 1.6, curve: true },
   lightBefore: { sun: 0xfff2dc, sunPower: 2.2, sky: 0xffffff, ground: 0xb89b72, skyPower: 1.5, curve: false },
   /**
+   * The room the playset stands in (src/render/room.ts), in units. A marble is 0.4 across here
+   * and about 16 mm in the hand, so a unit is about 4 cm: a floorboard 12 cm wide, a skirting
+   * board 12 cm, a rail at a metre, a wall 2.6 m, a building block 5 cm.
+   * The rug reaches rugMargin beyond the course every way, which has to be more than the trees
+   * stand off from it (14, in dressing.ts): the supports and the trees stand on the rug. Its edge
+   * is rugBorder wide and rugThick thick; a stripe rugStripe wide runs rugStripeIn inside that.
+   * The walls stand wallMargin beyond the rug, and the boards go on floorBeyond past them, for a
+   * camera that has stood back through a wall.
+   */
+  room: {
+    rugMargin: 16,
+    rugCorner: 6,
+    rugBorder: 2.5,
+    rugStripeIn: 1.5,
+    rugStripe: 0.6,
+    rugThick: 0.12,
+    wallMargin: 45,
+    wallTall: 64,
+    skirting: 3,
+    rail: 24,
+    railTall: 1,
+    board: 3,
+    anisotropy: 8,
+    floorBeyond: 300,
+    blocks: 18,
+    block: 1.2,
+  },
+  /**
    * A loop is one turn about a level axis, and a corkscrew is the same thing wound tighter,
    * stretched along its axis and turned more than once. Each turn moves the track loopAdvance
    * (or corkscrewAdvance) along the axis, which is what takes the way out past the way in. Both
