@@ -146,6 +146,20 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     carries the pieces to the site, which is the use the licence allows.
     The type is in `public/fonts`, each face with its licence, added by `typeFaces` in `dom.ts`:
     nothing that counts is written in the signs' face, whose digits are not all one width.
+24. **A vote and the hype meter are the channel's, and neither is written down**
+    (`src/core/vote.ts`, `channel.ts`). Only the Stage knows what its course can run, so each
+    second it says which events it could call (`Race.canCall`) and how long it reckons until the
+    first marble is home; the channel opens a vote between two or more of those, by itself only
+    with room left for a whole vote, or when the Deck asks (`ballot`, which is not the `vote` the
+    channel tells a Stage). **A vote has two ends**: when its clock on the Stage reads nothing,
+    and `voteLateSeconds` later, when votes stop being counted, since a viewer sees the Stage
+    late. One vote a viewer, anybody in the chat; a later one takes the place of an earlier.
+    The meter counts a viewer once a race and fires once a race, or a few people could fill it
+    again and again. Writing either down would be a write for every line of chat; a channel read
+    back in the middle of a race starts an empty meter. **The board and the meter stand along
+    the foot**: at the top, a board wide enough to read is wider than the room between the strip
+    and the tower. `!vote N`, `!cheer`, and every word on both are working ones, `TODO(joel)`.
+    The numbers (`voteSeconds`, `hypeShare` and the rest) have not been set against a real chat.
 
 ## Commands
 
@@ -161,7 +175,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   on its own course, `?wood=0.5` for that share of
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
   `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have,
-  `?chat=fake` for a lobby filled from a stand-in chat, race after race (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?ui=1.2` to draw what the Stage puts over the race that much bigger, `?tower=left|off` for the list of the first ten down the left or not at all, `?look=kit` for
+  `?chat=fake` for a lobby filled from a stand-in chat, race after race, whose viewers also vote and cheer (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?ui=1.2` to draw what the Stage puts over the race that much bigger, `?tower=left|off` for the list of the first ten down the left or not at all, `?look=kit` for
   the Kenney kit's own colours in place of the wood)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`
   opens a saved course, or a copy of a built-in one). It adds, removes, reorders and tunes

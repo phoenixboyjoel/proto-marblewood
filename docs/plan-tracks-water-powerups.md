@@ -309,7 +309,8 @@ the wind (Regatta), send a wave.
    beside a balcony is the one that changes a race.
 4. Events, with the signboard on the Stage. Done 2026-11-23: tailwind, low gravity, open the
    gate, flood, fans, called by a stand-in crowd. Both new courses pass their bounds with events
-   firing. Votes, the hype meter and the streamer's buttons are not built.
+   firing. The streamer's buttons came with the Deck. Votes and the hype meter were built on
+   2026-11-26, in the channel and not the simulation: `docs/spikes/RESULTS.md`.
 5. Only then the room, the Watch page and the extension buttons that trigger them.
 
 ## 6. Order of work

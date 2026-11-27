@@ -2833,6 +2833,77 @@ or a Stage run from a Deck; the frame rate; a viewer's picture at 720 or less; a
 anyone with the address, which is the use the licence names and was read as allowing
 (`docs/ui-research.md`): a reading, not legal advice.
 
+## The crowd votes, and has a hype meter (2026-11-26)
+
+**Events were called by a host's buttons or by a stand-in picking at random. Now chat votes
+between them, and a meter that fills as viewers take part calls one of its own.** Joel's choices:
+events in the race are what is voted on; the meter is filled by viewers who use a command, so
+ordinary chat stays unread (rule 22); a vote opens by itself and the host can open one too.
+
+What was built:
+
+- **The vote and the meter are in the channel** (`src/core/vote.ts`, `channel.ts`), beside the
+  lobby, where a real chat arrives. The Stage says each second which events it could run and how
+  long it reckons until the first marble is home. The channel offers up to three, 5 s or more
+  into a race, when that reckoning leaves room for a vote and its announcement (26 s).
+- **`!vote 2`** in chat, one vote a viewer, anybody in the chat; a later vote replaces an
+  earlier. **`!cheer`** does nothing but fill the meter. Both words are working ones.
+- **A vote has two ends.** Its clock on the Stage runs 15 s; votes are counted for 8 s more,
+  while the board reads "counting", because a viewer sees the Stage 2 to 10 s late.
+- **The meter** counts each different viewer who votes, says `!me` or cheers, once a race. Full
+  at half the field's number (never under 5), it calls one event when the signboard is next
+  free, once a race.
+- **On the Stage** (`src/ui/vote.ts`, `hype.ts`): the board over the meter along the foot. On
+  the Deck: the vote as it stands, the meter, and a button to open a vote.
+- **The stand-in chat votes and cheers**, leaning one way as a crowd does.
+
+How it was checked:
+
+| What | Result |
+|---|---|
+| The wide course, 300 marbles, 3 races with events, before and after `Race.canCall` was split out of `callEvent` | The same in every number but step times |
+| The channel driven from a scratch script: 35 things about a vote, the meter, a host's vote, a Stage older than votes, and a channel read back mid-race | All as they should be |
+| The UI sheet's vote scene at 1920x1080, 1280x720 and 854x480 | No piece over another, all inside the 5% margin, no text under 26px |
+| A race from the stand-in chat (`?scenario=wide&chat=fake`, 300 chatters), twice | A vote opened about 6 s in, counted down, read "counting" for 8 s, and what it chose went up on the signboard; the meter filled, and called an event of its own after the vote's had cooled |
+| The local room with the Twitch mock, a Deck and a Stage | A vote opened by itself and from the Deck's button; a changed vote moved; `vote 1` with no `!`, and `!vote 7`, did nothing; 40 votes sent at once from 40 viewers were counted 20 and 20, and the meter read 30 of 30 |
+
+**Found on the way, and changed:**
+
+- **The board does not fit at the top.** The design put it where the signboard is. On the sheet
+  it lay over the end of the strip: a board wide enough to read is wider than the room between
+  the strip and the tower. It is along the foot, over the meter.
+- **The clock flickered** between "counting" and "1 s" once it had run out, each time a late
+  vote was heard. The Stage now takes a clock that has run out as having run out before now.
+- **At a quarter of the field the meter was full 13 s into a race**, from the votes of the first
+  vote alone. It is half now. Neither number means much: the stand-in's keenness is made up.
+- **A channel read back in the middle of a race had no meter**, and so no votes for the rest of
+  the race. It starts an empty one.
+
+**One vote was not counted, and it is not known why.** Through the local room, one `!vote 1`
+from a viewer who had voted in an earlier vote of the same race was answered 204 and never
+showed. The same sequence run twice more counted it, and so did every other mock vote, about 75
+in all. The channel alone counts it in the scratch script.
+
+**Not deployed.** The room on Cloudflare and the site are as they were. Until the room is
+deployed a real chat's votes do nothing, and until the site is, a Stage shows neither piece.
+
+**Not verified:**
+- **A real Twitch chat.** Only the stand-in and the mock.
+- **The signboard after a vote, through the room.** With the channel in the page it was seen.
+  Through the room the browser pane was drawing no frames at the moment; what was seen is the
+  Deck's vote button staying off for 17 s after each vote with a winner, which is an event
+  announced, run and cooling.
+- **A board that says nobody voted, and a level vote settled by luck**, on a Stage: both are in
+  the scratch script only.
+- **Every number**: 15 s, 8 s late, half the field. None is set against a real chat or a real
+  stream's delay. A short course gets no vote by itself; that was reasoned, not raced.
+- **The room asleep in the middle of a vote** on Cloudflare. Reading a channel back was tried in
+  the scratch script, not in a room.
+- **The cost of a busy vote on Cloudflare**: every counted vote is a message to the Stage and to
+  each Deck. Not measured.
+- **Frame rate, OBS, a phone**, as for the rest of the stream screen. The board and the meter
+  were seen in the browser pane at 1024x768 and on the sheet.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
