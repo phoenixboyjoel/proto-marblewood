@@ -3377,6 +3377,68 @@ the next deploy: eleven saved courses where there were five.
 - `water-release`'s step time on the Stage is close to the budget; it was read once.
 - The front page's sketch for each was not looked at.
 
+## The look: a way to cost a change, then shadows (2026-11-27)
+
+Joel moved the work to the look. As it stood: one sun and a sky light, no shadows, no tone curve,
+a flat green floor under everything, one camera. Shadows first.
+
+**Costing a change.** Nothing here could say what a change costs to draw: the Stage's frame
+count needs a window somebody is looking at, and the tools run in one nobody is. `?drawtime=1`
+times each frame's drawing two ways (the page waiting for the card to finish; the card's own
+clock) and takes its frames from a timer, so a hidden tab draws. `?size=1920x1080` fixes the
+picture's size.
+
+**Shadows.** One sun casts them (three.js r187, its default filter) into one 2048-square picture
+laid round where the camera is looking: 16 units each way when the camera is close, up to 96 when
+it stands back to show the whole course, in steps, and moved a whole dot at a time so edges do
+not crawl. The course, the kit's models, pegs, gates, moving pieces, the stands, rafts and the
+marbles cast and take shadows; paint on the floor, water and markers do neither. The sky light
+casts none, so a shadow is dimmer and not black. `?shadows=0` turns them off.
+
+Drawing one frame, ms, 1920x1080, 300 marbles, an RTX 4070 Ti SUPER in Chrome. Each figure is the
+last 240 frames of a 25 s run; where there are several runs, the range:
+
+| | Page's side, median | 95th | Card's clock, median | 95th |
+|---|---|---|---|---|
+| `wide`, no shadows (3 runs) | 0.3 to 0.4 | 0.5 to 0.6 | 0.35 to 1.06 | 0.4 to 5.0 |
+| `wide`, shadows (3 runs) | 0.6 | 0.9 to 1.0 | 0.47 to 0.73 | 2.0 to 3.6 |
+| `machines`, shadows | 0.7 | 1.1 | 0.97 | 3.9 |
+| `torrent`, shadows | 0.7 | 1.1 | 0.74 | 2.9 |
+| `rush` (rafts), shadows | 0.6 | 1.1 | 0.28 | 1.3 |
+| `sprint`, 40 marbles, with the photo up | 0.6 | 1.3 to 1.5 | 0.35 to 0.61 | 1.6 to 3.5 |
+
+- **Shadows add about a quarter of a millisecond a frame here**, on the page's side, where a frame
+  at 60 a second has 16.7. The card's own clock is too noisy on this machine to show the
+  difference: it moves more from run to run than shadows move it.
+- Without shadows, 3840x2160 costs what 1920x1080 does (0.3 to 0.4 ms): this card is not the
+  limit at any size, so **it cannot say what a weak one would pay**. It can only say before and
+  after.
+
+Seen as stills, wood and kit looks: the supports and trees stand on the floor instead of over
+it; the walls shade the lanes; each marble has a shadow under it and a hopping one's shadow
+leaves it; pegs, gates and rafts cast. No stripes on the floors, no shadow standing off from its
+marble. No error in the console on `wide`, `machines`, `torrent`, `grand`, `rush`, `regatta`,
+`sprint`.
+
+**One fault found and mended.** The photo of the finish is a second picture of the same frame
+with its own marbles, frozen where they were. It first showed the shadows of the live marbles
+going over the line and none for its own. It now has the shadows drawn again for itself, close
+in, with what its camera sees: the course and the frozen marbles.
+
+**Not verified:**
+- **Nothing was watched moving.** Whether edges shimmer as the camera follows, and whether the
+  shadows visibly change when the picture steps to a wider size as the camera pulls back, cannot
+  be told from stills.
+- What it costs on a weak or built-in card, which is what the question is really about. Nothing
+  here but this machine.
+- 3840x2160 with shadows; the frame rate with a visible window, before or after; OBS; a phone.
+- Heats, endurance, relay, the editor's race and the front page were not opened with shadows on.
+  The regatta was opened once and not compared with before.
+- The shadow's numbers (its softness, its reach, the two offsets that stop stripes) were set by
+  eye on a few stills of five courses and not tuned.
+- Water takes no shadow, so a wall's shadow stops at a pool's edge. Seen, not judged.
+- The rest of the look is as it was: no tone curve, the same light, the same floor.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
