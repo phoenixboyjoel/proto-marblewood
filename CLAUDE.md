@@ -221,6 +221,18 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     stood between the sun and the floor, and lit by the sky alone it came out grey; drawn from
     both sides, it would hide the race from a camera that had stood back through it.
     `?playroom=0` is the one green sheet there was before (`?room` is the channel's room).
+29. **The race camera goes with the leaders, and a showpiece has a shot of its own**
+    (`src/render/shots.ts`, `direct` in `stage.ts`, numbers in `shots` in `tuning.ts`). A shot
+    holds still; the camera cuts to it and cuts back, and the race camera has gone on with the
+    leaders meanwhile. **A loop and a corkscrew are seen from ahead, on the side they leave by**:
+    their floor is on the inside and their walls are tall, so from the side, or from the side
+    they are entered by, they are a wooden band with nothing to be seen in it. A jump and a gate
+    are seen from in front. **A shot goes up for the body of the leaders, not the first of them**
+    (the second to the sixth of eight): the first is often alone and well ahead, and a shot that
+    went up for it showed an empty loop until the others came. A shot is worked out from what the
+    track knows of itself (the marks `loop`, `corkscrew` and `jump` that those pieces leave, and
+    the gates), never from a name an author gave a piece: a new showpiece gets its shot by a rule
+    in `shots.ts`. `?shots=0` keeps the camera with the leaders all race.
 
 ## Commands
 
@@ -237,7 +249,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
   `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have,
   `?chat=fake` for a lobby filled from a stand-in chat, race after race, whose viewers also vote, cheer and play their cards (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?ui=1.2` to draw what the Stage puts over the race that much bigger, `?tower=left|off` for the list of the first ten down the left or not at all, `?look=kit` for
-  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?drawtime=1` to
+  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?drawtime=1` to
   time each frame's drawing and `?size=1920x1080` to draw at that many pixels whatever the
   window's size: see Debugging)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`
@@ -305,8 +317,8 @@ code uses no enums or parameter properties.
 
 ## Debugging
 
-`window.game.stats()` on the Stage returns step times, frame rate, late ticks, the GPU string and
-the audio state. The HUD shows the same. A red bar means software rendering or a lost context.
+`window.game.stats()` on the Stage returns step times, frame rate, late ticks, the GPU string, the
+audio state and `shot`, which showpiece's own shot is up (null while the camera is with the race). The HUD shows the same. A red bar means software rendering or a lost context.
 
 With `?drawtime=1` it also returns `draw`, how long a frame took to draw as the page sees it (with
 the card made to finish first), and `card`, the same by the card's own clock where the browser

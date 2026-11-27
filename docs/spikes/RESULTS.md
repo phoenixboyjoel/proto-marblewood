@@ -3544,6 +3544,65 @@ with the photo up, the kit look, and `?playroom=0`. No error in the console.
 - What it costs on a weak card.
 - The design's own list (toy chest, shelf, bed leg, window) is not made: those want models.
 
+## The look: shots of the showpieces (2026-11-27)
+
+There was one camera: the whole course for 2.5 s, then down to the leaders and with them from
+one side to the end. From there a loop is a marble going behind a ring.
+
+**Made:** a place to see each showpiece from, worked out from the course itself, and a rule for
+when to cut to it and back (`src/render/shots.ts`, `direct` in `stage.ts`).
+
+**Where to stand was found by trying.** Each was looked at from four to six places, on
+`stunt-release`, with a field going through:
+
+| Piece | From the side | What was kept |
+|---|---|---|
+| Loop | A wooden band. The floor is inside and the walls are tall: no marble is seen | From ahead, 55 degrees round to the side it leaves by: the camera looks into the ring |
+| Corkscrew | Two bands, the same | From ahead, 30 degrees round to the side it leaves by: down the barrel |
+| Jump | The run-up's tall walls hide the field, and supports stand in front | From in front and above: the field comes at the camera and the gap is across the picture |
+| Gate | Not tried | From in front and above, looking back at the bar and who waits behind it |
+
+The first rule written, side-on to all three, was wrong for every one of them.
+
+**When to cut was got wrong twice:**
+- Cutting for the first of the leaders, and back four seconds later: on `grand` the first was
+  alone, 38 units ahead of the rest after the balcony, and the loop's shot showed one marble
+  hidden at the top of the ring, then the race camera took it away as the others arrived.
+- Holding the shot from the first of eight to the last: the same loop, empty for twelve seconds.
+- Kept: the shot goes up for the second of the eight leaders and comes down after the sixth.
+  It is held at least 4 s, at most 12 unless it is of a gate, and held on if the next showpiece
+  is under 2.5 s away, since a second of the race camera between two shots is a flicker.
+
+**What the camera did, unprompted, in whole races** (seconds, 300 marbles, seed `look`):
+
+| Course | Shots |
+|---|---|
+| `stunt-release` | jump 10 to 16, loop 16 to 20, corkscrew 20 to 26, gate 26 to about 58 |
+| `grand` | jump 10 to 16, gate 16 to 41, loop 55 to 61, gate 75 to 94 |
+| `wide-release` | gate 12 to 31, gate 39 to 73, gate from 77 |
+
+- **On a course with a release the camera is on a gate for most of the race**, because that is
+  where the leaders are. It is the same wait the race camera showed, seen from in front and held
+  still. Whether half a minute of one still shot is right is for Joel's eye.
+- Every saved course has one to three gates; four have a loop or a corkscrew; three have a jump.
+
+No change to what a frame costs: the shots are worked out when the window is sized.
+
+**Not verified:**
+- **Nobody has watched a cut.** All of this is from stills taken through races.
+- **The viewer's own marble.** When a visitor asks the camera to go with their marble, the shots
+  key on that marble alone. Written, not run.
+- Only three courses were watched through. The other eight saved courses and the built-in
+  scenarios with showpieces (`stunt`, `loop-tube`, `loop-open`) were not opened; on any of them a
+  support or another stretch of track may stand in a shot. The rule picks the least blocked of
+  the places it tries, by the path's samples, and does not know where the supports are.
+- `grand`'s loop is twice the size of `stunt-release`'s, so its shot stands twice as far off and
+  its marbles are small in it.
+- Heats, endurance, relay, rafts and the regatta; a tall or narrow window; the names over the
+  marbles during a shot.
+- No shot yet for a helix, a bowl, a pool, the balcony, or the finish. The design's spotlight on
+  one viewer's marble is not made either.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
