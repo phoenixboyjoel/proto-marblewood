@@ -178,7 +178,11 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     and gives nobody at the back a chance (`docs/spikes/trials/stunt-lanes.json`). What closes
     the field up is what mixes it: a hold, or a push for the back half (a tailwind took a
     back-half marble's chance of the front quarter on `wide` from 3% to 13%, and shortened the
-    race's tail). **After a banked turn, a loop or a corkscrew every marble runs down the same
+    race's tail). **Closing a field up reorders nothing by itself**: a queue closed up is still a
+    queue. A steady push for the back (`catchUp`, off; `--catchup N`, `?catchup=N`) took ten
+    seconds off the tail of `stunt` and `machines` and changed no place; it mixes only where a
+    piece that needs a pack comes after, and how much differs wildly from course to course.
+    **After a banked turn, a loop or a corkscrew every marble runs down the same
     side of the floor**: lanes side by side sort nothing unless something scatters the field
     across it first. What one marble's race is like is measured with `npm run story`, beside
     `npm run race`, and a trial that is not kept goes in `docs/spikes/trials/`, not `courses/`:
@@ -195,7 +199,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   `?n=300`, `?seed=TEXT`, `?engine=compat|simd|deterministic`, `?hud=0`, `?cards=1` for bots
   playing cards, `?events=1` for a stand-in crowd calling events, `?photo=1` to show the photo of the finish
   however wide the win, `?format=heats|endurance|relay` for a format
-  on its own course, `?wood=0.5` for that share of
+  on its own course, `?catchup=2` to try the steady push for the back of the field, `?wood=0.5` for that share of
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
   `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have,
   `?chat=fake` for a lobby filled from a stand-in chat, race after race, whose viewers also vote, cheer and play their cards (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?ui=1.2` to draw what the Stage puts over the race that much bigger, `?tower=left|off` for the list of the first ten down the left or not at all, `?look=kit` for
@@ -250,7 +254,8 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   at the moments the leader is a quarter, half, three quarters and nine tenths of the way round,
   how close the field's order is to the finish, how many places a marble still moves, the share
   of the back half that reach the front quarter, and where the winner was; and how close the
-  finish is. `--events tailwind` has a stand-in crowd call that event. Writes
+  finish is. `--events tailwind` has a stand-in crowd call that event; `--catchup N` tries the
+  steady push for the back (and on `npm run race` too). Writes
   `docs/spikes/story-latest.json` or `story-latest-NAME.json`
 - http://localhost:5192/ui.html while `npm run dev` is up is the UI sheet: every piece the Stage
   puts over a race, with made-up data, at 1920x1080 and beside it at 1280x720 and 854x480. A dev

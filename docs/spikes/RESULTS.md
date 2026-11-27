@@ -3177,6 +3177,53 @@ so how strong and how it is shown. As it is, it is an event the crowd votes for.
 - The tailwind was tried as it is: on and off, on the back half, at one speed. A steady, gentle
   one was not.
 
+## Tried: a steady push for the back of the field (2026-11-26)
+
+The tailwind, on and off, did what lanes could not. So a steady one was built to try: every
+marble behind the leader has speed added along the track each second, in proportion to how far
+behind it is, the full strength at a quarter of the course or more. Nothing to the leader, to a
+marble held at a gate or in a bowl, or to one already going 12. It is an option of a race and
+**off unless asked for** (`catchUp` in `tuning.ts` is 0): the wide course with it off gives the
+same numbers as before in every figure but step times.
+
+Five races of 300 on six courses at three strengths (`npm run story -- --catchup N`):
+
+| Course | Push | Order at half | Back half to front quarter | 90% home after the first, s | Resets a race |
+|---|---|---|---|---|---|
+| stunt | none / 0.5 / 1 / 2 | 0.84 / 0.82 / 0.85 / 0.84 | 0% / 0% / 0% / 0% | 31 / 30 / 26 / 21 | 4 / 2 / 3 / 4 |
+| machines | none / 0.5 / 1 / 2 | 0.93 / 0.93 / 0.92 / 0.92 | 0% / 0% / 0% / 0% | 25 / 23 / 22 / 19 | 1 / 1 / 0 / 0 |
+| wide | none / 0.5 / 1 / 2 | 0.88 / 0.85 / 0.81 / 0.64 | 3% / 4% / 7% / 11% | 29 / 21 / 20 / 19 | 3 / 5 / 10 / 12 |
+| climb | none / 0.5 / 1 / 2 | 0.88 / 0.82 / 0.83 / 0.65 | 2% / 5% / 5% / 14% | 30 / 23 / 21 / 18 | 4 / 12 / 21 / 23 |
+| grand | none / 0.5 / 1 / 2 | 0.76 / 0.82 / 0.81 / 0.77 | 2% / 1% / 2% / 2% | 29 / 25 / 23 / 20 | 7 / 10 / 10 / 12 |
+| torrent | none / 0.5 / 1 / 2 | 0.68 / 0.53 / 0.23 / 0.08 | 7% / 16% / 23% / 27% | 14 / 13 / 11 / 9 | 2 / 3 / 4 / 4 |
+
+1. **Closing the field up reorders nothing by itself.** On `stunt` and `machines` the tail came in
+   by ten seconds and not a place changed: a queue closed up is still a queue. It mixes where a
+   piece that needs a pack comes after: the balcony and the cascade on `wide` and `climb`, the
+   pool and the bowl on `torrent`.
+2. **One strength does not fit two courses.** At 2 it is about right on `wide`, nothing on
+   `stunt`, and on `torrent` the finish is a draw from a hat: the order with a tenth of the course
+   to go is 0.06 of the finish, and the winner comes from 121st.
+3. **It is no better than the tailwind there already is, and rougher.** On `wide` the tailwind
+   gave 0.55 and 13% with 3 resets; the push at 2 gives 0.64 and 11% with 12. On `climb`, 0.59 and
+   15% with 7 against 0.65 and 14% with 23, which is 7.7% of the field and over the bound. The
+   tailwind brings the back up to a speed and stops; the push goes on adding.
+4. **`grand` did not move**, though its tail closed up by nine seconds. Its mixing is one release a
+   third of the way in, where the field is gathered whatever was done to it before; it finished
+   twelve seconds sooner because that hold fills sooner.
+
+**So the push is not kept as a rule of the game.** It stays in as an option, off, so that these
+numbers can be made again. What the three trials say together: the order is made where a pack
+meets a piece that needs one, and nowhere else. A course has as much of a race in it as it has of
+those, and the six older courses have one or two, early.
+
+Seen on the Stage once, `?catchup=2` on `wide` at 38 s: the field bunched on the upper deck, no
+error in the console.
+
+**Not verified:** nothing was watched as a race. Five races each, one set of seeds. Only this form
+of push was tried: a steady one that is a speed to be brought up to, as the tailwind is, was not.
+Skips and falls were not counted here, only resets. Not raced with cards or events on.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
