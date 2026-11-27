@@ -3772,6 +3772,56 @@ against ticks wanted:
   `tuning.ts` and in every course moved in step, or the pace kept as it is here and the clock
   made to count real seconds. Not started.
 
+## The UI: a race had no ending (2026-11-27)
+
+Joel moved the work to the UI. Looked at first: the front page, the Deck, and whole races from a
+stand-in chat on the Stage.
+
+**What was wrong at the end of a race.** Everyone came home, the camera went to the stands, the
+tower listed ten times, and a few seconds later the next lobby opened. Nothing said who had won.
+Over the stands stood the names of whoever had played a card that never fired, still marked
+`BOOST HOP`. And the hype meter, once full, stayed on the foot of the screen for the rest of the
+race.
+
+**Made:**
+- **The winner is called out** as the first marble crosses the line: its place, its dot, its
+  name, large, and its time, at the top of the screen for 6 s.
+- **The podium** when the race is over: the first three with their times, until the next race.
+  For a raft race the rafts; for a format its entrants, without dots or times.
+- **Names over the first three where they sit in the stands**, in place of the stale card names.
+- **The hype meter comes down** 5 s after it has called its event.
+- The visitor's result card (front-page races) no longer repeats the first three: it has how
+  their own marble did and the two ways on.
+
+The podium has no words on it, so nothing a viewer reads was made up: a place is its number.
+
+**Two things found on the way:**
+- At the top, between the strip and the tower, there is room for a board 640 wide on a 1920
+  Stage. The first podium was 1,000 and lay over both; at 700 with the time beside the name,
+  `SunnyKettle60` was cut to `SunnyKettl...`. The winner's time is now under the name.
+- **The meter can stand full for a long time before it does anything.** In one race it filled
+  at 19 s and called its event at 57 s: a vote and the vote's event were in the way, and nothing
+  else could be called. For 38 s it said `full`. That is as built (rule 24) and not changed here.
+- The front page's empty pictures in my screenshots were not a fault: it draws one a frame, and a
+  window nobody is looking at is given no frames.
+
+Seen: the winner call, the podium, the names in the stands and the next lobby clearing them, on
+`sprint` from the stand-in chat, twice; the meter coming down, in a logged race on `wide`. The
+first layout on the UI sheet.
+
+**Not verified:**
+- Nobody has watched it, and nothing was seen through a stream.
+- **The UI sheet with the podium as it now is.** The browser would not take a picture of that
+  page after the first, so the kept layout was seen on the Stage only, at one size, and not at
+  1280x720 or 854x480 beside it.
+- A plain race with no chat (names are `no. 7`), a raft race, the regatta, the three formats, and
+  a visitor's race from the front page with the result card under it: written, not opened.
+- The podium with the photo of the finish and an event's signboard all up at once, and on a
+  narrow or tall window.
+- A name longer than about sixteen letters is cut short on the podium, as on the tower.
+- Not touched: the Deck, the front page, the Your marble page, a hand of cards, a spotlight on
+  one viewer, sounds for any of this.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

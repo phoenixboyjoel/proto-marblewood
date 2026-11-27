@@ -259,6 +259,14 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     So `?gravity=N` on the Stage is a trial that changes nothing in the simulation: it runs it
     the square root of N times as fast. It is for looking at, not a setting: the Stage's clock
     runs fast with it, and four times is more than 300 marbles keep up with here.
+33. **A race ends on the podium** (`src/ui/podium.ts`, `showPodium` in `main.ts`). The first
+    marble home is called out as it crosses, for `winnerSeconds`; when the race is over the first
+    three stand on the board until the next race, and their names stand over them where they sit
+    in the stands (`frame` in `session.ts`). The podium has no words: a place is its number. It
+    stands at the top, between the strip and the tower, and is no wider than the room there
+    (640 of `--u`): a wider one lay over both. So the winner's time is under the name, not
+    beside it, where a name of thirteen letters was cut short. The hype meter comes down
+    `hypeFiredSeconds` after it has called its event; until it can call one it stays up, full.
 
 ## Commands
 
