@@ -172,6 +172,17 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     no more than `pingMax` of them. The leaders before the pointed out is Joel's choice
     (2026-11-26): the other way, a leader in a pack had no name. No hand is shown
     anywhere: that waits for the Watch page. The words are the cards' working ids, `TODO(joel)`.
+26. **A field mixes only as far as it is closer together than what a piece can cost one marble.**
+    Past the start a dry field is strung out over 30 to 45 seconds. Fast and slow lanes behind a
+    peg field cost one marble 4 s more than another, which moves it about a dozen places of 300
+    and gives nobody at the back a chance (`docs/spikes/trials/stunt-lanes.json`). What closes
+    the field up is what mixes it: a hold, or a push for the back half (a tailwind took a
+    back-half marble's chance of the front quarter on `wide` from 3% to 13%, and shortened the
+    race's tail). **After a banked turn, a loop or a corkscrew every marble runs down the same
+    side of the floor**: lanes side by side sort nothing unless something scatters the field
+    across it first. What one marble's race is like is measured with `npm run story`, beside
+    `npm run race`, and a trial that is not kept goes in `docs/spikes/trials/`, not `courses/`:
+    every file in `courses/` is on the front page and in a build.
 
 ## Commands
 
@@ -235,6 +246,12 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 - `npm run finish -- --scenario NAME --races 10` (or `--course NAME`) how races end: the winning margin in seconds
   and marble widths, photo finishes, how many places the line settles, where each split's leader
   finished. Writes `docs/spikes/finish-latest.json` or `finish-latest-NAME.json`
+- `npm run story -- --scenario NAME --races 5` (or `--course NAME`) what one marble's race is like:
+  at the moments the leader is a quarter, half, three quarters and nine tenths of the way round,
+  how close the field's order is to the finish, how many places a marble still moves, the share
+  of the back half that reach the front quarter, and where the winner was; and how close the
+  finish is. `--events tailwind` has a stand-in crowd call that event. Writes
+  `docs/spikes/story-latest.json` or `story-latest-NAME.json`
 - http://localhost:5192/ui.html while `npm run dev` is up is the UI sheet: every piece the Stage
   puts over a race, with made-up data, at 1920x1080 and beside it at 1280x720 and 854x480. A dev
   tool, not in a build. The small ones are kinder than a stream is: OBS is the real check

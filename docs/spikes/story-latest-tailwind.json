@@ -1,0 +1,297 @@
+{
+  "when": "2026-11-27T06:53:38.958Z",
+  "scenario": "wide",
+  "marbles": 300,
+  "events": [
+    "tailwind"
+  ],
+  "length": 163.14119878569304,
+  "shares": [
+    0.25,
+    0.5,
+    0.75,
+    0.9
+  ],
+  "summary": {
+    "first": 60.2,
+    "ninetyAfterFirst": 18.1,
+    "winBy": "0.06 to 1.55",
+    "thirdBehind": 1.22,
+    "tenthBehind": 2.8,
+    "leadChanges": "11.6 / 16.4 / 2.8 / 8.4",
+    "unfinished": 0,
+    "resets": 2.8
+  },
+  "rows": [
+    {
+      "seed": "report-0",
+      "first": 58.3,
+      "ninetyAfterFirst": 19.7,
+      "unfinished": 0,
+      "resets": 3,
+      "winBy": 1.55,
+      "thirdBehind": 2.47,
+      "tenthBehind": 4.43,
+      "leadChanges": [
+        5,
+        26,
+        2,
+        12
+      ],
+      "then": [
+        {
+          "at": 9.3,
+          "order": 0.41,
+          "winnerWas": 8,
+          "tenKept": 4,
+          "move": 73.1,
+          "hope": 0.13,
+          "fall": 0.07
+        },
+        {
+          "at": 32.9,
+          "order": 0.57,
+          "winnerWas": 1,
+          "tenKept": 5,
+          "move": 60.9,
+          "hope": 0.14,
+          "fall": 0.07
+        },
+        {
+          "at": 44.7,
+          "order": 0.75,
+          "winnerWas": 8,
+          "tenKept": 8,
+          "move": 43.6,
+          "hope": 0.04,
+          "fall": 0
+        },
+        {
+          "at": 55.3,
+          "order": 0.77,
+          "winnerWas": 1,
+          "tenKept": 6,
+          "move": 43.1,
+          "hope": 0.04,
+          "fall": 0
+        }
+      ]
+    },
+    {
+      "seed": "report-1",
+      "first": 61.6,
+      "ninetyAfterFirst": 16,
+      "unfinished": 0,
+      "resets": 2,
+      "winBy": 0.06,
+      "thirdBehind": 0.2,
+      "tenthBehind": 1.1,
+      "leadChanges": [
+        14,
+        5,
+        2,
+        8
+      ],
+      "then": [
+        {
+          "at": 10.8,
+          "order": 0.33,
+          "winnerWas": 4,
+          "tenKept": 3,
+          "move": 77.6,
+          "hope": 0.17,
+          "fall": 0.13
+        },
+        {
+          "at": 34.5,
+          "order": 0.45,
+          "winnerWas": 11,
+          "tenKept": 3,
+          "move": 69.3,
+          "hope": 0.17,
+          "fall": 0.13
+        },
+        {
+          "at": 46.9,
+          "order": 0.74,
+          "winnerWas": 8,
+          "tenKept": 6,
+          "move": 45.8,
+          "hope": 0.01,
+          "fall": 0
+        },
+        {
+          "at": 57,
+          "order": 0.78,
+          "winnerWas": 2,
+          "tenKept": 6,
+          "move": 42.6,
+          "hope": 0.02,
+          "fall": 0
+        }
+      ]
+    },
+    {
+      "seed": "report-2",
+      "first": 60.3,
+      "ninetyAfterFirst": 16.6,
+      "unfinished": 0,
+      "resets": 3,
+      "winBy": 0.15,
+      "thirdBehind": 1.36,
+      "tenthBehind": 2.47,
+      "leadChanges": [
+        5,
+        10,
+        5,
+        11
+      ],
+      "then": [
+        {
+          "at": 10.2,
+          "order": 0.38,
+          "winnerWas": 156,
+          "tenKept": 2,
+          "move": 76.2,
+          "hope": 0.17,
+          "fall": 0.03
+        },
+        {
+          "at": 34,
+          "order": 0.52,
+          "winnerWas": 1,
+          "tenKept": 2,
+          "move": 65.9,
+          "hope": 0.15,
+          "fall": 0.03
+        },
+        {
+          "at": 46.6,
+          "order": 0.8,
+          "winnerWas": 4,
+          "tenKept": 3,
+          "move": 41.8,
+          "hope": 0.02,
+          "fall": 0
+        },
+        {
+          "at": 57.3,
+          "order": 0.86,
+          "winnerWas": 1,
+          "tenKept": 7,
+          "move": 35.3,
+          "hope": 0,
+          "fall": 0
+        }
+      ]
+    },
+    {
+      "seed": "report-3",
+      "first": 59.9,
+      "ninetyAfterFirst": 16.7,
+      "unfinished": 0,
+      "resets": 3,
+      "winBy": 0.85,
+      "thirdBehind": 1.05,
+      "tenthBehind": 2.83,
+      "leadChanges": [
+        12,
+        28,
+        3,
+        7
+      ],
+      "then": [
+        {
+          "at": 8.8,
+          "order": 0.44,
+          "winnerWas": 22,
+          "tenKept": 4,
+          "move": 70.3,
+          "hope": 0.14,
+          "fall": 0.07
+        },
+        {
+          "at": 32.8,
+          "order": 0.72,
+          "winnerWas": 24,
+          "tenKept": 3,
+          "move": 50.3,
+          "hope": 0.06,
+          "fall": 0.07
+        },
+        {
+          "at": 45.6,
+          "order": 0.87,
+          "winnerWas": 26,
+          "tenKept": 4,
+          "move": 32.2,
+          "hope": 0,
+          "fall": 0
+        },
+        {
+          "at": 56.9,
+          "order": 0.9,
+          "winnerWas": 1,
+          "tenKept": 7,
+          "move": 29.6,
+          "hope": 0,
+          "fall": 0
+        }
+      ]
+    },
+    {
+      "seed": "report-4",
+      "first": 60.7,
+      "ninetyAfterFirst": 21.3,
+      "unfinished": 0,
+      "resets": 3,
+      "winBy": 0.75,
+      "thirdBehind": 1.04,
+      "tenthBehind": 2.94,
+      "leadChanges": [
+        22,
+        13,
+        2,
+        4
+      ],
+      "then": [
+        {
+          "at": 10.9,
+          "order": 0.38,
+          "winnerWas": 19,
+          "tenKept": 6,
+          "move": 75,
+          "hope": 0.15,
+          "fall": 0.13
+        },
+        {
+          "at": 34.8,
+          "order": 0.47,
+          "winnerWas": 2,
+          "tenKept": 7,
+          "move": 67.4,
+          "hope": 0.15,
+          "fall": 0.07
+        },
+        {
+          "at": 46.3,
+          "order": 0.73,
+          "winnerWas": 8,
+          "tenKept": 6,
+          "move": 47.2,
+          "hope": 0.03,
+          "fall": 0
+        },
+        {
+          "at": 56.8,
+          "order": 0.79,
+          "winnerWas": 1,
+          "tenKept": 7,
+          "move": 43.2,
+          "hope": 0.01,
+          "fall": 0
+        }
+      ]
+    }
+  ]
+}

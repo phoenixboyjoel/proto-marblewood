@@ -3060,6 +3060,123 @@ console from when it was first read.
 **Not verified:** a pointed-out viewer now loses their name where it would lie over three
 others, leaders among them; how often that happens with a real chat is not known.
 
+## What one marble's race is like, on every course (2026-11-26)
+
+Joel put game play, the look, physics and the UI first, and game play first of those. Before
+changing anything, every marble course was measured for what a viewer with one marble in it gets.
+`npm run race` asks whether a course races; this asks a different thing, with a new tool,
+`npm run story` (`tools/story-report.ts`).
+
+Five races of 300 on each course, the report's seeds, no cards and no events. "At half" is the
+moment the leader is halfway round, and so on. Order is how close the whole field's order then is
+to the finish (1: nothing changes from there). Places moved is how far a marble's place then is
+from where it finishes, on average, of 300. Back half to front quarter is the share of the back
+half at halfway that finish in the front quarter: luck alone would give 25%.
+
+| Course | First home, s | 90% home after, s | Order at half | at three quarters | at nine tenths | Places moved after half | after three quarters | after nine tenths | Back half to front quarter | Winner was, at three quarters | at nine tenths | Third behind, s | Resets |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| sprint | 14 | 35 | 0.55 | 0.73 | 0.78 | 64 | 44 | 39 | 8% | 1 | 1 | 1.5 | 1 |
+| machines | 35 | 25 | 0.93 | 0.93 | 0.95 | 26 | 24 | 22 | 0% | 10 | 1 | 1.0 | 1 |
+| batches | 40 | 28 | 0.73 | 0.91 | 0.96 | 48 | 29 | 19 | 2% | 12 | 1 | 1.2 | 1 |
+| climb | 63 | 30 | 0.88 | 0.95 | 0.97 | 33 | 21 | 17 | 2% | 4 | 1 | 1.9 | 4 |
+| stunt | 35 | 31 | 0.84 | 0.94 | 0.98 | 34 | 21 | 14 | 0% | 16 | 1 | 0.9 | 4 |
+| wide | 61 | 29 | 0.88 | 0.93 | 0.98 | 32 | 23 | 14 | 3% | 14 | 2 | 1.2 | 3 |
+| river | 57 | 35 | 0.92 | 0.95 | 0.96 | 27 | 20 | 18 | 1% | 7 | 2 | 2.1 | 8 |
+| slides | 66 | 22 | 0.64 | 0.78 | 0.95 | 56 | 40 | 19 | 12% | 9 | 6 | 0.7 | 2 |
+| water | 66 | 35 | 0.92 | 0.96 | 0.98 | 26 | 18 | 13 | 1% | 16 | 4 | 0.9 | 1 |
+| stunt-lanes | 54 | 46 | 0.87 | 0.91 | 0.93 | 34 | 29 | 26 | 1% | 8 | 4 | 3.6 | 4 |
+| timber | 91 | 24 | 0.71 | 0.96 | 0.96 | 47 | 21 | 20 | 8% | 4 | 5 | 0.6 | 6 |
+| grand | 90 | 29 | 0.76 | 0.85 | 0.95 | 44 | 35 | 21 | 2% | 16 | 15 | 1.5 | 7 |
+| torrent | 88 | 14 | 0.68 | 0.81 | 0.81 | 51 | 42 | 43 | 7% | 43 | 43 | 0.5 | 2 |
+| machines + tailwind | 34 | 22 | 0.80 | 0.80 | 0.86 | 41 | 41 | 35 | 3% | 4 | 1 | 1.9 | 2 |
+| climb + tailwind | 63 | 19 | 0.59 | 0.85 | 0.85 | 61 | 36 | 36 | 15% | 7 | 2 | 0.8 | 7 |
+| stunt + tailwind | 34 | 23 | 0.81 | 0.91 | 0.97 | 38 | 26 | 18 | 0% | 13 | 1 | 1.2 | 6 |
+| wide + tailwind | 60 | 18 | 0.55 | 0.78 | 0.82 | 63 | 42 | 39 | 13% | 11 | 1 | 1.2 | 3 |
+| stunt-lanes + tailwind | 56 | 34 | 0.79 | 0.83 | 0.87 | 42 | 38 | 34 | 2% | 5 | 2 | 1.9 | 9 |
+| grand + tailwind | 86 | 22 | 0.63 | 0.72 | 0.86 | 54 | 45 | 33 | 8% | 35 | 35 | 1.6 | 12 |
+
+**For the win, most courses stay open late.** The finale's short hold and pegs do what step A
+built them for: the winner comes from about 15th on `grand` and 43rd on `torrent` with a tenth of
+the course to go. On `machines`, `batches`, `climb` and `stunt` the leader at nine tenths wins.
+
+**For everybody else, the order freezes.** With the leader halfway, the field's order is 0.84 to
+0.93 settled on the six older courses and 0.64 to 0.76 on the five newer. A marble in the back
+half then reaches the front quarter 0 to 3 times in a hundred on eight of the twelve. After the
+three-quarter mark a marble moves about 20 places of 300. Piece by piece (`npm run race`): on
+`stunt` the order is 0.98 settled after the first sweeper, 15% of the way in, and the jump, the
+loop and the corkscrew keep 1.00 of it; on `grand` nothing changes from 46% to 92% of the way.
+The third quarter of a race has 0 to 5 lead changes on every course.
+
+**Why**, from the earlier sections: a field strung out is a queue, and every piece that mixes
+needs a pack. Nothing in the kit mixes marbles that arrive one after another.
+
+### Tried: fast and slow lanes
+
+A copy of `stunt` with three sets of lanes, each a speed strip down one side of the floor and
+felt down the other (`docs/spikes/trials/stunt-lanes.json`; it is not in `courses/`, which would
+put it on the front page).
+
+1. **Lanes alone sorted nothing.** After a banked turn, a loop or a corkscrew every marble runs
+   down the same side of the floor: of 300, 273 came off the sweeper on one side, and all three
+   sets happened to have their felt there. 769 passes over felt, 35 over a strip.
+2. **A peg field ahead of each set spreads the field across the floor** about evenly: four rows,
+   419 passes over a strip and 384 over felt. Through one set of lanes a marble takes 0.9 s in
+   the fast lane and 4.4 s in the slow one. (Spinners and pendulums in place of the pegs were
+   faster and split the field lopsidedly; two rows of pegs, in between. One race each.)
+3. **Pegs where the floor is still widening made pockets** (the builder said so: gaps 0.95
+   marbles wide) and a queue behind the corkscrew threw marbles off it: 29 to 49 resets a race.
+   With the widening moved ahead of the pegs and felt after the corkscrew, 1 to 10.
+
+What it does, in the table above: after nine tenths a marble moves 26 places where it moved 14,
+and after three quarters 29 for 21. **And what it does not:** from halfway nothing changed (34
+places both ways), no back-half marble gets anywhere (1%), the finish is spread out (third is
+3.6 s back, from 0.9), the first marble home takes 54 s for 35, and nine in ten are home 46 s
+after it for 31. Each peg field throttles the field as the first one does.
+
+**The reason is arithmetic.** The field is strung out over 30 to 45 seconds and a lane costs one
+marble 4. That moves it about a dozen places. A marble at the back is 20 seconds from the front.
+
+### Tried: closing the field up, with the tailwind there already is
+
+The tailwind is a crowd event: for six seconds the back half of the field is brought up to a
+speed of 6. Called by the stand-in whenever the signboard is free (`--events tailwind`), about a
+third of the time:
+
+| | wide | wide, tailwind | climb | climb, tailwind | grand | grand, tailwind |
+|---|---|---|---|---|---|---|
+| Order at half | 0.88 | 0.55 | 0.88 | 0.59 | 0.76 | 0.63 |
+| Order at three quarters | 0.93 | 0.78 | 0.95 | 0.85 | 0.85 | 0.72 |
+| Places moved after three quarters | 23 | 42 | 21 | 36 | 35 | 45 |
+| Back half to front quarter | 3% | 13% | 2% | 15% | 2% | 8% |
+| First home, s | 61 | 60 | 63 | 63 | 90 | 86 |
+| 90% home after the first, s | 29 | 18 | 30 | 19 | 29 | 22 |
+
+- **It does what the lanes could not, and costs no time.** The race is as long, the tail is ten
+  seconds shorter, and a marble at the back has half the chance luck alone would give it, where
+  it had a tenth.
+- **It does nothing on `stunt`** (0% both ways): that course runs faster than 6, so nothing is
+  pushed. A push that is a speed has to be set against each course's own.
+- **With the lanes as well** the trial reads 0.83 at three quarters and 38 places, from 0.91 and
+  29: lanes do more to a field that is closer together.
+- On `grand` resets went from 7 to 12 a race.
+
+**Not decided, and not built:** whether a push for the back should be part of every race, and if
+so how strong and how it is shown. As it is, it is an event the crowd votes for.
+
+**Not verified:**
+- **Nobody watched a race for any of this.** Whether a frozen middle is dull, whether a marble
+  moving 40 places reads as a race or as noise, and what a tailwind looks like when it is always
+  blowing, are for looking at. The lanes were seen in two stills: a green lane beside a yellow
+  one, behind a few pegs.
+- **Five races a course.** The order figures move by a tenth or more from race to race.
+- **Cards were off.** A Boost was worth 3 to 5 places for five seconds (step C), small beside
+  these.
+- **The first time the trial was opened with 300 marbles the race was not drawn**: the strip and
+  the tower ran over a blank picture for twenty seconds. Opened again, three times, it drew. Not
+  explained.
+- The tailwind was tried as it is: on and off, on the back half, at one speed. A steady, gentle
+  one was not.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
