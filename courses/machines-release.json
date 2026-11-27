@@ -1,0 +1,25 @@
+{
+  "name": "machines-release",
+  "pieces": [
+    {"piece":"startPad","run":14,"drop":2.4,"half":2.6,"wall":1.5,"columns":11,"layers":3},
+    {"piece":"spinners","run":10,"drop":1.4,"rows":[{"at":3.5,"across":[-1.3,1.3]},{"at":6.5,"across":[0]}]},
+    {"piece":"cardMarker"},
+    {"piece":"sweeper","degrees":180,"radius":6,"drop":2,"half":2,"ease":3},
+    {"piece":"cardMarker"},
+    {"piece":"ramp","name":"queue","run":6,"drop":0.8},
+    {"piece":"lift","run":8,"climb":3,"landing":1.5},
+    {"piece":"cardMarker"},
+    {"piece":"ramp","name":"gather","run":12,"drop":1.2,"half":5,"ease":6},
+    {"piece":"pickup","kind":"felt","back":11,"length":5,"across":[-4.8,4.8]},
+    {"piece":"regroupGate","holdBack":9,"maxWait":32,"share":0.92},
+    {"piece":"pegField","name":"board","run":14,"drop":10,"first":2.5,"rowGap":1.5,"count":8,"rows":[[-1.56,-0.52,0.52,1.56],[-1.04,0,1.04]],"half":2.6,"ease":10},
+    {"piece":"cardMarker"},
+    {"piece":"pendulums","run":12,"drop":1.6,"at":[3,6,9],"half":2,"ease":4},
+    {"piece":"sweeper","degrees":-180,"radius":6,"drop":2},
+    {"piece":"cardMarker"},
+    {"piece":"tippingBucket","run":10,"drop":1.2,"at":4,"load":30},
+    {"piece":"pegField","run":10,"drop":1.4,"half":2.6,"ease":2,"first":3,"rowGap":1.6,"count":4,"rows":[[-1.56,-0.52,0.52,1.56],[-1.04,0,1.04]]},
+    {"piece":"cardMarker"},
+    {"piece":"finishLine","run":12,"drop":0.8}
+  ]
+}
