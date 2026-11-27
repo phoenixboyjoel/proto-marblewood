@@ -311,7 +311,9 @@ the wind (Regatta), send a wave.
    gate, flood, fans, called by a stand-in crowd. Both new courses pass their bounds with events
    firing. The streamer's buttons came with the Deck. Votes and the hype meter were built on
    2026-11-26, in the channel and not the simulation: `docs/spikes/RESULTS.md`.
-5. Only then the room, the Watch page and the extension buttons that trigger them.
+5. Only then the room, the Watch page and the extension buttons that trigger them. From chat,
+   done 2026-11-26: every racer holds a Boost and a Hop and plays them with `!boost` and `!hop`.
+   The other four are not dealt. `docs/spikes/RESULTS.md`.
 
 ## 6. Order of work
 

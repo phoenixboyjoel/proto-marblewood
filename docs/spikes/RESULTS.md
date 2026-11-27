@@ -2958,6 +2958,73 @@ No error in the Stage's console from when it was first read.
 (the first look at it was at 43 s, after that event had ended; the meter's was seen); frame rate,
 OBS, a phone. The room `votelive1126` is still on Cloudflare, idle.
 
+## Cards from chat (2026-11-26)
+
+**Only bots held cards. Now every racer in a race from chat holds one Boost and one Hop, and
+plays them with `!boost` and `!hop`.** Joel's choices: those two only, since the other four did
+nothing for whoever played them and the Shield hurt the race (step C); the card shown on the
+marble's name; no hand of cards anywhere yet.
+
+What was built:
+
+- **The race keeps the hand.** Every marble is dealt the two cards as a chat race begins, and
+  the race says which each has armed (`Race.armedBits`). The channel passes a play to the Stage
+  once for each card of each marble, counts it for the hype meter, and keeps no ledger.
+- **A played card points its marble out**, as `!me` does, with the card on its name until it
+  fires at the next marker, and for 12 s at most. A leader's name shows a card it has armed.
+- **The leaders keep their names.** Nothing capped how many pointed-out marbles took a name, so
+  enough `!me` would have left the leaders none. No more than eight do now, the newest.
+- **The title card says the two commands** as a race begins. **The stand-in chat plays its
+  cards**, at no moment in particular.
+
+How it was checked:
+
+| What | Result |
+|---|---|
+| The wide course, 300 marbles, 3 races with the bots' six cards, before and after | The same in every number but step times |
+| A real race driven from a scratch script: cards armed for two marbles | Each fired at the next marker its marble rolled over; a card played twice, and one not held, were refused; nobody else had anything armed |
+| The channel from a scratch script, ten things | A racer's card is passed on once; a second time, in the lobby, after the race, from somebody not racing or taken out, it is nothing |
+| The sheet's race scene | The card is a painted tab on the end of the name, in the name's own 24px |
+| A race from the stand-in chat, 105 marbles | Names carried `BOOST` and `HOP`, eight pointed out and the three leaders beside them, one leader with a card of its own; no error in the console |
+| The local room with the Twitch mock | `!hop` from a mock racer showed on that marble's name on the Stage; `!boost` twice, one from somebody not racing, and `!shield` moved the meter by two viewers and no more |
+
+**Does the course still pass with everyone holding only these two?** Wide course, five races of
+300, bots playing both cards at random markers (`--cards --deal boost,hop`):
+
+| Measure | Bound | No cards (step C) | Six cards (step C) | Boost and Hop |
+|---|---|---|---|---|
+| Everyone finishes | 100% | 20 of 20 | 20 of 20 | 5 of 5 |
+| First finisher | | 58.5 to 63.3 s | 55.5 to 63.1 s | 56.6 to 61.1 s |
+| 90% home after the first | under 35 s | 28 s | 31 s | 25.6 to 29.3 s |
+| Resets | under 5% | mean 2.6% | mean 5.0% | 1.3 to 3.3%, mean 2.3% |
+| Fell off the course | | 0 to 4 | 1 to 10 | 4 to 10 |
+| Marbles taking a skip | 3 to 15% | 3 to 7% | 5 to 19% | 6 to 9.3% |
+| Start order vs finish order | under 0.4 | 0.20 to 0.32 | 0.20 to 0.35 | 0.23 to 0.28 |
+| Quarter-way order vs finish order | under 0.5 | 0.51 to 0.67 | 0.46 to 0.59 | 0.55 to 0.66 |
+
+It passes what the course passed without cards, with fewer resets than the six cards gave.
+**Two things to know:** more marbles fall off than with no cards (4 to 10 against 0 to 4), and
+the quarter-way number is where it was with no cards. The little mixing the six cards gave is
+not there with these two. Five races is few.
+
+**Not deployed.** The room and the site are as they were: on the live site a race from chat has
+no cards.
+
+**Not verified:**
+- **A person playing a card well.** The bots and the stand-in play at random. A viewer who saves
+  a Boost for the last marker is not measured, and that is where a card could prove too strong.
+  No hand was built for a visitor to try it with, by Joel's choice.
+- **A real Twitch chat.**
+- **How busy the screen is with a real chat.** The stand-in played about six cards a second, and
+  eight names with cards beside three leaders is a lot to read. How keen real viewers are is not
+  known.
+- **A `!boost` seen firing on the Stage.** Its name was pointed out and then let go, which is
+  what firing does; the shell that flashes was not caught in a picture. That an armed card fires
+  was seen in the scratch race.
+- **The step time of the five races.** The machine was running a browser at the same time; one
+  race's 99th percentile read 10 ms against a bound of 8.3, the other four 6.3 to 6.5.
+- **Frame rate, OBS, a phone.**
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
