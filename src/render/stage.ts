@@ -121,7 +121,7 @@ export class Stage {
   /** The middle of the photo, on the line. */
   private readonly photoAt = new THREE.Vector3();
 
-  constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string, stands = true, look: Look = 'wood', shadows = true) {
+  constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string, stands = true, look: Look = 'wood', shadows = true, lit = true) {
     this.count = count;
     this.active = count;
     this.drawn = new Float32Array(count * 3);
@@ -130,6 +130,10 @@ export class Stage {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(1);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    const lighting = lit ? TUNING.light : TUNING.lightBefore;
+    // The curve that leaves a colour its hue. The film curves (ACES, AgX) turned the marbles grey,
+    // and a marble's colours are how a viewer knows it.
+    if (lighting.curve) this.renderer.toneMapping = THREE.NeutralToneMapping;
 
     const gl = this.renderer.getContext();
     const info = gl.getExtension('WEBGL_debug_renderer_info');
@@ -144,10 +148,10 @@ export class Stage {
     });
 
     this.scene.background = new THREE.Color(0xf3e9d8);
-    const sky = new THREE.HemisphereLight(0xffffff, 0xb89b72, 1.5);
+    const sky = new THREE.HemisphereLight(lighting.sky, lighting.ground, lighting.skyPower);
     sky.layers.enable(1);
     this.scene.add(sky);
-    const sun = new THREE.DirectionalLight(0xfff2dc, 2.2);
+    const sun = new THREE.DirectionalLight(lighting.sun, lighting.sunPower);
     sun.position.set(6, 14, -4);
     sun.layers.enable(1);
     this.scene.add(sun);

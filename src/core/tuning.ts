@@ -413,6 +413,15 @@ export const TUNING = {
   shadowMost: 96,
   shadowFrom: 150,
   /**
+   * The light (src/render/stage.ts, and the Your marble page, which shows a marble as a race
+   * does). A warm sun and a sky a little blue, so what the sun reaches is warm and a shadow is
+   * cool. `curve` is the tone curve: the brightest is rolled off instead of cut short, the dark
+   * is a little deeper, and a colour keeps the hue it was painted. `lightBefore` is the light as
+   * it was until 2026-11-27, flatter and with no curve, kept behind ?light=0 to set beside it.
+   */
+  light: { sun: 0xffe4c0, sunPower: 2.6, sky: 0xeef3ff, ground: 0xb89b72, skyPower: 1.6, curve: true },
+  lightBefore: { sun: 0xfff2dc, sunPower: 2.2, sky: 0xffffff, ground: 0xb89b72, skyPower: 1.5, curve: false },
+  /**
    * A loop is one turn about a level axis, and a corkscrew is the same thing wound tighter,
    * stretched along its axis and turned more than once. Each turn moves the track loopAdvance
    * (or corkscrewAdvance) along the axis, which is what takes the way out past the way in. Both

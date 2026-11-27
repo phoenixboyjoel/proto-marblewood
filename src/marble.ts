@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PATTERNS, PRESETS, randomLook, type MarbleLook, type Pattern } from './core/looks.ts';
 import { PRNG, makeRandomSeedString } from './core/rng.ts';
+import { TUNING } from './core/tuning.ts';
 import { MarbleSkin } from './render/marble-look.ts';
 import { loadLook, saveLook } from './yours.ts';
 
@@ -51,9 +52,11 @@ const SIZE = 300;
 const canvas = el('canvas', { className: 'marble' });
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+// The race's light and its tone curve, so the marble here is the marble there.
+renderer.toneMapping = THREE.NeutralToneMapping;
 const scene = new THREE.Scene();
-scene.add(new THREE.HemisphereLight(0xffffff, 0xb89b72, 1.5));
-const sun = new THREE.DirectionalLight(0xfff2dc, 2.2);
+scene.add(new THREE.HemisphereLight(TUNING.light.sky, TUNING.light.ground, TUNING.light.skyPower));
+const sun = new THREE.DirectionalLight(TUNING.light.sun, TUNING.light.sunPower);
 sun.position.set(6, 14, 8);
 scene.add(sun);
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
