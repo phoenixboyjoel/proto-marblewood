@@ -3007,8 +3007,7 @@ It passes what the course passed without cards, with fewer resets than the six c
 the quarter-way number is where it was with no cards. The little mixing the six cards gave is
 not there with these two. Five races is few.
 
-**Not deployed.** The room and the site are as they were: on the live site a race from chat has
-no cards.
+**Not deployed** when this was written. It has been since: the next section.
 
 **Not verified:**
 - **A person playing a card well.** The bots and the stand-in play at random. A viewer who saves
@@ -3024,6 +3023,25 @@ no cards.
 - **The step time of the five races.** The machine was running a browser at the same time; one
   race's 99th percentile read 10 ms against a bound of 8.3, the other four 6.3 to 6.5.
 - **Frame rate, OBS, a phone.**
+
+## Cards from chat are deployed (2026-11-26)
+
+On Joel's word: the room (version `54dac0b3`) and the site (`index-CjPEl5Oa.js`), from commit
+`435ff1e`.
+
+A race on the live site through the live room, 162 marbles from the stand-in chat, looked at 14 s
+and 26 s in: names on the Stage carried `BOOST` and `HOP`, six to eight pointed out at a time; a
+leader's own name carried a card it had armed; a vote ran at the same time, and the meter was
+full. No error in the Stage's console from when it was first read.
+
+**A leader can still lose its name in a pack.** At 26 s the second and third marbles had none.
+The cap leaves them room, but names are placed most wanted first, pointed-out marbles before
+leaders, and a name that would lie over three others is left out. With the first ten level, the
+leaders' names lay under the pointed-out ones. Their names are still on the tower. Putting the
+leaders first would keep them, at the cost of a viewer's own pointed-out name: not changed.
+
+**Not verified:** a real Twitch chat; a card seen firing on the live Stage; a person playing a
+card; frame rate, OBS, a phone. The room `votelive1126` is still on Cloudflare, idle.
 
 ## Not done
 
