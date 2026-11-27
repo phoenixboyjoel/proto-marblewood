@@ -3640,6 +3640,85 @@ none, as meant). No error in the console.
 - The pegs and the moving pieces are flat paint beside grained wood. Seen in passing, not judged.
 - Heats, endurance, relay, rafts, the regatta, the editor's race and the front page.
 
+## Physics: what a race is made of, and the shake (2026-11-27)
+
+Joel moved the work to the physics. Before changing anything: what the marbles are doing, counted
+over one whole race of 300 on each of three courses (seed `feel`).
+
+| | `wide` | `stunt-release` | `grand` |
+|---|---|---|---|
+| Standing still (under 0.3 units a second), share of all marble-time | 15% | 27% | 10% |
+| of which at a closed gate | 1% | 12% | 5% |
+| of which anywhere else | 13% | 16% | 4% |
+| In the air | 14% | 17% | 10% |
+| Speed when moving, median, units a second | 2.5 | 2.5 | 3.4 |
+| the fastest hundredth | 5.6 | 9.9 | 13.3 |
+| Shakes in the race | 5,983 | 5,916 | 2,549 |
+
+- **Nearly all the standing still that is not at a gate is the heap at the start**: on `wide`,
+  2,900 of 3,000 marble-seconds are on the pad and in the first peg field. Three hundred marbles
+  take about half a minute to get through it.
+- **That is also where the shake is.** A marble that gains nothing for 0.75 s is sent up and
+  along, and again every 0.35 s (it stops a field arching in a gap, and was never judged by
+  eye). Nine in ten of a race's 6,000 shakes were on the pad and in the first pegs: twenty a
+  marble, each a hop of a third of a marble's height, by every marble in the heap, waiting or
+  not. A heap in which every marble hops three times a second is not a heap of marbles.
+- A marble is 0.4 across and the median moving speed is six of its own widths a second. Gravity
+  is 9.81 units, so a marble falls its own width in 0.29 s; a real 16 mm marble does it in 0.06.
+  Everything falls five times as slowly as its size says it should. That is a choice about how
+  the game feels and every course is built on it. Noted, not touched.
+
+**Changed: only the front of a jam is sent up.** A marble touching another that is further down
+the track is waiting behind it. Tried on `wide`, three races, same seeds:
+
+| Who is shaken | Shakes that send a marble up | 90% home | Last home |
+|---|---|---|---|
+| Every stopped marble, as before | 5,870 | 89.5 | 95.2 |
+| Only those with nobody 0.1 ahead; the rest left alone | 1,010 | 105.5 | 116.8 |
+| Nobody 0.2 ahead | 880 | 91.9 | 102.4 |
+| Nobody 0.3 ahead | 1,270 | 92.2 | 98.5 |
+| Nobody 0.35 ahead | 1,770 | 88.9 | 95.5 |
+| Nobody 0.35 ahead; the rest shoved along the floor (kept) | 1,615 | 89.6 | 95.6 |
+
+- "Ahead" by how far round the course each has got did not work: that is known to the nearest
+  sample, half a unit, and 0.25 and 0.35 gave the same race to the digit. It is measured from
+  where the two marbles are, along the track.
+- Leaving the waiting marbles alone looked right on `wide` at 0.35 and was not: on
+  `stunt-release` the back of the field came home 6.7 s later (90% at 78.7 against 73.4). The
+  shake at the back is what keeps a heap flowing. So the ones behind still get it, along the
+  floor and to the side, with nothing upward.
+
+**Old against new on seven courses**, 300 marbles, two races each (`wide` three), means:
+
+| Course | Sent up, old | Sent up, new | First home | 90% home | Last home |
+|---|---|---|---|---|---|
+| `wide` | 5,870 | 1,615 | 59.9 to 59.8 | 89.5 to 89.6 | 95.2 to 95.6 |
+| `stunt-release` | 6,210 | 1,390 | 61.5 to 61.4 | 73.4 to 75.7 | 82.6 to 83.6 |
+| `grand` | 2,830 | 880 | 90.9 to 93.0 | 119.4 to 118.7 | 127.4 to 125.3 |
+| `torrent` | 280 | 180 | 88.2 to 88.6 | 102.4 to 103.9 | 107.0 to 108.1 |
+| `machines` | 1,450 | 610 | 36.0 to 35.1 | 59.9 to 60.9 | 68.6 to 65.4 |
+| `timber` | 2,230 | 860 | 90.6 to 91.9 | 113.9 to 115.9 | 119.7 to 121.2 |
+| `slides` | 2,300 | 650 | 65.5 to 65.6 | 88.0 to 88.2 | 91.7 to 91.9 |
+
+- **A third to three quarters fewer marbles sent up, nobody unfinished on any of them, and every
+  time within about two seconds of what it was.** Resets and falls moved both ways by a few.
+- The `race-latest` files for these seven are from these runs, with the new shake.
+
+**Not verified:**
+- **Nobody has seen it.** I can count hops and cannot see a heap. A marble shoved along the floor
+  every third of a second may look like a crowd pressing forward or like a twitch; that is for
+  Joel's eye, with `?shake=all` to set the old one beside it.
+- Two races a course is enough to see nothing broke and not enough to say a time moved by two
+  seconds or did not.
+- How the order of a race changes was not compared (the `kept` and `settled` figures), and
+  **every result recorded before today was raced with the old shake.**
+- `climb`, `river`, `water`, `batches`, the four other release courses, the formats and the test
+  scenarios were not raced. Rafts and boats have their own rules and are not touched.
+- Step time was not compared. The new test asks the physics which marbles touch this one, once
+  for each shake.
+- Not looked at: the one 59.7 ms step seen in one race in Node, the rattle between the sides of a
+  trough, marble on marble bounce, and whether marbles roll as fast as they travel.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

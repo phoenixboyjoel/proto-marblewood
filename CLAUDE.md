@@ -242,6 +242,15 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     **Nothing that moves is grained**: the grain is placed by where a thing stands in the room,
     and a moving piece would pass through its own grain. Only the wooden look has it.
     `?grain=0` leaves the wood as flat paint.
+31. **A marble that has stopped is shaken, and only the front of a jam is sent up by it**
+    (`nudge*` in `tuning.ts`, `behindAnother` in `world.ts`). A field squeezed through a gap
+    arches and never clears without the shake. A marble with another touching it almost straight
+    ahead is waiting, not holding anything up: it gets the shake along the floor and none of it
+    upward. Sent up like the rest, the whole heap at the start hopped, 6,000 times a race; left
+    alone altogether, the back of the field came home seven seconds later. Which marble is ahead
+    is told from where the two are, not from how far round each has got, which is only known to
+    the nearest sample. `--shake all` on `npm run race`, and `?shake=all` on the Stage, are the
+    shake as it was. **Every result recorded before 2026-11-27 was raced with the old shake.**
 
 ## Commands
 
@@ -258,7 +267,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
   `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have,
   `?chat=fake` for a lobby filled from a stand-in chat, race after race, whose viewers also vote, cheer and play their cards (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?ui=1.2` to draw what the Stage puts over the race that much bigger, `?tower=left|off` for the list of the first ten down the left or not at all, `?look=kit` for
-  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?grain=0` for the wood as flat paint, `?drawtime=1` to
+  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?drawtime=1` to
   time each frame's drawing and `?size=1920x1080` to draw at that many pixels whatever the
   window's size: see Debugging)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`
@@ -312,7 +321,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   how close the field's order is to the finish, how many places a marble still moves, the share
   of the back half that reach the front quarter, and where the winner was; and how close the
   finish is. `--events tailwind` has a stand-in crowd call that event; `--catchup N` tries the
-  steady push for the back (and on `npm run race` too). Writes
+  steady push for the back (and on `npm run race` too). `npm run race -- --shake all` races with
+  the shake as it was before rule 31; the report's `nudges` are the shakes that sent a marble up
+  and `shoves` the ones that did not. Writes
   `docs/spikes/story-latest.json` or `story-latest-NAME.json`
 - http://localhost:5192/ui.html while `npm run dev` is up is the UI sheet: every piece the Stage
   puts over a race, with made-up data, at 1920x1080 and beside it at 1280x720 and 854x480. A dev
