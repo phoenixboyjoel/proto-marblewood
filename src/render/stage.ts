@@ -8,6 +8,7 @@ import { KIT, PAINT, bollards, dress, fitted, made, paintedCourse, type Look } f
 import { MarbleSkin } from './marble-look.ts';
 import { room } from './room.ts';
 import { featureShots, type Shot } from './shots.ts';
+import { grained } from './grain.ts';
 import { Spray, waterSurface, waterTick } from './water.ts';
 
 /**
@@ -138,7 +139,7 @@ export class Stage {
   /** The middle of the photo, on the line. */
   private readonly photoAt = new THREE.Vector3();
 
-  constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string, stands = true, look: Look = 'wood', shadows = true, lit = true, playroom = true) {
+  constructor(canvas: HTMLCanvasElement, track: Track, count: number, seed: string, stands = true, look: Look = 'wood', shadows = true, lit = true, playroom = true, grain = true) {
     this.count = count;
     this.active = count;
     this.track = track;
@@ -193,11 +194,13 @@ export class Stage {
       this.sun = sun;
     }
 
-    const course = new THREE.Mesh(paintedCourse(track, look), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, flatShading: true }));
+    const wood = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, flatShading: true });
+    if (grain && look === 'wood') grained(wood, 'boards');
+    const course = new THREE.Mesh(paintedCourse(track, look), wood);
     course.layers.enable(1);
     this.scene.add(course);
     // The kit's own models, round the course. They arrive when they have loaded; the race does not wait.
-    dress(this.scene, track, seed, look)
+    dress(this.scene, track, seed, look, grain)
       .then(() => this.shade())
       .catch((error) => console.warn('The course is not dressed:', error));
 

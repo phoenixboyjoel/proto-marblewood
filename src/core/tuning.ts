@@ -439,6 +439,14 @@ export const TUNING = {
   light: { sun: 0xffe4c0, sunPower: 2.6, sky: 0xeef3ff, ground: 0xb89b72, skyPower: 1.6, curve: true },
   lightBefore: { sun: 0xfff2dc, sunPower: 2.2, sky: 0xffffff, ground: 0xb89b72, skyPower: 1.5, curve: false },
   /**
+   * Wood grain (src/render/grain.ts). `fine` is how many streaks there are to a unit across the
+   * grain, and `long` how many times one changes in a unit along it: a streak is an eighth of a
+   * unit wide, a third of a marble, and a couple of units long. `depth` is how far the fine grain
+   * takes the colour either way of what it was painted, both ways together; `broad` is the same
+   * for the slow grain under it, which is `broadScale` times as coarse.
+   */
+  grain: { fine: 9, long: 0.35, depth: 0.24, broad: 0.12, broadScale: 0.2 },
+  /**
    * The room the playset stands in (src/render/room.ts), in units. A marble is 0.4 across here
    * and about 16 mm in the hand, so a unit is about 4 cm: a floorboard 12 cm wide, a skirting
    * board 12 cm, a rail at a metre, a wall 2.6 m, a building block 5 cm.

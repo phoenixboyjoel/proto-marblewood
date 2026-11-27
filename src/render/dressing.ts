@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { PRNG } from '../core/rng.ts';
 import type { Sample, Track } from '../core/track.ts';
+import { grained } from './grain.ts';
 
 /**
  * The look of the Kenney Marble Kit (public/kit, CC0), which is the look of the race for now. Its
@@ -99,6 +100,9 @@ export function paintedCourse(track: Track, look: Look): THREE.BufferGeometry {
   const board = new THREE.Color();
   const at = new Float32Array(indices.length * 3);
   const colour = new Float32Array(indices.length * 3);
+  // For the grain (grain.ts): which way it runs on each face, and which board the face is of.
+  const grain = new Float32Array(indices.length * 3);
+  const planks = new Float32Array(indices.length);
   const a = new THREE.Vector3();
   const b = new THREE.Vector3();
   const c = new THREE.Vector3();
@@ -124,20 +128,29 @@ export function paintedCourse(track: Track, look: Look): THREE.BufferGeometry {
       }
     }
     let paint = Math.abs(normal.x * up[0] + normal.y * up[1] + normal.z * up[2]) > 0.7 ? floor : wall;
+    // A wall's grain runs along the track; a floor's runs along its boards, which lie across it.
+    let run: readonly number[] = nearest >= 0 ? track.samples[nearest].tan : [1, 0, 0];
+    let which = 0;
     if (look === 'wood' && paint === floor && nearest >= 0) {
       // A board every half unit along the track, each its own shade: the same board every time the course is built.
       const plank = Math.floor((track.length - track.samples[nearest].remaining) / 0.5);
       const shade = (((plank * 2654435761) >>> 0) / 4294967296 - 0.5) * 0.16;
       paint = board.copy(floor).multiplyScalar(1 + shade);
+      run = track.samples[nearest].side;
+      which = 1 + (plank % 97);
     }
     [a, b, c].forEach((p, k) => {
       p.toArray(at, (i + k) * 3);
       paint.toArray(colour, (i + k) * 3);
+      grain.set(run, (i + k) * 3);
+      planks[i + k] = which;
     });
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(at, 3));
   geometry.setAttribute('color', new THREE.BufferAttribute(colour, 3));
+  geometry.setAttribute('aGrain', new THREE.BufferAttribute(grain, 3));
+  geometry.setAttribute('aPlank', new THREE.BufferAttribute(planks, 1));
   geometry.computeVertexNormals();
   return geometry;
 }
@@ -251,8 +264,10 @@ function overTrack(track: Track, x: number, top: number, z: number, reach: numbe
  * Stand the kit round the course. Resolves once its models are loaded and placed; the race does
  * not wait for it, and a model that fails to load leaves the race as it was.
  */
-export async function dress(scene: THREE.Scene, track: Track, seed: string, look: Look): Promise<void> {
+export async function dress(scene: THREE.Scene, track: Track, seed: string, look: Look, grain: boolean): Promise<void> {
   const [top, middle, bottom, banner, tree, tallTree] = await Promise.all(['support-single-top', 'support-single-middle', 'support-single-bottom', 'banner-high', 'tree', 'tree-tall'].map((name) => kit(name, look)));
+  // Wooden, and standing still: grain up and down.
+  if (grain && look === 'wood') for (const mesh of [top, middle, bottom, banner, tree, tallTree]) grained(mesh.material as THREE.MeshStandardMaterial, 'upright');
   const rug = track.killY;
   const up = new THREE.Vector3(0, 1, 0);
   const frame = (s: Sample): THREE.Quaternion => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...s.side), new THREE.Vector3(...s.nrm), new THREE.Vector3(...s.tan)));
