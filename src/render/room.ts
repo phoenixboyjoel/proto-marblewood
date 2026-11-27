@@ -11,7 +11,7 @@ import { KIT } from './dressing.ts';
  * 16 mm in the hand, so a unit is about 4 cm.
  *
  * The room is as big as the course needs. A wall is drawn from inside only, so a camera that
- * stands back beyond one sees through it.
+ * stands back beyond one sees through it, into a room with a side cut away.
  */
 const PAINT = {
   boards: '#8f6a4a',
@@ -114,12 +114,14 @@ export function room(track: Track, seed: string, anisotropy: number): THREE.Grou
   z0 -= R.rugMargin;
   z1 += R.rugMargin;
 
-  // The floor: boards, running the long way of the room.
+  // The floor: boards, running the long way of the room, from wall to wall and no further. Boards
+  // that went on beyond the walls showed over the top of the far ones from a high camera.
   const long = x1 - x0 > z1 - z0;
-  const span = Math.max(x1 - x0, z1 - z0) + R.wallMargin * 2 + R.floorBeyond * 2;
+  const across = (long ? z1 - z0 : x1 - x0) + R.wallMargin * 2;
+  const along = (long ? x1 - x0 : z1 - z0) + R.wallMargin * 2;
   const planks = boards(Math.min(anisotropy, R.anisotropy));
-  planks.repeat.set(span / (R.board * 8), span / (R.board * 16));
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(span, span), new THREE.MeshStandardMaterial({ map: planks, roughness: 0.7 }));
+  planks.repeat.set(across / (R.board * 8), along / (R.board * 16));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(across, along), new THREE.MeshStandardMaterial({ map: planks, roughness: 0.7 }));
   ground.rotation.x = -Math.PI / 2;
   ground.rotation.z = long ? Math.PI / 2 : 0;
   ground.position.set((x0 + x1) / 2, floor, (z0 + z1) / 2);

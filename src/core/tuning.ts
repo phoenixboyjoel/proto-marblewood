@@ -428,8 +428,7 @@ export const TUNING = {
    * The rug reaches rugMargin beyond the course every way, which has to be more than the trees
    * stand off from it (14, in dressing.ts): the supports and the trees stand on the rug. Its edge
    * is rugBorder wide and rugThick thick; a stripe rugStripe wide runs rugStripeIn inside that.
-   * The walls stand wallMargin beyond the rug, and the boards go on floorBeyond past them, for a
-   * camera that has stood back through a wall.
+   * The walls stand wallMargin beyond the rug, and the boards stop at them.
    */
   room: {
     rugMargin: 16,
@@ -445,7 +444,6 @@ export const TUNING = {
     railTall: 1,
     board: 3,
     anisotropy: 8,
-    floorBeyond: 300,
     blocks: 18,
     block: 1.2,
   },
