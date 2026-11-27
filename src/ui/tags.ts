@@ -9,6 +9,8 @@ export interface Tag {
   name: string;
   /** Its place, from 1, or 0 to show none. */
   place: number;
+  /** A card its viewer has played that has not fired yet, as the word to show, or '' for none. */
+  card: string;
 }
 
 /**
@@ -25,10 +27,11 @@ export function tags(most: number, rows: number, page: HTMLElement = document.bo
     const tag = el('div', 'mw-panel mw-tag');
     const place = el('span', 'mw-place');
     const name = el('span', 'mw-name');
-    tag.append(place, name);
+    const card = el('span', 'mw-card');
+    tag.append(place, name, card);
     tag.hidden = true;
     page.append(tag);
-    return { tag, place, name, wide: 0, tall: 0, words: '' };
+    return { tag, place, name, card, wide: 0, tall: 0, words: '' };
   });
   const put: { left: number; right: number; top: number; bottom: number }[] = [];
   // A tag measured before its type face came is the wrong width: have each measured again.
@@ -44,13 +47,16 @@ export function tags(most: number, rows: number, page: HTMLElement = document.bo
           m.tag.hidden = true;
           return;
         }
-        const words = `${want.place}|${want.name}`;
+        const words = `${want.place}|${want.name}|${want.card}`;
         if (words !== m.words) {
           m.words = words;
           m.place.hidden = want.place <= 0;
           m.tag.classList.toggle('mw-bare', want.place <= 0);
           say(m.place, String(want.place));
           say(m.name, want.name);
+          m.card.hidden = want.card === '';
+          m.tag.classList.toggle('mw-carded', want.card !== '');
+          say(m.card, want.card);
           // The only time the page is measured: when what a tag says has changed.
           m.tag.hidden = false;
           m.wide = m.tag.offsetWidth;

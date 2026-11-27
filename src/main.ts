@@ -1,3 +1,4 @@
+import { DEALT } from './core/cards.ts';
 import { buildCourseData, courseProblems, type CourseData } from './core/course-data.ts';
 import { SCENARIOS, buildScenario, type ScenarioName } from './core/scenarios.ts';
 import { hashStringToSeed, makeRandomSeedString } from './core/rng.ts';
@@ -12,7 +13,7 @@ import { dot, dress, el, places, setScale, typeFaces } from './ui/dom.ts';
 import { strip } from './ui/strip.ts';
 import { titleCard } from './ui/title.ts';
 import { tower, type TowerRow } from './ui/tower.ts';
-import type { CallMessage, PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StandingRow, StandingsMessage, StartMessage, TickMessage } from './sim/worker.ts';
+import type { ArmMessage, CallMessage, PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StandingRow, StandingsMessage, StartMessage, TickMessage } from './sim/worker.ts';
 import { loadFollow, loadLook, saveFollow, swatch } from './yours.ts';
 
 /**
@@ -286,10 +287,11 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   you.hidden = true;
   youDot.style.background = swatch(myLook);
   if (chat) stage.setYours(watch);
-  title.show(course ? course.name : scenario, `${n} marbles`);
+  // With a chat every marble holds the two cards, and how to play them is said as the race begins.
+  title.show(course ? course.name : scenario, chat ? `${n} marbles   ${DEALT.map((card) => `!${card}`).join('   ')}` : `${n} marbles`);
   worker = new Worker(new URL('./sim/worker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = onMessage;
-  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, wood, events, format, photo: alwaysPhoto, watch };
+  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, events, format, photo: alwaysPhoto, watch };
   worker.postMessage(start);
 };
 /** Drop the race that was run, and everything on the page that was about it. */
@@ -530,6 +532,10 @@ if (chat) {
     tick: () => last,
     event: (name) => {
       const said: CallMessage = { type: 'call', name };
+      worker?.postMessage(said);
+    },
+    arm: (marble, card) => {
+      const said: ArmMessage = { type: 'arm', marble, card };
       worker?.postMessage(said);
     },
     goto: (query) => {

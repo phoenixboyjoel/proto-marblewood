@@ -56,6 +56,8 @@ export class Channel {
   private hype: Hype | null = null;
   /** When the channel last had the Stage call an event. */
   private calledAt = -Infinity;
+  /** The cards already played in the race being run, as `marble:card`: the Stage is told of each once. Not written down. */
+  private readonly played = new Set<string>();
   /** Set when anything that is written down has changed. Whoever holds the channel clears it once it is written. */
   dirty = false;
 
@@ -126,6 +128,7 @@ export class Channel {
     this.vote = null;
     this.votes = 0;
     this.calledAt = -Infinity;
+    this.played.clear();
     this.hype = new Hype(this.roster.length);
     return [
       { type: 'run', round: this.round, roster: this.roster },
@@ -271,6 +274,15 @@ export class Channel {
       if (event.type === 'ping') {
         out.push({ type: 'point', marble: event.index });
         if (this.phase === 'race' && this.meter().add(user)) hyped = true;
+        continue;
+      }
+      if (event.type === 'card') {
+        // A card is played in a race, once. Said again, or outside one, it is nothing.
+        const key = `${event.index}:${event.card}`;
+        if (this.phase !== 'race' || this.played.has(key)) continue;
+        this.played.add(key);
+        out.push({ type: 'card', marble: event.index, card: event.card });
+        if (this.meter().add(user)) hyped = true;
         continue;
       }
       this.dirty = true;

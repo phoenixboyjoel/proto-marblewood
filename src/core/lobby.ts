@@ -1,3 +1,4 @@
+import type { CardName } from './cards.ts';
 import { cleanName, parse, type ChatLine } from './chat.ts';
 import { lookWith, randomLook, type MarbleLook } from './looks.ts';
 import { PRNG } from './rng.ts';
@@ -27,7 +28,9 @@ export type LobbyEvent =
   /** Their look changed. `index` is their marble in the open lobby, or -1 when it is for their next race. */
   | { type: 'look'; index: number; user: string; look: MarbleLook }
   /** They asked to be pointed out, and are marble `index` in the race being run. */
-  | { type: 'ping'; index: number; entrant: Entrant };
+  | { type: 'ping'; index: number; entrant: Entrant }
+  /** They played a card, and are marble `index` in the race being run. Whether they still hold it is the race's to say. */
+  | { type: 'card'; index: number; entrant: Entrant; card: CardName };
 
 /** A lobby written down. */
 export interface LobbySnapshot {
@@ -101,6 +104,7 @@ export class Lobby {
       return { type: 'joined', index: this.entrants.length - 1, entrant };
     }
     if (said.command === 'me') return this.racing && index >= 0 ? { type: 'ping', index, entrant: this.entrants[index] } : null;
+    if (said.command === 'card') return this.racing && index >= 0 ? { type: 'card', index, entrant: this.entrants[index], card: said.card } : null;
     const look = lookWith(this.lookOf(line.user), said.colour, said.pattern);
     this.chosen.set(line.user, look);
     if (queued) queued.look = look;

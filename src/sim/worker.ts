@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import { CardBots, EventBots } from '../core/bots.ts';
+import type { CardName } from '../core/cards.ts';
 import { buildCourseData, type CourseData } from '../core/course-data.ts';
 import { EVENTS, type EventName } from '../core/events.ts';
 import { Endurance, Heats, Relay, type Format } from '../core/formats.ts';
@@ -23,6 +24,8 @@ export interface StartMessage {
   engine: EngineName;
   /** Bots deal every marble two cards and play them. */
   cards: boolean;
+  /** Every marble is dealt these cards, to be played from outside (`arm`). Null for none, and nothing where bots play. */
+  deal: CardName[] | null;
   /** Share of the field made of wood. */
   wood: number;
   /** A stand-in crowd calls events. */
@@ -39,6 +42,13 @@ export interface StartMessage {
 export interface CallMessage {
   type: 'call';
   name: EventName;
+}
+
+/** Arm one of a marble's cards in the race being run, as its viewer asked. Nothing in a format, a raft race or a regatta. */
+export interface ArmMessage {
+  type: 'arm';
+  marble: number;
+  card: CardName;
 }
 
 /** Sent when a round begins: who each marble on the track now is. */
@@ -126,6 +136,8 @@ export interface TickMessage {
   movers: Float32Array;
   /** EFFECT bits per marble: which card effects are on it now. */
   effects: Uint8Array;
+  /** EFFECT bits per marble: the cards it has armed that have not fired yet. */
+  armed: Uint8Array;
   /** How much of each marble is under water, 0 dry to 255 right under. All dry on a raft or a boat. */
   wet: Uint8Array;
   cardsFired: number;
@@ -158,11 +170,17 @@ const TICK_MS = 1000 / TUNING.simHz;
 
 /** Calls an event in the race this worker is running, once there is one. */
 let call: ((name: EventName) => void) | null = null;
+/** Arms a marble's card in it. */
+let arm: ((marble: number, card: CardName) => void) | null = null;
 
-ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage>) => {
+ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessage>) => {
   const msg = event.data;
   if (msg.type === 'call') {
     call?.(msg.name);
+    return;
+  }
+  if (msg.type === 'arm') {
+    arm?.(msg.marble, msg.card);
     return;
   }
   if (msg.type !== 'start') return;
@@ -214,6 +232,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage>) => {
           gateOpen: [],
           movers: new Float32Array(0),
           effects: new Uint8Array(marbles),
+          armed: new Uint8Array(marbles),
           wet: new Uint8Array(marbles),
           cardsFired: 0,
           event: null,
@@ -273,6 +292,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage>) => {
           gateOpen: [],
           movers: new Float32Array(0),
           effects: new Uint8Array(msg.count),
+          armed: new Uint8Array(msg.count),
           wet: new Uint8Array(msg.count),
           cardsFired: 0,
           event: null,
@@ -304,6 +324,9 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage>) => {
   const single = format ? null : new Race(R, track, { count: msg.count, seed: msg.seed, woodShare: msg.wood });
   call = single ? (name) => void single.callEvent(name) : null;
   const bots = single && msg.cards ? new CardBots(single, msg.seed) : null;
+  // Dealt to be played from outside: every marble the same cards.
+  if (single && msg.deal && !bots) for (let i = 0; i < msg.count; i++) single.setLoadout(i, msg.deal);
+  arm = single && !bots ? (marble, card) => void (Number.isInteger(marble) && marble >= 0 && marble < msg.count && single.arm(marble, card)) : null;
   const crowd = single && msg.events ? new EventBots(single, msg.seed) : null;
   const ready: ReadyMessage = { type: 'ready', wood: (format ? format.race : single!).materials.map((m) => m === 'wood') };
   ctx.postMessage(ready);
@@ -389,6 +412,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage>) => {
       const rotations = race.rotations.slice();
       const movers = race.moverPoses.slice();
       const effects = race.effects.slice();
+      const armed = race.armedBits.slice();
       const wet = race.wet.slice();
       const order = format ? null : race.standings();
       const leaders = order ? order.filter((i) => race.states[i].finishedTick < 0).slice(0, 8) : format!.leaders();
@@ -414,6 +438,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage>) => {
         gateOpen: race.gateOpen.slice(),
         movers,
         effects,
+        armed,
         wet,
         cardsFired: race.fired.length,
         event: race.event ? { name: race.event.name, running: race.tick >= race.event.starts } : null,
@@ -425,7 +450,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage>) => {
         watched: watching ? { place: order.indexOf(msg.watch) + 1, home: race.states[msg.watch].finishedTick >= 0 } : null,
         over: format ? format.over : race.over(),
       };
-      ctx.postMessage(out, [positions.buffer, rotations.buffer, movers.buffer, effects.buffer, wet.buffer]);
+      ctx.postMessage(out, [positions.buffer, rotations.buffer, movers.buffer, effects.buffer, armed.buffer, wet.buffer]);
     }
     setTimeout(loop, 1);
   };

@@ -252,6 +252,22 @@
   border-radius: 0;
   font-size: calc(var(--u) * 22px);
 }
+/* A card its viewer has played and that has not fired yet: a painted tab on the end of the name. */
+.mw-tag .mw-card {
+  flex: none;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 0 calc(var(--u) * 10px);
+  background: var(--plank);
+  border-left: calc(var(--u) * 2px) solid var(--wood);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.mw-tag.mw-carded {
+  padding-right: 0;
+  max-width: calc(var(--u) * 420px);
+}
 /* The viewer's own, or one pointed out: no place is known for it, so it has none. */
 .mw-tag.mw-bare {
   padding-left: calc(var(--u) * 12px);

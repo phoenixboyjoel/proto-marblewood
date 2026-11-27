@@ -110,14 +110,15 @@ function fill(frame: HTMLElement): void {
   at.corner.append(title.el);
 
   // Two side by side, which stack; one with a long name, which is cut; one pointed out, which has no place.
+  // Three have played a card that has not fired yet: one of them both of theirs.
   const names = tags(1 + TUNING.pingMax + TUNING.namedLeaders, TUNING.tagStackRows, frame);
   names.set(
     [
-      { marble: 0, x: 900, y: 560, name: NAMES[0], place: 1 },
-      { marble: 1, x: 960, y: 572, name: NAMES[1], place: 2 },
-      { marble: 2, x: 1010, y: 566, name: NAMES[2], place: 3 },
-      { marble: 10, x: 640, y: 760, name: NAMES[10], place: 41 },
-      { marble: 11, x: 1180, y: 420, name: NAMES[11], place: 0 },
+      { marble: 0, x: 900, y: 560, name: NAMES[0], place: 1, card: '' },
+      { marble: 1, x: 960, y: 572, name: NAMES[1], place: 2, card: 'boost' },
+      { marble: 2, x: 1010, y: 566, name: NAMES[2], place: 3, card: '' },
+      { marble: 10, x: 640, y: 760, name: NAMES[10], place: 41, card: 'hop' },
+      { marble: 11, x: 1180, y: 420, name: NAMES[11], place: 0, card: 'boost hop' },
     ],
     TUNING.tagLift,
   );

@@ -1,3 +1,4 @@
+import { DEALT, EFFECT, type CardName } from './core/cards.ts';
 import { Channel } from './core/channel.ts';
 import type { ChatLine } from './core/chat.ts';
 import { FakeChat } from './core/chatters.ts';
@@ -60,6 +61,8 @@ interface Hooks {
   tick: () => TickMessage | null;
   /** Call a crowd event in the race being run. */
   event: (name: EventName) => void;
+  /** Arm a marble's card in the race being run. */
+  arm: (marble: number, card: CardName) => void;
   /** Load a different course, keeping everything else about this Stage. */
   goto: (query: string) => void;
   health: () => StageState['health'];
@@ -96,7 +99,10 @@ export class Session {
   /** Whether the chat is this page's stand-in. Not when the room has a real one. */
   private standIn = true;
   private chat: ReturnType<typeof chatBox> | null = null;
+  /** Marbles pointed out, and until when by this page's clock: the newest last. */
   private readonly pinged = new Map<number, number>();
+  /** Marbles pointed out because their viewer played a card, and when: such a one stays until the card has fired. */
+  private readonly carded = new Map<number, number>();
 
   private readonly sign = el('div', 'mw-panel mw-lobby');
   private readonly chips = el('div', 'mw-panel mw-chips');
@@ -186,8 +192,20 @@ export class Session {
     }
   }
 
+  /** Point a marble out until `until`, as the newest of those pointed out. */
+  private point(marble: number, until: number): void {
+    this.pinged.delete(marble);
+    this.pinged.set(marble, until);
+  }
+
+  /** The cards a marble has armed, as the words on its name. Working ids: TODO(joel). */
+  private cardWords(bits: number): string {
+    return DEALT.filter((card) => (bits & EFFECT[card]) !== 0).join(' ');
+  }
+
   /** Take the vote board and the meter down: there is no race for them to be about. */
   private noCrowd(): void {
+    this.carded.clear();
     this.voting = null;
     this.voteGone = 0;
     this.voteBox.hide();
@@ -281,11 +299,19 @@ export class Session {
       } else if (msg.type === 'point') {
         if (this.phase !== 'race' && this.phase !== 'result') continue;
         stage.ping(msg.marble, TUNING.pingSeconds);
-        this.pinged.set(msg.marble, performance.now() + TUNING.pingSeconds * 1000);
+        this.point(msg.marble, performance.now() + TUNING.pingSeconds * 1000);
       } else if (msg.type === 'named') {
         if (this.roster[msg.marble]) this.roster[msg.marble] = { ...this.roster[msg.marble], name: msg.name };
       } else if (msg.type === 'event') {
         if (this.phase === 'race') this.hooks.event(msg.name);
+      } else if (msg.type === 'card') {
+        if (this.phase !== 'race' || !this.roster[msg.marble]) continue;
+        this.hooks.arm(msg.marble, msg.card);
+        // Pointed out, so its viewer sees it was taken: with the card on its name until it fires.
+        const heard = performance.now();
+        stage.ping(msg.marble, TUNING.pingSeconds);
+        this.point(msg.marble, heard + TUNING.cardTagSeconds * 1000);
+        this.carded.set(msg.marble, heard);
       } else if (msg.type === 'vote') {
         if (this.phase !== 'race') continue;
         // A clock that has run out ran out before now: put a moment ago, or a turn of this page begun
@@ -389,6 +415,13 @@ export class Session {
     } else if (this.phase === 'idle') {
       this.sign.textContent = this.idleWords();
     }
+    for (const [marble, played] of this.carded) {
+      // Its card has fired, or it has none after all: pointed out a moment more, and no longer. A second's grace, for the race to have heard.
+      if (now - played < 1000 || (last && last.armed[marble] !== 0)) continue;
+      this.carded.delete(marble);
+      const until = this.pinged.get(marble);
+      if (until !== undefined) this.pinged.set(marble, Math.min(until, now + 1500));
+    }
     for (const [marble, until] of this.pinged) if (now > until) this.pinged.delete(marble);
   }
 
@@ -402,13 +435,15 @@ export class Session {
     if ((this.phase === 'race' || this.phase === 'result') && last) {
       const mine = this.watch >= 0 && !last.watched?.home ? [this.watch] : [];
       const leaders = last.leaders.slice(0, TUNING.namedLeaders);
-      for (const marble of new Set([...mine, ...this.pinged.keys(), ...leaders])) {
+      // No more than pingMax of those pointed out, the newest: or enough of them would leave the leaders no names.
+      const pointed = [...this.pinged.keys()].slice(-TUNING.pingMax);
+      for (const marble of new Set([...mine, ...pointed, ...leaders])) {
         const name = this.name(marble);
         if (!name || !this.hooks.stage.screenOf(marble, this.at)) continue;
         // A leader's place is this tick's: the standings are a quarter of a second old, and a pack changes places faster.
         const led = leaders.indexOf(marble);
         const place = led >= 0 ? last.finished + led + 1 : standing ? standing.order.indexOf(marble) + 1 : 0;
-        this.shown.push({ marble, x: this.at.x, y: this.at.y, name, place });
+        this.shown.push({ marble, x: this.at.x, y: this.at.y, name, place, card: this.cardWords(last.armed[marble] ?? 0) });
       }
     }
     this.tags.set(this.shown, TUNING.tagLift * scale());

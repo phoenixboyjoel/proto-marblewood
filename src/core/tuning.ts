@@ -364,6 +364,13 @@ export const TUNING = {
    */
   chatVote: 0.03,
   chatCheer: 0.004,
+  /**
+   * Cards from chat. A marble whose viewer has played a card is pointed out with the card on its
+   * name until the card fires, and for no longer than cardTagSeconds: a marker may be a long way
+   * off. And the chance each second that a stand-in viewer who is racing plays a card they hold.
+   */
+  cardTagSeconds: 12,
+  chatCard: 0.03,
   /** How many marbles a split shows, and for how long. */
   splitRows: 5,
   splitShowSeconds: 6,

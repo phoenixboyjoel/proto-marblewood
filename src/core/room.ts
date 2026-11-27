@@ -1,3 +1,4 @@
+import type { CardName } from './cards.ts';
 import type { ChatLine } from './chat.ts';
 import type { EventName } from './events.ts';
 import type { Entrant } from './lobby.ts';
@@ -151,6 +152,8 @@ export type ToStage =
   | { type: 'named'; marble: number; name: string }
   /** Call a crowd event in the race. */
   | { type: 'event'; name: EventName }
+  /** A viewer plays one of their marble's cards. Sent once for each card of each marble; the race says whether it is still held. */
+  | { type: 'card'; marble: number; card: CardName }
   /** A vote has opened, or its count has changed. */
   | ({ type: 'vote' } & VoteShown)
   /** The vote is over. `winner` is what it chose, which follows as an event, or null when nobody voted or nothing voted for can be run any more. */

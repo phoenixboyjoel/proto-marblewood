@@ -1,3 +1,4 @@
+import { DEALT, type CardName } from './cards.ts';
 import { COLOURS, type ChatLine } from './chat.ts';
 import { PATTERNS } from './looks.ts';
 import { PRNG } from './rng.ts';
@@ -9,7 +10,7 @@ import { TUNING } from './tuning.ts';
  * chat with. Most join while the lobby is open, a few set their marble first, a few turn up
  * late, some ask to be pointed out during the race, and all of them chatter, which is dropped.
  * When a vote is open most of them vote, leaning one way as a crowd does, and now and then one
- * cheers.
+ * cheers. One who is racing plays the cards they hold, whenever.
  *
  * It is not part of a race and is not reproducible: what it says depends on when it is asked.
  * The names are made of two word lists and are nobody's.
@@ -27,6 +28,8 @@ interface Chatter {
   /** Voted in the vote now open, and cheered since the lobby last opened. */
   voted: boolean;
   cheered: boolean;
+  /** The cards they have not played in the race now open or running. */
+  held: CardName[];
 }
 
 export class FakeChat {
@@ -47,7 +50,7 @@ export class FakeChat {
       const user = name.toLowerCase();
       if (taken.has(user)) continue;
       taken.add(user);
-      this.chatters.push({ user, name, played: false, voted: false, cheered: false });
+      this.chatters.push({ user, name, played: false, voted: false, cheered: false, held: [] });
     }
   }
 
@@ -60,6 +63,7 @@ export class FakeChat {
     for (const chatter of this.chatters) {
       chatter.played = false;
       chatter.cheered = false;
+      chatter.held = [...DEALT];
     }
   }
 
@@ -106,6 +110,9 @@ export class FakeChat {
         }
       } else if (racing && this.rng.next() < TUNING.chatPing * dt) {
         say(chatter, '!me');
+      } else if (racing && chatter.held.length > 0 && this.rng.next() < TUNING.chatCard * dt) {
+        // At no moment in particular: nobody in a stand-in chat plays well.
+        say(chatter, `!${chatter.held.splice(Math.floor(this.rng.next() * chatter.held.length) % chatter.held.length, 1)[0]}`);
       }
     }
     if (this.chatters.length > 0 && this.rng.next() < TUNING.chatChatter * dt) say(this.pick(this.chatters), this.pick(CHATTER));

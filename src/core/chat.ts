@@ -1,3 +1,4 @@
+import { DEALT, type CardName } from './cards.ts';
 import { PATTERNS, type Pattern } from './looks.ts';
 
 /**
@@ -21,7 +22,9 @@ export type Command =
   /** A vote for a choice on the vote board, counted from 1 as it is there. The word is a working one: TODO(joel). */
   | { command: 'vote'; choice: number }
   /** Nothing but being there: it fills the hype meter. The word is a working one: TODO(joel). */
-  | { command: 'cheer' };
+  | { command: 'cheer' }
+  /** Play one of the cards a racer holds: `!boost`, `!hop`. The words are the cards' working ids: TODO(joel). */
+  | { command: 'card'; card: CardName };
 
 /** Colour words `!marble` takes, as #rrggbb. A colour may also be given as #rrggbb. */
 export const COLOURS: Record<string, string> = {
@@ -57,6 +60,8 @@ export function parse(text: string): Command | null {
   if (words[0] === '!play') return { command: 'play' };
   if (words[0] === '!me') return { command: 'me' };
   if (words[0] === '!cheer') return { command: 'cheer' };
+  const card = DEALT.find((name) => words[0] === `!${name}`);
+  if (card) return { command: 'card', card };
   if (words[0] === '!vote') {
     // A whole number and nothing else: `!vote 2`. Which numbers there are is the vote's to say.
     const choice = /^[1-9]$/.test(words[1] ?? '') ? Number(words[1]) : 0;
