@@ -32,6 +32,11 @@ export interface StartMessage {
   catchUp: number;
   /** Shake every stopped marble, as it was before only the front of a jam was shaken. A race only, not a format. */
   shakeAll?: boolean;
+  /**
+   * How many of its own seconds the simulation runs in one of ours. Over 1 is the trial of a
+   * heavier gravity: the same race, tick for tick, played that much faster. Default 1.
+   */
+  pace?: number;
   /** A stand-in crowd calls events. */
   events: boolean;
   /** Run a format in place of one race. */
@@ -188,6 +193,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
     return;
   }
   if (msg.type !== 'start') return;
+  const tickMs = TICK_MS / (msg.pace ?? 1);
   const R = await loadRapier(msg.engine);
   if (msg.scenario === 'rush') {
     // A raft race: the rafts are simulated, and each marble is drawn on its seat.
@@ -205,7 +211,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
         const t0 = performance.now();
         sim.step();
         const stepMs = performance.now() - t0;
-        due += TICK_MS;
+        due += tickMs;
         steps++;
         const positions = new Float32Array(marbles * 3);
         const rotations = new Float32Array(marbles * 4);
@@ -270,7 +276,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
         const t0 = performance.now();
         sim.step();
         const stepMs = performance.now() - t0;
-        due += TICK_MS;
+        due += tickMs;
         steps++;
         const positions = new Float32Array(msg.count * 3);
         const rotations = new Float32Array(msg.count * 4);
@@ -356,7 +362,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
       if (format) format.step();
       else single!.step();
       const stepMs = performance.now() - t0;
-      next += TICK_MS;
+      next += tickMs;
       steps++;
       const race = format ? format.race : single!;
       if (format && format.round !== shown) {

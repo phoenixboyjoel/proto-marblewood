@@ -99,6 +99,14 @@ const events = params.get('events') === '1';
 const catchUp = Math.max(0, Math.min(10, Number(params.get('catchup') ?? 0) || 0));
 // ?shake=all shakes every marble that has stopped, as it was before only the front of a jam was shaken.
 const shakeAll = params.get('shake') === 'all';
+// ?gravity=2 is a trial of everything falling as if gravity were that many times what it is. With
+// every speed and every wait kept in step with it, that is the same race played faster: twice
+// the gravity is the race at 1.41 times the pace, four times is twice. So the simulation is not
+// changed at all; it is run that much faster, and what is drawn between its ticks with it. The
+// clock on the Stage counts the simulation's seconds, so it runs fast by as much.
+const gravityTimes = Math.max(0.25, Math.min(9, Number(params.get('gravity') ?? 1) || 1));
+const pace = Math.sqrt(gravityTimes);
+const tickMs = 1000 / (TUNING.simHz * pace);
 const alwaysPhoto = params.get('photo') === '1';
 const menu = params.get('menu') === '1';
 const uiScale = Math.max(0.5, Math.min(2, Number(params.get('ui') ?? 1) || 1));
@@ -266,7 +274,7 @@ const onMessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage
   if (msg.type !== 'tick') return;
   const now = performance.now();
   // A tick that arrives more than half a tick late means the simulation fell behind real time.
-  if (last && now - currAt > (1000 / TUNING.simHz) * 1.5) lateTicks++;
+  if (last && now - currAt > tickMs * 1.5) lateTicks++;
   prevP = last ? currP : msg.positions;
   prevR = last ? currR : msg.rotations;
   prevM = last ? currM : msg.movers;
@@ -309,7 +317,7 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   title.show(course ? course.name : scenario, chat ? `${n} marbles   ${DEALT.map((card) => `!${card}`).join('   ')}` : `${n} marbles`);
   worker = new Worker(new URL('./sim/worker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = onMessage;
-  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, shakeAll, events, format, photo: alwaysPhoto, watch };
+  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, shakeAll, pace, events, format, photo: alwaysPhoto, watch };
   worker.postMessage(start);
 };
 /** Drop the race that was run, and everything on the page that was about it. */
@@ -477,7 +485,7 @@ const frame = (now: number): void => {
   if (!board.el.hidden && now > boardUntil) board.el.hidden = true;
   if (photoUntil > 0 && now > photoUntil) hidePhoto();
   if (last) {
-    const alpha = Math.min(1, (now - currAt) / (1000 / TUNING.simHz));
+    const alpha = Math.min(1, (now - currAt) / tickMs);
     stage.setGates(last.gateOpen);
     stage.setMovers(prevM, currM, alpha);
     stage.setRafts(prevRafts, currRafts, alpha, scenario === 'regatta' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta');
@@ -504,7 +512,7 @@ const frame = (now: number): void => {
     // Mean speed of the field, from the last two ticks.
     let moved = 0;
     for (let i = 0; i < field * 3; i += 3) moved += Math.hypot(currP[i] - prevP[i], currP[i + 1] - prevP[i + 1], currP[i + 2] - prevP[i + 2]);
-    const speed = (moved / field) * TUNING.simHz;
+    const speed = (moved / field) * TUNING.simHz * pace;
     gain.gain.setTargetAtTime(Math.min(0.25, speed * 0.03), audio.currentTime, 0.1);
     streamGain.gain.setTargetAtTime(stage.water.wet > 0 ? Math.min(0.16, 0.02 + 0.2 * Math.sqrt(stage.water.wet / field)) : 0, audio.currentTime, 0.25);
     // Louder for a faster entry and for more marbles going in together.
@@ -522,7 +530,7 @@ const frame = (now: number): void => {
     const fps = 1000 / (frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length);
     hud.textContent = [
       `${course ? `course ${course.name}` : scenario}  ${field} marbles  seed ${seed}  ${engine}${format ? `  format ${format}: ${roundLabel}` : ''}`,
-      `sim step  p50 ${pct(stepTimes, 0.5).toFixed(2)}  p95 ${pct(stepTimes, 0.95).toFixed(2)}  max ${Math.max(...stepTimes).toFixed(2)} ms  (budget ${(500 / TUNING.simHz).toFixed(1)})`,
+      `sim step  p50 ${pct(stepTimes, 0.5).toFixed(2)}  p95 ${pct(stepTimes, 0.95).toFixed(2)}  max ${Math.max(...stepTimes).toFixed(2)} ms  (budget ${(tickMs / 2).toFixed(1)})`,
       `render ${fps.toFixed(0)} fps  worst frame ${Math.max(...frameTimes).toFixed(0)} ms  late ticks ${lateTicks}/${ticksSeen}`,
       `finished ${last.finished}  resets ${last.resets}  skipped ${last.skippers}  nudges ${last.nudges}  t ${(last.tick / TUNING.simHz).toFixed(1)} s${cards ? `  cards played ${last.cardsFired}` : ''}`,
       `gpu ${stage.gpu.name}`,
