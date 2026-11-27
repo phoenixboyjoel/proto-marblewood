@@ -211,6 +211,16 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     and a marble's colours are how a viewer knows it. Water and the colour behind everything are
     not put through the curve; flat paint and markers are. The Your marble page uses the same
     light. `?light=0` is the light as it was before.
+28. **The playset stands in a room, and the room is made in code** (`src/render/room.ts`, sizes
+    in `room` in `tuning.ts`): floorboards, a rug under the course, four walls, a few building
+    blocks. The studio's asset index has rooms and carpets only from packs whose licence keeps
+    them off a website. The room is as big as the course needs. **The supports and the trees
+    stand on the rug**, so the rug reaches further from the course than the trees do
+    (`rugMargin`). The rug's parts lie at one height and none over another: laid one on the
+    other, they flicker from far off. **A wall is flat paint, drawn from inside only**: lit, it
+    stood between the sun and the floor, and lit by the sky alone it came out grey; drawn from
+    both sides, it would hide the race from a camera that had stood back through it.
+    `?playroom=0` is the one green sheet there was before (`?room` is the channel's room).
 
 ## Commands
 
@@ -227,7 +237,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
   `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have,
   `?chat=fake` for a lobby filled from a stand-in chat, race after race, whose viewers also vote, cheer and play their cards (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?ui=1.2` to draw what the Stage puts over the race that much bigger, `?tower=left|off` for the list of the first ten down the left or not at all, `?look=kit` for
-  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?drawtime=1` to
+  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?drawtime=1` to
   time each frame's drawing and `?size=1920x1080` to draw at that many pixels whatever the
   window's size: see Debugging)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`

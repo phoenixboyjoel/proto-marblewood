@@ -3488,6 +3488,58 @@ the Your marble page. The plates of the UI still stand out over it. No error in 
 - A marble's dot in the tower against the marble on the track was not compared.
 - What it costs on a weak card.
 
+## The look: a room (2026-11-27)
+
+The design says a wooden playset in a playroom, on a rug, toy-scale. What was drawn was a green
+sheet 400 units square under a cream sky, and the kit's trees made it read as outdoors.
+
+**Looked for first:** the asset index has rooms, carpets and toys only in Synty packs, which the
+design already rules out for a website. So the room is made in code, like the course's paint.
+
+**Made** (`src/render/room.ts`, sizes in `room` in `tuning.ts`). A marble is 0.4 across here and
+about 16 mm in the hand, so a unit is about 4 cm, and everything is sized from that:
+- Floorboards 12 cm wide, a picture that repeats, each board cut at its own places and a shade
+  off the next.
+- A rug under the whole course, 16 units beyond it every way: a pale edge with some thickness, a
+  teal field, one thin stripe. The supports and the trees stand on it.
+- Four walls 45 units beyond the rug: skirting board, paint to a rail at a metre, paint above.
+- Building blocks 5 cm across, in twos and threes on the rug, clear of the course and the stands.
+
+The room is as big as the course needs, so it is not one room: `sprint` stands in a small one and
+`grand` in a hall.
+
+**Two things that went wrong on the way:**
+- Walls lit like everything else came out grey: a wall gets only the sky's light unless it faces
+  the sun. And a lit wall on the sun's side would cast its shadow across the floor. They are flat
+  paint now, each wall a shade off the next, which is what shows the corners.
+- The rug's colour was tried four ways on one frame. The old sage goes olive under the warm sun
+  and sits close to the wood; a dusty blue sets the wood off most but is the water's colour; a
+  teal between them was kept, and a paler one was the other good choice.
+
+**Cost**, `wide`, 300 marbles, 1920x1080, shadows and the new light on, the last 240 frames of 25 s,
+two runs each way, made together: the page's side 0.5 ms at the median without the room and 0.6
+to 0.7 with it (95th 0.8, and 0.9 to 1.0). The card's own clock read about 4 ms both ways, as it
+did all this sitting, and says nothing.
+
+Seen as stills: `machines`, `grand`, `torrent`, `rush`, `regatta`, `sprint` to the stands and
+with the photo up, the kit look, and `?playroom=0`. No error in the console.
+
+**Not verified:**
+- **Nothing was watched moving.** Floorboards far off are where a picture on a floor shimmers as
+  a camera moves; it is filtered for that, and stills cannot say whether that is enough.
+- **Through a stream.** A floor with boards on it gives the video more to carry than a flat green
+  sheet did, in every frame the camera moves. What that does to the picture at a streamer's
+  bitrate is not known, and OBS is the only check.
+- The colours are mine, picked from screenshots. The rug, the walls and the floor are a matter of
+  taste and Joel has not seen them.
+- A block can land where a tree stands: they are placed apart from each other only by chance.
+  None was seen to.
+- No camera was seen to stand back through a wall, so what that looks like is untried. Nor was
+  the top of a wall seen in any picture.
+- Heats, endurance, relay, the editor's race and the front page were not opened.
+- What it costs on a weak card.
+- The design's own list (toy chest, shelf, bed leg, window) is not made: those want models.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
