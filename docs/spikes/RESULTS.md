@@ -2823,9 +2823,13 @@ machine, and `vercel deploy --prebuilt` sends what was built, so the three woode
 | `ui.html`, `edit.html` | 404: the dev pages are not there |
 | A 60-marble sprint on the live Stage, in Chrome at 1630x926 | `stats().ui` is `wood`, the three faces loaded, the strip, the split board and the tower of ten drawn in wood |
 
+**Through OBS it reads well**, by Joel's word on 2026-11-26. That is his look at it and not a
+measurement: which course, what size the capture was and whether it went through an encode to a
+viewer were not said.
+
 **Not verified:** the first seconds of that page's console (it was read only after the page had
 loaded, and showed no error from then on); a race to its finish on the live site, a lobby there,
-or a Stage run from a Deck; the frame rate; OBS; a phone. The wooden pieces are now served to
+or a Stage run from a Deck; the frame rate; a viewer's picture at 720 or less; a phone. The wooden pieces are now served to
 anyone with the address, which is the use the licence names and was read as allowing
 (`docs/ui-research.md`): a reading, not legal advice.
 
