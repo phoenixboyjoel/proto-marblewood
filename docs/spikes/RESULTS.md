@@ -3439,6 +3439,55 @@ in, with what its camera sees: the course and the frozen marbles.
 - Water takes no shadow, so a wall's shadow stops at a pool's edge. Seen, not judged.
 - The rest of the look is as it was: no tone curve, the same light, the same floor.
 
+## The look: a warmer light and a tone curve (2026-11-27)
+
+The race was lit by a nearly white sun and a white sky, with no tone curve: clean, pale and flat,
+and its new shadows grey.
+
+**Tried, on one frozen frame** (the same picture drawn again with each, so only the light
+differs), `grand` and `machines`, 300 marbles:
+
+| | What it did |
+|---|---|
+| ACES curve | Paler and greyer all over; the marbles lose their colour |
+| AgX curve | Greyer still |
+| Neutral curve (Khronos) | Colours keep their hue; the darks a little deeper, the brightest rolled off |
+| A warmer sun and bluer sky, no curve | Hardly different from before: still pale |
+| The same lights with the neutral curve | The wood goes golden, the shadows blue-grey: this is the one kept |
+
+- **The curve is what makes it rich, not the light's colour.** The same warm lights without it
+  looked almost as pale as the old ones.
+- A sun warmer or stronger than the one kept (`ffdcae` at 3.0) turned the wood orange and the
+  green rug olive.
+
+**Kept** (`light` in `tuning.ts`): sun `ffe4c0` at 2.6 (was `fff2dc` at 2.2), sky `eef3ff` over
+the same ground colour at 1.6 (was white at 1.5), the neutral curve. The Your marble page is lit
+the same. `?light=0` is the old light.
+
+**Cost**, `wide`, 300 marbles, 1920x1080, shadows on, the last 240 frames of 25 s, two runs each
+way: the page's side 0.4 ms at the median before and 0.5 after (95th 0.7, and 0.7 to 0.8). The
+readout moves in steps of 0.1 ms, so that is one step.
+- The card's own clock read 3.2 to 4.2 ms both ways in this sitting, several times what it read
+  the day before for the same page. Why was not found (something else may have had the card). It
+  says nothing here.
+- The page's side read 0.4 today for what read 0.6 the day before (shadows on, old light). **These
+  figures move between sittings by as much as either change costs**: compare runs made together.
+
+Seen as stills: `machines`, `grand`, `torrent`, `rush`, `sprint` with the photo up, the kit look,
+the Your marble page. The plates of the UI still stand out over it. No error in the console on
+`torrent`, `sprint`, `wide` or the Your marble page.
+
+**Not verified:**
+- **Nothing was watched moving, and nobody but me has judged it.** The numbers were picked by me
+  from screenshots. Whether it is the look wanted is Joel's eye.
+- Through a stream: a warmer, slightly darker picture after OBS and Twitch's video, and whether
+  the names and plates read as well over it.
+- The rug goes a little olive under the warm sun. Seen, left: the room is the next step.
+- Heats, endurance, relay, the regatta, the editor's race and the front page were not opened. The
+  editor's own picture of a course still has the old light.
+- A marble's dot in the tower against the marble on the track was not compared.
+- What it costs on a weak card.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

@@ -206,6 +206,11 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     the race is now. **A change to how the race is drawn is costed with `?drawtime=1`, on and
     off**: a frame count says nothing in a tab nobody is looking at, and this machine's card is
     too fast for one anyway. `?shadows=0` is the race as it was drawn before.
+    **The light is `light` in `tuning.ts`: a warm sun, a sky a little blue, and the neutral tone
+    curve**, which leaves a colour its hue. The film curves (ACES, AgX) turned the marbles grey,
+    and a marble's colours are how a viewer knows it. Water and the colour behind everything are
+    not put through the curve; flat paint and markers are. The Your marble page uses the same
+    light. `?light=0` is the light as it was before.
 
 ## Commands
 
@@ -222,7 +227,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
   `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have,
   `?chat=fake` for a lobby filled from a stand-in chat, race after race, whose viewers also vote, cheer and play their cards (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?ui=1.2` to draw what the Stage puts over the race that much bigger, `?tower=left|off` for the list of the first ten down the left or not at all, `?look=kit` for
-  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?drawtime=1` to
+  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?drawtime=1` to
   time each frame's drawing and `?size=1920x1080` to draw at that many pixels whatever the
   window's size: see Debugging)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`
