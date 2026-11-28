@@ -96,6 +96,8 @@ export class Stage {
   private shotSince = 0;
   /** A shot that was held as long as one is, and is not to go up again this race. */
   private spent: Shot | null = null;
+  /** Gates whose shot has been shown while they were shut. It is not shown again until the bar lifts. */
+  private readonly waitedAt = new Set<Shot>();
   private readonly dummy = new THREE.Object3D();
   private readonly qa = new THREE.Quaternion();
   private readonly qb = new THREE.Quaternion();
@@ -489,6 +491,7 @@ export class Stage {
     this.chase.copy(this.wholeFrom);
     this.shot = null;
     this.spent = null;
+    this.waitedAt.clear();
   }
 
   /** Point a marble out for a while: the ring and the pointer. The longest-standing one gives way when all are in use. */
@@ -895,10 +898,14 @@ export class Stage {
     if (this.shot) {
       const held = seconds - this.shotSince;
       if (held < S.seconds) return this.shot;
-      // A gate is waited at for as long as it holds. Anything else has had its turn after a while, and does not get another.
-      const over = this.shot.name !== 'gate' && held > S.longest;
+      // A shut gate is watched from in front for a while, and then the wait is the race camera's:
+      // the shot comes back when the bar lifts. Half a minute of one still picture was too long.
+      const shut = this.shot.gate !== undefined && this.gates[this.shot.gate]?.visible === true;
+      if (shut && held > S.gateSeconds) this.waitedAt.add(this.shot);
+      // Anything else has had its turn after a while, and does not get another.
+      const over = this.shot.gate === undefined && held > S.longest;
       if (over) this.spent = this.shot;
-      else {
+      else if (!this.waitedAt.has(this.shot) || !shut) {
         if (first >= this.shot.a - S.lead - 2 && last <= this.shot.b + S.tail) return this.shot;
         // Not back to the race camera for a moment only: with the next showpiece that close, this shot is held until it.
         const coming = this.shots.find((s) => s !== this.shot && s.a - S.lead > first);
@@ -906,7 +913,7 @@ export class Stage {
       }
       this.shot = null;
     }
-    const next = this.shots.find((s) => s !== this.spent && first >= s.a - S.lead && first <= s.b);
+    const next = this.shots.find((s) => s !== this.spent && first >= s.a - S.lead && first <= s.b && !(this.waitedAt.has(s) && s.gate !== undefined && this.gates[s.gate]?.visible === true));
     if (next) {
       this.shot = next;
       this.shotSince = seconds;

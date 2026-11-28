@@ -10,7 +10,8 @@ import { TUNING } from '../core/tuning.ts';
  * gate from in front, looking back up the track at whoever is coming or waiting.
  *
  * A shot holds still. The Stage cuts to it when whoever it is watching comes to the piece, and
- * cuts back to the race camera when they have left it (`direct` in stage.ts).
+ * cuts back to the race camera when they have left it (`direct` in stage.ts). A gate's is shown
+ * twice: for a few seconds as the leaders come to the bar, and again when the bar lifts.
  */
 export interface Shot {
   /** What it is of: for the readout. */
@@ -20,6 +21,8 @@ export interface Shot {
   b: number;
   from: THREE.Vector3;
   at: THREE.Vector3;
+  /** For a gate's shot, which of the track's gates it is of. */
+  gate?: number;
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -54,7 +57,7 @@ export function featureShots(track: Track, narrow: number): Shot[] {
   const along = (s: Sample): number => track.length - s.remaining;
   const level = (v: readonly number[]): THREE.Vector3 => new THREE.Vector3(v[0], 0, v[2]).normalize();
   /** The least blocked of some places to stand; of two as good, the one on the race camera's side. */
-  const best = (name: string, a: number, b: number, at: THREE.Vector3, places: THREE.Vector3[]): void => {
+  const best = (name: string, a: number, b: number, at: THREE.Vector3, places: THREE.Vector3[], gate?: number): void => {
     const side = new THREE.Vector3(8, 0, 9);
     let from = places[0];
     let least = Infinity;
@@ -66,7 +69,7 @@ export function featureShots(track: Track, narrow: number): Shot[] {
         from = place;
       }
     }
-    out.push({ name, a, b, from, at });
+    out.push(gate === undefined ? { name, a, b, from, at } : { name, a, b, from, at, gate });
   };
 
   /** A place in front of something: `ahead` of it and above, straight on or swung to one side or the other. */
@@ -134,10 +137,10 @@ export function featureShots(track: Track, narrow: number): Shot[] {
   }
 
   // A gate: from down the track, looking back at the bar and the marbles waiting behind it.
-  for (const gate of track.gates) {
+  track.gates.forEach((gate, k) => {
     const ahead = level(gate.tan);
     const at = new THREE.Vector3(gate.pos[0], gate.pos[1], gate.pos[2]).addScaledVector(ahead, -S.gateBack);
-    best('gate', track.length - gate.remainingBack, track.length - gate.remainingAt + S.gateOn, at, front(at, ahead));
-  }
+    best('gate', track.length - gate.remainingBack, track.length - gate.remainingAt + S.gateOn, at, front(at, ahead), k);
+  });
   return out.sort((p, q) => p.a - q.a);
 }

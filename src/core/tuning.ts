@@ -146,7 +146,8 @@ export const TUNING = {
    * The showpieces' own shots (src/render/shots.ts). The cut to one is made `lead` units before
    * the first of the leaders reaches the piece, and the cut back `tail` units after the last of
    * them leaves it, but never before the shot has been held `seconds`, nor after `longest`
-   * unless it is of a gate, where the wait is the point. It is held on, too, if the next showpiece is under `rest`
+   * unless it is of a gate. A shut gate's shot is held `gateSeconds` and then given back to the
+   * race camera until the bar lifts, when it goes up again for the release. It is held on, too, if the next showpiece is under `rest`
    * seconds off at the leaders' pace: a second of the race camera between two shots is a flicker.
    * A loop or a corkscrew that will not fit a ball of `most`
    * gets no shot; in the picture it would be all piece and its marbles specks. Either is seen
@@ -158,7 +159,7 @@ export const TUNING = {
    * The angles were found by trying each from six places with a field going through:
    * docs/spikes/RESULTS.md.
    */
-  shots: { lead: 5, tail: 3, seconds: 4, rest: 2.5, longest: 12, most: 14, fit: 1.05, orbitRise: 15, loopSwing: 55, corkscrewSwing: 30, frontAhead: 11.5, frontUp: 6.5, frontSwing: 35, gateBack: 3, gateOn: 10 },
+  shots: { lead: 5, tail: 3, seconds: 4, rest: 2.5, longest: 12, gateSeconds: 8, most: 14, fit: 1.05, orbitRise: 15, loopSwing: 55, corkscrewSwing: 30, frontAhead: 11.5, frontUp: 6.5, frontSwing: 35, gateBack: 3, gateOn: 10 },
   /** Splash pool: depth at the deepest, and the slow current that keeps it draining. */
   poolDepth: 0.6,
   poolFlow: 2.5,
