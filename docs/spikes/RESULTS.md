@@ -3841,6 +3841,71 @@ pieces (`stats().ui` says `wood`), and a race from the stand-in chat ran. `ui.ht
 **Not verified:** the podium and the winner's call were not caught on the live site (it is the
 same build that showed them here); the Deck against the live room with this build; a phone.
 
+## Four things left for Joel's eye, done from what could be read and measured (2026-11-27)
+
+The last note ended with four things that wanted Joel's eye. He said to do it. I cannot watch a
+race, so each was settled from what could be read or counted, and each can be put back.
+
+**1. Gravity: the Stage now plays at twice.** The studio's own marble spec
+(`vault/10-Projects/_legacy-Projects/SimulatedCreations/SimulatedCreations - Physics Spec.md`,
+locked, "do not regress") has this exact fault as its first: gravity too weak reads as floaty,
+and a ball must cross 900 of a 1920-high picture in 0.55 to 0.75 s; theirs took 1.4 and was
+fixed.
+
+| Gravity | The same share of the picture, at the nearest the race camera stands (6.1 units) |
+|---|---|
+| 1, as it was | 1.12 s |
+| 2, now | 0.79 s |
+| 2.2 to 4.1 | 0.75 to 0.55 s: the spec's band |
+
+- That spec is of a flat picture of falling balls, and this is a race seen from a camera that
+  moves. It is the nearest thing to Joel's own word on it, not the same question.
+- **Two is short of the band, and is what the simulation affords.** Ticks done of ticks wanted,
+  300 marbles on `wide` in Chrome here: twice, 99% (both builds); two and a quarter, 91% and 95%
+  (plain build, simd), in a sitting where the machine was busier and one step took 219 ms; three
+  times, 95%; four times, 81% and 95%.
+- How it is done is rule 32: nothing in the simulation changes, the Stage plays it 1.41 times as
+  fast. A race on `wide` that took 95 s takes 67. **The Stage's times are now real seconds; the
+  tools' and everything recorded above are the simulation's.**
+- The camera stands back by the leaders' speed in the race's own time, so the framing is as it
+  was tuned. Checked: 20 real seconds showed 0:19.8 on the Stage's clock.
+
+**2. The gate shots: no more half a minute of one still picture.** A shut gate's shot is held
+8 s as the leaders come to the bar; then the race camera has the wait; the shot goes up again
+when the bar lifts. On `wide-release` (real seconds): gate 8 to 16, race camera to 18, the
+release 18 to 22; second gate 28 to 36, race camera for 16 s, then its release and the third
+gate after it, 51 to 67.
+
+**3. The room's colours: kept.** Looked at again beside the UI: the teal rug is the wood's
+opposite and sets the track off; the plates are yellow and stand clear of both; the lower wall
+is the rug's colour paler. A paler rug was the other good choice. This one is taste, and
+nothing was found to decide it by.
+
+**4. The heap at the start: calmer both ways.** Waiting marbles on the pad and in the first
+pegs, first 30 s of a race on `wide`:
+
+| | Old shake | New |
+|---|---|---|
+| Going up faster than 0.6 a second, share of the time | 4.2% | 0.5% |
+| Moving along the floor faster than 0.6 | 13.7% | 9.4% |
+| Mean speed up or down | 0.21 | 0.08 |
+| Mean speed along the floor | 0.32 | 0.25 |
+
+The worry was that shoving the waiting marbles along the floor had swapped a hop for a twitch.
+It did not: they move less along the floor as well.
+
+**Not verified:**
+- **Still nobody has watched any of it.** Twice the gravity is chosen from a document and a
+  budget, not from how it looks.
+- How smooth the faster pace is: the ticks do not reach the page evenly, and it draws between
+  them as if they did. And what it does to a streamer's PC, which is now asked for 85 steps a
+  second and not 60.
+- At the faster pace: votes, lobbies and how long a shot is held keep to real seconds, so there
+  are fewer of them to a race. Not looked at.
+- The gate shots on any course but `wide-release`; the formats, rafts and the regatta at the new
+  pace.
+- **None of this is on the site**, which still plays at the old pace.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

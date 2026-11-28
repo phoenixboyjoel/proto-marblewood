@@ -232,7 +232,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     went up for it showed an empty loop until the others came. A shot is worked out from what the
     track knows of itself (the marks `loop`, `corkscrew` and `jump` that those pieces leave, and
     the gates), never from a name an author gave a piece: a new showpiece gets its shot by a rule
-    in `shots.ts`. `?shots=0` keeps the camera with the leaders all race.
+    in `shots.ts`. **A shut gate's shot is not held for the wait**: eight seconds as the leaders
+    come to the bar, then the race camera, then the shot again when the bar lifts. `?shots=0`
+    keeps the camera with the leaders all race.
 30. **Wood grain is drawn in the shader, over the paint** (`src/render/grain.ts`, numbers in
     `grain` in `tuning.ts`). There is no picture of wood: the grain is worked out from where a
     point of the surface is, so the course needs no texture coordinates, which it does not have.
@@ -256,9 +258,14 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     gravity alone and the jumps fall short (a jump's speed, the shake, the cards and the water's
     speed are all numbers of their own). Change all of them in step and nothing about the race
     changes but how fast it is played: twice the gravity is the same race at 1.41 times the pace.
-    So `?gravity=N` on the Stage is a trial that changes nothing in the simulation: it runs it
-    the square root of N times as fast. It is for looking at, not a setting: the Stage's clock
-    runs fast with it, and four times is more than 300 marbles keep up with here.
+    **So the Stage plays the simulation faster, and nothing in the simulation is changed**:
+    `stageGravity` in `tuning.ts` is 2, which is 1.41 times the pace. The studio's own marble
+    spec calls the fall as it was floaty; two is as far as 300 marbles keep up with here, and
+    short of what the spec asks. **A time on the Stage is in real seconds** (its clock, the
+    splits, the tower, the podium, what the channel is told); **a time from a tool is in the
+    simulation's**, which are 1.41 times as long, and so is every time recorded in
+    `docs/spikes/RESULTS.md`. `?gravity=1` is the pace the simulation was made at, and
+    `?gravity=3` a heavier one to look at; four is more than 300 marbles keep up with.
 33. **A race ends on the podium** (`src/ui/podium.ts`, `showPodium` in `main.ts`). The first
     marble home is called out as it crosses, for `winnerSeconds`; when the race is over the first
     three stand on the board until the next race, and their names stand over them where they sit
@@ -283,7 +290,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
   `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have,
   `?chat=fake` for a lobby filled from a stand-in chat, race after race, whose viewers also vote, cheer and play their cards (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?ui=1.2` to draw what the Stage puts over the race that much bigger, `?tower=left|off` for the list of the first ten down the left or not at all, `?look=kit` for
-  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?gravity=2` to see the race as it would be with twice the gravity (rule 32), `?drawtime=1` to
+  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?gravity=1` for the pace the simulation was made at, before the Stage played it as twice the gravity (rule 32), `?drawtime=1` to
   time each frame's drawing and `?size=1920x1080` to draw at that many pixels whatever the
   window's size: see Debugging)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`
