@@ -194,6 +194,8 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
   }
   if (msg.type !== 'start') return;
   const tickMs = TICK_MS / (msg.pace ?? 1);
+  // Every time said to the page is in real seconds: a second of the simulation takes less than one at a pace over 1.
+  const perSecond = TUNING.simHz * (msg.pace ?? 1);
   const R = await loadRapier(msg.engine);
   if (msg.scenario === 'rush') {
     // A raft race: the rafts are simulated, and each marble is drawn on its seat.
@@ -386,8 +388,8 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
               type: 'split',
               index: k + 1,
               of: race.splits.length,
-              seconds: ticks[through[0]] / TUNING.simHz,
-              through: through.map((marble) => ({ marble, entrant: who(marble), gap: (ticks[marble] - ticks[through[0]]) / TUNING.simHz })),
+              seconds: ticks[through[0]] / perSecond,
+              through: through.map((marble) => ({ marble, entrant: who(marble), gap: (ticks[marble] - ticks[through[0]]) / perSecond })),
             };
             ctx.postMessage(split);
           }
@@ -397,7 +399,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           const margin = race.margin();
           if (margin && race.photo && (msg.photo || margin.seconds < TUNING.photoFinishSeconds)) {
             const [first, second] = race.finishOrder;
-            const photo: PhotoMessage = { type: 'photo', positions: race.photo.slice(), first, second, entrants: [who(first), who(second)], seconds: margin.seconds, widths: margin.widths };
+            const photo: PhotoMessage = { type: 'photo', positions: race.photo.slice(), first, second, entrants: [who(first), who(second)], seconds: margin.seconds / (msg.pace ?? 1), widths: margin.widths };
             ctx.postMessage(photo);
           }
         }
@@ -408,7 +410,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
         const row = (marble: number, k: number): StandingRow => {
           const state = race.states[marble];
           const home = state.finishedTick >= 0;
-          return { marble, entrant: format ? format.entrants[marble] : marble, place: k + 1, home, seconds: home ? race.crossed[marble] / TUNING.simHz : 0, behind: (state.remaining - lead) / (TUNING.marbleRadius * 2) };
+          return { marble, entrant: format ? format.entrants[marble] : marble, place: k + 1, home, seconds: home ? race.crossed[marble] / perSecond : 0, behind: (state.remaining - lead) / (TUNING.marbleRadius * 2) };
         };
         const rows = standing.slice(0, TUNING.towerRows).map(row);
         // The watched marble is one of a single race's: a format's entrants change marbles from round to round.
@@ -432,7 +434,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
         const lead = race.states[order[0]].remaining;
         const done = track.length - lead;
         // Too early to say is a long way off, not no time at all.
-        ahead = race.finishOrder.length > 0 ? 0 : done > 1 ? Math.min(999, (lead / done) * (race.tick / TUNING.simHz)) : 999;
+        ahead = race.finishOrder.length > 0 ? 0 : done > 1 ? Math.min(999, (lead / done) * (race.tick / perSecond)) : 999;
       }
       const out: TickMessage = {
         type: 'tick',

@@ -100,12 +100,12 @@ const events = params.get('events') === '1';
 const catchUp = Math.max(0, Math.min(10, Number(params.get('catchup') ?? 0) || 0));
 // ?shake=all shakes every marble that has stopped, as it was before only the front of a jam was shaken.
 const shakeAll = params.get('shake') === 'all';
-// ?gravity=2 is a trial of everything falling as if gravity were that many times what it is. With
-// every speed and every wait kept in step with it, that is the same race played faster: twice
-// the gravity is the race at 1.41 times the pace, four times is twice. So the simulation is not
-// changed at all; it is run that much faster, and what is drawn between its ticks with it. The
-// clock on the Stage counts the simulation's seconds, so it runs fast by as much.
-const gravityTimes = Math.max(0.25, Math.min(9, Number(params.get('gravity') ?? 1) || 1));
+// Everything falls as if gravity were stageGravity times what the simulation has. With every
+// speed and every wait kept in step with it, that is the same race played faster: twice the
+// gravity is the race at 1.41 times the pace, four times is twice. So the simulation is not
+// changed at all; it is run that much faster, and what is drawn between its ticks with it.
+// ?gravity=1 is the pace the simulation was made at, and ?gravity=3 a heavier one to look at.
+const gravityTimes = Math.max(0.25, Math.min(9, Number(params.get('gravity') ?? TUNING.stageGravity) || TUNING.stageGravity));
 const pace = Math.sqrt(gravityTimes);
 const tickMs = 1000 / (TUNING.simHz * pace);
 const alwaysPhoto = params.get('photo') === '1';
@@ -139,6 +139,7 @@ const track = course ? buildCourseData(course) : buildScenario(scenario);
 const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scenario !== 'regatta', look, params.get('shadows') !== '0', params.get('light') !== '0', params.get('playroom') !== '0', params.get('grain') !== '0');
 // ?drawtime=1 has each frame timed with the graphics card made to finish it: `stats().draw`. For measuring only.
 stage.timed = params.get('drawtime') === '1';
+stage.tempo = pace;
 // ?shots=0 keeps the camera with the leaders all race, as it was before the showpieces had shots of their own.
 stage.features = params.get('shots') !== '0';
 // A visitor from the front page has a marble of their own in the field: one of the marbles, picked
@@ -534,7 +535,7 @@ const frame = (now: number): void => {
     stage.setWet(last.wet);
     const showing = last.event ? `${last.event.name}${last.event.running ? '' : ' ...'}` : '';
     if (!last.over) clockTicks = last.tick;
-    stripBox.set({ course: course ? course.name : scenario, racing: field - last.finished, home: last.finished, seconds: clockTicks / TUNING.simHz, round: roundLabel });
+    stripBox.set({ course: course ? course.name : scenario, racing: field - last.finished, home: last.finished, seconds: clockTicks / (TUNING.simHz * pace), round: roundLabel });
     if (showing !== signed) {
       if (last.event && !signed.startsWith(last.event.name)) chime();
       signed = showing;
@@ -574,7 +575,7 @@ const frame = (now: number): void => {
       `${course ? `course ${course.name}` : scenario}  ${field} marbles  seed ${seed}  ${engine}${format ? `  format ${format}: ${roundLabel}` : ''}`,
       `sim step  p50 ${pct(stepTimes, 0.5).toFixed(2)}  p95 ${pct(stepTimes, 0.95).toFixed(2)}  max ${Math.max(...stepTimes).toFixed(2)} ms  (budget ${(tickMs / 2).toFixed(1)})`,
       `render ${fps.toFixed(0)} fps  worst frame ${Math.max(...frameTimes).toFixed(0)} ms  late ticks ${lateTicks}/${ticksSeen}`,
-      `finished ${last.finished}  resets ${last.resets}  skipped ${last.skippers}  nudges ${last.nudges}  t ${(last.tick / TUNING.simHz).toFixed(1)} s${cards ? `  cards played ${last.cardsFired}` : ''}`,
+      `finished ${last.finished}  resets ${last.resets}  skipped ${last.skippers}  nudges ${last.nudges}  t ${(last.tick / (TUNING.simHz * pace)).toFixed(1)} s${cards ? `  cards played ${last.cardsFired}` : ''}`,
       `gpu ${stage.gpu.name}`,
       `audio ${audio.state}${audio.state === 'suspended' ? ' (click the page for sound)' : ''}`,
       ...(last.wind === null ? [] : [`wind going ${last.wind} degrees (0 is up the lake); resets are boats bearing away, nudges are tacks`]),

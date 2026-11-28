@@ -9,6 +9,18 @@ export const TUNING = {
   substeps: 2,
   solverIterations: 4,
   gravity: -9.81,
+  /**
+   * How many times that gravity the Stage shows a race at. Nothing in the simulation is changed
+   * for it: with every speed and every wait kept in step, a heavier gravity is the same race
+   * played faster, so the Stage plays the simulation the square root of this many times as fast
+   * (1.41 for 2), and counts its clock in real seconds. The tools race in the simulation's own
+   * seconds, which are that much longer than a second on the Stage.
+   * At 1 a marble falls its own width in 0.29 s, five times as long as a real one its size, and
+   * half the picture in over a second: the studio's own marble spec calls a fall that slow
+   * floaty and wants half the picture in 0.55 to 0.75 s. That needs 2.2 to 4 here. Two is as
+   * far as 300 marbles keep up with in a browser on Joel's machine: docs/spikes/RESULTS.md.
+   */
+  stageGravity: 2,
   marbleRadius: 0.2,
   marbleDensity: 2.5,
   marbleRestitution: 0.42,

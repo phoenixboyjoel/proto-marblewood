@@ -236,7 +236,7 @@ function render(): void {
     );
   }
 
-  health.textContent = s ? `${s.health.fps.toFixed(0)} frames a second.  Steps: 95% under ${s.health.stepP95.toFixed(1)} ms of ${(500 / TUNING.simHz).toFixed(1)}; ${s.health.lateTicks} of ${s.health.ticks} late.  ${s.health.gpu}.  Sound ${s.health.audio}.` : '';
+  health.textContent = s ? `${s.health.fps.toFixed(0)} frames a second.  Steps: 95% under ${s.health.stepP95.toFixed(1)} ms of ${(500 / (TUNING.simHz * Math.sqrt(TUNING.stageGravity))).toFixed(1)}; ${s.health.lateTicks} of ${s.health.ticks} late.  ${s.health.gpu}.  Sound ${s.health.audio}.` : '';
   const problems: string[] = [];
   if (s?.health.software) problems.push('The Stage is drawing in software: turn on browser source hardware acceleration in OBS (Settings, Advanced).');
   if (s?.health.contextLost) problems.push('The Stage lost its graphics context. Reload the source.');

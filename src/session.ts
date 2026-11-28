@@ -362,7 +362,7 @@ export class Session {
       cap: this.hooks.cap,
       round: racing ? this.round : 0,
       over: racing && last.over,
-      raceSeconds: racing ? last.tick / TUNING.simHz : 0,
+      raceSeconds: racing ? last.tick / (TUNING.simHz * this.hooks.stage.tempo) : 0,
       home: racing ? last.finished : 0,
       podium: racing ? last.podium.slice(0, 3) : [],
       callable: racing && !last.over ? last.callable : [],

@@ -28,6 +28,12 @@ export class Stage {
    * rate says nothing: a page nobody is looking at is drawn a frame or two a second.
    */
   timed = false;
+  /**
+   * How many of the simulation's seconds go by in one real one (the pace: tuning's stageGravity).
+   * The camera stands back by how fast the leaders go in the race's own time, as it was tuned,
+   * and the water runs in it.
+   */
+  tempo = 1;
   /** Whether the camera cuts to a showpiece's own shot when the race comes to it. Off, it stays with the leaders. */
   features = true;
   readonly drawTimes: number[] = [];
@@ -750,7 +756,7 @@ export class Stage {
       const own = this.follow && this.yours >= 0;
       if (own) middle.copy(this.yoursAt);
       // How fast the leaders are going, smoothed: who the leaders are changes from tick to tick, and so does their middle.
-      const moved = dt > 0 ? Math.min(25, middle.distanceTo(this.leadersAt) / dt) : 0;
+      const moved = dt > 0 ? Math.min(25, middle.distanceTo(this.leadersAt) / dt / this.tempo) : 0;
       this.leadersAt.copy(middle);
       this.pace += (moved - this.pace) * (1 - Math.exp(-dt * 1.5));
       let apart = 0;
@@ -806,8 +812,9 @@ export class Stage {
       ping.group.scale.setScalar(Math.max(1, this.camera.position.distanceTo(ping.group.position) / TUNING.yoursNear));
       ping.group.visible = true;
     }
-    waterTick(dt);
-    this.spray?.update(dt);
+    // The water and its spray keep the race's time, not the wall's.
+    waterTick(dt * this.tempo);
+    this.spray?.update(dt * this.tempo);
     this.present();
   }
 
