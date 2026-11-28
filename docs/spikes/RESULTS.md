@@ -3906,6 +3906,20 @@ It did not: they move less along the floor as well.
   pace.
 - **None of this is on the site**, which still plays at the old pace.
 
+## The faster pace and the gate shots are on the site (2026-11-27)
+
+Joel said to deploy. Built here and sent built, from commit `8d3ddf3`; the page script is
+`index-Bm3hSRnA.js`. The room was not deployed: nothing in it changed.
+
+Checked on https://marblewood-proto.vercel.app, `wide-release`, 300 marbles, the simd build:
+30 real seconds showed 0:29.8 on the Stage's clock, with 99.3% of the ticks the new pace wants
+(step 4.0 ms at the median, 5.1 at the 95th). The gate's shot was up from 7.4 to 15.4 s, the race
+camera to 17.9, the shot again for the release to 22.0, and the next gate's from 27.5. No error
+in the console.
+
+**Not verified:** the same as before it went up. Nobody has watched it; a phone; the Deck
+against the live room with this build.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
