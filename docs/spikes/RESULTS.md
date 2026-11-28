@@ -3822,6 +3822,25 @@ first layout on the UI sheet.
 - Not touched: the Deck, the front page, the Your marble page, a hand of cards, a spotlight on
   one viewer, sounds for any of this.
 
+## The day's work is on the site (2026-11-27)
+
+Joel said to deploy. The site was built here and sent built, as before (`vercel build --prod`,
+`vercel deploy --prebuilt --prod`), from commit `ccc5d97`; its page script is `index-DsoFs1EA.js`.
+The room was not deployed: nothing in it changed.
+
+What went up that was not there before: the six courses with the release, the steady push for the
+back (off unless asked for), shadows, the warmer light and the tone curve, the room, the
+showpieces' shots, the wood grain, the shake that sends up only the front of a jam, the gravity
+trial, and the podium.
+
+Checked on https://marblewood-proto.vercel.app after it went up: `stunt-release` raced with the
+room, shadows and grain drawn, the camera on the jump's shot (`stats().shot`), the wooden UI's
+pieces (`stats().ui` says `wood`), and a race from the stand-in chat ran. `ui.html` and
+`edit.html` are not there, as meant. No error in the console.
+
+**Not verified:** the podium and the winner's call were not caught on the live site (it is the
+same build that showed them here); the Deck against the live room with this build; a phone.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
