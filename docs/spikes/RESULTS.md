@@ -3920,6 +3920,80 @@ in the console.
 **Not verified:** the same as before it went up. Nobody has watched it; a phone; the Deck
 against the live room with this build.
 
+## A dozen marbles (2026-11-29)
+
+The research (`reports/Chat marble racers what works.md`) found that the median channel running
+a game of this kind has 16 viewers, and that a host's chat of 5 to 15 is typical. Every course,
+hold and shot here was made and measured with 300. So: what is a race of twelve?
+
+**It races well.** 44 races of twelve on nine courses, and three each of one, three and five
+marbles on two: nobody unfinished. Times in the simulation's seconds (a Stage second is 1.41 of
+them), means of 4 or 5 races of twelve against the 300 recorded above:
+
+| Course | 12: first home | 12: last home | 300: first | 300: last |
+|---|---|---|---|---|
+| `wide` | 46.1 | 54.8 | 59.8 | 95.6 |
+| `stunt-release` | 38.0 | 45.7 | 61.4 | 83.6 |
+| `machines` | 36.0 | 48.4 | 35.1 | 65.4 |
+| `slides` | 56.3 | 60.2 | 65.6 | 91.9 |
+| `grand` | 67.8 | 83.9 | 93.0 | 125.3 |
+| `timber` | 68.8 | 79.1 | 91.9 | 121.2 |
+| `torrent` | 79.7 | 87.6 | 88.6 | 108.1 |
+
+`wide` with 30: 48.5 and 57.1. With 100: 56.0 and 72.8. Also raced with twelve: `wide-release`
+(56.4, 65.9) and `climb` (49.5, 68.3).
+
+- **The whole field is home within 4 to 19 s of the winner**, where 300 take 20 to 36.
+- **The start decides nothing.** How much of the starting order is kept at the line, on `wide`:
+  -0.05 with twelve, 0.16 with 30, 0.32 with 100, 0.37 with 300. Ten races of twelve: the marble
+  leading at the first split won one of them and came last in another. Rules 10 and 26, that a
+  dry field does not mix, are rules about a queue; twelve marbles are not a queue.
+- **Hardly any waiting at gates.** The first marble to each gate, one race each:
+
+  | Course | 12: waited | share of its race | 300: waited | share |
+  |---|---|---|---|---|
+  | `wide` | 3.2 s | 7% | 20.0 s | 34% |
+  | `wide-release` | 13.2 s | 25% | 51.4 s | 56% |
+  | `stunt-release` | 5.5 s | 15% | 32.0 s | 53% |
+  | `grand` | 6.3 s | 10% | 33.8 s | 37% |
+
+  With 300 every gate ran to its clock. With twelve a gate opens on its share within seconds.
+  **The leader of a full field spends a third to a half of its race standing at a gate.**
+- A win is by a third of a second to three seconds (median about one), and none of ten was a
+  photo finish by the rule (under a tenth of a second); one seen on the Stage later was, at 0.053.
+- **It is short.** On the Stage, at its pace, twelve on `wide` were first home in 33 to 35 real
+  seconds and all home by about 40. The shortest courses are under half a minute.
+
+**What the screen got wrong for a small field, and now does not:**
+- Only the first three had names. In a field of 16 or fewer every racing marble is now named, in
+  the order they stand. Being named on the screen is what the research says a viewer joins for.
+- The camera went with the first eight, which of twelve is most of the field strung out, and
+  looked at their middle: often empty track. It goes with a quarter of the field now, at least
+  three and at most eight.
+- The lobby said `13 of 300 in`. It says `13 in` until the lobby is half full.
+- With more names up, some lay over the strip and the split board. The plates now stand over
+  the names.
+
+Seen on the Stage from the stand-in chat with 12, 13 and 15 marbles on `wide`, and with 242 to
+check the big field is as it was: the first three and whoever was pointed out.
+
+**Still wrong, and not small:**
+- **The race camera stands on one side whatever is in the way.** In two stills of a twelve-marble
+  race the marbles were behind a stretch of track above them, with their names and rings hanging
+  in front of wood. With 300 some of the field is always in view; with twelve none may be. This
+  is the fault that costs a small race most.
+- When twelve string out, the camera is with the first three and the other nine viewers cannot
+  see their marble. Nothing here answers that yet.
+- A lobby of 25 s, a race of 35 and 12 s of result is a round in which under half is racing.
+
+**Not verified:**
+- Nobody has watched a small race, and no real chat has run one.
+- Twelve on `river`, `water`, `batches` and the other release courses; the formats; rafts.
+- Votes and the hype meter with a dozen viewers: they ran, and whether a vote among twelve
+  means anything was not looked at.
+- Sixteen names at once in a tight pack: three rows of names stack and the rest are left out.
+  Seen with twelve at a finish, where it read well; not seen in a hold.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

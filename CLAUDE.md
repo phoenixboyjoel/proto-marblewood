@@ -275,6 +275,15 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     (640 of `--u`): a wider one lay over both. So the winner's time is under the name, not
     beside it, where a name of thirteen letters was cut short. The hype meter comes down
     `hypeFiredSeconds` after it has called its event; until it can call one it stays up, full.
+34. **The usual race is a dozen marbles, not three hundred.** The median channel that runs a game
+    like this has 16 viewers (`reports/Chat marble racers what works.md`). A dozen race well on
+    every course: nobody unfinished, the order at the start counts for nothing, and the first
+    marble waits a few seconds at a gate where the first of 300 waits half its race. So a course
+    is raced at 12 as well as at 300 before it is kept (`npm run race -- --marbles 12`), and
+    what is put on the screen is tried with a small field too. For one: **in a field of
+    `nameAllUpTo` or fewer every racing marble has its name over it**; the leaders the camera
+    goes with are a share of the field (`leadersShare`), not always eight; the lobby does not
+    say "of 300" until it is half full; and the plates stand over the names, never under them.
 
 ## Commands
 
