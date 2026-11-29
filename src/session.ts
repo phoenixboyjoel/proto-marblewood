@@ -118,7 +118,7 @@ export class Session {
   /** The visitor's own marble in the race being run, or -1. */
   private watch = -1;
   /** Names over marbles: the visitor's own, whoever is pointed out, and the leaders. */
-  private readonly tags = tags(1 + TUNING.pingMax + TUNING.namedLeaders, TUNING.tagStackRows);
+  private readonly tags = tags(Math.max(1 + TUNING.pingMax + TUNING.namedLeaders, TUNING.nameAllUpTo + 1), TUNING.tagStackRows);
   private readonly shown: Tag[] = [];
   private readonly at = { x: 0, y: 0 };
 
@@ -417,7 +417,9 @@ export class Session {
 
     if (this.phase === 'lobby') {
       const left = this.closes === null ? null : Math.max(0, (this.closes - now) / 1000);
-      this.sign.textContent = `LOBBY   !play to join${left === null ? '' : `   ${Math.ceil(left)} s`}\n${this.inLobby} of ${this.hooks.cap} in${this.waiting > 0 ? `   ${this.waiting} for the next race` : ''}`;
+      // How many the race can hold is said only once the lobby is half full: "13 of 300" reads as an empty room.
+      const room = this.inLobby * 2 >= this.hooks.cap ? ` of ${this.hooks.cap}` : '';
+      this.sign.textContent = `LOBBY   !play to join${left === null ? '' : `   ${Math.ceil(left)} s`}\n${this.inLobby}${room} in${this.waiting > 0 ? `   ${this.waiting} for the next race` : ''}`;
     } else if (this.phase === 'idle') {
       this.sign.textContent = this.idleWords();
     }
@@ -448,7 +450,9 @@ export class Session {
       });
     } else if (this.phase === 'race' && last) {
       const mine = this.watch >= 0 && !last.watched?.home ? [this.watch] : [];
-      const leaders = last.leaders.slice(0, TUNING.namedLeaders);
+      // In a small field every marble still racing is named, in the order they stand; in a big one, the first few.
+      const small = this.roster.length <= TUNING.nameAllUpTo && standing !== null;
+      const leaders = small ? standing.order.slice(last.finished) : last.leaders.slice(0, TUNING.namedLeaders);
       // No more than pingMax of those pointed out, the newest of them first.
       const pointed = [...this.pinged.keys()].slice(-TUNING.pingMax).reverse();
       for (const marble of new Set([...mine, ...leaders, ...pointed])) {

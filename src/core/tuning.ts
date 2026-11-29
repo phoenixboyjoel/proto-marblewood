@@ -369,6 +369,18 @@ export const TUNING = {
   pingMax: 8,
   namedLeaders: 3,
   /**
+   * A small field. Most channels that run a game like this have a dozen or so viewers
+   * (reports/Chat marble racers what works.md), so a race of twelve is the usual one and not the
+   * odd one. In a field of nameAllUpTo or fewer every marble racing has its name over it: being
+   * named on the screen is what a viewer joins for. And the leaders the camera goes with are a
+   * leadersShare of the field, never under leadersLeast nor over leadersMost: eight of a field of
+   * twelve is most of it, strung out, and their middle is empty track.
+   */
+  nameAllUpTo: 16,
+  leadersShare: 0.25,
+  leadersLeast: 3,
+  leadersMost: 8,
+  /**
    * The stand-in chat (chatters.ts). The chance each second that a viewer who has not joined
    * does, while the lobby is open and while a race is on; the share who set their marble first;
    * the chance each second that one who is racing says `!me`; and lines of idle chatter a second.

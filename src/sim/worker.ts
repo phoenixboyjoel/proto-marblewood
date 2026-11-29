@@ -196,6 +196,8 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
   const tickMs = TICK_MS / (msg.pace ?? 1);
   // Every time said to the page is in real seconds: a second of the simulation takes less than one at a pace over 1.
   const perSecond = TUNING.simHz * (msg.pace ?? 1);
+  // How many at the front the camera goes with: a share of the field, within bounds.
+  const front = Math.max(TUNING.leadersLeast, Math.min(TUNING.leadersMost, Math.round(msg.count * TUNING.leadersShare)));
   const R = await loadRapier(msg.engine);
   if (msg.scenario === 'rush') {
     // A raft race: the rafts are simulated, and each marble is drawn on its seat.
@@ -427,7 +429,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
       const armed = race.armedBits.slice();
       const wet = race.wet.slice();
       const order = format ? null : race.standings();
-      const leaders = order ? order.filter((i) => race.states[i].finishedTick < 0).slice(0, 8) : format!.leaders();
+      const leaders = order ? order.filter((i) => race.states[i].finishedTick < 0).slice(0, front) : format!.leaders();
       const watching = order !== null && msg.watch >= 0 && msg.watch < msg.count;
       if (single && order && race.tick % TUNING.towerEveryTicks === 0) {
         callable = EVENTS.filter((name) => single.canCall(name));

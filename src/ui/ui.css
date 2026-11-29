@@ -33,8 +33,10 @@
 }
 
 /* Five places things are put, each a column, so that nothing is laid over anything else by hand. */
+/* The plates stand over the names: a name that drifts under one is hidden by it, and never covers it. */
 .mw-col {
   position: fixed;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: calc(var(--u) * 12px);
@@ -455,6 +457,7 @@
 
 /* The photo of the finish: a frame round a part of the picture drawn by the Stage. Placed by the page. */
 .mw-photo {
+  z-index: 1;
   position: fixed;
   box-sizing: border-box;
   border: calc(var(--u) * 6px) solid var(--paper);
