@@ -1,7 +1,8 @@
 # Marblewood (prototype)
 
 Browser marble racing for Twitch streamers: a streamer captures the Stage page in OBS and viewers
-race from chat, an extension or the website. Design and phases: `docs/design.md`. This repo is
+race from chat, an extension or the website. Design and phases: `docs/design.md`. What the other
+games of this kind are and why they work: `reports/Chat marble racers what works.md`. This repo is
 Phase 0, the risk spikes. Results against the gate: `docs/spikes/RESULTS.md`.
 
 Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.

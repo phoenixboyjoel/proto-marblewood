@@ -59,6 +59,24 @@ What follows from that:
 Sources: Steam store, reviews and patch notes for app 1170970, wiki.pixelbypixel.studio,
 marblemanager.fun, chatarena.win. Not found: marble caps, typical race length, any Reddit signal.
 
+**Researched again on 2026-11-29**, at length and with sources:
+`reports/Chat marble racers what works.md` (notes behind it in `research_notes/`). Where it and
+the table above disagree, it is the later word. Three things above are out of date:
+
+- A stream's viewers join Marble Racing Manager with one emote now. The account, the energy and
+  the bought stats are for the people who manage marbles, and it has about five streamers.
+- Viewers of Marbles on Stream are not wholly without a say: a boost, a jump and a strike can be
+  bought with channel points where the host sets them up, Bits call random events, and viewers
+  can let a chaser loose on the leaders. Five of 1,575 reviews mention any of it.
+- Free track building is its oldest grievance, but four channels in five use the genre for under
+  ten hours a month and will not build a track. The louder ask from streamers is chat from
+  YouTube and Kick.
+
+What the report adds that this section did not have: the game is hired mostly as a way to give
+a prize away; the median channel that runs it has 16 viewers; nothing in what viewers praise is
+about control; and every game of this kind that has lasted gives a viewer something light to
+keep (a look, a level, a rank).
+
 ## The product
 
 | Surface | Who | What it does |
