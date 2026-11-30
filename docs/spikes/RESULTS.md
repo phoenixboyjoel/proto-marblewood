@@ -4053,6 +4053,90 @@ not**, and stands where it was worked out to stand whatever is in front of it.
 
 **Not verified:** nobody has watched it; a phone; the Deck against the live room with this build.
 
+## A showpiece's shot can show nothing (2026-11-30)
+
+Found on the live site: a gate's shot with no marble in it. The marbles were coming to the gate
+under a stretch of track, their names over wood. The race camera had learned to look the day
+before; a showpiece's shot had not. It was a place worked out once, by a rough test against the
+course's path, and put up whatever was in front of it.
+
+**Counted first.** Five times a second while a shot is up: is it showing the race? A marble is
+shown when it is in the picture, inside the middle 90% of it, and a line from the camera to its
+top meets nothing of the course or the kit. A shot is showing the race with one of the marbles
+it is watching (the leaders: three of twelve, eight of 300) or three of the rest of the field.
+Checked against pictures taken from a loop's place and a corkscrew's with twelve going through:
+where the test said nothing was shown there was nothing to see, and where it said two, two.
+
+Twelve marbles, three races each way (seeds `sa`, `sb`, `sc`; `timber` one race):
+
+| Course | Shots as they were: showing the race | Shots that look |
+|---|---|---|
+| `stunt` | 176 of 264 looks, 67% | 195 of 219, 89% |
+| `wide` | 176 of 246, 72% | 185 of 211, 88% |
+| `grand` | 319 of 430, 74% | 306 of 329, 93% |
+| `timber` | 88 of 117, 75% | 86 of 100, 86% |
+
+With 300 a shot always showed the race, before and after (`stunt` 78 of 80, `wide` 102 of 102,
+`grand` 142 of 145; before, 80 of 80 and 141 of 141): the field streams through a piece long
+after the leaders. **This was a fault of the small race**, which is the usual one (rule 34).
+
+**What was wrong, by what the traces showed:**
+- **A place chosen blind.** The second gate on `wide` was looked at from a place the course
+  stood in front of: none of three leaders shown as they came to it, and two of the field. From
+  another of the same shot's places, two of three at once. The rough test had scored the hidden
+  place the clearer.
+- **A shot held on nothing.** The leaders of twelve are through a loop in a second and a half.
+  Its shot was held four at the least, and then held on because the next showpiece was near: on
+  the one race traced marble by marble, 4.7 s of loop and 3.7 s of corkscrew with no marble
+  shown in either, a third of a race of about twenty-five seconds.
+- **A shot held over the next one's turn.** A shot is held on when the next showpiece is under
+  two and a half seconds off, to save a flicker of the race camera. "Next" skipped a showpiece
+  the leaders were already in: the loop's shot was held for the gate, and the corkscrew's went
+  up with the leaders 15 units into its 22.
+
+**What it does now** (rule 36):
+- A shot goes up when one of its places shows the race, from the first that does in the order
+  they were chosen by eye. Another place is taken only for showing a third more of the leaders:
+  first tried as "whichever shows most", the jump's shot left its straight-on place in both
+  races of `stunt` it was tried on.
+- It does not go up while none shows it. The race camera has the race meanwhile.
+- When it has shown nothing for 0.6 s, and been up three, it comes down, and is not tried again
+  for three.
+- It is not held over a showpiece the leaders have come to.
+- With twelve the shots were up a little less: on `stunt` 14.6 s a race against 17.6, on `wide`
+  14.1 against 16.4, on `grand` 21.9 against 28.7. The order of shots on `stunt` is as it was
+  (jump, loop, corkscrew, gate), each now going up as the one before comes down.
+
+**Tried and not kept:**
+- Asking for a third of the leaders before a shot went up, and nothing of the rest of the field.
+  On the one race of twelve it was tried on, the loop's and the corkscrew's shots never went up.
+- Moving a shot to another of its places while it was up. It moved half a second before the
+  shot came down, in two races of the three whose cuts were logged.
+
+**What the looking costs**, which the entry above left unmeasured. On `grand` with 300, one
+race of 66 s, on this machine, with a second race running in another tab: the shots' looking took 0.23 ms a frame on average and 5 ms at
+the worst; the race camera's, which is already on the site, 0.26 ms a frame and 14 to 20 ms at
+the worst, when it tries all eight of its places at once. A line is tried against every
+triangle of the course (9,500 on `grand`) and every copy of the kit's models (about 380), a
+quarter of a millisecond each. **A frame at 60 a second is 16.7 ms: the race camera's search
+drops one or two, a few times a minute, on a fast desktop.**
+
+**Not verified:**
+- **Nobody has watched it.** Whether a shot that comes down after three seconds, or does not go
+  up, reads as a fault of its own.
+- **A weaker machine.** The cost above is this desktop's. A streamer's, also running OBS, was
+  not tried, and nothing here makes the looking cheaper.
+- 0.4 s of the race camera between a loop's shot given up and a corkscrew's going up: seen in
+  the one race of twelve whose cuts were logged with the code as it now is. Two cuts that close
+  are a flicker; the three races of 300 logged had none.
+- Marbles in the stands count as "the rest of the field" if a shot's picture takes them in. Not
+  looked for.
+- Three races a course at twelve and one at 300; the counts move by ten points between races of
+  the same course. `torrent`, `slides`, `machines` and the release courses but one run of
+  `stunt-release`; the viewer's own marble being followed; the formats.
+- With many marbles in the picture and all hidden, a shot asks about 24 of them and no more.
+  One that would have found three shown among the rest is given up. Not seen; not ruled out.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
