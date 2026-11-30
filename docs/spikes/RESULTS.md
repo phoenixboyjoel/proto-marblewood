@@ -3994,6 +3994,46 @@ check the big field is as it was: the first three and whoever was pointed out.
 - Sixteen names at once in a tight pack: three rows of names stack and the rest are left out.
   Seen with twelve at a finish, where it read well; not seen in a hold.
 
+## The race camera can be hidden from what it follows (2026-11-29)
+
+Found in stills of a twelve-marble race: the leaders behind a stretch of track above them, their
+names hanging in front of wood. The race camera stood off to one fixed side.
+
+**Counted first.** Five times a second, a line from the camera to the top of each of the first
+four marbles it follows, against the course's surface and the kit's supports, banners and trees.
+The leaders count as in sight when half of them are. The race camera only, with the showpieces'
+shots off (`&shots=0`), the same race each way:
+
+| | Old camera | New |
+|---|---|---|
+| `grand`, 12 marbles, 60 s | in sight 65% of the time | 78 to 79%, 5 to 7 cuts |
+| `wide`, 300 marbles, 60 s | 85% | 91%, 5 cuts |
+
+**What was tried:**
+- Four sides at the old height, cutting to the best when the leaders had been hidden 0.6 s, and
+  holding 3 s: 71% to 79% on `grand` (by an earlier, slightly different test of what is seen).
+- Four more places, the same sides from twice as steep. A tall wall hides whatever runs beside
+  it from every low place: from 30 degrees up, a marble within 1.6 units of a wall 1.1 high.
+  Kept.
+- Reacting after 0.4 s and holding 2 s: 83% in sight, and 11 cuts in 50 s against 5 to 7. Not
+  kept: four points more for twice the cuts.
+- **It never looked for somewhere better and found nowhere** (`views.nowhere` was 0 in every
+  run). What is left hidden is the wait before it moves and the three seconds it then stays.
+
+**Also seen in these stills, and not changed:** with twelve marbles and the camera standing
+back for their speed, a marble is small in the picture, about 16 dots of 1080. With 300 the pack
+is the subject; with twelve each marble is.
+
+**Not verified:**
+- **Nobody has watched it cut.** Five to seven cuts a minute between places round the leaders,
+  with the showpieces' shots as well, may be restless. `?sides=0` is the old camera.
+- One race each way on two courses, and the count moves by a few points between runs of the
+  same race (the camera's place depends on when frames come). The old camera's 65% and the
+  first trial's 71% are the same race by two tests.
+- What the looking costs. It is a few lines against every triangle of the course five times a
+  second; no frame time was measured with it on and off.
+- The viewer's own marble being followed; the formats, rafts and the regatta; the other courses.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

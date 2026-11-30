@@ -284,6 +284,16 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     `nameAllUpTo` or fewer every racing marble has its name over it**; the leaders the camera
     goes with are a share of the field (`leadersShare`), not always eight; the lobby does not
     say "of 300" until it is half full; and the plates stand over the names, never under them.
+35. **The race camera looks to see whether it can see** (`keepInSight`, `seen` and `SIDES` in
+    `stage.ts`, numbers in `cameraSides`). It stood on one side of the leaders whatever was in
+    the way, and a deck above, a support or a tall wall hid them a third of the time on `grand`.
+    Now a line is drawn from the camera to the top of each of the first few it follows, against
+    the course's own surface and the kit stood round it; when under half have been in sight for
+    a moment it tries its other places and cuts to the best. There are eight: four sides, and
+    the same four from twice as steep, since a tall wall hides what runs beside it from every
+    low place. It holds a place three seconds at the least: held for two it saw a little more
+    and cut twice as often. `stats().views` counts how often it was asked, could see, moved,
+    and found nowhere better. `?sides=0` keeps it on the one side.
 
 ## Commands
 
@@ -300,7 +310,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
   `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have,
   `?chat=fake` for a lobby filled from a stand-in chat, race after race, whose viewers also vote, cheer and play their cards (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?ui=1.2` to draw what the Stage puts over the race that much bigger, `?tower=left|off` for the list of the first ten down the left or not at all, `?look=kit` for
-  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?gravity=1` for the pace the simulation was made at, before the Stage played it as twice the gravity (rule 32), `?drawtime=1` to
+  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?sides=0` to keep the race camera on the one side it used to stand, `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?gravity=1` for the pace the simulation was made at, before the Stage played it as twice the gravity (rule 32), `?drawtime=1` to
   time each frame's drawing and `?size=1920x1080` to draw at that many pixels whatever the
   window's size: see Debugging)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`
@@ -371,7 +381,8 @@ code uses no enums or parameter properties.
 ## Debugging
 
 `window.game.stats()` on the Stage returns step times, frame rate, late ticks, the GPU string, the
-audio state and `shot`, which showpiece's own shot is up (null while the camera is with the race). The HUD shows the same. A red bar means software rendering or a lost context.
+audio state, `shot`, which showpiece's own shot is up (null while the camera is with the race), and
+`views`, how often the race camera could see the leaders (rule 35). The HUD shows the same. A red bar means software rendering or a lost context.
 
 With `?drawtime=1` it also returns `draw`, how long a frame took to draw as the page sees it (with
 the card made to finish first), and `card`, the same by the card's own clock where the browser
