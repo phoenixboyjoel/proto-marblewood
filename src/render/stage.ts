@@ -8,6 +8,7 @@ import { KIT, PAINT, bollards, dress, fitted, made, paintedCourse, type Look } f
 import { MarbleSkin } from './marble-look.ts';
 import { room } from './room.ts';
 import { featureShots, type Shot } from './shots.ts';
+import { Solid } from './solid.ts';
 import { grained } from './grain.ts';
 import { Spray, waterSurface, waterTick } from './water.ts';
 
@@ -126,8 +127,7 @@ export class Stage {
   /** A shot that was held as long as one is, and is not to go up again this race. */
   private spent: Shot | null = null;
   /** What may stand between a camera and a marble: the course, and the kit stood round it. */
-  private readonly solid: THREE.Object3D[] = [];
-  private readonly ray = new THREE.Raycaster();
+  private readonly solid = new Solid();
   private readonly rayTo = new THREE.Vector3();
   private readonly rayFrom = new THREE.Vector3();
   /** Where the race camera stands (which of SIDES), since when, and how long it has not been able to see the leaders. */
@@ -254,11 +254,11 @@ export class Stage {
     const course = new THREE.Mesh(paintedCourse(track, look), wood);
     course.layers.enable(1);
     this.scene.add(course);
-    this.solid.push(course);
+    this.solid.add(course);
     // The kit's own models, round the course. They arrive when they have loaded; the race does not wait.
     dress(this.scene, track, seed, look, grain)
       .then((stood) => {
-        this.solid.push(...stood);
+        for (const thing of stood) this.solid.add(thing);
         this.shade();
       })
       .catch((error) => console.warn('The course is not dressed:', error));
@@ -934,11 +934,10 @@ export class Stage {
     // The top of the marble: one whose upper half shows over a wall is seen.
     const to = this.rayTo.fromArray(this.drawn, i * 3).setY(this.drawn[i * 3 + 1] + TUNING.marbleRadius).sub(from);
     const far = to.length() - TUNING.marbleRadius;
+    // Not from the camera's own place, nor into the marble: from half a unit out to the marble's skin.
     if (far <= 0.5) return true;
-    this.ray.set(from, to.normalize());
-    this.ray.near = 0.5;
-    this.ray.far = far;
-    return this.ray.intersectObjects(this.solid, false).length === 0;
+    to.normalize();
+    return !this.solid.between(from.x + to.x * 0.5, from.y + to.y * 0.5, from.z + to.z * 0.5, from.x + to.x * far, from.y + to.y * far, from.z + to.z * far);
   }
 
   /** The share of some marbles, the first four of them, that can be seen from a place. */
