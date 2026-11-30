@@ -308,9 +308,15 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     while it is up. **A shot is not held over a showpiece the leaders have already come to**:
     held for the one after, a loop's shot stood a second into a corkscrew's.
     `stats().views.shots` counts how often a shot was asked and was showing the race, waited to
-    go up, and was given up. `?shots=fixed` is the shots as they were. **The looking is not
-    free**: a line to a marble is tried against every triangle of the course and the kit, about
-    a quarter of a millisecond each on `grand` on this machine (`docs/spikes/RESULTS.md`).
+    go up, and was given up. `?shots=fixed` is the shots as they were.
+37. **What is in a camera's way is asked of `src/render/solid.ts`, not of the meshes.** The
+    course's triangles and the kit's are put once into a grid of boxes, and a line from a camera
+    to a marble is tried only against those in the boxes it passes through, stopping at the
+    first it meets. Asked of the meshes, each line was tried against every triangle and every
+    copy of every model: half a millisecond a line on `grand`, and 14 to 20 ms when the race
+    camera tried all its places at once, which is a dropped frame. **Only what never moves is in
+    it**: a moving piece or a gate's bar is not, and by the cameras' reckoning hides nothing.
+    Something new that stands still and could hide a marble is added with `solid.add`.
 
 ## Commands
 

@@ -4137,6 +4137,56 @@ drops one or two, a few times a minute, on a fast desktop.**
 - With many marbles in the picture and all hidden, a shot asks about 24 of them and no more.
   One that would have found three shown among the rest is given up. Not seen; not ruled out.
 
+## Making the cameras' looking cheap (2026-11-30)
+
+The entry above measured what the looking cost: the race camera's search of its eight places
+took 14 to 20 ms on `grand`, a dropped frame a few times a minute on a fast desktop, and that
+camera was already on the site.
+
+**Why it cost that.** Each line from a camera to a marble was asked of the meshes themselves
+(three.js's `Raycaster`), which tries it against every triangle of the course and every copy of
+every model of the kit, and gathers and sorts every hit when all that is wanted is whether there
+is one. On `grand` that is 22,340 triangles a line.
+
+**What it is now** (`src/render/solid.ts`, rule 37). Nothing a camera's line is tried against
+moves. So the triangles are put once, where they stand, into a grid of boxes two units across
+(42 by 33 by 63 of them on `grand`), and a line is walked box by box and tried only against the
+triangles in the boxes it passes through, stopping at the first it meets. No new dependency:
+under 200 lines.
+
+**It answers the same.** Both ways asked the same questions during a race of 300, from the race
+camera's eight places and every place of every shot, to 30 marbles picked at random, twice a
+second:
+
+| Course | Lines asked | Blocked | Answers that differed |
+|---|---|---|---|
+| `grand` | 21,600 | not counted | 0 |
+| `stunt` | 28,800 | 16,306 | 0 |
+
+**What it costs.**
+
+| | Asked of the meshes | Asked of the grid |
+|---|---|---|
+| One line, `grand` | 0.54 ms | 0.002 ms |
+| One line, `stunt` | 0.31 ms | 0.0016 ms |
+| The shots' looking, a frame, `grand` with 300 | 0.23 ms, worst 5 ms | 0.015 ms, worst 0.4 ms |
+| The race camera's, a frame | 0.26 ms, worst 14 to 20 ms | 0.004 ms, worst 0.2 ms |
+
+Making the grid takes 11 ms on `grand`, once, at the first line asked after the kit has arrived:
+five seconds into the race, when the camera first looks.
+
+**Not verified:**
+- **A weaker machine**, still. The looking is some hundred times cheaper, and what a frame
+  costs there to draw was never measured either.
+- The two ways were compared on `grand` and `stunt` only. On the others the grid is trusted
+  because it is the same triangles.
+- The machine was busy with other things during these timings (its processor at 44%): the
+  same race had hundreds of late ticks with this change and more without it. The per-line
+  times are ratios of the same questions asked back to back, and should hold.
+- A kit that arrives after the camera has first looked has the grid made a second time. Not
+  seen to happen; not prevented.
+- Nobody has watched the race with it. Nothing about the picture should have changed.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
