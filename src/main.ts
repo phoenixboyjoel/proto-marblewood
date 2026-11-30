@@ -144,6 +144,8 @@ stage.tempo = pace;
 stage.features = params.get('shots') !== '0';
 // ?sides=0 keeps the race camera on the one side it used to stand, whatever is in its way.
 stage.sides = params.get('sides') !== '0';
+// ?shots=fixed has each showpiece's shot stand where it was worked out to and go up whatever is in front of it, as it did.
+stage.looks = params.get('shots') !== 'fixed';
 // A visitor from the front page has a marble of their own in the field: one of the marbles, picked
 // by the seed, wearing the look they chose on the Your marble page and marked so they can find it.
 // A race only: a format's entrants change places from round to round, and rafts and boats are not marbles.
@@ -666,7 +668,7 @@ Object.assign(window, {
       // Which showpiece's own shot is up, or null while the camera is with the race.
       shot: stage.shotName,
       // How often the race camera was asked whether it could see the leaders, how often it could, and how often it changed side.
-      views: { ...stage.views },
+      views: { ...stage.views, shots: { ...stage.views.shots } },
       // What a frame costs to draw, in ms, over the last frames timed. Null unless ?drawtime=1.
       draw: stage.drawTimes.length > 0 ? { p50: pct(stage.drawTimes, 0.5), p95: pct(stage.drawTimes, 0.95), max: Math.max(...stage.drawTimes), frames: stage.drawTimes.length } : null,
       // The same by the graphics card's own clock, where the browser has one.

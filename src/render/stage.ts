@@ -55,11 +55,16 @@ export class Stage {
   features = true;
   /** Whether the race camera changes side when the course hides the leaders from where it stands. Off, it keeps the one side. */
   sides = true;
+  /** Whether a showpiece's shot looks to see that it is showing the race. Off, a shot stands where it was worked out to and goes up whatever is in front of it. */
+  looks = true;
   /**
    * How often the race camera was asked whether it could see the leaders, how often it could, how
    * often it moved to see them, and how often it looked for somewhere better and found nowhere.
+   * And the same of the showpieces' shots: how often one that was up was asked what it showed
+   * and how often that was the race; how often a shot waited to go up because it would have
+   * shown none of it, and how often one was given up for showing none.
    */
-  readonly views = { checks: 0, clear: 0, changes: 0, nowhere: 0 };
+  readonly views = { checks: 0, clear: 0, changes: 0, nowhere: 0, shots: { checks: 0, clear: 0, waited: 0, left: 0 } };
   readonly drawTimes: number[] = [];
   /**
    * The same frames by the graphics card's own clock, where the browser has one: how long the
@@ -130,6 +135,14 @@ export class Stage {
   private sideSince = 0;
   private hiddenFor = 0;
   private sightDue = 0;
+  /** A camera to try a place with: what would be in the picture from there. */
+  private readonly probe = new THREE.PerspectiveCamera();
+  /** For the shot that is up: when it is next asked what it shows, and how long it has shown nothing of the race. */
+  private shotDue = 0;
+  private shotBlind = 0;
+  /** A shot given up because it showed nothing of the race, and when: it is not tried again at once. */
+  private gaveUp: Shot | null = null;
+  private gaveUpAt = 0;
   /** Gates whose shot has been shown while they were shut. It is not shown again until the bar lifts. */
   private readonly waitedAt = new Set<Shot>();
   private readonly dummy = new THREE.Object3D();
@@ -530,6 +543,7 @@ export class Stage {
     this.shot = null;
     this.spent = null;
     this.waitedAt.clear();
+    this.gaveUp = null;
     this.side = 0;
     this.sideSince = 0;
     this.hiddenFor = 0;
@@ -825,7 +839,7 @@ export class Stage {
       // Of eight leaders, the second and the sixth: the very first is often alone and well ahead,
       // and a shot that went up for it showed a loop with nothing in it until the others came.
       const n = places.length - 1;
-      shot = this.direct(n < 0 ? -1 : places[Math.floor(n / 4)], n < 0 ? -1 : places[Math.floor((n * 3) / 4)], seconds);
+      shot = this.direct(n < 0 ? -1 : places[Math.floor(n / 4)], n < 0 ? -1 : places[Math.floor((n * 3) / 4)], seconds, dt, own ? [this.yours] : leaders);
       if (!shot) this.keepInSight(own ? [this.yours] : leaders, seconds, dt);
     } else if (this.standView) {
       // Nobody left racing: go and look at the stands.
@@ -915,26 +929,86 @@ export class Stage {
     return out.set(this.look.x + x * this.back, this.look.y + y * this.back, this.look.z + z * this.back);
   }
 
-  /** The share of some marbles, the first four of them, that can be seen from a place: nothing of the course or the kit in the way. */
+  /** Whether a marble can be seen from a place: nothing of the course or the kit in the way. */
+  private clearTo(from: THREE.Vector3, i: number): boolean {
+    // The top of the marble: one whose upper half shows over a wall is seen.
+    const to = this.rayTo.fromArray(this.drawn, i * 3).setY(this.drawn[i * 3 + 1] + TUNING.marbleRadius).sub(from);
+    const far = to.length() - TUNING.marbleRadius;
+    if (far <= 0.5) return true;
+    this.ray.set(from, to.normalize());
+    this.ray.near = 0.5;
+    this.ray.far = far;
+    return this.ray.intersectObjects(this.solid, false).length === 0;
+  }
+
+  /** The share of some marbles, the first four of them, that can be seen from a place. */
   private seen(from: THREE.Vector3, marbles: readonly number[]): number {
     let clear = 0;
     let asked = 0;
     for (const i of marbles) {
       if (asked === 4) break;
       asked++;
-      // The top of the marble: one whose upper half shows over a wall is seen.
-      const to = this.rayTo.fromArray(this.drawn, i * 3).setY(this.drawn[i * 3 + 1] + TUNING.marbleRadius).sub(from);
-      const far = to.length() - TUNING.marbleRadius;
-      if (far <= 0.5) {
-        clear++;
-        continue;
-      }
-      this.ray.set(from, to.normalize());
-      this.ray.near = 0.5;
-      this.ray.far = far;
-      if (this.ray.intersectObjects(this.solid, false).length === 0) clear++;
+      if (this.clearTo(from, i)) clear++;
     }
     return asked === 0 ? 1 : clear / asked;
+  }
+
+  /**
+   * What a still camera shows of the race: nothing, or more the more of those being watched it
+   * shows. A marble is shown when it is in the picture, not at the very edge of it, with nothing
+   * in the way. One of those watched is enough; with none of them, a few of the rest of the
+   * field are, since a shot of a gate the leaders have gone through is still a shot of the race
+   * while the field comes through behind them. The race camera is always looking at those it
+   * follows and need only ask what is in the way (`seen`); a shot looks at its showpiece, and
+   * they may not have come to it, or may have left.
+   */
+  private shows(from: THREE.Vector3, at: THREE.Vector3, watched: readonly number[]): number {
+    const S = TUNING.shots;
+    const probe = this.probe;
+    probe.fov = this.camera.fov;
+    probe.aspect = this.camera.aspect;
+    probe.near = this.camera.near;
+    probe.far = this.camera.far;
+    probe.updateProjectionMatrix();
+    probe.position.copy(from);
+    probe.lookAt(at);
+    probe.updateMatrixWorld();
+    const inPicture = (i: number): boolean => {
+      const p = this.rayFrom.fromArray(this.drawn, i * 3).project(probe);
+      return Math.abs(p.x) <= S.inside && Math.abs(p.y) <= S.inside && Math.abs(p.z) <= 1;
+    };
+    let own = 0;
+    for (const i of watched) if (inPicture(i) && this.clearTo(from, i)) own++;
+    if (own > 0) return own * 10;
+    // No more than `ask` lines drawn: a corkscrew full of marbles is all in the picture and all hidden.
+    let others = 0;
+    let asked = 0;
+    for (let i = 0; i < this.active && others < S.few && asked < S.ask; i++) {
+      if (watched.includes(i) || !inPicture(i)) continue;
+      asked++;
+      if (this.clearTo(from, i)) others++;
+    }
+    return others < S.few ? 0 : 1;
+  }
+
+  /**
+   * The place of a shot's to show the race from, if any of them shows it at all. The first that
+   * does, in the order they were worked out, clearest first: those places were chosen by eye, and
+   * another is taken only for showing a good deal more of those watched (`gain` of them).
+   */
+  private placeFor(shot: Shot, watched: readonly number[]): THREE.Vector3 | null {
+    const more = Math.max(1, Math.ceil(TUNING.cameraSides.gain * watched.length)) * 10;
+    let best: THREE.Vector3 | null = null;
+    let most = 0;
+    for (const place of shot.places) {
+      const score = this.shows(place, shot.at, watched);
+      // A place that shows only others of the field counts as showing none of those watched.
+      if (score > 0 && (best === null || score >= Math.floor(most / 10) * 10 + more)) {
+        most = score;
+        best = place;
+      }
+    }
+    return best;
   }
 
   /**
@@ -1003,34 +1077,85 @@ export class Stage {
    * front and the back of those being watched are: the body of the leaders, or the viewer's own
    * marble, which is both. Not during the opening. A shot goes up as the front comes to its
    * piece and stays until the back has left it.
+   *
+   * And it looks. A shot is a place worked out from the course, and what is in front of it was
+   * only guessed at; the piece may be under a deck, or those being watched not yet in the
+   * picture. So it does not go up until one of its places shows the race (`shows`), and when it
+   * has stopped showing it the race goes back to the race camera, which can go and look.
    */
-  private direct(first: number, last: number, seconds: number): Shot | null {
+  private direct(first: number, last: number, seconds: number, dt: number, watched: readonly number[]): Shot | null {
     if (!this.features || seconds < TUNING.cameraOpenSeconds + TUNING.cameraDescendSeconds) return (this.shot = null);
     if (first < 0) return this.shot;
     const S = TUNING.shots;
+    const C = TUNING.cameraSides;
+    this.shotDue -= dt;
+    const due = this.shotDue <= 0;
+    if (due) this.shotDue = C.every;
+    /** Whether a shot may go up now: those watched have come to its piece, and it has not had its turn. */
+    const open = (s: Shot): boolean =>
+      s !== this.spent &&
+      first >= s.a - S.lead &&
+      first <= s.b &&
+      !(this.waitedAt.has(s) && s.gate !== undefined && this.gates[s.gate]?.visible === true) &&
+      !(s === this.gaveUp && seconds - this.gaveUpAt < C.hold);
+    const was = this.shot;
     if (this.shot) {
       const held = seconds - this.shotSince;
-      if (held < S.seconds) return this.shot;
-      // A shut gate is watched from in front for a while, and then the wait is the race camera's:
-      // the shot comes back when the bar lifts. Half a minute of one still picture was too long.
-      const shut = this.shot.gate !== undefined && this.gates[this.shot.gate]?.visible === true;
-      if (shut && held > S.gateSeconds) this.waitedAt.add(this.shot);
-      // Anything else has had its turn after a while, and does not get another.
-      const over = this.shot.gate === undefined && held > S.longest;
-      if (over) this.spent = this.shot;
-      else if (!this.waitedAt.has(this.shot) || !shut) {
-        if (first >= this.shot.a - S.lead - 2 && last <= this.shot.b + S.tail) return this.shot;
-        // Not back to the race camera for a moment only: with the next showpiece that close, this shot is held until it.
-        const coming = this.shots.find((s) => s !== this.shot && s.a - S.lead > first);
-        if (coming && first > this.shot.b && (coming.a - S.lead - first) / Math.max(this.pace, 1) < S.rest) return this.shot;
+      if (due) {
+        this.views.shots.checks++;
+        if (this.shows(this.shot.from, this.shot.at, watched) > 0) {
+          this.views.shots.clear++;
+          this.shotBlind = 0;
+        } else this.shotBlind += C.every;
+      }
+      // Showing nothing of the race for a while, and held as long as any place is: the race
+      // camera's turn, which can go and look. The shot may come back, from whichever of its
+      // places then shows them. It does not change its place while it is up: tried, it changed
+      // half a second before it came down.
+      const blind = this.looks && this.shotBlind >= C.hidden && held >= C.hold;
+      if (blind) {
+        this.gaveUp = this.shot;
+        this.gaveUpAt = seconds;
+        this.views.shots.left++;
+      }
+      if (!blind) {
+        if (held < S.seconds) return this.shot;
+        // A shut gate is watched from in front for a while, and then the wait is the race camera's:
+        // the shot comes back when the bar lifts. Half a minute of one still picture was too long.
+        const shut = this.shot.gate !== undefined && this.gates[this.shot.gate]?.visible === true;
+        if (shut && held > S.gateSeconds) this.waitedAt.add(this.shot);
+        // Anything else has had its turn after a while, and does not get another.
+        const over = this.shot.gate === undefined && held > S.longest;
+        if (over) this.spent = this.shot;
+        else if (!this.waitedAt.has(this.shot) || !shut) {
+          if (first >= this.shot.a - S.lead - 2 && last <= this.shot.b + S.tail) return this.shot;
+          // Not back to the race camera for a moment only: with the next showpiece that close, this
+          // shot is held until it. But not held over a showpiece they have already come to: held
+          // for the one after, a loop's shot stood through the whole of a corkscrew.
+          const coming = this.shots.find((s) => s !== this.shot && s.a - S.lead > first);
+          const here = this.looks && this.shots.some((s) => s !== this.shot && open(s));
+          if (coming && !here && first > this.shot.b && (coming.a - S.lead - first) / Math.max(this.pace, 1) < S.rest) return this.shot;
+        }
       }
       this.shot = null;
     }
-    const next = this.shots.find((s) => s !== this.spent && first >= s.a - S.lead && first <= s.b && !(this.waitedAt.has(s) && s.gate !== undefined && this.gates[s.gate]?.visible === true));
-    if (next) {
-      this.shot = next;
-      this.shotSince = seconds;
+    const next = this.shots.find(open);
+    if (!next) return this.shot;
+    if (this.looks) {
+      // Asked as often as a shot that is up is asked, and no oftener: it is a line to every marble
+      // watched, from each of its places. But at once when another shot has this moment come
+      // down: left to wait its turn, there were a few frames of the race camera between the two.
+      if (!due && !was) return this.shot;
+      const place = this.placeFor(next, watched);
+      if (!place) {
+        this.views.shots.waited++;
+        return this.shot;
+      }
+      next.from = place;
     }
+    this.shot = next;
+    this.shotSince = seconds;
+    this.shotBlind = 0;
     return this.shot;
   }
 

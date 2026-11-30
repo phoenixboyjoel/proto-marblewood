@@ -21,6 +21,8 @@ export interface Shot {
   b: number;
   from: THREE.Vector3;
   at: THREE.Vector3;
+  /** Everywhere it might be seen from, the place that looked clearest of the course's path first. `from` is one of them: the Stage moves it to whichever shows the marbles. */
+  places: THREE.Vector3[];
   /** For a gate's shot, which of the track's gates it is of. */
   gate?: number;
 }
@@ -59,17 +61,15 @@ export function featureShots(track: Track, narrow: number): Shot[] {
   /** The least blocked of some places to stand; of two as good, the one on the race camera's side. */
   const best = (name: string, a: number, b: number, at: THREE.Vector3, places: THREE.Vector3[], gate?: number): void => {
     const side = new THREE.Vector3(8, 0, 9);
-    let from = places[0];
-    let least = Infinity;
-    for (const place of places) {
+    const scored = places.map((place) => {
       place.y = Math.max(place.y, track.killY + 1.5);
-      const score = blocked(track, place, at, a, b) - (place.clone().sub(at).dot(side) > 0 ? 0.1 : 0);
-      if (score < least) {
-        least = score;
-        from = place;
-      }
-    }
-    out.push(gate === undefined ? { name, a, b, from, at } : { name, a, b, from, at, gate });
+      return { place, score: blocked(track, place, at, a, b) - (place.clone().sub(at).dot(side) > 0 ? 0.1 : 0) };
+    });
+    // A stable sort: of two as good, the one named first.
+    scored.sort((p, q) => p.score - q.score);
+    const ordered = scored.map((p) => p.place);
+    const from = ordered[0];
+    out.push(gate === undefined ? { name, a, b, from, at, places: ordered } : { name, a, b, from, at, places: ordered, gate });
   };
 
   /** A place in front of something: `ahead` of it and above, straight on or swung to one side or the other. */
