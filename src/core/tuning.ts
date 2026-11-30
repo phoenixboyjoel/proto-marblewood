@@ -351,6 +351,14 @@ export const TUNING = {
   /** How much nearer the camera stands to one marble it is following than to the leaders: one marble is small. */
   cameraFollowClose: 0.6,
   /**
+   * The race camera's side (stage.ts). It stands off to one side of the leaders, and the course
+   * may be between them: a deck above, a support, a tall wall. Every `every` seconds it is asked
+   * whether it can see them; when under half have been in sight for `hidden` seconds it tries
+   * the other places it may stand and cuts to the best, if that shows `gain` more of them. It then stays
+   * at least `hold` seconds, or a course that hides them from everywhere would have it jumping.
+   */
+  cameraSides: { every: 0.2, hidden: 0.6, hold: 3, gain: 0.34 },
+  /**
    * The lobby: how long it is open before a race, how long a result stands before the next one
    * opens, and how fast the camera circles the course meanwhile, in radians a second.
    */

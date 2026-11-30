@@ -261,10 +261,11 @@ function overTrack(track: Track, x: number, top: number, z: number, reach: numbe
 }
 
 /**
- * Stand the kit round the course. Resolves once its models are loaded and placed; the race does
- * not wait for it, and a model that fails to load leaves the race as it was.
+ * Stand the kit round the course. Resolves, with what it stood there, once its models are loaded
+ * and placed; the race does not wait for it, and a model that fails to load leaves the race as
+ * it was.
  */
-export async function dress(scene: THREE.Scene, track: Track, seed: string, look: Look, grain: boolean): Promise<void> {
+export async function dress(scene: THREE.Scene, track: Track, seed: string, look: Look, grain: boolean): Promise<THREE.Object3D[]> {
   const [top, middle, bottom, banner, tree, tallTree] = await Promise.all(['support-single-top', 'support-single-middle', 'support-single-bottom', 'banner-high', 'tree', 'tree-tall'].map((name) => kit(name, look)));
   // Wooden, and standing still: grain up and down.
   if (grain && look === 'wood') for (const mesh of [top, middle, bottom, banner, tree, tallTree]) grained(mesh.material as THREE.MeshStandardMaterial, 'upright');
@@ -310,7 +311,7 @@ export async function dress(scene: THREE.Scene, track: Track, seed: string, look
     feet.push(place(new THREE.Vector3(seat.x, rug, seat.z), upright, size, foot / 0.5, size));
     for (let k = 0; k < count; k++) middles.push(place(new THREE.Vector3(seat.x, rug + foot + (tall / count) * k, seat.z), upright, size, tall / count / 0.5, size));
   }
-  scene.add(copies(top, tops), copies(middle, middles), copies(bottom, feet));
+  const stood: THREE.Object3D[] = [copies(top, tops), copies(middle, middles), copies(bottom, feet)];
 
   // Banners: the kit's banner over the front of the pad and over the line, wide enough to clear the walls.
   const banners: THREE.Matrix4[] = [];
@@ -326,7 +327,7 @@ export async function dress(scene: THREE.Scene, track: Track, seed: string, look
     const line = nearest(track.line.pos);
     over(track.samples.reduce((best, s) => (Math.abs(s.remaining - line.remaining - 8) < Math.abs(best.remaining - line.remaining - 8) ? s : best)));
   }
-  scene.add(copies(banner, banners));
+  stood.push(copies(banner, banners));
 
   // Trees on the rug, clear of the course.
   const rng = new PRNG(`${seed}-trees`);
@@ -352,7 +353,10 @@ export async function dress(scene: THREE.Scene, track: Track, seed: string, look
     const size = 2 + rng.next() * 1.5;
     (rng.next() < 0.5 ? short : long).push(place(new THREE.Vector3(x, rug, z), new THREE.Quaternion().setFromAxisAngle(up, rng.next() * Math.PI * 2), size, size, size));
   }
-  scene.add(copies(tree, short), copies(tallTree, long));
+  stood.push(copies(tree, short), copies(tallTree, long));
+  scene.add(...stood);
+  // Everything stood round the course, for whoever needs to know what may be in a camera's way.
+  return stood;
 }
 
 /** The kit's bollard, which stands in for a peg: one for each, made to the peg's own size. */

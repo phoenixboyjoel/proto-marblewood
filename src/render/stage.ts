@@ -15,6 +15,23 @@ import { Spray, waterSurface, waterTick } from './water.ts';
  * Draws a race: one instanced mesh for the field, and the track's collision surface as the track,
  * painted and dressed as the Kenney kit (dressing.ts).
  */
+/**
+ * Where the race camera may stand: off to one of four sides of what it looks at and above it, and
+ * the same four from twice as steep, all as far off. The first is where it stood before it could
+ * change, and where every race opens. The steep ones are for a floor between tall walls: from
+ * the low ones a wall hides whatever runs beside it, from any side.
+ */
+const SIDES: readonly (readonly [number, number, number])[] = [
+  [8, 7, 9],
+  [-8, 7, 9],
+  [-8, 7, -9],
+  [8, 7, -9],
+  [4.6, 12, 5.2],
+  [-4.6, 12, 5.2],
+  [-4.6, 12, -5.2],
+  [4.6, 12, -5.2],
+];
+
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
   /** What the GPU driver calls itself, and whether it is a software renderer. */
@@ -36,6 +53,13 @@ export class Stage {
   tempo = 1;
   /** Whether the camera cuts to a showpiece's own shot when the race comes to it. Off, it stays with the leaders. */
   features = true;
+  /** Whether the race camera changes side when the course hides the leaders from where it stands. Off, it keeps the one side. */
+  sides = true;
+  /**
+   * How often the race camera was asked whether it could see the leaders, how often it could, how
+   * often it moved to see them, and how often it looked for somewhere better and found nowhere.
+   */
+  readonly views = { checks: 0, clear: 0, changes: 0, nowhere: 0 };
   readonly drawTimes: number[] = [];
   /**
    * The same frames by the graphics card's own clock, where the browser has one: how long the
@@ -96,6 +120,16 @@ export class Stage {
   private shotSince = 0;
   /** A shot that was held as long as one is, and is not to go up again this race. */
   private spent: Shot | null = null;
+  /** What may stand between a camera and a marble: the course, and the kit stood round it. */
+  private readonly solid: THREE.Object3D[] = [];
+  private readonly ray = new THREE.Raycaster();
+  private readonly rayTo = new THREE.Vector3();
+  private readonly rayFrom = new THREE.Vector3();
+  /** Where the race camera stands (which of SIDES), since when, and how long it has not been able to see the leaders. */
+  private side = 0;
+  private sideSince = 0;
+  private hiddenFor = 0;
+  private sightDue = 0;
   /** Gates whose shot has been shown while they were shut. It is not shown again until the bar lifts. */
   private readonly waitedAt = new Set<Shot>();
   private readonly dummy = new THREE.Object3D();
@@ -207,9 +241,13 @@ export class Stage {
     const course = new THREE.Mesh(paintedCourse(track, look), wood);
     course.layers.enable(1);
     this.scene.add(course);
+    this.solid.push(course);
     // The kit's own models, round the course. They arrive when they have loaded; the race does not wait.
     dress(this.scene, track, seed, look, grain)
-      .then(() => this.shade())
+      .then((stood) => {
+        this.solid.push(...stood);
+        this.shade();
+      })
       .catch((error) => console.warn('The course is not dressed:', error));
 
     // The finish line, painted on the floor.
@@ -492,6 +530,9 @@ export class Stage {
     this.shot = null;
     this.spent = null;
     this.waitedAt.clear();
+    this.side = 0;
+    this.sideSince = 0;
+    this.hiddenFor = 0;
   }
 
   /** Point a marble out for a while: the ring and the pointer. The longest-standing one gives way when all are in use. */
@@ -773,7 +814,7 @@ export class Stage {
       const k = seconds < TUNING.cameraOpenSeconds ? 0 : (1 - Math.exp(-dt * 2.5)) * (0.25 + 0.75 * opening);
       this.look.lerp(middle, k);
       // Ahead of the leaders and off to one side, looking back up the track at the field.
-      this.chase.lerp(new THREE.Vector3(this.look.x + 8 * this.back, this.look.y + 7 * this.back, this.look.z + 9 * this.back), k);
+      this.chase.lerp(this.beside(this.side, new THREE.Vector3()), k);
       // A showpiece's own shot, when those being watched have come to one: the leaders, or the viewer's own marble.
       const places: number[] = [];
       for (const i of own ? [this.yours] : leaders) {
@@ -785,6 +826,7 @@ export class Stage {
       // and a shot that went up for it showed a loop with nothing in it until the others came.
       const n = places.length - 1;
       shot = this.direct(n < 0 ? -1 : places[Math.floor(n / 4)], n < 0 ? -1 : places[Math.floor((n * 3) / 4)], seconds);
+      if (!shot) this.keepInSight(own ? [this.yours] : leaders, seconds, dt);
     } else if (this.standView) {
       // Nobody left racing: go and look at the stands.
       const k = 1 - Math.exp(-dt * 1.5);
@@ -865,6 +907,77 @@ export class Stage {
     sun.position.copy(sun.target.position).addScaledVector(this.sunFrom, TUNING.shadowFrom);
     sun.target.updateMatrixWorld();
     this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  /** Where the race camera stands, for one of the places it may stand in. */
+  private beside(side: number, out: THREE.Vector3): THREE.Vector3 {
+    const [x, y, z] = SIDES[side];
+    return out.set(this.look.x + x * this.back, this.look.y + y * this.back, this.look.z + z * this.back);
+  }
+
+  /** The share of some marbles, the first four of them, that can be seen from a place: nothing of the course or the kit in the way. */
+  private seen(from: THREE.Vector3, marbles: readonly number[]): number {
+    let clear = 0;
+    let asked = 0;
+    for (const i of marbles) {
+      if (asked === 4) break;
+      asked++;
+      // The top of the marble: one whose upper half shows over a wall is seen.
+      const to = this.rayTo.fromArray(this.drawn, i * 3).setY(this.drawn[i * 3 + 1] + TUNING.marbleRadius).sub(from);
+      const far = to.length() - TUNING.marbleRadius;
+      if (far <= 0.5) {
+        clear++;
+        continue;
+      }
+      this.ray.set(from, to.normalize());
+      this.ray.near = 0.5;
+      this.ray.far = far;
+      if (this.ray.intersectObjects(this.solid, false).length === 0) clear++;
+    }
+    return asked === 0 ? 1 : clear / asked;
+  }
+
+  /**
+   * Keep those being watched in the race camera's sight. It stands on one side of them, and the
+   * course may be in between. When it has not been able to see half of them for a while, it
+   * cuts to whichever of the other sides shows them best.
+   */
+  private keepInSight(marbles: readonly number[], seconds: number, dt: number): void {
+    if (seconds < TUNING.cameraOpenSeconds + TUNING.cameraDescendSeconds) return;
+    const S = TUNING.cameraSides;
+    this.sightDue -= dt;
+    if (this.sightDue > 0) return;
+    this.sightDue = S.every;
+    const share = this.seen(this.chase, marbles);
+    this.views.checks++;
+    if (share >= 0.5) {
+      this.views.clear++;
+      this.hiddenFor = 0;
+      return;
+    }
+    this.hiddenFor += S.every;
+    if (!this.sides || this.hiddenFor < S.hidden || seconds - this.sideSince < S.hold) return;
+    // Not asked again at once, whatever is found: on a stretch hidden from every side the question would be put every time.
+    this.hiddenFor = 0;
+    let best = this.side;
+    let most = share;
+    for (let k = 0; k < SIDES.length; k++) {
+      if (k === this.side) continue;
+      const from = this.seen(this.beside(k, this.rayFrom), marbles);
+      if (from > most) {
+        most = from;
+        best = k;
+      }
+    }
+    if (best === this.side || most < share + S.gain) {
+      this.views.nowhere++;
+      return;
+    }
+    this.side = best;
+    this.sideSince = seconds;
+    this.views.changes++;
+    // A cut, as to a showpiece's shot: swung round, the camera would pass through what was in its way.
+    this.beside(best, this.chase);
   }
 
   /**
