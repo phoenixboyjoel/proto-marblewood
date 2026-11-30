@@ -4034,6 +4034,25 @@ is the subject; with twelve each marble is.
   second; no frame time was measured with it on and off.
 - The viewer's own marble being followed; the formats, rafts and the regatta; the other courses.
 
+## The small field and the camera's sides are on the site (2026-11-30)
+
+Joel said to deploy. Built here and sent built, from commit `7815d2d`; the page script is
+`index-CcufIsKn.js`. The room was not deployed: nothing in it changed. The research report and
+its notes are in the repository and not in the build (`reports/` and `research_notes/` answer
+404 on the site).
+
+Checked on https://marblewood-proto.vercel.app with a race of eight from the stand-in chat on
+`wide`: the lobby said `5 in` and not `of 300`; six names were up at once; the race camera had
+been asked 66 times whether it could see the leaders, could 46 times, and had moved four times.
+No error in the console.
+
+**Seen there, and a fault:** the picture taken was a gate's shot in which no marble could be
+seen: they were coming down a stretch hidden behind the track above, with their names at the top
+of the screen. The race camera now looks to see whether it can see; **a showpiece's shot does
+not**, and stands where it was worked out to stand whatever is in front of it.
+
+**Not verified:** nobody has watched it; a phone; the Deck against the live room with this build.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
