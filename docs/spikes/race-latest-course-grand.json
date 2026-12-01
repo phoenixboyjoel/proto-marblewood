@@ -1,5 +1,5 @@
 {
-  "when": "2026-11-27T22:47:34.800Z",
+  "when": "2026-12-01T14:53:38.610Z",
   "scenario": "course-grand",
   "marbles": 300,
   "without": [],
@@ -15,258 +15,258 @@
   "rows": [
     {
       "seed": "report-0",
-      "first": 92.6,
-      "half": 105.7,
-      "ninety": 117.6,
-      "all": 123.3,
+      "first": 90.8,
+      "half": 105.6,
+      "ninety": 117.9,
+      "all": 122.7,
       "unfinished": 0,
-      "resets": 2,
-      "fell": 2,
-      "skippers": 14,
-      "fallSkippers": 14,
+      "resets": 3,
+      "fell": 3,
+      "skippers": 8,
+      "fallSkippers": 8,
       "capped": 0,
-      "winnerSkipped": "yes",
-      "gate": "36.2s/276 85.9s/45",
+      "winnerSkipped": "no",
+      "gate": "36.2s/276 85s/45",
       "runs": "",
       "cardsFired": 0,
       "events": "",
-      "pickups": "felt 847",
+      "pickups": "felt 846",
       "netsUsed": 0,
-      "nudges": 818,
-      "shoves": 1919,
-      "queueWaits": 508,
-      "leadChanges": 47,
-      "gridToFinish": 0.03,
-      "quarterToFinish": 0.21,
+      "nudges": 799,
+      "shoves": 1858,
+      "queueWaits": 506,
+      "leadChanges": 46,
+      "gridToFinish": 0.12,
+      "quarterToFinish": 0.25,
       "leaderTopSpeed": 17.9,
-      "stepP50": 4.6,
-      "stepP99": 8.48,
-      "stepMax": 74.17,
-      "overHalfFrame": 97
+      "stepP50": 3.81,
+      "stepP99": 8.06,
+      "stepMax": 60.98,
+      "overHalfFrame": 43
     },
     {
       "seed": "report-1",
-      "first": 93.3,
-      "half": 108.6,
-      "ninety": 119.8,
-      "all": 127.3,
+      "first": 93.2,
+      "half": 109.7,
+      "ninety": 120.6,
+      "all": 125.9,
       "unfinished": 0,
       "resets": 6,
       "fell": 4,
-      "skippers": 17,
-      "fallSkippers": 17,
+      "skippers": 15,
+      "fallSkippers": 15,
       "capped": 0,
       "winnerSkipped": "no",
-      "gate": "38.6s/276 87.7s/45",
+      "gate": "38.6s/276 87.3s/45",
       "runs": "",
       "cardsFired": 0,
       "events": "",
-      "pickups": "felt 847",
+      "pickups": "felt 841",
       "netsUsed": 0,
-      "nudges": 948,
-      "shoves": 2463,
-      "queueWaits": 515,
-      "leadChanges": 45,
-      "gridToFinish": 0.15,
+      "nudges": 923,
+      "shoves": 2475,
+      "queueWaits": 514,
+      "leadChanges": 50,
+      "gridToFinish": 0.11,
       "quarterToFinish": 0.33,
       "leaderTopSpeed": 18.2,
-      "stepP50": 3.51,
-      "stepP99": 6.9,
-      "stepMax": 14.11,
-      "overHalfFrame": 14
+      "stepP50": 3.92,
+      "stepP99": 8.5,
+      "stepMax": 11.07,
+      "overHalfFrame": 94
     }
   ],
   "pieces": [
     {
       "mark": "pegs",
       "at": 14.2,
-      "settled": 0.22,
+      "settled": 0.24,
       "kept": 0.62,
-      "frontTenKept": 2.5,
-      "winnerWas": 58.5
+      "frontTenKept": 1,
+      "winnerWas": 174
     },
     {
       "mark": "plunge",
       "at": 24.3,
-      "settled": 0.31,
+      "settled": 0.34,
       "kept": 0.77,
-      "frontTenKept": 2.5,
-      "winnerWas": 84.5
+      "frontTenKept": 0.5,
+      "winnerWas": 71.5
     },
     {
       "mark": "flat",
       "at": 38.4,
-      "settled": 0.31,
+      "settled": 0.34,
       "kept": 1,
-      "frontTenKept": 3,
-      "winnerWas": 81.5
+      "frontTenKept": 1,
+      "winnerWas": 70.5
     },
     {
       "mark": "sweeper",
       "at": 43.5,
-      "settled": 0.31,
+      "settled": 0.34,
       "kept": 1,
-      "frontTenKept": 3,
-      "winnerWas": 80
+      "frontTenKept": 1,
+      "winnerWas": 70
     },
     {
       "mark": "runup",
       "at": 68.6,
-      "settled": 0.31,
+      "settled": 0.34,
       "kept": 1,
-      "frontTenKept": 3,
-      "winnerWas": 80.5
+      "frontTenKept": 1,
+      "winnerWas": 69
     },
     {
       "mark": "jump",
       "at": 79.8,
-      "settled": 0.31,
+      "settled": 0.34,
       "kept": 1,
-      "frontTenKept": 3,
-      "winnerWas": 81
+      "frontTenKept": 1,
+      "winnerWas": 69
     },
     {
       "mark": "landing",
       "at": 85.4,
-      "settled": 0.31,
+      "settled": 0.34,
       "kept": 1,
-      "frontTenKept": 3,
-      "winnerWas": 81
+      "frontTenKept": 1,
+      "winnerWas": 69
     },
     {
       "mark": "gather",
       "at": 103.4,
-      "settled": 0.31,
+      "settled": 0.34,
       "kept": 1,
-      "frontTenKept": 3,
-      "winnerWas": 81
+      "frontTenKept": 1,
+      "winnerWas": 69
     },
     {
       "mark": "board",
       "at": 115.5,
-      "settled": 0.5,
+      "settled": 0.52,
       "kept": 0.92,
-      "frontTenKept": 1.5,
-      "winnerWas": 70
+      "frontTenKept": 2,
+      "winnerWas": 71
     },
     {
       "mark": "pendulums",
       "at": 132.7,
-      "settled": 0.8,
+      "settled": 0.84,
       "kept": 0.67,
       "frontTenKept": 3,
-      "winnerWas": 50.5
+      "winnerWas": 52
     },
     {
       "mark": "narrows",
       "at": 144.8,
-      "settled": 0.83,
+      "settled": 0.85,
       "kept": 0.98,
-      "frontTenKept": 4,
-      "winnerWas": 17
+      "frontTenKept": 3,
+      "winnerWas": 48
     },
     {
       "mark": "deckA",
       "at": 149.9,
-      "settled": 0.83,
+      "settled": 0.85,
       "kept": 1,
-      "frontTenKept": 4.5,
-      "winnerWas": 13
+      "frontTenKept": 3.5,
+      "winnerWas": 41.5
     },
     {
       "mark": "hairpin",
       "at": 163.9,
-      "settled": 0.88,
+      "settled": 0.89,
       "kept": 0.99,
-      "frontTenKept": 4.5,
-      "winnerWas": 12.5
+      "frontTenKept": 3.5,
+      "winnerWas": 37.5
     },
     {
       "mark": "deckB",
       "at": 168.6,
       "settled": 0.96,
       "kept": 0.94,
-      "frontTenKept": 4.5,
-      "winnerWas": 12.5
+      "frontTenKept": 3.5,
+      "winnerWas": 27
     },
     {
       "mark": "sweeper2",
       "at": 182.6,
       "settled": 0.96,
       "kept": 1,
-      "frontTenKept": 4,
-      "winnerWas": 12.5
+      "frontTenKept": 3.5,
+      "winnerWas": 26.5
     },
     {
       "mark": "sweeper3",
       "at": 187.4,
       "settled": 0.96,
       "kept": 1,
-      "frontTenKept": 4,
-      "winnerWas": 12.5
+      "frontTenKept": 3.5,
+      "winnerWas": 25
     },
     {
       "mark": "runin",
       "at": 192.1,
       "settled": 0.96,
       "kept": 1,
-      "frontTenKept": 4.5,
-      "winnerWas": 12.5
+      "frontTenKept": 3.5,
+      "winnerWas": 26
     },
     {
       "mark": "loop",
       "at": 200.2,
       "settled": 0.96,
       "kept": 1,
-      "frontTenKept": 5,
-      "winnerWas": 12.5
+      "frontTenKept": 3.5,
+      "winnerWas": 26.5
     },
     {
       "mark": "breather",
       "at": 238.1,
-      "settled": 0.96,
+      "settled": 0.97,
       "kept": 1,
-      "frontTenKept": 5,
-      "winnerWas": 12.5
+      "frontTenKept": 3,
+      "winnerWas": 27.5
     },
     {
       "mark": "sweeper4",
       "at": 249.1,
-      "settled": 0.96,
+      "settled": 0.97,
       "kept": 1,
-      "frontTenKept": 5,
-      "winnerWas": 12.5
+      "frontTenKept": 3,
+      "winnerWas": 27.5
     },
     {
       "mark": "helix",
       "at": 280.6,
       "settled": 0.97,
       "kept": 1,
-      "frontTenKept": 5,
-      "winnerWas": 12
+      "frontTenKept": 3,
+      "winnerWas": 27.5
     },
     {
       "mark": "pen",
       "at": 332.7,
       "settled": 0.97,
       "kept": 1,
-      "frontTenKept": 5,
-      "winnerWas": 12.5
+      "frontTenKept": 3,
+      "winnerWas": 26
     },
     {
       "mark": "pegs2",
       "at": 340.8,
       "settled": 0.97,
       "kept": 0.99,
-      "frontTenKept": 4.5,
-      "winnerWas": 5
+      "frontTenKept": 4,
+      "winnerWas": 19.5
     },
     {
       "mark": "home",
       "at": 350.9,
       "settled": 1,
-      "kept": 0.97,
-      "frontTenKept": 9.5,
+      "kept": 0.98,
+      "frontTenKept": 10,
       "winnerWas": 1
     }
   ],
