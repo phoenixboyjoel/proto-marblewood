@@ -317,6 +317,19 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     camera tried all its places at once, which is a dropped frame. **Only what never moves is in
     it**: a moving piece or a gate's bar is not, and by the cameras' reckoning hides nothing.
     Something new that stands still and could hide a marble is added with `solid.add`.
+38. **In a small field each marble is the subject, and the race camera stands near enough to
+    show it** (`fit` and `draw` in `stage.ts`, numbers in `cameraSmall` in `tuning.ts`). Stood
+    back as for a pack, the first of twelve was 20 to 22 dots across of 1080, half that for
+    most viewers, and its pattern is how a viewer knows it. In a field of 16 or fewer the camera
+    stands as near as keeps those it goes with inside the middle of the picture, never nearer
+    than three quarters of its usual distance: 33 to 52 dots. **It goes with the first and
+    whoever of the leaders is near it**, not with all three: strung over a third of a course
+    and held in one picture they were specks again. **It looks a little under them**: the first
+    is the nearest to the camera, so the lowest in the picture, and the foot of the picture is
+    where the vote and the meter stand (rule 24). The price is that fewer of the field are in
+    the picture: 7 to 10 of twelve, where there were 10 to 12. From 16 marbles to 64 it goes
+    over to the pack's distance by degrees, and a field of 300 is as it was. `?near=0` is the
+    camera as it was.
 
 ## Commands
 
@@ -333,7 +346,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
   `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have,
   `?chat=fake` for a lobby filled from a stand-in chat, race after race, whose viewers also vote, cheer and play their cards (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?ui=1.2` to draw what the Stage puts over the race that much bigger, `?tower=left|off` for the list of the first ten down the left or not at all, `?look=kit` for
-  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?shots=fixed` for shots that go up without looking (rule 36), `?sides=0` to keep the race camera on the one side it used to stand, `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?gravity=1` for the pace the simulation was made at, before the Stage played it as twice the gravity (rule 32), `?drawtime=1` to
+  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?shots=fixed` for shots that go up without looking (rule 36), `?sides=0` to keep the race camera on the one side it used to stand, `?near=0` to have it stand as far from a small field as from a full one (rule 38), `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?gravity=1` for the pace the simulation was made at, before the Stage played it as twice the gravity (rule 32), `?drawtime=1` to
   time each frame's drawing and `?size=1920x1080` to draw at that many pixels whatever the
   window's size: see Debugging)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`

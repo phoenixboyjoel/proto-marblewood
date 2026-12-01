@@ -4207,6 +4207,93 @@ once to go up and was given up twice; the race camera could see the leaders in 5
   weaker machine, on a phone.
 - The Deck against the live room with this build.
 
+## A marble in a small race was a speck (2026-11-30)
+
+Noted when the camera learned to look: with twelve marbles a marble was about 16 dots across of
+1080. The race camera stood back by how fast the leaders went and how far apart they were, as
+tuned for a pack of 300, and three leaders of twelve are usually four to seven units apart.
+
+**Counted first.** Ten times a second through a race of twelve, how big each marble the camera
+goes with is in the picture, in dots of a 1080-high picture (a marble is 0.4 across; the camera
+sees 50 degrees), and whether it is in the picture at all. The race camera only; a showpiece's
+shot is counted apart.
+
+| 12 marbles | First marble, race camera | Leaders in a shot |
+|---|---|---|
+| `grand` | 20 dots (leaders 16 to 24) | 40 |
+| `wide` | 22 (17 to 25) | 41 |
+| `stunt` | 21 (17 to 29) | 39 |
+| `timber` | 22 (15 to 26) | 30 |
+
+The race camera stood at 1.5 to 1.8 times its base distance all race, and had 10 to 12 of the
+twelve in the picture: most of the picture was empty track. A shot showed a marble twice as
+big. The studio's own notes on marble videos say the same of its earlier work: the subject was
+2% of the picture's width where the ones that are watched have it at 8%
+(`SimulatedCreations - Format Strategy.md`); 21 dots is 1.1%.
+
+**What it does now** (rule 38), in a field of 16 or fewer:
+- **It stands as near as keeps those it goes with in the picture**: worked out each frame from
+  where they are in the picture from the side it stands on, never nearer than three quarters of
+  its base distance and never further than it stood before.
+- **It goes with the first and whoever of the leaders is within five units of it** (one out to
+  eight counts for less). Held to all three leaders, on `grand` they were under 20 dots a fifth
+  of the time: three of twelve were strung over a third of the course.
+- **It stands back twice as fast when one gets away**, and keeps them inside the middle 60% of
+  the picture. As first tried (the middle 75%, the old speed) the first marble was at the
+  picture's edge 8% of the time on `wide`, where the old camera never had it there.
+- **It looks a little under them**, a tenth of the picture's height. The first is nearest the
+  camera and lowest in the picture, which is where the vote board stands.
+
+| 12 marbles | First marble, before | Now | Of the field in the picture, before | Now |
+|---|---|---|---|---|
+| `grand` | 20 dots | 33 to 35 | 9.9 to 11.1 | 6.5 to 7.5 |
+| `wide` | 22 | 48 to 51 | 11.9 | 9.0 to 10.3 |
+| `stunt` | 21 | 43 to 52 | 9.6 | 7.9 to 8.8 |
+| `timber` | 22 | 45 to 46 | 11.3 | 8.7 to 9.0 |
+
+Two or three races a course (seeds `sa`, `sb`, `sc`), some with the shots on and some off.
+
+- The first marble is well inside the picture (the middle 85%) in 99 to 100% of looks.
+- **The camera can see them as often as before**: on `grand`, 82% and 81% of looks on two
+  seeds, against 81% and 78% with the old camera on the same races.
+- **How often the first marble is where the vote board stands**: 8% of looks on `wide` and 1% on
+  `stunt` with the old camera; 34% and 17% stood nearer; 11% and 7% looking under them. Never
+  where the meter is.
+- **A field of 300 is as it was**: 20.5 dots both ways on `wide`, the same distances. A field of
+  30 is part of the way: 28 dots against 20.
+- Seen in stills of races from the stand-in chat on `wide` and `grand` with 7 to 10 marbles: a
+  marble's pattern can be told (stripes, speckles, a swirl), which it could not before; names
+  stand clear of each other more often, since the marbles are further apart in the picture.
+
+**Tried and not kept:**
+- The middle 75% of the picture and the old speed back: the first at the edge 8 to 9% of looks.
+- Only one of the two (a wider margin, or the faster way back): 93 to 97% well inside.
+- Never nearer than nine tenths: 38 dots on `wide` for no fewer at the edge.
+
+**Also seen, and not changed:**
+- **A showpiece's shot has the same fault.** A gate's shot showed the leaders at the very foot
+  of the picture, one half out of it and under the meter; a loop's showed names and no marbles.
+  A shot counts a marble as shown anywhere inside 90% of the picture, the foot included.
+- A gate's bar hides the marbles waiting behind it from the race camera's low places, and the
+  cameras do not know the bar is there (rule 37).
+- When the last two racing are far apart, the camera is with the first of them only.
+
+**Not verified:**
+- **Nobody has watched it move.** Stood nearer, everything crosses the picture about twice as
+  fast, the camera stands back twice as quickly when one gets away, and who it goes with
+  changes as a leader drops out of reach. Any of these may read as restless. `?near=0` is the
+  camera as it was.
+- Whether fewer of the field in the picture is the better trade. Each of twelve viewers wants
+  their own marble: bigger marbles, and two or three fewer of them shown.
+- The counts move by several points between races of the same course. Two or three races each,
+  and the last change (looking under them) was measured on one race a course.
+- `torrent`, `slides`, `machines`, the release courses; the formats, whose leaders are not
+  listed in the order they stand, so "the first" there is whoever is listed first; rafts and
+  the regatta, which have more than 16 and should be as they were, not looked at.
+- Fields of 17 to 63, but one race of 30.
+- The viewer's own marble being followed is not changed and was not run.
+- A stream, a weaker machine, a phone. It draws nothing more than before.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
