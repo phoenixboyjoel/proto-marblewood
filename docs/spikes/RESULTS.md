@@ -4730,6 +4730,22 @@ on the spiral, seen from above with its walls round them. A field of 300 stands 
 - The release courses, `torrent`, `slides`, `machines`, the formats.
 - Fields of 17 and over stand low as before; whether 17 to 63 should stand steep was not tried.
 
+**On the site (2026-12-01).** Joel said to deploy. Built here and sent built, from commit
+`13a831b`; the page script is `index-WsNvGf2o.js`. The room was not deployed. `reports/`,
+`research_notes/`, `ui.html`, `edit.html` and `docs/` answer 404 there.
+
+Checked there in two races, with the shots on and no error in the console:
+- From the stand-in chat on `wide`: in a still at 23.8 seconds the leaders are in plain sight
+  on the spiral, seen from above. The race camera could see who it went with in 44 of 55 looks,
+  with 2 cuts; no late tick.
+- Twelve on `grand`: 116 of 131 looks, 2 cuts; 13 late ticks, which is the stall as it began.
+  In a still at 38 seconds the leader is in sight in the corkscrew, from above.
+- In a still of the first at 19.6 seconds the camera stands well back over leaders that have
+  strung out, and the marbles are small again: the camera standing back when one gets away
+  (rule 38), not looked into here.
+- In that race a showpiece's shot was showing the race in 24 of 37 looks. One race; not looked
+  into.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
