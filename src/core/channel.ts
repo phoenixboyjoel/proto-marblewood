@@ -310,7 +310,13 @@ export class Channel {
 
   /** What a Deck asked for. */
   deck(msg: DeckMessage, now: number): ToStage[] {
-    if (msg.type === 'open' && this.phase !== 'race') return this.open(now, typeof msg.seconds === 'number' ? Math.max(1, Math.min(3600, msg.seconds)) : null);
+    if (msg.type === 'open' && this.phase !== 'race') {
+      const seconds = typeof msg.seconds === 'number' ? Math.max(1, Math.min(3600, msg.seconds)) : null;
+      // The length a host chose is the length of the lobbies that open by themselves after it. One
+      // open until the host starts it is not: a lobby nobody is to start has to have a clock.
+      if (seconds !== null) this.lobbySeconds = seconds;
+      return this.open(now, seconds);
+    }
     if (msg.type === 'start' && this.phase === 'lobby' && this.lobby.entrants.length > 0) return this.start();
     if (msg.type === 'end' && this.phase !== 'idle') return this.wait();
     if (msg.type === 'auto') {
