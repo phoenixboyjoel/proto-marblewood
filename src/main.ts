@@ -148,6 +148,8 @@ stage.sides = params.get('sides') !== '0';
 stage.looks = params.get('shots') !== 'fixed';
 // ?near=0 has the race camera stand as far from a small field as from a full one, as it did.
 stage.small = params.get('near') !== '0';
+// ?cutaway=0 has the race camera draw whatever stands close in front of it, as it did.
+stage.cutaway = params.get('cutaway') !== '0';
 // A visitor from the front page has a marble of their own in the field: one of the marbles, picked
 // by the seed, wearing the look they chose on the Your marble page and marked so they can find it.
 // A race only: a format's entrants change places from round to round, and rafts and boats are not marbles.

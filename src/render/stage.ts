@@ -33,6 +33,9 @@ const SIDES: readonly (readonly [number, number, number])[] = [
   [4.6, 12, -5.2],
 ];
 
+/** The nearest anything is drawn to a camera. */
+const NEAR = 0.1;
+
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
   /** What the GPU driver calls itself, and whether it is a software renderer. */
@@ -58,6 +61,8 @@ export class Stage {
   sides = true;
   /** Whether the race camera stands nearer to a small field than to a pack. Off, it stands as far from twelve as from three hundred. */
   small = true;
+  /** Whether the race camera leaves out of the picture what stands close in front of it. Off, a support it passes is drawn however much of the picture it takes. */
+  cutaway = true;
   /** Whether a showpiece's shot looks to see that it is showing the race. Off, a shot stands where it was worked out to and goes up whatever is in front of it. */
   looks = true;
   /**
@@ -78,7 +83,7 @@ export class Stage {
   private readonly cardAsked: WebGLQuery[] = [];
 
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 400);
+  private readonly camera = new THREE.PerspectiveCamera(50, 16 / 9, NEAR, 400);
   private readonly marbles: THREE.InstancedMesh;
   /** What each marble looks like: its pattern and colours (marble-look.ts). */
   private readonly skin: MarbleSkin;
@@ -115,6 +120,17 @@ export class Stage {
   private began = -1;
   private pace = 0;
   private back = 1;
+  /** How far the race camera is leaving out what stands in front of it: nothing at 0, as while a race opens on the whole course. */
+  private clip = 0;
+  /** How small the field is, for the race camera: 1 for a small one, 0 for a pack. */
+  private smallness = 0;
+  /**
+   * The course and the kit are not drawn on the camera's side of this: what stands close in
+   * front of the race camera is left out of the picture. The marbles are drawn whatever it says.
+   */
+  private readonly cut = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1e6);
+  /** How far in front of the camera the cut is now. 0 when nothing is being left out. */
+  private cutAt = 0;
   /** How far under what it follows the race camera looks, in half-heights of the picture: for a small field only. */
   private lift = 0;
   /**
@@ -259,10 +275,15 @@ export class Stage {
     course.layers.enable(1);
     this.scene.add(course);
     this.solid.add(course);
+    this.renderer.localClippingEnabled = true;
+    this.cuttable(course);
     // The kit's own models, round the course. They arrive when they have loaded; the race does not wait.
     dress(this.scene, track, seed, look, grain)
       .then((stood) => {
-        for (const thing of stood) this.solid.add(thing);
+        for (const thing of stood) {
+          this.solid.add(thing);
+          this.cuttable(thing);
+        }
         this.shade();
       })
       .catch((error) => console.warn('The course is not dressed:', error));
@@ -542,6 +563,8 @@ export class Stage {
     this.began = -1;
     this.pace = 0;
     this.back = 1;
+    this.clip = 0;
+    this.smallness = 0;
     this.look.copy(this.whole.center);
     this.chase.copy(this.wholeFrom);
     this.shot = null;
@@ -581,6 +604,7 @@ export class Stage {
     this.look.copy(this.whole.center);
     this.sight.copy(this.look);
     this.camera.lookAt(this.look);
+    this.cutAway(0);
     waterTick(dt);
     this.spray?.update(dt);
     this.present();
@@ -843,11 +867,13 @@ export class Stage {
       const near = many < 1 && !own ? Math.min(pack, Math.max(F.least, this.fit(group))) : pack;
       const want = own ? pack * TUNING.cameraFollowClose : near + (pack - near) * many;
       this.lift = own ? 0 : F.lift * (1 - many);
+      this.smallness = 1 - many;
       // Out more quickly for a small field: there it is as near as holds them, and one that gets away is at the picture's edge at once.
       this.back += (want - this.back) * (1 - Math.exp(-dt * (want > this.back ? 2 + (F.out - 2) * (1 - many) : 0.7)));
       // The opening: the whole course held for a moment, then down to the leaders.
       const opening = Math.max(0, Math.min(1, (seconds - TUNING.cameraOpenSeconds) / TUNING.cameraDescendSeconds));
       const k = seconds < TUNING.cameraOpenSeconds ? 0 : (1 - Math.exp(-dt * 2.5)) * (0.25 + 0.75 * opening);
+      this.clip = opening;
       this.look.lerp(middle, k);
       // Ahead of the leaders and off to one side, looking back up the track at the field.
       this.chase.lerp(this.beside(this.side, new THREE.Vector3()), k);
@@ -867,6 +893,7 @@ export class Stage {
       // Nobody left racing: go and look at the stands.
       const k = 1 - Math.exp(-dt * 1.5);
       this.look.lerp(this.standView.look, k);
+      this.clip *= 1 - k;
       this.lift = 0;
       this.chase.lerp(this.standView.from, k);
       this.shot = null;
@@ -875,6 +902,10 @@ export class Stage {
     this.camera.position.copy(shot ? shot.from : this.chase);
     this.sight.copy(shot ? shot.at : this.look);
     this.camera.lookAt(this.sight);
+    // What stands close in front of the race camera is left out of the picture: stood near a
+    // small field it goes by supports and under decks, and one a few units off is a third of
+    // the picture wide.
+    this.cutAway(shot || !this.cutaway ? 0 : TUNING.cameraNear * this.clip * this.smallness);
     if (!shot && this.lift > 0) {
       // Stood near a small field, the camera looks a little under it. The first of them is the
       // nearest to the camera and so the lowest in the picture, and the foot of the picture is
@@ -986,6 +1017,25 @@ export class Stage {
     return need / far;
   }
 
+  /** Have the course and the kit not drawn nearer the picture's camera than this, as it now stands and looks. 0 for all of them. */
+  private cutAway(distance: number): void {
+    this.cutAt = distance;
+    if (distance <= 0) {
+      this.cut.constant = 1e6;
+      return;
+    }
+    this.camera.getWorldDirection(this.cut.normal);
+    this.cut.constant = -this.cut.normal.dot(this.camera.position) - distance;
+  }
+
+  /** Mark something as scenery the race camera may leave out of the picture when it is close in front of it. */
+  private cuttable(thing: THREE.Object3D): void {
+    thing.traverse((part) => {
+      if (!(part instanceof THREE.Mesh)) return;
+      for (const material of Array.isArray(part.material) ? part.material : [part.material]) (material as THREE.Material).clippingPlanes = [this.cut];
+    });
+  }
+
   /** Where the race camera stands, for one of the places it may stand in. */
   private beside(side: number, out: THREE.Vector3): THREE.Vector3 {
     const [x, y, z] = SIDES[side];
@@ -993,24 +1043,26 @@ export class Stage {
   }
 
   /** Whether a marble can be seen from a place: nothing of the course or the kit in the way. */
-  private clearTo(from: THREE.Vector3, i: number): boolean {
+  private clearTo(from: THREE.Vector3, i: number, skip = 0.5): boolean {
     // The top of the marble: one whose upper half shows over a wall is seen.
     const to = this.rayTo.fromArray(this.drawn, i * 3).setY(this.drawn[i * 3 + 1] + TUNING.marbleRadius).sub(from);
     const far = to.length() - TUNING.marbleRadius;
-    // Not from the camera's own place, nor into the marble: from half a unit out to the marble's skin.
-    if (far <= 0.5) return true;
+    // Not from the camera's own place, nor into the marble: from half a unit out, or from as far out as the race camera draws nothing, to the marble's skin.
+    if (far <= skip) return true;
     to.normalize();
-    return !this.solid.between(from.x + to.x * 0.5, from.y + to.y * 0.5, from.z + to.z * 0.5, from.x + to.x * far, from.y + to.y * far, from.z + to.z * far);
+    return !this.solid.between(from.x + to.x * skip, from.y + to.y * skip, from.z + to.z * skip, from.x + to.x * far, from.y + to.y * far, from.z + to.z * far);
   }
 
   /** The share of some marbles, the first four of them, that can be seen from a place. */
   private seen(from: THREE.Vector3, marbles: readonly number[]): number {
+    // What the race camera leaves out of the picture is not in its way either.
+    const skip = this.cutaway ? Math.max(0.5, TUNING.cameraNear * this.smallness) : 0.5;
     let clear = 0;
     let asked = 0;
     for (const i of marbles) {
       if (asked === 4) break;
       asked++;
-      if (this.clearTo(from, i)) clear++;
+      if (this.clearTo(from, i, skip)) clear++;
     }
     return asked === 0 ? 1 : clear / asked;
   }
@@ -1029,7 +1081,7 @@ export class Stage {
     const probe = this.probe;
     probe.fov = this.camera.fov;
     probe.aspect = this.camera.aspect;
-    probe.near = this.camera.near;
+    probe.near = NEAR;
     probe.far = this.camera.far;
     probe.updateProjectionMatrix();
     probe.position.copy(from);
@@ -1244,7 +1296,9 @@ export class Stage {
     this.renderer.render(this.scene, this.camera);
     if (this.photoOn) {
       // The photo is of an earlier moment, so it has shadows of its own: of its marbles where they
-      // were, and not of the marbles going over the line now.
+      // were, and not of the marbles going over the line now. And nothing is left out of it:
+      // the cut is the race camera's.
+      this.cut.constant = 1e6;
       this.light(this.photoAt, 0);
       const r = this.photoRect();
       const bottom = this.height - r.top - r.height;
