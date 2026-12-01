@@ -4746,6 +4746,68 @@ Checked there in two races, with the shots on and no error in the console:
 - In that race a showpiece's shot was showing the race in 24 of 37 looks. One race; not looked
   into.
 
+## The small field's camera standing back (2026-12-01)
+
+In a still on the site the camera stood well back over twelve marbles and they were small
+again. Rule 38 has it stand back when one of those it goes with gets away.
+
+**Counted first**, with the steep camera, shots off, seed `sa`: how big the first marble is and
+how far back the camera stands, ten times a second.
+
+| 12 marbles | First marble, 10th to 90th percentile | Under 30 dots | Camera past its usual distance | The first marble from where the camera looks, median |
+|---|---|---|---|---|
+| `grand` | 25 to 46 dots | 22% of looks | 27% | 2.8 units |
+| `wide` | 31 to 45 | 6% | 12% | 3.2 |
+| `stunt` | 27 to 44 | 25% | 19% | 2.8 |
+| `timber` | 31 to 48 | 7% | 20% | 2.9 |
+
+When it stood back the first marble was about four units from where the camera was looking,
+and the leaders it went with were close together (1.2 to 3.3 units apart). **It is not the
+leaders stringing out.** Where the camera looks comes after them at 2.5 a second, so at eight
+units a second it is three units behind, and the camera stood back to keep in the picture a
+marble that was ahead of where it was looking.
+
+**Tried on `grand`:**
+
+| | Under 30 dots | First marble well inside the picture | Camera's movement changing, 95th percentile | Leaders in sight |
+|---|---|---|---|---|
+| As it was | 22% | 98.2% | 2.6 units a second in a tenth | 89% |
+| Coming after them at 3.5 a second | 8% | 98.8% | 3.1 | 88% |
+| At 4 | 5% | 99.1% | 4.1 | 85% |
+| At 5 | 2% | 99.8% | 5.5 | 85% |
+| Letting them have the middle 75% of the picture, not 60% | 11% | 98.0% | 2.3 | 90% |
+| At 5, and 75% | 2% | 99.5% | 4.6 | 86% |
+
+Coming after them faster is what works, and it makes the camera's own movement more sudden:
+twice as much at its worst at 5. **Kept: 3.5 a second, and the middle 70% of the picture.**
+
+| 12 marbles | Under 30 dots, before | Now | First marble, median, before | Now | Of the field in the picture, before | Now |
+|---|---|---|---|---|---|---|
+| `grand` | 22% | 5% | 36 dots | 41 | 4.6 | 4.1 |
+| `wide` | 6% | 0% | 37 | 43 | 8.4 | 7.5 |
+| `stunt` | 25% | 3% | 35 | 38 | 7.9 | 7.1 |
+| `timber` | 7% | 3% | 39 | 43 | 8.6 | 7.9 |
+
+The first marble is well inside the picture in 98 to 100% of looks, as before, and the camera
+can see the leaders as often (88 to 92%). The camera's movement changes about a fifth more at
+its worst on `grand` (2.9 against 2.6); on `stunt` twice, in a race where it cut twice and had
+not before.
+
+**Not verified:**
+- **Nobody has watched it.** A camera that comes after the leaders faster follows their starts
+  and stops more closely. Whether 3.5 reads as lively or as unsteady is for an eye; the count of
+  its movement is a stand-in.
+- One race a course, and the before and after are separate races of the same seed.
+- **A still that was not explained.** In one race from the stand-in chat on `wide`, at 15.7
+  seconds the camera stood far back with the leaders small at the top of the picture. The same
+  stretch traced in another such race had the camera at its nearest throughout. The field from
+  the chat is different every time, so it could not be run again.
+- The fit lets a marble be 70% of the way out from where the camera looks, and the camera then
+  looks a fifth under it: one above where it looks can be nine tenths of the way up the
+  picture. Seen in that still; the first marble is well inside in 98% of looks or more.
+- About one marble fewer of the field is in the picture.
+- Fields of 17 to 63, where the camera comes after them part of the way faster.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

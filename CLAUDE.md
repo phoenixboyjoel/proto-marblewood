@@ -339,6 +339,10 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     the wall of the track it is rolling beside, a unit from it, and from a low place nothing
     looks over that. Any one steep place, held all race, saw the leaders of twelve more often
     than all eight with the camera choosing among them. `?steep=0` lets it stand low again.
+    **And it comes after them a little faster than a pack's camera does** (`follow`, 3.5 a
+    second against 2.5). Where the camera looks trails a marble at speed; the first was three or
+    four units from it, and the camera stood back to keep that one in the picture. At 5 the
+    camera's own movement was twice as sudden at its worst; at 3.5, a fifth more.
 39. **Stood near a small field, the race camera leaves out the scenery close in front of it**
     (`cutAway`, `cutFor` and `cuttable` in `stage.ts`, `cameraNear` in `tuning.ts`). It goes by
     supports and under decks, and what is a few units off is a third of the picture wide: at its
