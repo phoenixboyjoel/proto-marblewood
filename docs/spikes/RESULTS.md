@@ -4664,6 +4664,72 @@ at its edge and the marbles themselves not to be seen. The same place on the cou
 still that began the work on the cutaway. Whether a showpiece's shot was up, where nothing is
 cut away, was not read at that moment.
 
+## What hid the leaders was the wall beside them (2026-11-30)
+
+Twice on the site a still of the race on `wide` at about 21 seconds showed the leaders' rings
+with no marbles in them and a pillar beside. It looked like the pillar.
+
+**It was not.** Timed through that race here with the shots on: each time under half the
+leaders had been out of sight for 0.3 s or more (four times, the longest 1.5 s), the line to a
+marble's middle was stopped within a unit and a half of the marble itself, and most often a
+tenth of a unit from it. That is the wall of the track it was rolling beside: the outside of
+the banked turn at six seconds, the outside of the spiral at 20 to 24. Stills at those moments
+show a ring on a wall. With the race camera up, the leaders' middles were out of sight in 23%
+of looks; in a showpiece's shot, 2%.
+
+**What each of the camera's eight places could see**, worked out for all eight at every look
+through a race of twelve (the camera's place depends on its side and nothing else, so what it
+would have seen from each is known): the share of looks with half the leaders' middles in
+sight.
+
+| 12 marbles | As the camera went | From some place or other | Each low place, held all race | Each steep place, held all race |
+|---|---|---|---|---|
+| `grand` | 84% | 100% | 77, 79, 91, 86 | 88, 91, 95, 91 |
+| `wide` | 89% | 100% | 76, 84, 78, 81 | 87, 93, 86, 89 |
+| `stunt` | 74% | 92% | 74, 67, 63, 74 | 82, 83, 79, 80 |
+| `timber` | 78% | 95% | 79, 67, 70, 85 | 89, 88, 88, 92 |
+
+**Any one steep place, never left, saw the leaders more often than the camera did by choosing
+among all eight**, on every course, and each steep place beat each low one on three courses of
+four. From 30 degrees up a wall 1.1 high hides what runs within 1.6 units of it; from 60 it
+hides almost nothing.
+
+**Ways of choosing, played over the same logs** (share in sight, cuts):
+
+| | `grand` | `wide` | `stunt` | `timber` |
+|---|---|---|---|---|
+| As now | 89%, 5 | 81%, 5 | 71%, 4 | 75%, 6 |
+| Judging by a marble's middle, not its top | 90%, 5 | 83%, 4 | 78%, 4 | 81%, 4 |
+| Knowing the next two seconds when choosing | 91%, 2 | 92%, 4 | 78%, 3 | 86%, 6 |
+| Starting steep, free to go low | 90%, 5 | 83%, 4 | 73%, 4 | 81%, 4 |
+| Steep places only | 94%, 2 | 87%, 3 | 81%, 1 | 87%, 2 |
+
+Even told what was coming, the camera free to stand low did no better than one that keeps to
+the steep places. So that is what a small field's camera now does (rule 38).
+
+**Measured with it, as drawn:**
+
+| 12 marbles | Leaders in sight, before | Now | Cuts, before | Now |
+|---|---|---|---|---|
+| `grand` | 84% | 95% | 7 | 5 |
+| `wide` | 89% | 87% | 3 | 1 |
+| `stunt` | 74% | 78% | 3 | 1 |
+| `timber` | 78% | 91% | 5 | 0 |
+
+In stills of the race from the chat on `wide`, at 21 seconds the two leaders are in plain sight
+on the spiral, seen from above with its walls round them. A field of 300 stands as it did.
+
+**Not verified:**
+- **Nobody has watched it, and this changes the look.** A small race is now seen from 60 degrees
+  up, more from above than beside. It shows the marbles; whether it shows the course as well,
+  or flattens a drop or a climb, is for an eye. `?steep=0` is the low camera.
+- One race a course. `wide` came out two points lower, which is within what two runs of the
+  same race differ by; it is not a gain there.
+- `stunt` is still hidden a fifth of the time with the shots off: its loop and corkscrew, which
+  with the shots on have shots of their own.
+- The release courses, `torrent`, `slides`, `machines`, the formats.
+- Fields of 17 and over stand low as before; whether 17 to 63 should stand steep was not tried.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
