@@ -91,7 +91,7 @@ const wanted = Math.max(1, Math.min(1000, Number(params.get('n') ?? 300) || 300)
 const whole = scenario === 'rush' ? TUNING.raftCrew : format === 'relay' ? TUNING.relayLegs : 1;
 const count = Math.max(whole, Math.floor(wanted / whole) * whole);
 const seed = params.get('seed') ?? makeRandomSeedString();
-const engine = (params.get('engine') ?? 'compat') in ENGINES ? ((params.get('engine') ?? 'compat') as EngineName) : 'compat';
+const engine = Object.hasOwn(ENGINES, params.get('engine') ?? 'compat') ? ((params.get('engine') ?? 'compat') as EngineName) : 'compat';
 const showHud = params.get('hud') !== '0';
 const cards = params.get('cards') === '1';
 const wood = Math.max(0, Math.min(1, Number(params.get('wood') ?? 0) || 0));
