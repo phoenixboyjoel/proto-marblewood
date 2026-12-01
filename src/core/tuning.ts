@@ -394,9 +394,12 @@ export const TUNING = {
    * in full and the further not at all: three leaders strung over half a course, held in one
    * picture, were specks again. It looks `lift` under them, in half-heights of the picture: the
    * first is the nearest to the camera and the lowest in the picture, and stood this near it
-   * was behind the vote board a third of the time on one course.
+   * was behind the vote board a third of the time on one course. And it comes after them at
+   * `follow` a second, where a pack's camera comes at 2.5: where it looks trails a marble at
+   * speed, the first of them was three or four units from it, and the camera stood back to keep
+   * that one in the picture, a fifth of the time on two courses.
    */
-  cameraSmall: { upTo: 16, packFrom: 64, least: 0.75, inside: 0.6, out: 4, together: [5, 8], lift: 0.2 },
+  cameraSmall: { upTo: 16, packFrom: 64, least: 0.75, inside: 0.7, out: 4, together: [5, 8], lift: 0.2, follow: 3.5 },
   /**
    * The race camera's side (stage.ts). It stands off to one side of the leaders, and the course
    * may be between them: a deck above, a support, a tall wall. Every `every` seconds it is asked

@@ -879,7 +879,7 @@ export class Stage {
       this.back += (want - this.back) * (1 - Math.exp(-dt * (want > this.back ? 2 + (F.out - 2) * (1 - many) : 0.7)));
       // The opening: the whole course held for a moment, then down to the leaders.
       const opening = Math.max(0, Math.min(1, (seconds - TUNING.cameraOpenSeconds) / TUNING.cameraDescendSeconds));
-      const k = seconds < TUNING.cameraOpenSeconds ? 0 : (1 - Math.exp(-dt * 2.5)) * (0.25 + 0.75 * opening);
+      const k = seconds < TUNING.cameraOpenSeconds ? 0 : (1 - Math.exp(-dt * (2.5 + (F.follow - 2.5) * (1 - many)))) * (0.25 + 0.75 * opening);
       this.clip = opening;
       this.look.lerp(middle, k);
       // Ahead of the leaders and off to one side, looking back up the track at the field.
