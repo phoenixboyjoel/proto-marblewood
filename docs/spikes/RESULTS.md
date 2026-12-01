@@ -4652,6 +4652,18 @@ which is the stall as a race begins with four pages racing at once.
 - The stall as a race begins, a tenth of a second or more, is under the opening shot. Where it
   comes from was not looked for.
 
+**Sent to the site again the same evening**, on the same word from Joel: built from `0becf00`,
+the page script `index-E61vWwxi.js`; the room not deployed. In the same Chrome tab there the
+race from the chat on `wide` counted no late tick (83 to 156 before any of this, 16 with the
+first way), and 300 on `grand` counted 44 in its first 52 seconds. No error in the console; a
+frame drawn in 1.2 to 1.6 ms at the 95th percentile.
+
+**Seen in a still of that race from the chat, and not looked into:** at 21 seconds, with the
+shots on, a pillar a third of the picture wide stands at the left with the two leaders' rings
+at its edge and the marbles themselves not to be seen. The same place on the course as the
+still that began the work on the cutaway. Whether a showpiece's shot was up, where nothing is
+cut away, was not read at that moment.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
