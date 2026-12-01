@@ -101,6 +101,12 @@ export function chatBox(said: (name: string, text: string) => boolean): { el: HT
     const line = text.value.trim();
     if (line && said(name.value.trim() || 'you', line)) text.value = '';
   });
+  // A form with two boxes and no button is not sent by Enter, so Enter sends it here.
+  panel.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    panel.requestSubmit();
+  });
   return {
     el: panel,
     log: (who, line) => {
