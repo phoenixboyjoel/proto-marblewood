@@ -31,7 +31,11 @@ const crossingFirstPass = Math.max(
   const where: string[] = [];
   const branch = new Map<number, string>();
   const last = race.states.map((s) => s.remaining);
-  for (let t = 0; t < 90 * HZ && race.finishOrder.length < count; t++) {
+  // Two minutes. The tail is 26 units of dead-level floor one marble wide, which no course has:
+  // most of the field is carried over it, and the last few are left to cross it on the shake
+  // alone, at half a unit a second. Since only the front of a jam is sent up by the shake (rule
+  // 31) 21 of 24 are home in 47 s, where it was 73 s, and the last takes 95 s, where it was 84 s.
+  for (let t = 0; t < 120 * HZ && race.finishOrder.length < count; t++) {
     const resetsBefore = race.states.map((s) => s.resets);
     race.step();
     for (let i = 0; i < count; i++) {
