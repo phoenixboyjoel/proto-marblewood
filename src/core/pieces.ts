@@ -431,7 +431,7 @@ export const cascade =
  * nothing falls between them. The low wall runs between `open[0]` and `open[1]` along each deck.
  */
 export const balcony =
-  (o: { run: number; drop: number; degrees: number; radius: number; turnDrop: number; wall?: number; open?: [number, number] }): Piece =>
+  (o: { run: number; drop: number; degrees: number; radius: number; turnDrop: number; wall?: number; open?: [number, number]; turnWall?: number }): Piece =>
   (l) => {
     const c = l.c;
     const deckA = l.begin('deckA');
@@ -462,6 +462,17 @@ export const balcony =
     const gap = Math.round((2 * o.radius - 2 * l.half) * 1000) / 1000;
     if (gap < 0) l.warnings.push(`Balcony decks overlap by ${-gap}: the hairpin radius is less than the floor's half-width`);
     const base = TUNING.wallHeight;
+    // `turnWall`: the wall round the outside of the hairpin, where it is taller than the usual. A
+    // marble running free comes down the upper deck at ten units a second, where a crowd queues,
+    // and goes up the usual wall and over it. A turn towards +side has its outside on the left.
+    if (o.turnWall !== undefined) {
+      const tall = o.turnWall;
+      l.walls.push((d, w) => {
+        if (d <= turn - 1 || d >= deckB + 1) return;
+        if (o.degrees > 0) w.wallL = tall;
+        else w.wallR = tall;
+      });
+    }
     l.walls.push((d, w) => {
       const a = lowA(d);
       const b = lowB(d);

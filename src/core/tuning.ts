@@ -599,6 +599,13 @@ export const TUNING = {
   jumpWall: 1.1,
   /** Height of the low wall on a balcony deck. Lower means more marbles go over it. */
   balconyWall: 0.08,
+  /**
+   * The wall round the outside of a balcony's hairpin, for a course that asks for a taller one
+   * (`turnWall`). Twelve marbles run free down the upper deck at ten units a second and went
+   * over the usual wall once a race on `grand`; over one as tall as a sweeper's (1.1), three
+   * times in eight races; over this, never.
+   */
+  balconyTurnWall: 1.6,
   /** Pegs are the bouncy thing on a track; they average with the marble's own bounce. */
   pegRestitution: 0.6,
   /** Spacing of the collision surface's rings along the track. */
