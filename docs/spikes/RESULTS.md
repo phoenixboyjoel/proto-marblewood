@@ -4888,6 +4888,32 @@ disc in its own colour, for a field of 16 or fewer.
   have more than 16.
 - The viewer's own marble being followed.
 
+**On the site (2026-12-01).** Joel said to deploy. Built here and sent built, from commit
+`9f2116f`; the page script is `index-WrNimMPs.js`. The room was not deployed. `reports/`,
+`research_notes/`, `ui.html`, `edit.html` and `docs/` answer 404 there.
+
+Checked there in two races on `stunt`, the shots on, no error in the console, a frame drawn in
+1.5 to 1.6 ms at the 95th percentile:
+- From the stand-in chat, ten marbles: in a still of the corkscrew's shot at 15.8 seconds three
+  marbles inside it show through its wall as discs, each under its name; in another at 21
+  seconds, one more. The race camera could see who it went with in 31 of 31 looks; a shot was
+  showing the race in 43 of 59; 3 late ticks.
+- 300 marbles: no discs, as meant; a shot showing the race in 76 of 76 looks.
+
+## A mode where the player steers (2026-12-01)
+
+Joel sent a reel of a Roblox game, Race Marbles, as an idea for a side mode. Four frames of it
+were read; a web search found no page for the game. Each of 50 players is a marble seen from
+behind, steering down an obstacle course of five stages; gates give a choice of lane, one safe
+and others not; there is a bar of items; between stages a player picks one of several cards
+that change the marble for the rest of the run.
+
+Nothing was built. It cannot be played through a stream, which a viewer sees 2 to 10 seconds
+late (`docs/design.md`, rule 3 there): it would be a mode of the site, in a visitor's own
+browser. One visitor steering against the field as it rolls now needs steering in the
+simulation and a camera behind the marble. Many steering in one race needs networking that does
+not exist. The courses, names, items and look would be our own (rule 2).
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
