@@ -300,15 +300,20 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     With a dozen marbles it showed none of them for a quarter to a third of the time it was up:
     a gate's with the field still behind a deck, a loop's for seconds after the field had gone
     through. Now it asks, as the race camera does. A marble is shown when it is in the picture,
-    not at its edge, with nothing of the course in the way; a shot shows the race with one of
+    not at its edge **nor at its foot**, where the vote and the meter stand (rule 24), with
+    nothing of the course in the way; a shot shows the race with one of
     those it is watching, or three of the rest of the field. It goes up from the first of its
     places that does (they are in the order they were chosen by eye; another is taken only for
     showing a good deal more), not at all while none does, and comes down when it has shown
     nothing for a moment, though never in under three seconds. It does not change its place
     while it is up. **A shot is not held over a showpiece the leaders have already come to**:
     held for the one after, a loop's shot stood a second into a corkscrew's.
+    **A gate's shot looks at the bar, not behind it.** Seen from in front, marbles come down the
+    picture and leave by its foot: looking three units behind the bar, those waiting stood a
+    third of the way down and everything after the bar was at the foot. A marble leaving a shot
+    from in front still passes under the meter; nothing here stops that.
     `stats().views.shots` counts how often a shot was asked and was showing the race, waited to
-    go up, and was given up. `?shots=fixed` is the shots as they were.
+    go up, and was given up. `?shots=fixed` is the shots as they were, but for where a gate's looks.
 37. **What is in a camera's way is asked of `src/render/solid.ts`, not of the meshes.** The
     course's triangles and the kit's are put once into a grid of boxes, and a line from a camera
     to a marble is tried only against those in the boxes it passes through, stopping at the

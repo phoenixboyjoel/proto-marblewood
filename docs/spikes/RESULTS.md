@@ -4294,6 +4294,74 @@ Two or three races a course (seeds `sa`, `sb`, `sc`), some with the shots on and
 - The viewer's own marble being followed is not changed and was not run.
 - A stream, a weaker machine, a phone. It draws nothing more than before.
 
+## A shot showed the leaders at the foot of the picture (2026-11-30)
+
+Seen in stills while the race camera was being brought nearer: a gate's shot with the leaders at
+the very foot of the picture, one half out of it and under the hype meter. A shot counted a
+marble as shown anywhere inside 90% of the picture, the foot included.
+
+**Counted first.** Ten times a second while a shot is up, with twelve marbles: where each leader
+that can be seen is in the picture. "Clear of the foot" is no lower than six tenths of the way
+down from the middle (the meter's top is at three quarters). One race a course, seed `sa`.
+
+| 12 marbles, all shots | A leader clear of the foot | Leaders at the foot only | A leader under the meter |
+|---|---|---|---|
+| `grand` | 59% of looks | 14% | 16% |
+| `wide` | 71% | 8% | 9% |
+| `stunt` | 36% | 15% | 17% |
+| `timber` | 58% | 4% | 11% |
+
+A second run of the same races gave 58, 77, 39 and 55%.
+
+**Where the leaders were, look by look.** At a gate on `grand` they come down from the top of the
+picture, wait at the bar a third of the way down from the middle, and go; everything after the
+bar is in the bottom third. On `stunt` the gate opens almost at once for twelve, and the shot
+went up with the field already passing the bar: its leaders were at the foot or out of the
+picture for 93 to 98% of the six seconds it was up.
+
+**What it does now:**
+- **The foot does not count.** A marble lower than six tenths down is not shown (`foot` in
+  `shots` in `tuning.ts`). A shot whose marbles are all down there gives way like any other.
+- **A gate's shot looks at the bar** (`gateBack` 0, from 3). Those waiting stand in the middle
+  of the picture and the run after the bar has the lower half of it.
+
+| 12 marbles | A leader clear of the foot, all shots: before | Now | A gate's shot: before | Now | A gate's shot showing nobody: before | Now |
+|---|---|---|---|---|---|---|
+| `grand` | 59% | 74% | 59% | 81% | 4% | 0% |
+| `wide` | 71% | 78% | 71% | 78% | 4% | 1% |
+| `stunt` | 36% | 60% | 2% | 61% | 45% | 3% |
+| `timber` | 58% | 66% | 56% | 67% | 17% | 4% |
+
+By the Stage's own count, which now leaves the foot out, a shot was showing the race in 84 to
+94% of looks on a third run (seed `sb`). With 300 it was 186 of 186 on `grand` and 99 of 99 on
+`wide`, and a leader was clear of the foot in 84% and 80% of looks. In a still of the gate on
+`wide` with 300 the bar is across the middle of the picture, the field behind it above.
+
+**Tried and not kept:**
+- The foot rule alone moved nothing: a shot that goes up is held three seconds, and the leaders
+  are through a gate's picture in one or two.
+- A shot from in front going up only for a marble still in the upper part of the picture.
+  Measured no change by itself, and taken out again.
+
+**Still wrong:**
+- **A marble leaving a shot from in front passes under the meter**, however the shot is aimed:
+  a leader was under it in 6 to 18% of looks after the change, as before. A gate seen from a
+  little to one side would send them out by a corner; the side places exist and are used only
+  when the course is in the way. Not tried: the angles were chosen by eye.
+- **The loop on `grand` is too big for twelve.** Its shot stands far enough back to hold the
+  whole ring, and a leader in it was under 20 dots across in 82 to 84% of sightings (17 at the
+  middle). With 300 the ring is full of them and it reads; with twelve it is a ring.
+- A jump's landing is at the foot of its shot, under the vote board when one is up.
+- The vote board, when it is up, covers the middle of the lower third. Nothing here knows it.
+
+**Not verified:**
+- **Nobody has watched it.** Above all a gate with 300 waiting: the crowd now stands in the
+  upper half of the picture where it had the middle. One still was looked at.
+- One race a course for each count, and the counts move by several points between races.
+- The release courses, whose gates are the point of them; `torrent`, `slides`, `machines`.
+- A gate on a slope, where three units behind the bar and the bar are at different heights.
+- `?shots=fixed` is no longer quite the shots as they were: a gate's looks at the bar there too.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
