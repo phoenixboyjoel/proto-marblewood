@@ -56,6 +56,8 @@ export class Stage {
   features = true;
   /** Whether the race camera changes side when the course hides the leaders from where it stands. Off, it keeps the one side. */
   sides = true;
+  /** Whether the race camera stands nearer to a small field than to a pack. Off, it stands as far from twelve as from three hundred. */
+  small = true;
   /** Whether a showpiece's shot looks to see that it is showing the race. Off, a shot stands where it was worked out to and goes up whatever is in front of it. */
   looks = true;
   /**
@@ -113,6 +115,8 @@ export class Stage {
   private began = -1;
   private pace = 0;
   private back = 1;
+  /** How far under what it follows the race camera looks, in half-heights of the picture: for a small field only. */
+  private lift = 0;
   /**
    * Where the race camera stands, going with the leaders, whether or not the picture is being
    * taken from there; and where the picture's camera is looking, which is not the leaders while
@@ -801,15 +805,27 @@ export class Stage {
     const seconds = (performance.now() - this.began) / 1000;
     let shot: Shot | null = null;
     if (leaders.length > 0) {
+      // In a small field the leaders may be a long way apart: three of twelve over a third of a
+      // course. Held in one picture they are specks, so there the camera goes with the first and
+      // whoever of them is near it; one further off counts for less, and then for nothing.
+      const F = TUNING.cameraSmall;
+      const few = this.small && this.active <= F.upTo;
+      const first = leaders[0];
+      const group: number[] = [];
       let x = 0;
       let y = 0;
       let z = 0;
+      let weight = 0;
       for (const i of leaders) {
-        x += currP[i * 3];
-        y += currP[i * 3 + 1];
-        z += currP[i * 3 + 2];
+        const off = few ? Math.hypot(currP[i * 3] - currP[first * 3], currP[i * 3 + 1] - currP[first * 3 + 1], currP[i * 3 + 2] - currP[first * 3 + 2]) : 0;
+        const w = Math.max(0, Math.min(1, (F.together[1] - off) / (F.together[1] - F.together[0])));
+        if (w >= 0.5) group.push(i);
+        x += currP[i * 3] * w;
+        y += currP[i * 3 + 1] * w;
+        z += currP[i * 3 + 2] * w;
+        weight += w;
       }
-      const middle = this.aim.set(x / leaders.length, y / leaders.length, z / leaders.length);
+      const middle = this.aim.set(x / weight, y / weight, z / weight);
       // With the viewer's own marble, if they asked: it is the middle, and nothing is apart from it.
       const own = this.follow && this.yours >= 0;
       if (own) middle.copy(this.yoursAt);
@@ -818,11 +834,17 @@ export class Stage {
       this.leadersAt.copy(middle);
       this.pace += (moved - this.pace) * (1 - Math.exp(-dt * 1.5));
       let apart = 0;
-      if (!own) for (const i of leaders) apart = Math.max(apart, Math.hypot(currP[i * 3] - middle.x, currP[i * 3 + 1] - middle.y, currP[i * 3 + 2] - middle.z));
+      if (!own) for (const i of group) apart = Math.max(apart, Math.hypot(currP[i * 3] - middle.x, currP[i * 3 + 1] - middle.y, currP[i * 3 + 2] - middle.z));
       // Further back the faster they go and the further apart they are, to a little over twice as
       // far: at three times, as first tried, a marble was a speck. It comes in more slowly than it goes out.
-      const want = (1 + Math.min(0.8, this.pace / 12) + Math.min(0.5, apart / 10)) * (own ? TUNING.cameraFollowClose : 1);
-      this.back += (want - this.back) * (1 - Math.exp(-dt * (want > this.back ? 2 : 0.7)));
+      const pack = 1 + Math.min(0.8, this.pace / 12) + Math.min(0.5, apart / 10);
+      // A small field is not a pack: as near as keeps those it goes with in the picture, and no further than a pack's distance.
+      const many = this.small ? Math.max(0, Math.min(1, (this.active - F.upTo) / (F.packFrom - F.upTo))) : 1;
+      const near = many < 1 && !own ? Math.min(pack, Math.max(F.least, this.fit(group))) : pack;
+      const want = own ? pack * TUNING.cameraFollowClose : near + (pack - near) * many;
+      this.lift = own ? 0 : F.lift * (1 - many);
+      // Out more quickly for a small field: there it is as near as holds them, and one that gets away is at the picture's edge at once.
+      this.back += (want - this.back) * (1 - Math.exp(-dt * (want > this.back ? 2 + (F.out - 2) * (1 - many) : 0.7)));
       // The opening: the whole course held for a moment, then down to the leaders.
       const opening = Math.max(0, Math.min(1, (seconds - TUNING.cameraOpenSeconds) / TUNING.cameraDescendSeconds));
       const k = seconds < TUNING.cameraOpenSeconds ? 0 : (1 - Math.exp(-dt * 2.5)) * (0.25 + 0.75 * opening);
@@ -840,11 +862,12 @@ export class Stage {
       // and a shot that went up for it showed a loop with nothing in it until the others came.
       const n = places.length - 1;
       shot = this.direct(n < 0 ? -1 : places[Math.floor(n / 4)], n < 0 ? -1 : places[Math.floor((n * 3) / 4)], seconds, dt, own ? [this.yours] : leaders);
-      if (!shot) this.keepInSight(own ? [this.yours] : leaders, seconds, dt);
+      if (!shot) this.keepInSight(own ? [this.yours] : group, seconds, dt);
     } else if (this.standView) {
       // Nobody left racing: go and look at the stands.
       const k = 1 - Math.exp(-dt * 1.5);
       this.look.lerp(this.standView.look, k);
+      this.lift = 0;
       this.chase.lerp(this.standView.from, k);
       this.shot = null;
     }
@@ -852,6 +875,13 @@ export class Stage {
     this.camera.position.copy(shot ? shot.from : this.chase);
     this.sight.copy(shot ? shot.at : this.look);
     this.camera.lookAt(this.sight);
+    if (!shot && this.lift > 0) {
+      // Stood near a small field, the camera looks a little under it. The first of them is the
+      // nearest to the camera and so the lowest in the picture, and the foot of the picture is
+      // where the vote and the meter stand.
+      const down = this.lift * this.camera.position.distanceTo(this.sight) * Math.tan((this.camera.fov * Math.PI) / 360);
+      this.camera.lookAt(this.rayTo.set(0, 1, 0).applyQuaternion(this.camera.quaternion).multiplyScalar(-down).add(this.sight));
+    }
     if (this.yours >= 0) {
       // Facing the camera, and no smaller on the screen than it is from a pack's length away.
       this.marker.position.copy(this.yoursAt);
@@ -921,6 +951,39 @@ export class Stage {
     sun.position.copy(sun.target.position).addScaledVector(this.sunFrom, TUNING.shadowFrom);
     sun.target.updateMatrixWorld();
     this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  /**
+   * How far back the race camera need stand, on the side it is on, to have some marbles in the
+   * picture: a number of its usual distance, as `back` is. Worked out from where it is looking
+   * now, which is behind the leaders when they are going fast, so their speed is in it.
+   */
+  private fit(marbles: readonly number[]): number {
+    const [sx, sy, sz] = SIDES[this.side];
+    const far = Math.hypot(sx, sy, sz);
+    // Looking from the side to the middle: forward, and the picture's across and up.
+    const fx = -sx / far;
+    const fy = -sy / far;
+    const fz = -sz / far;
+    const flat = Math.hypot(fx, fz);
+    const ax = -fz / flat;
+    const az = fx / flat;
+    const ux = -az * fy;
+    const uy = az * fx - ax * fz;
+    const uz = ax * fy;
+    const tall = Math.tan((this.camera.fov * Math.PI) / 360) * TUNING.cameraSmall.inside;
+    const wide = tall * this.camera.aspect;
+    let need = 0;
+    for (const i of marbles) {
+      const x = this.drawn[i * 3] - this.look.x;
+      const y = this.drawn[i * 3 + 1] - this.look.y;
+      const z = this.drawn[i * 3 + 2] - this.look.z;
+      const across = Math.abs(x * ax + z * az);
+      const up = Math.abs(x * ux + y * uy + z * uz);
+      // One further off than the middle is in a wider part of the picture, and needs less.
+      need = Math.max(need, Math.max(across / wide, up / tall) - (x * fx + y * fy + z * fz));
+    }
+    return need / far;
   }
 
   /** Where the race camera stands, for one of the places it may stand in. */

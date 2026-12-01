@@ -357,6 +357,21 @@ export const TUNING = {
   /** How much nearer the camera stands to one marble it is following than to the leaders: one marble is small. */
   cameraFollowClose: 0.6,
   /**
+   * A small field. With twelve marbles each one is the subject, and stood back as for a pack a
+   * marble was about 20 dots across of 1080. In a field of `upTo` or fewer the race camera
+   * stands as near as keeps those it goes with inside `inside` of the picture, never nearer than
+   * `least` of its usual distance nor further than it would for a pack. From there up to
+   * `packFrom` marbles it goes over to the pack's distance by degrees. When one of them gets
+   * away it stands back at `out` a second, twice as fast as for a pack: stood this near, that
+   * one is at the picture's edge at once. And in a field of `upTo` or fewer it goes with the
+   * first and whoever of the leaders is within `together` of it, the nearer of the two numbers
+   * in full and the further not at all: three leaders strung over half a course, held in one
+   * picture, were specks again. It looks `lift` under them, in half-heights of the picture: the
+   * first is the nearest to the camera and the lowest in the picture, and stood this near it
+   * was behind the vote board a third of the time on one course.
+   */
+  cameraSmall: { upTo: 16, packFrom: 64, least: 0.75, inside: 0.6, out: 4, together: [5, 8], lift: 0.2 },
+  /**
    * The race camera's side (stage.ts). It stands off to one side of the leaders, and the course
    * may be between them: a deck above, a support, a tall wall. Every `every` seconds it is asked
    * whether it can see them; when under half have been in sight for `hidden` seconds it tries
