@@ -361,13 +361,18 @@ export const TUNING = {
   /** How much nearer the camera stands to one marble it is following than to the leaders: one marble is small. */
   cameraFollowClose: 0.6,
   /**
-   * Stood near a small field, the race camera does not draw the course or the kit nearer to it
-   * than this. It passes supports and goes under decks, and what is a few units from it is a
-   * third of the picture wide and in front of the race. The marbles are always drawn. Not for a
-   * pack: from that far back the old camera had little in front of it, and what is cut there is
-   * a deck with a hundred marbles on it.
+   * Stood near a small field, the race camera does not draw the course or the kit close in front
+   * of it. It passes supports and goes under decks, and what is a few units from it is a third
+   * of the picture wide and in front of the race. Nothing nearer than the first of `cameraNear`
+   * is drawn, and nothing nearer than the second unless a marble in the picture is within
+   * `cameraNearClear` of where that would cut: at the first alone, a support just past it stood
+   * in the middle of the picture; at the second always, a marble had nothing under it in a
+   * tenth to a quarter of looks. The marbles are always drawn. Not for a pack: from that far
+   * back the old camera had little in front of it, and what is cut there is a deck with a
+   * hundred marbles on it.
    */
-  cameraNear: 3.6,
+  cameraNear: [3.6, 6],
+  cameraNearClear: 2,
   /**
    * A small field. With twelve marbles each one is the subject, and stood back as for a pack a
    * marble was about 20 dots across of 1080. In a field of `upTo` or fewer the race camera

@@ -902,10 +902,6 @@ export class Stage {
     this.camera.position.copy(shot ? shot.from : this.chase);
     this.sight.copy(shot ? shot.at : this.look);
     this.camera.lookAt(this.sight);
-    // What stands close in front of the race camera is left out of the picture: stood near a
-    // small field it goes by supports and under decks, and one a few units off is a third of
-    // the picture wide.
-    this.cutAway(shot || !this.cutaway ? 0 : TUNING.cameraNear * this.clip * this.smallness);
     if (!shot && this.lift > 0) {
       // Stood near a small field, the camera looks a little under it. The first of them is the
       // nearest to the camera and so the lowest in the picture, and the foot of the picture is
@@ -913,6 +909,10 @@ export class Stage {
       const down = this.lift * this.camera.position.distanceTo(this.sight) * Math.tan((this.camera.fov * Math.PI) / 360);
       this.camera.lookAt(this.rayTo.set(0, 1, 0).applyQuaternion(this.camera.quaternion).multiplyScalar(-down).add(this.sight));
     }
+    // What stands close in front of the race camera is left out of the picture: stood near a
+    // small field it goes by supports and under decks, and one a few units off is a third of
+    // the picture wide.
+    this.cutAway(shot || !this.cutaway ? 0 : this.cutFor() * this.clip * this.smallness);
     if (this.yours >= 0) {
       // Facing the camera, and no smaller on the screen than it is from a pack's length away.
       this.marker.position.copy(this.yoursAt);
@@ -1017,6 +1017,29 @@ export class Stage {
     return need / far;
   }
 
+  /**
+   * How far in front of the race camera the scenery is left out: as far as the further of
+   * `cameraNear`, but no nearer than `cameraNearClear` to a marble that is in the picture, so
+   * that none is left with nothing under it; and never under the nearer of `cameraNear`.
+   */
+  private cutFor(): number {
+    const [least, most] = TUNING.cameraNear;
+    // Nothing to work out for a pack: the cut is not for one.
+    if (this.smallness <= 0) return least;
+    this.camera.updateMatrixWorld();
+    this.camera.getWorldDirection(this.rayFrom);
+    let nearest = Infinity;
+    for (let i = 0; i < this.active; i++) {
+      const at = this.rayTo.fromArray(this.drawn, i * 3);
+      const off = (at.x - this.camera.position.x) * this.rayFrom.x + (at.y - this.camera.position.y) * this.rayFrom.y + (at.z - this.camera.position.z) * this.rayFrom.z;
+      if (off <= 0 || off >= nearest) continue;
+      // In the picture, or just out of it.
+      at.project(this.camera);
+      if (Math.abs(at.x) <= 1.2 && Math.abs(at.y) <= 1.2) nearest = off;
+    }
+    return Math.max(least, Math.min(most, nearest - TUNING.cameraNearClear));
+  }
+
   /** Have the course and the kit not drawn nearer the picture's camera than this, as it now stands and looks. 0 for all of them. */
   private cutAway(distance: number): void {
     this.cutAt = distance;
@@ -1055,8 +1078,8 @@ export class Stage {
 
   /** The share of some marbles, the first four of them, that can be seen from a place. */
   private seen(from: THREE.Vector3, marbles: readonly number[]): number {
-    // What the race camera leaves out of the picture is not in its way either.
-    const skip = this.cutaway ? Math.max(0.5, TUNING.cameraNear * this.smallness) : 0.5;
+    // What the race camera leaves out of the picture is not in its way either: as far as it was leaving out when it last drew.
+    const skip = Math.max(0.5, this.cutAt);
     let clear = 0;
     let asked = 0;
     for (const i of marbles) {
