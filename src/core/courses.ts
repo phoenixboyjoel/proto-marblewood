@@ -205,7 +205,7 @@ const CLIMB: CourseData = {
     // clean over the lower deck and off the course.
     { piece: 'fans', back: 5, length: 5, towards: -1 },
     { piece: 'cardMarker', ahead: 3 },
-    { piece: 'balcony', run: 14, drop: 1, degrees: 180, radius: 1.5, turnDrop: 0.5 },
+    { piece: 'balcony', run: 14, drop: 1, degrees: 180, radius: 1.5, turnDrop: 0.5, turnWall: TUNING.balconyTurnWall },
     // A trampoline on the upper deck, beside its low wall: a bounce here may clear it.
     { piece: 'pickup', kind: 'trampoline', back: 28.7, length: 2, across: [0.4, 1.2] },
     { piece: 'cardMarker' },
@@ -242,7 +242,7 @@ const RIVER: CourseData = {
     // A speed strip on the side away from the balcony's low wall: the fast line is the safe one.
     { piece: 'pickup', kind: 'speed', back: 4.5, length: 4, across: [-1.3, -0.4] },
     { piece: 'cardMarker', ahead: 3 },
-    { piece: 'balcony', run: 14, drop: 1, degrees: 180, radius: 1.5, turnDrop: 0.5 },
+    { piece: 'balcony', run: 14, drop: 1, degrees: 180, radius: 1.5, turnDrop: 0.5, turnWall: TUNING.balconyTurnWall },
     // Marbles leave a pool too gently to shove each other over the low wall: under 1% skipped.
     // The trampoline beside it is what makes the gamble here.
     { piece: 'pickup', kind: 'trampoline', back: 28.7, length: 2, across: [0.4, 1.2] },

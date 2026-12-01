@@ -12,7 +12,7 @@
     {"piece":"ramp","name":"narrows","run":5,"drop":0.7,"half":1.4,"ease":4},
     {"piece":"fans","back":5,"length":5,"towards":-1},
     {"piece":"cardMarker","ahead":3},
-    {"piece":"balcony","run":14,"drop":1,"degrees":180,"radius":1.5,"turnDrop":0.5},
+    {"piece":"balcony","run":14,"drop":1,"degrees":180,"radius":1.5,"turnDrop":0.5,"turnWall":1.6},
     {"piece":"pickup","kind":"trampoline","back":28.7,"length":2,"across":[0.4,1.2]},
     {"piece":"cardMarker"},
     {"piece":"sweeper","degrees":-180,"radius":6,"drop":2,"half":2,"ease":4},
