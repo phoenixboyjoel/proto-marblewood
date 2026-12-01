@@ -4187,6 +4187,26 @@ five seconds into the race, when the camera first looks.
   seen to happen; not prevented.
 - Nobody has watched the race with it. Nothing about the picture should have changed.
 
+## The shots that look and the cheaper looking are on the site (2026-11-30)
+
+Joel said to deploy. Built here and sent built, from commit `9ab8d50`; the page script is
+`index-BE91nLNO.js`. The room was not deployed: nothing in it changed. `reports/`,
+`research_notes/`, `ui.html`, `edit.html` and `docs/` answer 404 on the site; the wooden UI's
+pieces are there (`stats().ui` says `wood`).
+
+Checked on https://marblewood-proto.vercel.app with one race of twelve on `grand` (seed `sa`,
+`?drawtime=1`): it ran to the podium with no error in the console. `stats().views.shots` is
+there, so the new Stage is what is served: a shot was showing the race in 40 of 48 looks, waited
+once to go up and was given up twice; the race camera could see the leaders in 56 of 62.
+
+**Not verified:**
+- That one race is all that was run on the site. For its first 40 s the tab drew about a frame
+  a second (the browser was holding it back), so the counts are of fewer looks than a race has
+  and say little by themselves.
+- Nobody has watched it on the site: the shots going up and coming down, on a stream, on a
+  weaker machine, on a phone.
+- The Deck against the live room with this build.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
