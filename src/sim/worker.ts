@@ -460,7 +460,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
         ahead,
         rafts: new Float32Array(0),
         wind: null,
-        podium: format ? (format.over ? format.standings().slice(0, 3) : []) : race.finishOrder.slice(0, 3),
+        podium: format ? (format.over ? format.podium() : []) : race.finishOrder.slice(0, 3),
         watched: watching ? { place: order.indexOf(msg.watch) + 1, home: race.states[msg.watch].finishedTick >= 0 } : null,
         over: format ? format.over : race.over(),
       };

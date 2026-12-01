@@ -24,6 +24,8 @@ export interface Format {
   step(): void;
   /** Entrants, best first, as things stand now. */
   standings(): number[];
+  /** Who stands on the podium when it is over: one entrant for each of the first three places. */
+  podium(): number[];
   /** The marbles worth watching now, for the camera. */
   leaders(): number[];
 }
@@ -99,6 +101,10 @@ export class Heats implements Format {
 
   standings(): number[] {
     return this.race.standings().map((m) => this.entrants[m]);
+  }
+
+  podium(): number[] {
+    return this.standings().slice(0, 3);
   }
 
   leaders(): number[] {
@@ -189,6 +195,10 @@ export class Endurance implements Format {
     return order;
   }
 
+  podium(): number[] {
+    return this.standings().slice(0, 3);
+  }
+
   /** Those still circling; once nobody is, the last few to have dropped. */
   leaders(): number[] {
     return this.standings().slice(0, 8);
@@ -273,6 +283,16 @@ export class Relay implements Format {
 
   standings(): number[] {
     return this.teamStandings().flatMap((t) => this.teams[t]);
+  }
+
+  /**
+   * The first three teams, each by the marble that ran its last leg: the one that brought it
+   * home. The first three of `standings` are three runners of the one winning team.
+   */
+  podium(): number[] {
+    return this.teamStandings()
+      .slice(0, 3)
+      .map((t) => this.teams[t][this.teams[t].length - 1]);
   }
 
   /** The marble out now for each of the leading teams still racing. */
