@@ -4362,6 +4362,35 @@ By the Stage's own count, which now leaves the foot out, a shot was showing the 
 - A gate on a slope, where three units behind the bar and the bar are at different heights.
 - `?shots=fixed` is no longer quite the shots as they were: a gate's looks at the bar there too.
 
+## The nearer camera and the gate's shot are on the site (2026-11-30)
+
+Joel said to deploy. Built here and sent built, from commit `7c496f3`; the page script is
+`index-BLOYH1ge.js`. The room was not deployed: nothing in it changed. `reports/`,
+`research_notes/`, `ui.html`, `edit.html` and `docs/` answer 404 on the site, and the wooden
+UI's pieces are there.
+
+Checked on https://marblewood-proto.vercel.app:
+- A race of ten from the stand-in chat on `wide` ran to the podium with no error in the console.
+  In a still of the gate's shot the bar is across the middle of the picture. A shot was showing
+  the race in 33 of 44 looks, the race camera could see who it went with in 76 of 85.
+- Two races of twelve on `wide` (seed `sa`), with the nearer camera and with `?near=0`: 13 late
+  ticks and 20, a frame drawn in 1.0 and 1.3 ms at the 95th percentile. The nearer camera costs
+  nothing to draw.
+
+**Seen there, and not looked into:**
+- In one still the race camera, stood nearer, had a support a third of the picture wide in the
+  foreground, and the three leaders' rings showed with the marbles themselves behind the track's
+  wall. The camera asks whether a line to a marble's top is clear; it does not ask how much of
+  the picture something near it takes up.
+- The chat race counted 156 late ticks. The two plain races straight after counted 13 and 20, so
+  it is not the camera; whether it is the lobby, the chat or the browser was not found.
+
+**Not verified:**
+- Nobody has watched it on the site: the nearer camera moving, the shots, on a stream, a weaker
+  machine or a phone.
+- Three races were run there, all on `wide`.
+- The Deck against the live room with this build.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
