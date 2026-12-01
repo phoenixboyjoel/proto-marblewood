@@ -203,7 +203,10 @@ function render(): void {
   start.disabled = !s || s.phase !== 'lobby' || s.entrants.length === 0;
   end.disabled = !s || s.phase === 'idle';
   course.disabled = s?.phase === 'race';
-  for (const b of events.querySelectorAll('button')) b.disabled = s?.phase !== 'race';
+  // An event the course cannot run does nothing when asked for, so its button is not offered.
+  events.querySelectorAll('button').forEach((b, k) => {
+    b.disabled = s?.phase !== 'race' || (s.can !== undefined && !s.can.includes(EVENTS[k]));
+  });
   ballot.disabled = !s || s.phase !== 'race' || !s.canVote;
   const vote = s?.vote ?? null;
   crowd.textContent =

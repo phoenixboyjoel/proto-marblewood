@@ -92,6 +92,8 @@ export interface StageState {
   vote: VoteShown | null;
   /** Whether a vote could be opened now: a race is on, none is open, and the Stage has two events it could run. */
   canVote: boolean;
+  /** The events the Stage says its course could run now. Absent from a room older than this, which says nothing of it. */
+  can?: EventName[];
   /** The hype meter of the race being run, or null. */
   hype: HypeShown | null;
   health: {

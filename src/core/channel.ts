@@ -402,6 +402,7 @@ export class Channel {
       podium: (about?.podium ?? []).map((marble) => this.roster[marble]?.name || `no. ${marble + 1}`),
       vote: this.phase === 'race' && this.vote ? this.vote.shown(now) : null,
       canVote: !this.vote && this.callable(now).length >= 2,
+      can: this.callable(now),
       hype: racing && this.hype ? this.hype.shown() : null,
       health: this.report?.health ?? NO_HEALTH,
     };
