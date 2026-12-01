@@ -36,6 +36,9 @@ const SIDES: readonly (readonly [number, number, number])[] = [
 /** The nearest anything is drawn to a camera. */
 const NEAR = 0.1;
 
+/** The first of the steep places in SIDES. */
+const STEEP = 4;
+
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
   /** What the GPU driver calls itself, and whether it is a software renderer. */
@@ -61,6 +64,8 @@ export class Stage {
   sides = true;
   /** Whether the race camera stands nearer to a small field than to a pack. Off, it stands as far from twelve as from three hundred. */
   small = true;
+  /** Whether the race camera, stood near a small field, keeps to its steep places. Off, it starts low and may stand in any of the eight. */
+  steep = true;
   /** Whether the race camera leaves out of the picture what stands close in front of it. Off, a support it passes is drawn however much of the picture it takes. */
   cutaway = true;
   /** Whether a showpiece's shot looks to see that it is showing the race. Off, a shot stands where it was worked out to and goes up whatever is in front of it. */
@@ -829,6 +834,8 @@ export class Stage {
     const seconds = (performance.now() - this.began) / 1000;
     let shot: Shot | null = null;
     if (leaders.length > 0) {
+      // A small field's camera keeps to the steep places: the one over where it would have stood.
+      if (this.side < STEEP && this.steepOnly()) this.side += STEEP;
       // In a small field the leaders may be a long way apart: three of twelve over a third of a
       // course. Held in one picture they are specks, so there the camera goes with the first and
       // whoever of them is near it; one further off counts for less, and then for nothing.
@@ -1059,6 +1066,15 @@ export class Stage {
     });
   }
 
+  /**
+   * Whether the race camera keeps to its steep places: stood near a small field, where a wall
+   * beside a marble hides it from every low one. Any one steep place, never left, saw the
+   * leaders of twelve more often than all eight with the camera choosing among them.
+   */
+  private steepOnly(): boolean {
+    return this.steep && this.small && this.active <= TUNING.cameraSmall.upTo;
+  }
+
   /** Where the race camera stands, for one of the places it may stand in. */
   private beside(side: number, out: THREE.Vector3): THREE.Vector3 {
     const [x, y, z] = SIDES[side];
@@ -1173,7 +1189,7 @@ export class Stage {
     this.hiddenFor = 0;
     let best = this.side;
     let most = share;
-    for (let k = 0; k < SIDES.length; k++) {
+    for (let k = this.steepOnly() ? STEEP : 0; k < SIDES.length; k++) {
       if (k === this.side) continue;
       const from = this.seen(this.beside(k, this.rayFrom), marbles);
       if (from > most) {
