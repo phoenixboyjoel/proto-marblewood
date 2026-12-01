@@ -4808,6 +4808,24 @@ not before.
 - About one marble fewer of the field is in the picture.
 - Fields of 17 to 63, where the camera comes after them part of the way faster.
 
+**On the site (2026-12-01).** Joel said to deploy. Built here and sent built, from commit
+`219b0dc`; the page script is `index-MFu7wzdJ.js`. The room was not deployed. `reports/`,
+`research_notes/`, `ui.html`, `edit.html` and `docs/` answer 404 there.
+
+Checked there in three races, the shots on, no error in the console, a frame drawn in 1.2 to
+1.3 ms at the 95th percentile:
+- From the stand-in chat on `wide`: at 16 seconds the leaders are near and can be told apart.
+  The race camera could see who it went with in 71 of 83 looks, 1 cut; a shot was showing the
+  race in 47 of 47; no late tick.
+- Twelve on `grand`: 99 of 114 looks, 2 cuts; a shot 93 of 100; 14 late ticks, the stall as it
+  began.
+- 300 on `wide`: the pack from the low place it always had; 68 of 77 looks; a shot 74 of 74.
+
+**Seen there, and not looked into:** in a still of the first at 23.3 seconds the three leaders'
+names stand at the edge of the spiral and the marbles are not to be seen. They look to be on
+its lower turn with the upper turn over them. From above nothing looks under a deck; that is
+the price of keeping to the steep places, and how often it is paid was not counted.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
