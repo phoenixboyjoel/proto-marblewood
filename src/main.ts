@@ -339,6 +339,8 @@ const onMessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage
   stepTimes.push(msg.stepMs);
   if (stepTimes.length > 600) stepTimes.shift();
 };
+/** How big the field is, for the title plate. A working word: TODO(joel). */
+const fieldOf = (n: number): string => (n === 1 ? '1 marble' : `${n} marbles`);
 /**
  * Run a race of `n` marbles on a new simulation. Whatever race was being run is dropped. `watch`
  * is the visitor's own marble, or -1, and with a chat `worn` is the look it joined in.
@@ -362,7 +364,7 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   youDot.style.background = swatch(myLook);
   if (chat) stage.setYours(watch);
   // With a chat every marble holds the two cards, and how to play them is said as the race begins.
-  title.show(course ? course.name : scenario, chat ? `${n} marbles   ${DEALT.map((card) => `!${card}`).join('   ')}` : `${n} marbles`);
+  title.show(course ? course.name : scenario, chat ? `${fieldOf(n)}   ${DEALT.map((card) => `!${card}`).join('   ')}` : fieldOf(n));
   worker = new Worker(new URL('./sim/worker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = onMessage;
   const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, shakeAll, pace, events, format, photo: alwaysPhoto, watch };
