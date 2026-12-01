@@ -330,9 +330,11 @@ export class Session {
         // What it chose goes up on the signboard, and the board comes down for it. Nothing chosen: say so a moment.
         if (msg.winner || !vote) this.voteBox.hide();
         else {
+          // Votes were cast and what they chose could no longer be run: that is not "no votes".
+          // Both are working words: TODO(joel).
           this.voteBox.set(
             'VOTE',
-            'no votes',
+            msg.counts.some((n) => n > 0) ? 'not run' : 'no votes',
             '',
             vote.choices.map((label, k) => ({ label, count: msg.counts[k] ?? 0 })),
           );
