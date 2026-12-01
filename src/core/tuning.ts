@@ -367,6 +367,11 @@ export const TUNING = {
   yoursRing: [1.5, 1.9],
   yoursPointer: 3.4,
   yoursNear: 14,
+  /**
+   * A marble of a small field that the course hides is drawn through it, flat, in its own first
+   * colour made this much paler: enough to tell it from the marble itself and to show on dark wood.
+   */
+  throughPale: 0.3,
   /** How much nearer the camera stands to one marble it is following than to the leaders: one marble is small. */
   cameraFollowClose: 0.6,
   /**

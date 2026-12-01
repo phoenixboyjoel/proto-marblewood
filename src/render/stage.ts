@@ -66,6 +66,8 @@ export class Stage {
   small = true;
   /** Whether the race camera, stood near a small field, keeps to its steep places. Off, it starts low and may stand in any of the eight. */
   steep = true;
+  /** Whether a marble of a small field is drawn through whatever of the course hides it. */
+  seeThrough = true;
   /** Whether the race camera leaves out of the picture what stands close in front of it. Off, a support it passes is drawn however much of the picture it takes. */
   cutaway = true;
   /** Whether a showpiece's shot looks to see that it is showing the race. Off, a shot stands where it was worked out to and goes up whatever is in front of it. */
@@ -183,6 +185,12 @@ export class Stage {
   private readonly rigged = new THREE.Matrix4();
   /** A see-through shell round each marble that has a card effect on it. */
   private readonly halos: THREE.InstancedMesh;
+  /**
+   * Each marble again, flat in its own colour, drawn only where something of the course stands in
+   * front of it: a marble under a deck or behind a wall is seen through it. It is drawn after
+   * the course and before the marbles, so one marble in front of another still hides it.
+   */
+  private readonly through: THREE.InstancedMesh;
   private effects: Uint8Array = new Uint8Array(0);
   /** How far under water each marble is, as the simulation last said, and whether it was a frame ago. */
   private wet: Uint8Array = new Uint8Array(0);
@@ -364,6 +372,40 @@ export class Stage {
     fieldLooks(seed, count).forEach((worn, i) => this.skin.set(i, worn));
     const colour = new THREE.Color();
     this.scene.add(this.marbles);
+
+    // A marble where the course hides it: the same spheres in the same places, in a flat colour,
+    // kept only where what is already drawn is nearer. After the course, before the marbles.
+    this.through = new THREE.InstancedMesh(
+      this.marbles.geometry,
+      new THREE.ShaderMaterial({
+        uniforms: { pale: { value: TUNING.throughPale } },
+        vertexShader: /* glsl */ `
+          attribute vec3 aLookA;
+          varying vec3 vPaint;
+          void main() {
+            vPaint = aLookA;
+            #include <begin_vertex>
+            #include <project_vertex>
+          }`,
+        fragmentShader: /* glsl */ `
+          uniform float pale;
+          varying vec3 vPaint;
+          void main() {
+            gl_FragColor = vec4(mix(vPaint, vec3(1.0), pale), 1.0);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`,
+        depthFunc: THREE.GreaterDepth,
+        depthWrite: false,
+      }),
+      count,
+    );
+    this.through.instanceMatrix = this.marbles.instanceMatrix;
+    this.through.frustumCulled = false;
+    this.through.renderOrder = 1;
+    this.marbles.renderOrder = 2;
+    this.through.visible = false;
+    this.scene.add(this.through);
 
     // The same sphere and the same looks: a marble in the photo is the marble in the race.
     this.photoMarbles = new THREE.InstancedMesh(this.marbles.geometry, this.marbles.material, count);
@@ -548,6 +590,7 @@ export class Stage {
   reset(field: number): void {
     this.active = Math.max(0, Math.min(this.count, field));
     this.marbles.count = this.active;
+    this.through.count = this.active;
     this.photoMarbles.count = this.active;
     this.halos.count = this.active;
     this.painted.fill(0);
@@ -829,6 +872,8 @@ export class Stage {
     }
     this.marbles.instanceMatrix.needsUpdate = true;
     this.halos.instanceMatrix.needsUpdate = true;
+    // Only for a small field, where each marble is somebody's to follow: a pack seen through the course is a smear.
+    this.through.visible = this.seeThrough && this.small && this.active <= TUNING.cameraSmall.upTo;
 
     if (this.began < 0) this.began = performance.now();
     const seconds = (performance.now() - this.began) / 1000;
