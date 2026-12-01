@@ -70,7 +70,11 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     there for good. Boats steer round a buoy close ahead and bear away when they have stopped.
 14. **A format is a class in `src/core/formats.ts` that owns its races.** It says which entrant
     each marble on the track is, and the page and the report ask it and nothing else. A race is
-    over by `Race.over()`, not when the last straggler is home.
+    over by `Race.over()`, not when the last straggler is home; a raft race and a regatta end
+    the same way (`ended`), or the Stage's clock runs on and no podium stands. **A format says
+    who is on its podium** (`podium`): a relay's standings list every marble team by team, so
+    its first three are one team's runners; its podium is the last runner of each of the first
+    three teams.
 15. **A marble is home when its centre crosses the line** (`track.line`), **timed inside the
     tick, and then it is in the stands** (`src/core/stands.ts`). The finish box alone counted one
     side of an angled finish home early, and marbles home in the same tick were placed by their
@@ -387,6 +391,20 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     deck over them; some other place nearly always sees them, but each spell is half a second to
     a second, and a camera that cut for each cut two to four times as often for a few points.
     `?through=0` draws no discs.
+42. **A small field runs free where a full one queues, and a course is looked at for that.**
+    Twelve marbles meet a peg row or a hairpin at eight to ten units a second; 300 reach the same
+    place in a queue. On `grand` twelve were sent to a checkpoint 19 times in eight races, fifteen
+    times as often a marble as 300, and nobody was left unfinished, which is all rule 34 looked
+    for: **a course raced at 12 is read for its resets as well.** Two things were found.
+    **A marble thrown back is not stuck** (`knocked` in `progress.ts`, `knockedBack` and
+    `knockedSeconds` in `tuning.ts`): off a peg at speed it goes two or three units back up a
+    shallow floor and takes four to six seconds to pass where it had got to, and the stall rule
+    sent it to its checkpoint while it was rolling. One thrown a unit back has eight seconds, not
+    four. A marble that has only stopped still has four, and a race with no marble thrown back
+    comes out as it did before. **A balcony's hairpin can have a taller outside wall**
+    (`turnWall`, `balconyTurnWall`): a free marble goes up the usual one and over. No course has
+    it yet; `docs/spikes/trials/grand-twelve.json` is `grand` with it. Felt before the place did
+    less: a fast marble is in the air over the patch.
 
 ## Commands
 

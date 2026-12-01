@@ -4914,6 +4914,137 @@ browser. One visitor steering against the field as it rolls now needs steering i
 simulation and a camera behind the marble. Many steering in one race needs networking that does
 not exist. The courses, names, items and look would be our own (rule 2).
 
+## Everything tried at once, and what it found (2026-12-01)
+
+Seven agents were sent to try everything and change nothing: the tools on every built-in and
+saved course, the formats, rafts and the regatta; the Stage on every scenario, every saved
+course, fields of 1 to 100 and 62 addresses with options; rounds from the stand-in chat and the
+Deck; the front page, the Your marble page, the editor, the UI sheet and the site's status
+codes. Each fault they reported was then checked by running it or reading its code.
+
+**Faults confirmed, and what was done:**
+
+| Fault | Cause | Now |
+|---|---|---|
+| A relay's podium was three runners of the winning team | `standings` lists every marble team by team | A format says who is on its podium; a relay's is the last runner of each of the first three teams. In the browser: no. 12, no. 10, no. 11, three teams of four |
+| Raft Rush and the Regatta never ended on the Stage | The worker said `over: false` for both, always | Both end as a marble race does (`ended`). In the browser: clock held at 0:34.8 and 0:41.7, three on the podium |
+| The visitor's chat box was not sent by Enter | A form with two text boxes and no button | Enter sends it. Typed `!play` and Enter in the browser: the line is in the chat, once, and the box is empty |
+| A lobby that opened by itself ignored the length chosen on the Deck | The length was used for the one lobby the Deck opened | It is kept. On the Deck: 15 s chosen, and the lobby after the race ran 15 s |
+| The vote board said "no votes" beside votes | Shown whenever nothing was called | With votes cast it says "not run", a working word. Read in code only: the case was not made to happen |
+| A Deck's event buttons were all live in a race | The Deck was not told what the course could run | The channel tells it (`can`). On the Deck, racing `wide`: tailwind and lowGravity live, openGate, flood and fans not |
+| "1 marbles" on the title plate | | "1 marble" |
+| `?engine=toString` was taken as an engine | Looked up with `in` | Looked up as its own name |
+| `npm run race -- --scenario bogus` crashed with a TypeError | | race, finish and story name it and list the scenarios |
+| `npm run skip` failed one check of 11 | Below | Passes |
+| Twelve marbles on `grand` were reset 19 times in eight races | Below | None, with the stall rule and a taller hairpin wall; `grand` itself does not have the wall yet |
+
+**Reported and not faults:** step times at 300 over budget (the machine was busy: quiet, the
+bench has no step over a frame, `grand` is 7.7 to 8.0 ms at the 99th percentile and `timber`
+8.6 to 8.7, both under what is recorded); `stunt` ending with marbles not home (`Race.over`,
+rule 14: the race tool has nobody unfinished); result files not saying how big the field was
+(they do; they do not say which shake).
+
+### The skip check
+
+Its clean race had 23 of 24 home in the 90 seconds it allowed. The track ends in 26 units of
+dead-level floor one marble wide, which no course has. Most of the field is carried over it and
+the last few cross it on the shake alone, at half a unit a second.
+
+| 24 marbles, seed `clean` | 21 home by | Last home | Resets |
+|---|---|---|---|
+| The shake as it was (`shake: all`) | 73 s | 83.6 s | 39 |
+| Rule 31 | 47 s | 94.8 s | 5 |
+| Rule 31 and rule 42 | | 104.8 s | 17 |
+
+The check was given two minutes. It is a limit on a track made to confuse the progress rules,
+not a measure of a race.
+
+### Twelve on `grand`
+
+Every reset of eight races of twelve (seeds `report-0` to `report-7`), by where the marble was:
+the last peg field 9 and the pen before it 2, all "stuck"; the balcony's hairpin 8, all falls.
+Two races of 300 had 8 resets, none in those places. A marble of twelve was reset fifteen
+times as often as a marble of 300.
+
+**The last pegs.** Traced a quarter of a second at a time. The marble comes off the helix at
+8.5 units a second, alone, and meets the first peg row at that speed; a field of 300 reaches
+the same row in a queue. It is thrown back two or three units up a floor that falls 1.4 in 10,
+comes to rest against a wall, and rolls back. It passes where it had got to four to six seconds
+after it first got there. The stall rule counts from the furthest a marble has been and allows
+four seconds: every one of these was sent to its checkpoint while moving at one to four units
+a second, within a unit and a half of that point.
+
+| Tried, twelve marbles, eight races | Stuck at the pen and last pegs | Falls at the hairpin |
+|---|---|---|
+| As it was | 11 | 8 |
+| Felt across the pen, 2 units | 5 | 8 |
+| The same, 3 units | 4 | 8 |
+| And felt before the balcony, 4 units | 4 | 3 |
+| The last peg field falling 3 in 10 | 3 to 5 | 1 |
+| Falling 5 in 10 | 19 marbles fell off the pen | 3 |
+| The stall limit 6 s for every marble | 1 | 8 |
+| 8 s for every marble | 0 | 8 |
+| 8 s for a marble thrown a unit back, 4 s for the rest (kept) | 0 | 8 |
+
+Felt does little because a fast marble is in the air over it: it leaves the banked helix 0.4
+above the floor of the pen and lands six units on, and it jumps the slope change into the
+narrows. A longer limit for every marble moved every race of 300, since the same number sets
+when a queued marble is let off; the limit for a thrown-back marble alone does not.
+
+**The rule kept, on every course** (17: six built in, eleven saved):
+
+| | Courses whose races came out identical | Stuck resets, before | After | Unfinished, before | After |
+|---|---|---|---|---|---|
+| Twelve marbles, four races each | 12 | 8 | 1 | 0 | 0 |
+| 300 marbles, one race each | 12 | 8 | 3 | 31 | 23 |
+
+At 300 the five that changed are `water`, `river`, `machines-release`, `river-release` and
+`water-release`. Resets over all 17 went from 80 to 75. **A result recorded on those five
+before 2026-12-01 was raced with the old rule; `grand`, `wide`, `stunt`, `machines`, `climb`,
+`timber`, `torrent`, `slides`, `batches` and the other three `-release` courses came out the
+same, marble for marble, in the race tried.**
+
+**The hairpin.** The marble comes down the upper deck at 9.9 units a second, meets the outside
+wall where the turn begins, goes 1.1 units up it and over: the wall is 0.6. Twelve also fall
+there on `climb`, `river`, `climb-release`, `river-release` and `timber` (one to three in four
+races), and 300 do on several (one to nine a race).
+
+| `grand`, twelve marbles, eight races, with the stall rule | Falls at the hairpin | All resets |
+|---|---|---|
+| The wall as it is, 0.6 | 8 | 8 |
+| As tall as a sweeper's, 1.1 | 3 | 3 |
+| 1.6 | 0 | 0 |
+
+With the wall at 1.6, two races of 300 on `grand` had 9 resets against 8, nobody unfinished,
+the first home at 90.8 and 93.2 s against 92.6 and 93.3, and steps of 8.2 to 8.4 ms at the 99th
+percentile against 8.0 to 8.2.
+
+The wall is an option of the balcony (`turnWall`) that no course asks for.
+`docs/spikes/trials/grand-twelve.json` is `grand` with it. **`grand` is as it was**: putting the
+wall in moves what is recorded on it from the hairpin on, and the other balcony courses would
+want it too. That is Joel's to say.
+
+**Not verified:**
+- **Nobody has watched any of it.** Every check was a script reading numbers or the page's text.
+- One race of 300 a course for the stall rule, and four of twelve. "Identical" is of those races.
+- The taller wall at 300: two races, on one course. Nothing of how it looks: a wall a unit
+  taller round a hairpin is in the way of a camera that stands low, and the cameras were not
+  tried against it.
+- Whether eight seconds is ever too long: a marble thrown back into a place it cannot leave
+  waits four seconds more for its reset. None was seen.
+- "not run" on the vote board, and the Deck's buttons against a room on the server: the room
+  has not been given the change (rule 21), and until it is the buttons stay as they were.
+- Reported by the agents and not looked into: a full hype meter calling an event the Stage
+  could no longer run; votes seldom opening by themselves in a small field; a reloaded Stage
+  losing its lobby and race; `torrent` the weakest course for the race camera (leaders in sight
+  72 to 76% of the time); shots on `grand` showing the race 64 to 81% of the time with one to
+  three marbles; `?course=nosuch` leaving an uncaught error under its message;
+  `?scenario=nosuch` racing `wide` without a word; the UI sheet's tower hidden under 700 px and
+  a thirteen-letter name cut by 6 px there; in the editor, `?course=grand` putting `grand` in
+  the name box so that Save would write over it, "Save *" staying after an undo, a gap's `RULE`
+  line printed twice, and no check for rule 16.
+- OBS, a phone, a weaker machine, sound, the frame rate, saving in the editor, a real chat.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
