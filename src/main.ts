@@ -178,15 +178,13 @@ fit();
 
 /** How many marbles are in the race being run. With a chat it is however many joined. */
 let field = count;
-let prevP: Float32Array = new Float32Array(count * 3);
-let prevR: Float32Array = new Float32Array(count * 4);
-let currP: Float32Array = prevP;
-let currR: Float32Array = prevR;
-let prevM: Float32Array = new Float32Array(0);
-let currM: Float32Array = prevM;
-let prevRafts: Float32Array = new Float32Array(0);
-let currRafts: Float32Array = prevRafts;
-let currAt = performance.now();
+/**
+ * The last few ticks, the oldest first. The race is drawn as it stood `showBehindMs` ago by the
+ * simulation's own schedule, between the two ticks that moment falls between, and not by when a
+ * tick happened to arrive: where the browser's timer is coarser than a tick they come two at a
+ * time, and drawn by arrival the field jumped a tick's distance twenty times a second.
+ */
+const recent: TickMessage[] = [];
 let last: TickMessage | null = null;
 /** How the field stood when the simulation last said. Null where it does not say: rafts, boats, an endurance round, a relay. */
 let standing: StandingsMessage | null = null;
@@ -322,17 +320,10 @@ const onMessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage
   if (msg.type === 'photo') showPhoto(msg);
   if (msg.type !== 'tick') return;
   const now = performance.now();
-  // A tick that arrives more than half a tick late means the simulation fell behind real time.
-  if (last && now - currAt > tickMs * 1.5) lateTicks++;
-  prevP = last ? currP : msg.positions;
-  prevR = last ? currR : msg.rotations;
-  prevM = last ? currM : msg.movers;
-  currM = msg.movers;
-  prevRafts = last ? currRafts : msg.rafts;
-  currRafts = msg.rafts;
-  currP = msg.positions;
-  currR = msg.rotations;
-  currAt = now;
+  // Late is too late to be drawn towards: the picture had come to the tick before it and had to wait.
+  if (last && performance.timeOrigin + now - msg.at > TUNING.showBehindMs - tickMs) lateTicks++;
+  recent.push(msg);
+  if (recent.length > 8) recent.shift();
   last = msg;
   ticksSeen++;
   stepTimes.push(msg.stepMs);
@@ -350,12 +341,7 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   last = null;
   hideStandings();
   hidePodium();
-  prevP = new Float32Array(n * 3);
-  prevR = new Float32Array(n * 4);
-  currP = prevP;
-  currR = prevR;
-  prevM = new Float32Array(0);
-  currM = prevM;
+  recent.length = 0;
   board.el.hidden = true;
   hidePhoto();
   results.hidden = true;
@@ -535,10 +521,17 @@ const frame = (now: number): void => {
   if (!board.el.hidden && now > boardUntil) board.el.hidden = true;
   if (photoUntil > 0 && now > photoUntil) hidePhoto();
   if (last) {
-    const alpha = Math.min(1, (now - currAt) / tickMs);
+    // The two ticks the moment being drawn falls between. Before the oldest kept, the oldest;
+    // past the newest, the newest, and the picture waits there for the next.
+    const wanted = performance.timeOrigin + now - TUNING.showBehindMs;
+    let k = recent.length - 1;
+    while (k > 0 && recent[k].at > wanted) k--;
+    const from = recent[Math.min(k, Math.max(0, recent.length - 2))];
+    const to = recent[Math.min(k + 1, recent.length - 1)];
+    const alpha = to.at > from.at ? Math.max(0, Math.min(1, (wanted - from.at) / (to.at - from.at))) : 1;
     stage.setGates(last.gateOpen);
-    stage.setMovers(prevM, currM, alpha);
-    stage.setRafts(prevRafts, currRafts, alpha, scenario === 'regatta' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta');
+    stage.setMovers(from.movers, to.movers, alpha);
+    stage.setRafts(from.rafts, to.rafts, alpha, scenario === 'regatta' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta');
     stage.setEffects(last.effects);
     stage.setWet(last.wet);
     const showing = last.event ? `${last.event.name}${last.event.running ? '' : ' ...'}` : '';
@@ -549,7 +542,7 @@ const frame = (now: number): void => {
       signed = showing;
       sign.set(showing, last.event !== null && !last.event.running);
     }
-    stage.draw(prevP, prevR, currP, currR, alpha, last.leaders, dt);
+    stage.draw(from.positions, from.rotations, to.positions, to.rotations, alpha, last.leaders, dt);
     showPodium(last, now);
     // Three home is a result; fewer when there are fewer to come home.
     if (menu && last.podium.length >= Math.min(3, scenario === 'rush' ? field / TUNING.raftCrew : field)) showResults(last.podium, last.watched);
@@ -562,7 +555,7 @@ const frame = (now: number): void => {
     }
     // Mean speed of the field, from the last two ticks.
     let moved = 0;
-    for (let i = 0; i < field * 3; i += 3) moved += Math.hypot(currP[i] - prevP[i], currP[i + 1] - prevP[i + 1], currP[i + 2] - prevP[i + 2]);
+    for (let i = 0; i < field * 3; i += 3) moved += Math.hypot(to.positions[i] - from.positions[i], to.positions[i + 1] - from.positions[i + 1], to.positions[i + 2] - from.positions[i + 2]);
     const speed = (moved / field) * TUNING.simHz * pace;
     gain.gain.setTargetAtTime(Math.min(0.25, speed * 0.03), audio.currentTime, 0.1);
     streamGain.gain.setTargetAtTime(stage.water.wet > 0 ? Math.min(0.16, 0.02 + 0.2 * Math.sqrt(stage.water.wet / field)) : 0, audio.currentTime, 0.25);
