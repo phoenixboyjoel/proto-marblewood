@@ -4528,6 +4528,77 @@ error in the console; a frame drawn in 1.7 ms at the 95th percentile.
   cutaway and before it; the same races in the app's own browser count about ten. Not found.
 - The rest of what the entry above lists.
 
+## A hundred late ticks in Chrome: the race was being drawn unevenly (2026-11-30)
+
+Races counted about a hundred late ticks in a Chrome tab, on the site and here, and about ten in
+the app's own browser. A late tick was one that reached the page more than a tick and a half
+after the one before.
+
+**Timed, in both browsers.** For every tick: how far behind its schedule the worker was when it
+woke to step it, and how long the page took to hear it. A race from the stand-in chat on `wide`.
+
+| | Chrome tab | The app's browser |
+|---|---|---|
+| Worker behind schedule on waking, median | 11.2 ms | 2.5 ms |
+| The same, 95th percentile | 15.1 ms | 4.8 ms |
+| Wakes that had two ticks to step at once | 767 | 10 |
+| Page hearing a tick after it was sent, median | 0.3 ms | 0.1 ms |
+| A step, 95th percentile | 0.8 ms | 0.6 ms |
+
+**It is the timer, not the simulation and not the page.** The worker steps when a timer wakes
+it. A tick is 11.8 ms at the Stage's pace; in that Chrome tab the timer came round about every
+15.6 ms, which is Windows' own period when a browser is not keeping its timers fine. Chrome
+does not keep them fine for a window behind another one (the tab was drawing a frame a second,
+as such a window does) and, by its own rules, for a laptop on its battery. So the worker woke
+late and sent ticks in ones and twos, in step with nothing. A step took under a millisecond
+either way: nothing was slow.
+
+**What that did to the picture.** The page drew the field between the last two ticks to arrive,
+by how long ago the last had come. Worked out from the times the ticks arrived, a millisecond at
+a time:
+
+| | Chrome tab | The app's browser |
+|---|---|---|
+| The moment of the race shown, against where it should be (5th to 95th) | 5.6 ms behind to 5.5 ahead | 2.5 behind to 2.1 ahead |
+| Jumps of over half a tick, a second | 19.9 | 0.3 |
+
+Twenty times a second the field jumped a tick's distance: with the camera near, about five dots
+for a marble at speed. Small, and all the time.
+
+**What it does now** (rule 40): each tick says when it was due, and the picture is the race as
+it stood 36 ms before now by that clock, between the two ticks that moment falls between.
+
+| The same count after, from the real schedule | Chrome tab | The app's browser |
+|---|---|---|
+| Jumps of over half a tick, a second | 0 | 0.1 |
+| The picture waiting for a tick that had not come | 0.02% of the time | 0.26% |
+| Drawn 24 ms behind instead | 3.4% | 0.29% |
+| Drawn 48 ms behind instead | 0% | 0.23% |
+
+What is left in the app's browser is one stall of a tenth of a second as a race begins, with
+the camera still on the whole course.
+
+**A late tick now means what a viewer would see**: one that came after the picture had got to
+it and had to wait. One plain race of twelve counted 17 by the new count in each browser, all
+but a few of them in that stall at the start.
+
+Raced after the change without an error in the console: twelve and 300 marbles, a race from the
+stand-in chat, the rafts, the regatta and the heats, which send their ticks from three separate
+loops.
+
+**Not verified:**
+- **Nobody has watched it**, in a window where the timer is coarse or anywhere else. The jumps
+  were worked out from when ticks arrived, not seen. A window in front on a desktop should have
+  had fine timers already and should look as it did.
+- **OBS.** Whether its browser source keeps its timers fine was not found out, so whether a
+  stream had the jumps is not known. It has no reason to now.
+- That the tab's timer was coarse because its window was behind another is what the frame rate
+  says; the window was not brought to the front to see the count fall.
+- A laptop on its battery, where Chrome's own rules say the same will happen: not tried.
+- Everything is drawn 36 ms later than before. Sound is not: the rolling and the splashes are
+  made from the newest tick, three ticks ahead of the picture. Not listened to.
+- The room and the Deck are told the race's state from the newest tick, as before.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
