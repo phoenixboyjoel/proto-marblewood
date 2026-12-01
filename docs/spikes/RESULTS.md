@@ -5083,6 +5083,28 @@ wall. **What is recorded on `grand` before this, from the hairpin on, was raced 
   ones are in code (`src/core/courses.ts`) and what is recorded was measured on them (rule 6).
 - The site has none of today's changes.
 
+## The day's fixes on the site (2026-12-01)
+
+Joel said to deploy. Built from `300e0dc` and put on https://marblewood-proto.vercel.app by hand;
+the page's script is `index-DTmTyffr.js`. The room was not touched: it is the version it was.
+
+- `/`, `?deck=1`, `?marble=1`, the script and the wooden pieces' manifest answer 200. `reports/`,
+  `research_notes/`, `ui.html`, `edit.html`, `docs/` and `courses/grand.json` answer 404.
+- On the site, in Chrome: a field of one reads "1 marble" and `?engine=toString` is `compat`;
+  Raft Rush with 60 held its clock at 0:34.3 with three rafts on the podium; a relay of twelve
+  ended with no. 12, no. 10 and no. 11 on the podium, three teams; twelve on `grand`, seed
+  `wall`, all came home with no reset, the first at 49.7 s, as on this machine. No error in the
+  console. The wooden pieces are on (`ui: wood`).
+
+**Not verified:**
+- **Nobody has watched it.** One still was looked at, of the leaders on a sweeper.
+- On the site: the chat box, the vote board, the regatta. They were tried on this machine.
+- The Deck's buttons and the lobby's length on the site work for a Stage in the same browser
+  only. Through the room they wait for the room to be given the change, which is Joel's word
+  and his terminal.
+- The Chrome tab was not in front for the whole of the `grand` race, so what its cameras saw
+  was not counted there.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
