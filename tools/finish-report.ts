@@ -12,7 +12,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
-import { buildScenario, type ScenarioName } from '../src/core/scenarios.ts';
+import { buildScenario, SCENARIOS, type ScenarioName } from '../src/core/scenarios.ts';
 import { standRows } from '../src/core/stands.ts';
 import { TUNING } from '../src/core/tuning.ts';
 import { loadRapier, Race } from '../src/core/world.ts';
@@ -32,6 +32,10 @@ const r2 = (n: number): number => Math.round(n * 100) / 100;
 const r3 = (n: number): number => Math.round(n * 1000) / 1000;
 
 const R = await loadRapier('simd');
+if (!saved && !(SCENARIOS as string[]).includes(scenario)) {
+  console.error(`There is no scenario "${scenario}". There are: ${SCENARIOS.join(', ')}.`);
+  process.exit(1);
+}
 const track = saved ? courseTrack(saved) : buildScenario(scenario as ScenarioName);
 console.log(`${scenario}: ${r1(track.length)} units long, ${marbles} marbles; a win by under ${TUNING.photoFinishSeconds} s is a photo finish`);
 for (const warning of track.warnings) console.log(`RULE ${warning}`);

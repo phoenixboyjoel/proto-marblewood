@@ -27,7 +27,7 @@ import { writeFileSync } from 'node:fs';
 import { EventBots } from '../src/core/bots.ts';
 import { EVENTS, type EventName } from '../src/core/events.ts';
 import { rankCorrelation } from '../src/core/measure.ts';
-import { buildScenario, type ScenarioName } from '../src/core/scenarios.ts';
+import { buildScenario, SCENARIOS, type ScenarioName } from '../src/core/scenarios.ts';
 import { TUNING } from '../src/core/tuning.ts';
 import { loadRapier, Race } from '../src/core/world.ts';
 import { courseTrack } from './course-file.ts';
@@ -49,6 +49,10 @@ const r1 = (n: number): number => Math.round(n * 10) / 10;
 const r2 = (n: number): number => Math.round(n * 100) / 100;
 
 const R = await loadRapier('simd');
+if (!saved && !(SCENARIOS as string[]).includes(scenario)) {
+  console.error(`There is no scenario "${scenario}". There are: ${SCENARIOS.join(', ')}.`);
+  process.exit(1);
+}
 const track = saved ? courseTrack(saved) : buildScenario(scenario as ScenarioName);
 console.log(`${scenario}: ${r1(track.length)} units long${eventKinds.length > 0 ? `, events: ${eventKinds.join(', ')}` : ''}${catchUp > 0 ? `, catch-up: ${catchUp}` : ''}`);
 
