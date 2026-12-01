@@ -644,6 +644,15 @@ export const TUNING = {
   /** No gain for this long resets the marble. */
   noProgressSeconds: 4,
   /**
+   * A marble thrown back this far from the furthest it had got has this long, not
+   * noProgressSeconds, to get past that point again. A marble running free meets a peg at eight
+   * units a second, where a crowd queues, and is thrown two or three units back up a shallow
+   * floor; coming back takes it four to six seconds, and it was sent to its checkpoint while it
+   * was still rolling: once a race of twelve on `grand`.
+   */
+  knockedBack: 1,
+  knockedSeconds: 8,
+  /**
    * No gain for this long and the marble gets a shake, repeated every nudgeEverySeconds. A field
    * squeezed into a narrow trough arches like sand in a funnel and never clears on its own.
    */

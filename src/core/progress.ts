@@ -17,6 +17,12 @@ export interface MarbleState {
   checkpoint: number;
   airTicks: number;
   noGainTicks: number;
+  /**
+   * Whether, since it last gained, the marble has been thrown back along the track: a marble
+   * that met a peg at speed, not one that has stopped. It is given longer to come back
+   * (`knockedSeconds`) before it is called stuck.
+   */
+  knocked: boolean;
   hoverTicks: number;
   finishedTick: number;
   resets: number;
@@ -44,6 +50,7 @@ export function newMarbleState(track: Track): MarbleState {
     checkpoint: 0,
     airTicks: 0,
     noGainTicks: 0,
+    knocked: false,
     hoverTicks: 0,
     finishedTick: -1,
     resets: 0,
@@ -176,7 +183,7 @@ export function updateProgress(
   }
   if (pos[1] < track.killY) return 'kill';
 
-  const limit = TUNING.noProgressSeconds * TUNING.simHz;
+  const limit = (st.knocked ? TUNING.knockedSeconds : TUNING.noProgressSeconds) * TUNING.simHz;
   const match = touching ? matchSample(track, pos, vel, st) : -1;
   if (match < 0) {
     st.airTicks++;
@@ -206,11 +213,13 @@ export function updateProgress(
   if (s.remaining < st.best - TUNING.gainEpsilon) {
     st.best = s.remaining;
     st.noGainTicks = 0;
+    st.knocked = false;
     st.checkpoint = s.checkpoint;
   } else {
     st.noGainTicks++;
+    if (!st.knocked && s.remaining > st.best + TUNING.knockedBack) st.knocked = true;
   }
-  return st.noGainTicks > limit ? 'stuck' : 'none';
+  return st.noGainTicks > (st.knocked ? TUNING.knockedSeconds : TUNING.noProgressSeconds) * TUNING.simHz ? 'stuck' : 'none';
 }
 
 /**
@@ -227,6 +236,7 @@ export function applyReset(track: Track, st: MarbleState, reason: ResetReason, s
   st.best = cp.remaining;
   st.airTicks = 0;
   st.noGainTicks = 0;
+  st.knocked = false;
   st.hoverTicks = Math.round(TUNING.hoverSeconds * TUNING.simHz);
   st.resets++;
   st.lastReset = reason;
