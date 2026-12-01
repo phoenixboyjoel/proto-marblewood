@@ -5105,6 +5105,103 @@ the page's script is `index-DTmTyffr.js`. The room was not touched: it is the ve
 - The Chrome tab was not in front for the whole of the `grand` race, so what its cameras saw
   was not counted there.
 
+## The taller hairpin wall in the other courses that needed it (2026-12-01)
+
+Joel said to put it in the others. Twelve courses besides `grand` have a balcony, not the five
+named when he was asked. The wall went into the five where marbles fell at the hairpin: `climb`
+and `river` (built in, `src/core/courses.ts`), `timber`, `climb-release` and `river-release`.
+The other seven were raced and nothing fell at theirs, so they are as they were.
+
+**The wall alone**: the same code and the same seeds (`report-N`), with the wall and without.
+
+| | Twelve, eight races: falls at the hairpin | All resets | 300, two races: falls at the hairpin | All resets |
+|---|---|---|---|---|
+| `climb` | 1, then 0 | 1, then 0 | 12, then 0 | 18, then 2 |
+| `river` | 5, then 0 | 5, then 0 | 2 and one stuck, then 0 | 5, then 3 |
+| `timber` | 5, then 0 | 8, then 1 | 1, then 0 | 13, then 11 |
+| `climb-release` | 5, then 0 | 5, then 0 | 12, then 1 | 22, then 5 |
+| `river-release` | 5, then 0 | 5, then 0 | 7, then 0 | 16, then 11 |
+
+| Means | Twelve: first home | Last home | 300: first home | Ninety in a hundred home |
+|---|---|---|---|---|
+| `climb` | 50.5, then 51.6 s | 65.3, then 64.5 s | 63.0, then 63.4 s | 96.2, then 94.5 s |
+| `river` | 48.7, then 49.2 | 61.7, then 60.2 | 58.9, then 57.4 | 96.8, then 95.7 |
+| `timber` | 67.7, then 67.8 | 79.1, then 79.1 | 91.9, then 91.6 | 115.8, then 115.8 |
+| `climb-release` | 65.9, then 64.1 | 76.7, then 75.7 | 96.3, then 94.9 | 117.0, then 116.7 |
+| `river-release` | 65.2, then 60.6 | 73.4, then 70.4 | 94.5, then 95.3 | 120.6, then 121.4 |
+
+Nobody of twelve was left unfinished either way, and no course has a `RULE` line. On `timber`
+the two falls of twelve from the upper deck went with the hairpin's; one fall at the cascade is
+left. A race does not come out the same with the wall even where nobody fell: the first three
+home are different marbles in every race tried.
+
+**Not home when the race was called** (rule 14), 300 marbles: on `climb`, five races, 13
+without the wall and 8 with; on `river`, two races, 30 and 34; nobody on the other three.
+
+**The balcony's skip.** The wall alone, 300 marbles: on `climb`, five races, 8.4 marbles a race
+took a skip without the wall and 13.8 with it; on `climb-release`, five races, 13.4 and 13.8;
+on `timber`, two races, 32.5 and 31.5. On `climb` about as many more skip as used to fall at
+the hairpin (six a race). Where they go over was not traced. The new recorded files show fewer
+skippers than the files they replace (`climb` 11.9 a race against 18.5, `climb-release` 13.8
+against 21.2): that is whatever else changed since those were made, not the wall.
+
+**The seven left as they are** (`wide`, `water`, `batches`, `slides`, `torrent`, `wide-release`,
+`water-release`): twelve marbles, eight races each, were not reset once on any of them. 300, two
+races each: no fall at a hairpin; resets elsewhere 1, 3, 2, 7, 7, 7 and 12 (six of `slides`'
+seven from the upper deck, which is the balcony's risk and not the hairpin).
+
+**On the Stage**, seed `wall`, one race each way:
+
+| | Race camera could see the leaders: without the wall | With | A shot was showing the race: without | With |
+|---|---|---|---|---|
+| `climb`, twelve | 153 of 159 looks, 96% | 159 of 162, 98% | 26 of 29 | 25 of 28 |
+| `river`, twelve | 99 of 117, 85% | 112 of 117, 96% | 58 of 58 | 61 of 61 |
+| `timber`, twelve | 145 of 148, 98% | 155 of 163, 95% | 98 of 116, 84% | 88 of 89, 99% |
+| `climb`, 300 | 271 of 278, 97% | 274 of 287, 95% | 57 of 57 | 56 of 56 |
+
+No error on the page in any of them. With the wall, 300 on `climb` were reset twice in that
+race; without it, 16 times.
+
+**The recorded files are of the courses with the wall**: `race-latest-climb.json` and
+`race-latest-river.json` (ten races of 300 each), `race-latest-course-timber.json` (two),
+`race-latest-course-climb-release.json` and `race-latest-course-river-release.json` (five each),
+and the five `story-latest` files (five races each).
+
+| Recorded now, 300 marbles | Races | First home | Ninety in a hundred | Resets a race (was) | Unfinished | Skippers a race | Story: first home, resets a race |
+|---|---|---|---|---|---|---|---|
+| `climb` | 10 | 62.0 s | 94.9 s | 1.1 (3.8) | 0 | 11.9 | 61.9 s, 1.0 |
+| `river` | 10 | 57.8 | 95.6 | 1.9 (8.6) | 0 | 34.1 | 57.3, 1.8 |
+| `timber` | 2 | 91.6 | 115.9 | 5.5 (6.5) | 0 | 31.5 | 92.0, 5.6 |
+| `climb-release` | 5 | 95.6 | 117.2 | 3.8 (7.2) | 0 | 13.8 | 95.5, 3.8 |
+| `river-release` | 5 | 94.0 | 121.1 | 6.8 (9.8) | 0 | 29.0 | 94.0, 6.8 |
+
+The race reports were run twice and came out the same race for race. Order
+settled at the upper deck, the hairpin and the lower deck: `climb` 0.91, 0.92, 0.97; `river`
+0.93, 0.93, 0.96; `timber` 0.70, 0.85, 0.95; `climb-release` 0.43, 0.43, 0.45; `river-release`
+0.54, 0.54, 0.55.
+
+**Step times are not a clean measure today.** At the 99th percentile the new race reports read
+6.9 to 8.7 ms on `climb`, 6.9 to 9.1 on `river`, 10.6 and 10.8 on `timber`, 7.4 to 10.4 on
+`climb-release` and 7.2 to 7.7 on `river-release`. `timber` without the wall, raced in the same
+hour, read 10.4 to 12.9 ms, where a quiet machine gave 8.6 to 8.7 earlier in the day; with the
+wall, 10.8 to 13.5, and one race at 116 ms. No cost of the wall can be told from that.
+
+**The files they replace were older than the wall in more than the wall**: `climb`'s and
+`river`'s race reports were of 2026-11-24, with the shake as it was (rule 31) and the stall rule
+as it was (rule 42). The table above is the wall's doing; the difference between an old file
+and a new one is all three. The other files of these courses (`-cards`, `-events`,
+`-nopickups`, `-wood`, the `finish-latest` and the `story` trials with a tailwind or a push)
+were not made again and are of the courses without the wall. **What is recorded on these five
+before this, from the hairpin on, was raced without it.**
+
+**Not verified:**
+- **Nobody has looked at it.** One still was taken, of 300 on `climb` away from the hairpin.
+- The cameras: one race each way. The differences are within what one race differs from another.
+- Two races of 300 each way for the wall alone, and eight of twelve.
+- What the wall costs a step, if anything: the machine was busy (above).
+- Why more marbles skip on `climb` with the wall.
+- The site has `grand`'s wall and not these.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
