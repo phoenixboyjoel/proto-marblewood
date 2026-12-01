@@ -4599,6 +4599,59 @@ loops.
   made from the newest tick, three ticks ahead of the picture. Not listened to.
 - The room and the Deck are told the race's state from the newest tick, as before.
 
+## The even drawing on the site, and a better way of doing it (2026-11-30)
+
+Joel said to deploy. Built here and sent built, from commit `0b7480d`; the page script was
+`index-ATZqear-.js`. On the site in the same Chrome tab the race from the stand-in chat on
+`wide` counted 16 late ticks, where it had counted 83 to 156; no error in the console.
+
+**A plain race on `grand` there counted 78, so it was timed again here.** With twelve marbles,
+after a race's first second no tick came more than 24 ms after it was due and the picture never
+waited: the count is the stall as a race begins. **With 300 marbles in the same tab it did
+wait, 24% of the time.** There a step takes 5 to 9 ms and the timer still comes every 15.6: the
+ticks came a median 21 ms after they were due, 57 at the 95th percentile and up to 250.
+Thirty-six milliseconds behind the schedule is not behind enough for that, and 60 was not
+either (6% of the time).
+
+**Three ways of playing the same ticks out, worked out from when they arrived** (300 marbles on
+`grand`, the Chrome tab), as a screen showing 60 frames a second would have it and one showing
+144:
+
+| | Frames with the race standing still | Frames at 1.75 times the speed or more | Speed, 5th to 95th percentile |
+|---|---|---|---|
+| As it was, by arrival | 2.4% at 60, 9.0% at 144 | 1.2%, 15.5% | 0.34 to 1.57; 0 to 2.06 |
+| 36 ms behind the schedule | 1.8%, 7.9% | 0.7%, 0.7% | 0.71 to 1.41; 0 to 1.71 |
+| Played out, three behind, six at most | 0.5%, 0.6% | 0.2%, 0.1% | 1 to 1; 1 to 1 |
+
+**What it does now** (rule 40): the picture starts three ticks behind the newest and moves on
+by as long as has gone by, one tick in a tick's time. Come up with the newest, it waits, and is
+that much further behind afterwards, so it finds how far behind the ticks' lateness needs.
+After a stall it is put six behind. No clock is shared with the worker: a tick does not need to
+say when it was due, and that was taken out again.
+
+**Measured as drawn**, the tick being shown at each frame, in the same Chrome tab:
+
+| | The race standing still | Speed, 5th to 95th | Behind the newest tick | Late ticks |
+|---|---|---|---|---|
+| 300 on `grand` | 0.2% of frames | 1 to 1 | 2.8 to 5.9 ticks | 103 |
+| From the chat on `wide` | never | 1 to 1 | 2.7 to 3.6 | 0 |
+
+A late tick is now one that came while the picture was waiting for it. Rafts, the regatta, the
+heats and a plain race of twelve ran without an error in the console; each counted 14 to 35,
+which is the stall as a race begins with four pages racing at once.
+
+**Not verified:**
+- **Nobody has watched it.** All of this is worked out from when ticks came and which was being
+  shown; no jump was seen before and no smoothness after.
+- A window in front on a desktop, where the timer is fine: it should look as it did, three
+  ticks later. Not looked at.
+- OBS, and a laptop on its battery: as in the entry above.
+- What it is behind by never shrinks in a race: after one long stall the picture is six ticks,
+  71 ms, behind until the race ends. The sound is made from the newest tick, so it leads the
+  picture by that. Not listened to.
+- The stall as a race begins, a tenth of a second or more, is under the opening shot. Where it
+  comes from was not looked for.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

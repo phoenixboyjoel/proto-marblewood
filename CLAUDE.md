@@ -351,19 +351,22 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     that should be cut is marked with `cuttable` when it is added to `solid`. Picking another
     side when something stood in front was tried first and did little: it comes and goes as the
     camera travels. `?cutaway=0` draws everything, as before.
-40. **The Stage draws the race by the simulation's schedule, a little behind it, and not by when
-    a tick arrived** (`recent` and `frame` in `main.ts`, `at` on a tick in `worker.ts`,
-    `showBehindMs` in `tuning.ts`). A tick is 11.8 ms at the Stage's pace. A browser's timer,
-    where it is not being kept fine (a window behind another, a laptop on its battery), comes
-    round every 15.6 ms, so the worker wakes late and sends ticks in ones and twos. Drawn
-    between the last two to arrive, the field jumped a tick's distance twenty times a second
-    there. Each tick now says when it was due, and the picture is the race as it stood 36 ms
-    before now by that clock, between the two ticks that moment falls between. **A late tick
-    (`stats().lateTicks`) is one that came after the picture had got to it and had to wait**,
-    which is what a viewer would see; it used to count any tick more than half a tick after the
-    one before. What else a tick carries (gates, effects, the leaders, the standings) is the
-    newest's, three ticks ahead of the marbles drawn. A new loop that sends ticks gives each
-    its `at`.
+40. **The Stage plays the race out from the ticks it has, one tick in a tick's time, a few
+    behind the newest** (`recent`, `playing` and `frame` in `main.ts`, `play` in `tuning.ts`). It
+    does not draw by when a tick arrived. A tick is 11.8 ms at the Stage's pace. A browser's
+    timer, where it is not being kept fine (a window behind another, a laptop on its battery),
+    comes round every 15.6 ms, so the worker wakes late and sends ticks in ones and twos; with
+    300 marbles they come up to a quarter of a second late. Drawn between the last two to
+    arrive, the field jumped a tick's distance twenty times a second there. Now the picture
+    starts three ticks behind the newest and moves on by as long as has gone by. **When it
+    catches the newest up it waits, and is that much further behind from then on**, so what it
+    is behind by settles at whatever the ticks' lateness needs; after a stall it is never more
+    than six behind. Drawn a fixed 36 ms behind the simulation's own schedule, tried first, the
+    picture stood waiting a quarter of the time with 300. **A late tick (`stats().lateTicks`)
+    is one that came while the picture was waiting for it**, which is what a viewer would see;
+    it used to count any tick more than half a tick after the one before. What else a tick
+    carries (gates, effects, the leaders, the standings) is the newest's, three to six ticks
+    ahead of the marbles drawn.
 
 ## Commands
 
