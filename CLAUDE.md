@@ -336,10 +336,13 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     over to the pack's distance by degrees, and a field of 300 is as it was. `?near=0` is the
     camera as it was.
 39. **Stood near a small field, the race camera leaves out the scenery close in front of it**
-    (`cutAway` and `cuttable` in `stage.ts`, `cameraNear` in `tuning.ts`). It goes by supports
-    and under decks, and what is a few units off is a third of the picture wide: at its worst
-    the whole picture was the back of a wall. The course and the kit are not drawn within 3.6
-    units of it, by one clipping plane on their materials. **The marbles are always drawn**: as
+    (`cutAway`, `cutFor` and `cuttable` in `stage.ts`, `cameraNear` in `tuning.ts`). It goes by
+    supports and under decks, and what is a few units off is a third of the picture wide: at its
+    worst the whole picture was the back of a wall. The course and the kit are not drawn within
+    3.6 units of it, by one clipping plane on their materials, **and not within 6 unless a
+    marble in the picture is within two units of where that would cut**: at 3.6 alone a support
+    just past the cut stood in the middle of the picture, and at 6 always a marble had nothing
+    under it in a tenth to a quarter of looks. **The marbles are always drawn**: as
     the camera's own near distance, the cut took marbles out of the picture, 68 at once with
     300. **It is a distance, not a share of how far off the camera stands, and it is for a small
     field only**: back from a pack a share cut out a deck with a hundred marbles on it, and the

@@ -4466,6 +4466,68 @@ just moved and is holding its place for three seconds.
 - Fields of 17 to 63, where the cut is part of the way out.
 - A weaker machine; a card that handles a clipping plane differently.
 
+## The cutaway on the site, and why it was made to reach further (2026-11-30)
+
+Joel said to deploy. Built here and sent built, from commit `f3c74da`; the page script was
+`index-BhRSgF9m.js`. Checked on the site: two races, no error in the console, a frame drawn in
+1.5 to 1.9 ms at the 95th percentile.
+
+**And in a still of the second, from the stand-in chat on `wide`, a support stood in the middle
+of the picture in front of the leaders**, a fifth of the picture wide: the fault the cutaway was
+for, with the cutaway on. From its width it was about four units from the camera, just past a
+cut at 3.6.
+
+**Counted again**, this time what is left in the middle of the picture (its centre quarter) as
+well as in the whole, for a cut at several distances, in one race each. Share of looks with 15%
+or more covered:
+
+| 12 marbles | Whole picture: no cut | At 3.6 | Middle: no cut | At 3.6 | At 4.7 | At 6 |
+|---|---|---|---|---|---|---|
+| `grand` | 9% | 2% | 11% | 6% | 3% | 1% |
+| `wide` | 3% | 2% | 5% | 4% | 3% | 1% |
+| `timber` | 3% | 0% | 3% | 2% | 1% | 0% |
+| `wide`, from the chat | 8% | 3% | 8% | 6% | 3% | 0% |
+
+A cut at 3.6 clears the picture as a whole and leaves most of what is in the middle of it. A
+cut at 6 clears the middle, but a marble is then inside the cut, with nothing drawn under it, in
+9 to 27% of looks (0 to 4% at 3.6, 3 to 5% at 4.7): the first of the field comes towards the
+camera.
+
+**What it does now:** never less than 3.6; as far as 6 when no marble in the picture is within
+two units of where that would cut (`cutFor`). It is at the full 6 in half to two thirds of
+looks, 5.2 to 5.4 on average.
+
+| 12 marbles | Whole picture, 15% covered: no cut | Now | Middle, 15% covered: no cut | Now | A marble inside the cut |
+|---|---|---|---|---|---|
+| `grand` | 8% | 1% | 11% | 4% | 3% of looks, 4 at most |
+| `wide` | 3% | 2% | 5% | 3% | never |
+| `stunt` | 2% | 0% | 4% | 0% | never |
+| `timber` | 0% | 0% | 0% | 0% | never |
+| `wide`, from the chat | 10% | 1% | 13% | 3% | never |
+
+A quarter of the whole picture covered: in no look on any of them. In stills of the race from
+the chat on `wide` at the moment that failed on the site, the leaders are in plain sight.
+
+**Tried and not kept:** a cut of 6 that comes in for a marble with no least distance. It was
+under 3.6 in 9 to 21% of looks, and a quarter of the picture was covered again in up to 5%.
+
+A field of 300 is still never cut; a field of 30 is cut to 4.25 at most. No error in the
+console in races of 12, 30 and 300.
+
+**Sent to the site again the same evening**, on the same word from Joel: built from `c911c8b`,
+the page script `index-uOQAyGjo.js`; the room not deployed. In four stills of the race from the
+chat on `wide` there, at and after the moment that had failed, the leaders are in plain sight.
+In the last a support a tenth of the picture wide stands beside the leader, past the cut. No
+error in the console; a frame drawn in 1.7 ms at the 95th percentile.
+
+**Not verified:**
+- **Nobody has watched it.** The cut now moves in and out as marbles come near the camera, so
+  scenery at its edge comes and goes; whether that shows was not seen in a still.
+- One race a course for each count; the runs differ by several points.
+- The chat races counted about a hundred late ticks in Chrome, on the site and here, with the
+  cutaway and before it; the same races in the app's own browser count about ten. Not found.
+- The rest of what the entry above lists.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
