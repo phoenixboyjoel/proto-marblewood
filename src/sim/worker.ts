@@ -130,12 +130,6 @@ export interface ReadyMessage {
 export interface TickMessage {
   type: 'tick';
   tick: number;
-  /**
-   * When this tick was due, in milliseconds on the clock the page shares (`performance.timeOrigin`
-   * and `performance.now()` together). The page draws the race by this and not by when a tick
-   * reached it: where the browser's timer is coarse, two come at once.
-   */
-  at: number;
   stepMs: number;
   positions: Float32Array;
   rotations: Float32Array;
@@ -221,7 +215,6 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
         const t0 = performance.now();
         sim.step();
         const stepMs = performance.now() - t0;
-        const at = performance.timeOrigin + due;
         due += tickMs;
         steps++;
         const positions = new Float32Array(marbles * 3);
@@ -242,7 +235,6 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
         const out: TickMessage = {
           type: 'tick',
           tick: sim.tick,
-          at,
           stepMs,
           positions,
           rotations,
@@ -288,7 +280,6 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
         const t0 = performance.now();
         sim.step();
         const stepMs = performance.now() - t0;
-        const at = performance.timeOrigin + due;
         due += tickMs;
         steps++;
         const positions = new Float32Array(msg.count * 3);
@@ -301,7 +292,6 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
         const out: TickMessage = {
           type: 'tick',
           tick: sim.tick,
-          at,
           stepMs,
           positions,
           rotations,
@@ -376,7 +366,6 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
       if (format) format.step();
       else single!.step();
       const stepMs = performance.now() - t0;
-      const at = performance.timeOrigin + next;
       next += tickMs;
       steps++;
       const race = format ? format.race : single!;
@@ -452,7 +441,6 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
       const out: TickMessage = {
         type: 'tick',
         tick: race.tick,
-        at,
         stepMs,
         positions,
         rotations,

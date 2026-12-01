@@ -179,12 +179,17 @@ fit();
 /** How many marbles are in the race being run. With a chat it is however many joined. */
 let field = count;
 /**
- * The last few ticks, the oldest first. The race is drawn as it stood `showBehindMs` ago by the
- * simulation's own schedule, between the two ticks that moment falls between, and not by when a
- * tick happened to arrive: where the browser's timer is coarser than a tick they come two at a
- * time, and drawn by arrival the field jumped a tick's distance twenty times a second.
+ * The last few ticks, the oldest first, and how many have come this race: the number of the
+ * newest. The race is played out from them at one tick in a tick's time, a few behind the
+ * newest, and not drawn by when each happened to arrive: where the browser's timer is coarser
+ * than a tick they come two at a time, and drawn by arrival the field jumped a tick's distance
+ * twenty times a second.
  */
 const recent: TickMessage[] = [];
+let arrived = 0;
+/** The tick being drawn, as a number that runs on between ticks, and when it was last moved on. Under 0 before a race's first frame. */
+let playing = -1;
+let playedAt = 0;
 let last: TickMessage | null = null;
 /** How the field stood when the simulation last said. Null where it does not say: rafts, boats, an endurance round, a relay. */
 let standing: StandingsMessage | null = null;
@@ -320,10 +325,11 @@ const onMessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage
   if (msg.type === 'photo') showPhoto(msg);
   if (msg.type !== 'tick') return;
   const now = performance.now();
-  // Late is too late to be drawn towards: the picture had come to the tick before it and had to wait.
-  if (last && performance.timeOrigin + now - msg.at > TUNING.showBehindMs - tickMs) lateTicks++;
+  // Late: the picture had caught the newest up, and was waiting for this one when it came.
+  if (playing >= 0 && playing + (now - playedAt) / tickMs >= arrived) lateTicks++;
   recent.push(msg);
-  if (recent.length > 8) recent.shift();
+  if (recent.length > TUNING.play.most + 2) recent.shift();
+  arrived++;
   last = msg;
   ticksSeen++;
   stepTimes.push(msg.stepMs);
@@ -342,6 +348,8 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   hideStandings();
   hidePodium();
   recent.length = 0;
+  arrived = 0;
+  playing = -1;
   board.el.hidden = true;
   hidePhoto();
   results.hidden = true;
@@ -521,14 +529,20 @@ const frame = (now: number): void => {
   if (!board.el.hidden && now > boardUntil) board.el.hidden = true;
   if (photoUntil > 0 && now > photoUntil) hidePhoto();
   if (last) {
-    // The two ticks the moment being drawn falls between. Before the oldest kept, the oldest;
-    // past the newest, the newest, and the picture waits there for the next.
-    const wanted = performance.timeOrigin + now - TUNING.showBehindMs;
-    let k = recent.length - 1;
-    while (k > 0 && recent[k].at > wanted) k--;
-    const from = recent[Math.min(k, Math.max(0, recent.length - 2))];
-    const to = recent[Math.min(k + 1, recent.length - 1)];
-    const alpha = to.at > from.at ? Math.max(0, Math.min(1, (wanted - from.at) / (to.at - from.at))) : 1;
+    // Played on by as long as has gone by: a tick in a tick's time. It starts `behind` the newest.
+    // Come up with the newest, it waits there, and is that much further behind from then on:
+    // what it is behind by grows to whatever the ticks' lateness needs. More than `most` behind,
+    // after a stall, it is put at `most`.
+    playing = playing < 0 ? arrived - TUNING.play.behind : playing + (now - playedAt) / tickMs;
+    playedAt = now;
+    playing = Math.max(arrived - TUNING.play.most, Math.min(arrived, playing));
+    // The two ticks it falls between, of those kept.
+    const oldest = arrived - (recent.length - 1);
+    const along = Math.max(0, playing - oldest);
+    const k = Math.max(0, Math.min(recent.length - 2, Math.floor(along)));
+    const from = recent[k];
+    const to = recent[Math.min(recent.length - 1, k + 1)];
+    const alpha = Math.max(0, Math.min(1, along - k));
     stage.setGates(last.gateOpen);
     stage.setMovers(from.movers, to.movers, alpha);
     stage.setRafts(from.rafts, to.rafts, alpha, scenario === 'regatta' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta');

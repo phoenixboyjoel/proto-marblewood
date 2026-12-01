@@ -140,13 +140,14 @@ export const TUNING = {
   /** A floor goes from flat to dished, and back, over this much track. */
   dishEase: 2,
   /**
-   * How far behind the simulation's schedule the Stage draws the race, in milliseconds. A tick is
+   * The Stage plays the race out from the ticks it has, one tick in a tick's time. It starts
+   * `behind` the newest, in ticks, and after a stall is never more than `most` behind. A tick is
    * 11.8 ms at the Stage's pace and a browser's timer, where it is not being kept fine (a window
    * behind another, a laptop on its battery), comes round every 15.6: the ticks then arrive in
-   * ones and twos. Three ticks behind, one was not there when it was wanted in under 1% of the
-   * time; two behind, in 5%. A viewer is seconds behind already.
+   * ones and twos, and with 300 marbles up to a quarter of a second late. A viewer is seconds
+   * behind already.
    */
-  showBehindMs: 36,
+  play: { behind: 3, most: 6 },
   /** The Stage's camera holds on the whole course for this long as a race begins, then takes this long to come down to the leaders. */
   cameraOpenSeconds: 2.5,
   cameraDescendSeconds: 3,
