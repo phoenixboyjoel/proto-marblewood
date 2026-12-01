@@ -4391,6 +4391,81 @@ Checked on https://marblewood-proto.vercel.app:
 - Three races were run there, all on `wide`.
 - The Deck against the live room with this build.
 
+## The race camera behind a support (2026-11-30)
+
+Seen on the site in one still: the race camera, stood nearer for a small field, with a support a
+third of the picture wide in front of the leaders.
+
+**Counted first.** Ten times a second with the race camera up and twelve marbles: 84 lines
+through the picture, and the share of them that meet the course or the kit within six tenths of
+the way to what the camera looks at. And lines to the top and to the middle of each marble it
+goes with. Shots off, seed `sa`.
+
+| 12 marbles | A quarter of the picture covered: old camera | Nearer camera | Leaders' tops in sight | Their middles |
+|---|---|---|---|---|
+| `grand` | 1% of looks | 8% | 83% | 77% |
+| `wide` | 2% | 6% | 86% | 80% |
+| `stunt` | 0% | 0% | 79% | 64% |
+| `timber` | 0% | 2% | 85% | 82% |
+
+So it is a cost of standing nearer. Four tenths of the picture or more: never with the old
+camera, 4% and 2% on `grand` and `wide` with the nearer one.
+
+**Tried first, and not kept: picking another side.** The camera counted what stood in front of
+each place it might stand and took it off what the place was worth. 8% became 6% on `grand` and
+6% became 5% on `wide`. What covers the picture comes and goes as the camera travels, and when
+it stays (once for 2.6 s on `grand`, twice for under a second on `wide`) the camera has usually
+just moved and is holding its place for three seconds.
+
+**What it does now** (rule 39): **the scenery close in front of the race camera is not drawn.**
+
+- **As the camera's near distance, a share of how far off it stands** (0.45, 0.35, 0.25 tried):
+  a quarter of the picture covered in no look at any of them. But back from a pack of 300 the
+  cut was 8.7 units out, and on `grand` it took marbles out of the picture in 6% of looks, 115
+  at once.
+- **As a fixed 3.6 units**: still 68 marbles at once with 300, and one or two with twelve.
+- **As a clipping plane on the course's and the kit's materials, 3.6 units out, for a small
+  field only.** Kept. The marbles are always drawn; a field of 300 is never cut (the cut stayed
+  at nothing through a race of 300 on `grand`).
+
+| 12 marbles | A quarter of the picture covered: before | Now | 15% covered: before | Now |
+|---|---|---|---|---|
+| `grand` | 8% | 0% | 11% | 2% |
+| `wide` | 6% | 0% | 11% | 2% |
+| `stunt` | 0% | 0% | 1% | 0% |
+| `timber` | 2% | 0% | 3% | 0% |
+
+- **In two pairs of stills on `grand`**, the same moment drawn both ways: one where the picture
+  was 99% the back of a wall and is now the leader on the track; one where a support had the
+  left half of the picture and is gone.
+- The leaders are in sight a little more on `wide` (tops 93%, middles 89%, in three runs; 86
+  and 80 before) and no less elsewhere. The counts move by five points between runs.
+- A frame still draws in 1 to 2 ms at the 95th percentile. No error in the console in races of
+  12 and 300, with the shots on, and one from the stand-in chat with the photo.
+
+**Still wrong:**
+- **A marble inside the cut is drawn without what it stands on.** One to four marbles were
+  within 3.6 units of the camera in 3% of looks on `grand` and 1% on `timber`; never on `wide`
+  or `stunt`. Not seen in a still.
+- **Something cut through shows its cut edge**, and nothing inside it: seen at the foot of one
+  still of a spiral, as a slab ending in the air.
+- **A marble behind a wall with only its top showing still counts as seen**: the leaders'
+  middles are in sight 4 to 8 points less often than their tops. Not changed.
+- The 156 late ticks counted on the site in a race from the stand-in chat: the same race here
+  counted 8. Not found, and not the camera.
+
+**Not verified:**
+- **Nobody has watched it.** Scenery leaving the picture as the camera goes by it may read as a
+  fault of its own; the stills cannot say. `?cutaway=0` draws everything.
+- One race a course for most counts, on four courses; the release courses, `torrent`, `slides`,
+  `machines` and the formats not run.
+- Water, moving pieces and gate bars are not marked to be cut, and whether one of them ever
+  stands that close was not looked for. Kit models whose material is shared with something
+  not meant to be cut would have that cut too; none was seen.
+- The viewer's own marble being followed, where the camera stands nearer still.
+- Fields of 17 to 63, where the cut is part of the way out.
+- A weaker machine; a card that handles a clipping plane differently.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
