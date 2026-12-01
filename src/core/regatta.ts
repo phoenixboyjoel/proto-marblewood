@@ -242,6 +242,13 @@ export class Regatta {
     this.read();
   }
 
+  /** Whether the race is over, as a marble race has it: every boat is home, or the time after the first one home has run out. */
+  ended(): boolean {
+    if (this.finishOrder.length >= this.count) return true;
+    if (this.finishOrder.length === 0) return false;
+    return this.tick >= this.finishedTick[this.finishOrder[0]] + TUNING.raceEndSeconds * TUNING.simHz;
+  }
+
   /** Boat indices, leader first: those home in order, then by buoys rounded and distance to the next. */
   standings(): number[] {
     const sailing = [];

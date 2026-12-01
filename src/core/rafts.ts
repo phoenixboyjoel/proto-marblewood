@@ -204,6 +204,16 @@ export class RaftRun {
     this.read();
   }
 
+  /**
+   * Whether the race is over, as a marble race has it: every raft is home, or the time after the
+   * first one home has run out. (`over` in here is a raft that has gone over.)
+   */
+  ended(): boolean {
+    if (this.finishOrder.length >= this.count) return true;
+    if (this.finishOrder.length === 0) return false;
+    return this.tick >= this.finishedTick[this.finishOrder[0]] + TUNING.raceEndSeconds * TUNING.simHz;
+  }
+
   /** The place each marble finishes in: its raft's. Marbles on a raft not yet home come after, by distance left. */
   marblePlaces(): number[] {
     const afloat = [];

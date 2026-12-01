@@ -170,7 +170,7 @@ export interface TickMessage {
   podium: number[];
   /** Where the watched marble stands, from 1, and whether it is home. Null when none is watched. */
   watched: { place: number; home: boolean } | null;
-  /** Whether the race is over (`Race.over`), or the whole session in a format. Never in a raft race or a regatta. */
+  /** Whether the race is over (`Race.over`, and `ended` of a raft race or a regatta), or the whole session in a format. */
   over: boolean;
 }
 
@@ -256,7 +256,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           wind: null,
           podium: sim.finishOrder.slice(0, 3),
           watched: null,
-          over: false,
+          over: sim.ended(),
         };
         ctx.postMessage(out, [positions.buffer, rotations.buffer, rafts.buffer]);
       }
@@ -316,7 +316,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           wind: Math.round((sim.wind * 180) / Math.PI),
           podium: sim.finishOrder.slice(0, 3),
           watched: null,
-          over: false,
+          over: sim.ended(),
         };
         ctx.postMessage(out, [positions.buffer, rotations.buffer, rafts.buffer]);
       }
