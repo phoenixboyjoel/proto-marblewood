@@ -402,9 +402,10 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     sent it to its checkpoint while it was rolling. One thrown a unit back has eight seconds, not
     four. A marble that has only stopped still has four, and a race with no marble thrown back
     comes out as it did before. **A balcony's hairpin can have a taller outside wall**
-    (`turnWall`, `balconyTurnWall`): a free marble goes up the usual one and over. No course has
-    it yet; `docs/spikes/trials/grand-twelve.json` is `grand` with it. Felt before the place did
-    less: a fast marble is in the air over the patch.
+    (`turnWall`, `balconyTurnWall`): a free marble goes up the usual one and over. `grand` has
+    it (Joel, 2026-12-01): twelve are not reset there at all, and 300 race as they did. The
+    other balcony courses do not have it. Felt before the place did less: a fast marble is in
+    the air over the patch.
 
 ## Commands
 

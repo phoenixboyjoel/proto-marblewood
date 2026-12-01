@@ -5045,6 +5045,44 @@ want it too. That is Joel's to say.
   line printed twice, and no check for rule 16.
 - OBS, a phone, a weaker machine, sound, the frame rate, saving in the editor, a real chat.
 
+## The taller hairpin wall in `grand` (2026-12-01)
+
+Joel said to put it in. `courses/grand.json` has `turnWall: 1.6` on its balcony, and the trial
+copy is gone: the course is the trial that was kept.
+
+| `grand` | Before | With the wall |
+|---|---|---|
+| Twelve marbles, eight races: resets | 19 before the stall rule, 8 after it, all falls at the hairpin | 0 |
+| First home, last home (means) | 68.3 s, 83.8 s | 66.7 s, 83.2 s |
+| Unfinished, `RULE` lines | 0, none | 0, none |
+| 300 marbles, two races: resets | 2 and 6 | 3 and 6 |
+| First home | 92.6 and 93.3 s | 90.8 and 93.2 s |
+| Ninety in a hundred home | 117.6 and 119.8 s | 117.9 and 120.6 s |
+| Unfinished | 0 | 0 |
+| Order settled at the board, the hairpin, the lower deck | 0.50, 0.88, 0.96 | 0.52, 0.89, 0.96 |
+| Start order kept to the finish | 0.03 and 0.15 | 0.12 and 0.11 |
+| Steps, 99th percentile | 8.5 and 6.9 ms | 8.1 and 8.5 ms |
+| 300 marbles, five races (`npm run story`): first home | 90.1 s | 91.5 s |
+| Resets a race | 6.8 | 5.2 |
+| Third and tenth behind the winner | 1.51 and 3.2 s | 0.71 and 2.2 s |
+
+On the Stage, twelve marbles, seed `wall`: the race camera could see the leaders in 139 of 154
+looks (90%), against 130 of 146 (89%) without the wall; a showpiece's shot was showing the race
+in 106 of 123 looks (86%), against 109 of 126 (87%). No error on the page. The course is drawn
+from the surface the marbles roll on, so the wall that is raced is the wall that is drawn.
+
+`race-latest-course-grand.json` and `story-latest-course-grand.json` are of the course with the
+wall. **What is recorded on `grand` before this, from the hairpin on, was raced without it.**
+
+**Not verified:**
+- **Nobody has looked at it.** The wall is a unit taller round a hairpin a camera passes; the
+  counts say the cameras see as much, not what the wall looks like.
+- Two races of 300 and eight of twelve, one seed on the Stage.
+- The other balcony courses (`climb`, `river`, `timber` and the `-release` copies) have the
+  same fall with twelve, one to three in four races, and do not have the wall. The built-in
+  ones are in code (`src/core/courses.ts`) and what is recorded was measured on them (rule 6).
+- The site has none of today's changes.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
