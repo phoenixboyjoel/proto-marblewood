@@ -154,18 +154,22 @@ export const TUNING = {
    * from `fit` times as far off as just holds it, `orbitRise` degrees above level, and swung
    * `loopSwing` or `corkscrewSwing` degrees from dead ahead towards the side it leaves by. A jump
    * and a gate are seen from `frontAhead` down the track and `frontUp` above, swung `frontSwing`
-   * degrees to a side if the course is in the way. A gate's shot looks `gateBack` behind the bar,
-   * at who is waiting, and is held until the leaders are `gateOn` past it.
+   * degrees to a side if the course is in the way. A gate's shot looks `gateBack` behind the bar
+   * and is held until the leaders are `gateOn` past it. It looked three behind, at who was
+   * waiting: they stood a third of the way down the picture, and all that came after the bar was
+   * at its foot, under the meter. Now it looks at the bar.
    * The angles were found by trying each from six places with a field going through:
    * docs/spikes/RESULTS.md.
    * A shot looks before it goes up and while it is up (`direct` in stage.ts). A marble is shown
    * when it is in the picture, no nearer its edge than `inside` of the way out from the middle,
-   * with nothing of the course in front of it. A shot is showing the race when it shows one of
+   * with nothing of the course in front of it, and no lower than `foot` below the middle: the
+   * vote and the meter stand along the foot, and a shot counted a marble under them as shown.
+   * A shot is showing the race when it shows one of
    * those it is watching, or `few` of the rest of the field, for which it asks about no more
    * than `ask` of them. How often it looks, how long it may show nothing, and how long before it
    * moves again are `cameraSides`'.
    */
-  shots: { lead: 5, tail: 3, seconds: 4, rest: 2.5, longest: 12, gateSeconds: 8, most: 14, fit: 1.05, orbitRise: 15, loopSwing: 55, corkscrewSwing: 30, frontAhead: 11.5, frontUp: 6.5, frontSwing: 35, gateBack: 3, gateOn: 10, inside: 0.9, few: 3, ask: 24 },
+  shots: { lead: 5, tail: 3, seconds: 4, rest: 2.5, longest: 12, gateSeconds: 8, most: 14, fit: 1.05, orbitRise: 15, loopSwing: 55, corkscrewSwing: 30, frontAhead: 11.5, frontUp: 6.5, frontSwing: 35, gateBack: 0, gateOn: 10, inside: 0.9, foot: 0.6, few: 3, ask: 24 },
   /** Splash pool: depth at the deepest, and the slow current that keeps it draining. */
   poolDepth: 0.6,
   poolFlow: 2.5,

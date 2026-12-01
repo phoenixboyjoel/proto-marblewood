@@ -1017,8 +1017,8 @@ export class Stage {
 
   /**
    * What a still camera shows of the race: nothing, or more the more of those being watched it
-   * shows. A marble is shown when it is in the picture, not at the very edge of it, with nothing
-   * in the way. One of those watched is enough; with none of them, a few of the rest of the
+   * shows. A marble is shown when it is in the picture, not at the very edge of it nor at its
+   * foot, with nothing in the way. One of those watched is enough; with none of them, a few of the rest of the
    * field are, since a shot of a gate the leaders have gone through is still a shot of the race
    * while the field comes through behind them. The race camera is always looking at those it
    * follows and need only ask what is in the way (`seen`); a shot looks at its showpiece, and
@@ -1037,7 +1037,8 @@ export class Stage {
     probe.updateMatrixWorld();
     const inPicture = (i: number): boolean => {
       const p = this.rayFrom.fromArray(this.drawn, i * 3).project(probe);
-      return Math.abs(p.x) <= S.inside && Math.abs(p.y) <= S.inside && Math.abs(p.z) <= 1;
+      // Not at the foot: the vote and the meter stand there, and a marble that low in a shot from in front is on its way out under the camera.
+      return Math.abs(p.x) <= S.inside && p.y <= S.inside && p.y >= -S.foot && Math.abs(p.z) <= 1;
     };
     let own = 0;
     for (const i of watched) if (inPicture(i) && this.clearTo(from, i)) own++;
