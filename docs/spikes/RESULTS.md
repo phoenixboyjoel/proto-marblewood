@@ -4826,6 +4826,68 @@ names stand at the edge of the spiral and the marbles are not to be seen. They l
 its lower turn with the upper turn over them. From above nothing looks under a deck; that is
 the price of keeping to the steep places, and how often it is paid was not counted.
 
+## Marbles under a deck (2026-12-01)
+
+In a still on the site the three leaders' names stood at the edge of a spiral with no marbles
+to be seen: on its lower turn, under the upper one. The steep camera looks over a wall and
+cannot look under a deck.
+
+**Counted**, with the steep camera and the shots off, twelve marbles, seed `sa`: for each of the
+camera's eight places at every look, whether it could see the leaders, and for the place it was
+in, how far above the marble the first thing in the way was (over 1.5 units: a deck above it;
+under: a wall beside it).
+
+| 12 marbles | Leaders in sight | Looks hidden | By a deck above | By a wall | All four steep places blind at once | A low place sees them then |
+|---|---|---|---|---|---|---|
+| `grand` | 93% | 38 | 22 | 16 | 0.2% of looks | all of them |
+| `wide` | 91% | 33 | 9 | 24 | never | |
+| `stunt` | 85% | 40 | 28 | 12 | 4.2% | 45% |
+| `timber` | 92% | 40 | 26 | 14 | 3.5% | 17% |
+
+A deck above is half to two thirds of what still hides them. But some other steep place nearly
+always sees them: it is the camera not having moved yet. Each spell is short, 0.5 to 1.3
+seconds, three or four in a race.
+
+**Ways of choosing, played over the logs** (in sight, cuts):
+
+| | `grand` | `wide` | `stunt` | `timber` |
+|---|---|---|---|---|
+| As now: hidden 0.6 s, then stay 3 s | 94%, 2 | 88%, 3 | 85%, 1 | 92%, 2 |
+| Going low when no steep place sees them | 94%, 2 | 88%, 3 | 85%, 1 | 92%, 2 |
+| Hidden 0.4 s | 93%, 5 | 89%, 3 | 82%, 2 | 93%, 2 |
+| Stay 2 s | 93%, 3 | 88%, 3 | 85%, 1 | 92%, 2 |
+| Hidden 0.2 s, stay 1.5 s | 95%, 9 | 98%, 4 | 89%, 3 | 93%, 4 |
+
+Going low gains nothing. Moving sooner gains a point or loses one. Only moving at once and
+often does better, and on `grand` it cuts nine times for one point. **The camera has no more to
+give here.**
+
+**What was done instead** (rule 41): a marble the course hides is drawn through it, as a flat
+disc in its own colour, for a field of 16 or fewer.
+
+- In two pairs of stills on `stunt`, the same moment with and without: behind the outside wall
+  of a banked turn, four marbles that were not there are; inside a loop's band, five. The
+  marbles in plain sight look the same in both.
+- In a still of the loop's shot in a race from the stand-in chat, which had shown names and no
+  marbles, each name has its disc.
+- First tried 45% paler than the marble's colour: the discs were all nearly white. Kept at 30%.
+- A frame still draws in 1.0 to 1.6 ms at the 95th percentile. Races of 12 (with the photo), 30
+  and 300 ran without an error; 30 and 300 draw no discs.
+
+**Not verified:**
+- **Nobody has watched it, and it is a look.** A marble showing through wood is plain to see
+  and is not how a wooden toy behaves. Whether it reads as help or as a fault is Joel's to say.
+  `?through=0` turns it off.
+- A disc is the marble's first colour only: two marbles that differ in pattern and share that
+  colour look alike while hidden. The name over each is what tells them apart.
+- Where a marble sits in water or touches a wall, whether an edge of its disc shows. Not seen in
+  the stills looked at; not looked for closely.
+- Through a stream: a pale flat disc on dark wood should survive an encode better than most of
+  the picture, and was not tried.
+- Rafts and boats: their marbles are not drawn through anything differently, and those races
+  have more than 16.
+- The viewer's own marble being followed.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
