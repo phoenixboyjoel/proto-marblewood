@@ -5200,7 +5200,39 @@ before this, from the hairpin on, was raced without it.**
 - Two races of 300 each way for the wall alone, and eight of twelve.
 - What the wall costs a step, if anything: the machine was busy (above).
 - Why more marbles skip on `climb` with the wall.
-- The site has `grand`'s wall and not these.
+- The site had `grand`'s wall and not these. It was given them the same day (below).
+
+## The five courses' wall on the site (2026-12-01)
+
+Joel said to deploy. Built from `e955368` and put on https://marblewood-proto.vercel.app by hand;
+the page's script is `index-DFbbj-6_.js`. The room was not touched: it is the version it was.
+
+- `/`, the scripts and the wooden pieces' manifest answer 200. `reports/`, `research_notes/`,
+  `ui.html`, `edit.html`, `docs/`, `CLAUDE.md` and `courses/grand.json` answer 404. The courses
+  the site serves have the wall: four saved ones and the two built in.
+- On the site, in Chrome, twelve marbles, seed `wall`, one race each of `climb`, `river`,
+  `timber`, `climb-release` and `river-release`: all twelve home and no reset in any. No error
+  in the console. The wooden pieces are on (`ui: wood`).
+- 300 on `climb`, seed `wall`: all 300 home, 2 resets, the clock held at 1:11.8. The build
+  before this one (`300e0dc`, still at its own address), raced beside it for the same 50
+  seconds, had 16 resets where this one had 2, as on this machine.
+
+**The machine was busier still** (Unity, two game builds and Roblox Studio running; the
+processors at 91%). The first race of 300 on the site ran at half pace, steps at 13.5 ms in the
+middle and 56 at the 95th percentile. A race in Node at the same moment read 23.9 ms at the 99th
+percentile without the wall and 15.8 with it, where the same races read 10 to 12 an hour before.
+Raced again a few minutes later, the old build and the new one side by side: steps of 6.2 and
+9.4 ms (middle, 95th) on the old, 6.0 and 8.2 on the new, and the same number of ticks in the
+same time. So the slow race was the machine, and nothing here says the wall costs a step.
+
+**Not verified:**
+- **Nobody has watched it.** One still was looked at, of 300 on `climb` before the balcony.
+- The Chrome tab was not in front, so it drew about a frame a second and what the cameras saw
+  was not counted on the site. They were counted on this machine (above).
+- One race a course on the site, one seed.
+- `timber`'s first race on the site read steps of 12.6 ms at the 95th percentile with twelve
+  marbles; raced again it read 1.5. Taken as the machine, not traced.
+- What the wall costs a step on a quiet machine.
 
 ## Not done
 
