@@ -686,6 +686,8 @@ Object.assign(window, {
       shot: stage.shotName,
       // How often the race camera was asked whether it could see the leaders, how often it could, and how often it changed side.
       views: { ...stage.views, shots: { ...stage.views.shots } },
+      // Where the race camera could not see them, as distance round the course, and each shot's own count (rule 35, rule 36).
+      unseen: stage.unseen,
       // What a frame costs to draw, in ms, over the last frames timed. Null unless ?drawtime=1.
       draw: stage.drawTimes.length > 0 ? { p50: pct(stage.drawTimes, 0.5), p95: pct(stage.drawTimes, 0.95), max: Math.max(...stage.drawTimes), frames: stage.drawTimes.length } : null,
       // The same by the graphics card's own clock, where the browser has one.

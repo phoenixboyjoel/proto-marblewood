@@ -80,6 +80,13 @@ export class Stage {
    * shown none of it, and how often one was given up for showing none.
    */
   readonly views = { checks: 0, clear: 0, changes: 0, nowhere: 0, shots: { checks: 0, clear: 0, waited: 0, left: 0 } };
+  /**
+   * Where the looks that saw nothing were, for finding which stretch of a course hides the race:
+   * how far round the course the first of those watched was each time the race camera could not
+   * see them, and which place it stood in; and for each showpiece's shot, how often it was asked
+   * and how often it was showing the race.
+   */
+  readonly unseen = { at: [] as number[], side: [] as number[], shots: {} as Record<string, [number, number]> };
   readonly drawTimes: number[] = [];
   /**
    * The same frames by the graphics card's own clock, where the browser has one: how long the
@@ -1229,6 +1236,11 @@ export class Stage {
       return;
     }
     this.hiddenFor += S.every;
+    if (marbles.length > 0 && this.unseen.at.length < 4000) {
+      const i = marbles[0];
+      this.unseen.at.push(Math.round(this.alongOf(this.drawn[i * 3], this.drawn[i * 3 + 1], this.drawn[i * 3 + 2])));
+      this.unseen.side.push(this.side);
+    }
     if (!this.sides || this.hiddenFor < S.hidden || seconds - this.sideSince < S.hold) return;
     // Not asked again at once, whatever is found: on a stretch hidden from every side the question would be put every time.
     this.hiddenFor = 0;
@@ -1302,8 +1314,11 @@ export class Stage {
       const held = seconds - this.shotSince;
       if (due) {
         this.views.shots.checks++;
+        const tally = (this.unseen.shots[this.shot.name] ??= [0, 0]);
+        tally[0]++;
         if (this.shows(this.shot.from, this.shot.at, watched) > 0) {
           this.views.shots.clear++;
+          tally[1]++;
           this.shotBlind = 0;
         } else this.shotBlind += C.every;
       }
