@@ -194,6 +194,13 @@ export class Race {
   private readonly drainSeconds: number;
   /** The crowd event announced or running now, and every one there has been. */
   event: EventState | null = null;
+  /**
+   * The gate an "open gate" that has been called will lift, or -1. From the call it is the
+   * crowd's: it stays down until the event starts and lifts then. Left to itself it lifted
+   * inside the announcement, and the event came to a gate already up and did nothing: with a
+   * dozen marbles, three calls in four or more on every course with a gate.
+   */
+  private gateCalled = -1;
   readonly eventLog: EventState[] = [];
   private eventsAllowedFrom = 0;
   /** The track's moving pieces that are in this race. */
@@ -798,6 +805,7 @@ export class Race {
     const seconds = name === 'tailwind' ? TUNING.tailwindSeconds : name === 'lowGravity' ? TUNING.lowGravitySeconds : name === 'flood' ? TUNING.floodSeconds : name === 'fans' ? TUNING.fanSeconds : 0;
     const starts = this.tick + Math.round(TUNING.eventAnnounceSeconds * TUNING.simHz);
     this.event = { name, called: this.tick, starts, ends: starts + Math.round(seconds * TUNING.simHz) };
+    if (name === 'openGate') this.gateCalled = this.gateToOpen();
     this.eventLog.push(this.event);
     return true;
   }
@@ -806,6 +814,11 @@ export class Race {
    * The gate the crowd may lift early: one still down with at least half of what it is waiting
    * for already at it. Lifted with nobody there, or with fifteen, the field never regrouped and
    * 90% came home 41 s after the first.
+   *
+   * And not one about to lift by itself. An event is announced before it acts, and a gate that
+   * would be up by then has nothing to gain from the crowd: at the rate marbles have come to it
+   * so far, enough will not be there before the announcement is over, nor its longest wait. A
+   * dozen marbles reach a gate inside two seconds, so for them this is nearly never.
    */
   private gateToOpen(): number {
     let racing = 0;
@@ -815,7 +828,11 @@ export class Race {
       const gate = this.track.gates[g];
       let arrived = 0;
       for (const st of this.states) if (st.finishedTick < 0 && st.sample >= 0 && st.remaining <= gate.remainingBack) arrived++;
-      if (arrived >= racing * gate.share * 0.5) return g;
+      if (arrived < racing * gate.share * 0.5) continue;
+      const waited = this.gateFirstArrival[g] < 0 ? 0 : (this.tick - this.gateFirstArrival[g]) / TUNING.simHz;
+      if (waited <= 0 || waited + TUNING.eventAnnounceSeconds >= gate.maxWait) continue;
+      if (arrived + (arrived / waited) * TUNING.eventAnnounceSeconds >= racing * gate.share) continue;
+      return g;
     }
     return -1;
   }
@@ -831,8 +848,9 @@ export class Race {
     if (this.tick === e.starts) {
       if (e.name === 'lowGravity') this.world.gravity = { x: 0, y: TUNING.gravity * TUNING.lowGravity, z: 0 };
       if (e.name === 'openGate') {
-        const g = this.gateToOpen();
-        if (g >= 0) {
+        const g = this.gateCalled;
+        this.gateCalled = -1;
+        if (g >= 0 && !this.gateOpen[g]) {
           this.gateOpen[g] = true;
           this.gateOpenedAt[g] = this.tick;
           this.gateWaiting[g] = this.states.filter((st) => st.finishedTick < 0 && st.sample >= 0 && st.remaining <= this.track.gates[g].remainingBack).length;
@@ -931,7 +949,8 @@ export class Race {
   /** Lift a gate once enough of the field has caught up to it, or it has waited long enough. */
   private updateGates(): void {
     for (let g = 0; g < this.track.gates.length; g++) {
-      if (this.gateOpen[g]) continue;
+      // A gate the crowd has called open is the event's to lift.
+      if (this.gateOpen[g] || g === this.gateCalled) continue;
       const gate = this.track.gates[g];
       let racing = 0;
       let arrived = 0;
