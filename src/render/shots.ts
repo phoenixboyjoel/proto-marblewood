@@ -25,6 +25,8 @@ export interface Shot {
   places: THREE.Vector3[];
   /** For a gate's shot, which of the track's gates it is of. */
   gate?: number;
+  /** The course and the kit are not drawn nearer this shot's camera than this, if it is given: what stands close in front of it is left out, as the race camera leaves it out. */
+  near?: number;
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -158,6 +160,18 @@ export function featureShots(track: Track, narrow: number): Shot[] {
       const b = kind(i + 1) === 'landing' ? where(i + 2) : where(i + 1);
       const over = point(gap[0]).lerp(point(gap[gap.length - 1]), 0.5);
       best('jump', a, b, over, front(over, level(gap[0].tan)));
+      continue;
+    }
+    if (kind(i) === 'pan') {
+      // Under a bowl: the field falls through the hole into a pan and runs out from under it, and
+      // from above there is a bowl in the way. From in front and low, looking back up the pan.
+      const pan = between(where(i), where(i + 1));
+      if (pan.length < 2) continue;
+      const under = point(pan[Math.floor(pan.length / 2)]);
+      // The bowl's supports stand in a ring round it, and from anywhere in front one of them is
+      // close to the camera and in the middle of the picture: what is that close is left out.
+      best('pan', where(i), where(i + 1) + S.gateOn, under, front(under, level(pan[pan.length - 1].tan)));
+      out[out.length - 1].near = S.panNear;
       continue;
     }
     if (kind(i) !== 'loop' && kind(i) !== 'corkscrew') continue;

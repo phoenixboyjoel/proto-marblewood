@@ -178,7 +178,7 @@ export const TUNING = {
    * than `ask` of them. How often it looks, how long it may show nothing, and how long before it
    * moves again are `cameraSides`'.
    */
-  shots: { lead: 5, tail: 3, seconds: 4, rest: 2.5, longest: 12, gateSeconds: 8, most: 14, fit: 1.05, orbitRise: 15, loopSwing: 55, corkscrewSwing: 30, frontAhead: 11.5, frontUp: 6.5, frontSwing: 35, gateBack: 0, gateOn: 10, inside: 0.9, foot: 0.6, few: 3, ask: 24 },
+  shots: { lead: 5, tail: 3, seconds: 4, rest: 2.5, longest: 12, gateSeconds: 8, most: 14, fit: 1.05, orbitRise: 15, loopSwing: 55, corkscrewSwing: 30, frontAhead: 11.5, frontUp: 6.5, frontSwing: 35, gateBack: 0, gateOn: 10, inside: 0.9, foot: 0.6, few: 3, ask: 24, panNear: 7 },
   /** Splash pool: depth at the deepest, and the slow current that keeps it draining. */
   poolDepth: 0.6,
   poolFlow: 2.5,

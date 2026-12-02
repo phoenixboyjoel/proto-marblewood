@@ -988,7 +988,7 @@ export class Stage {
     // What stands close in front of the race camera is left out of the picture: stood near a
     // small field it goes by supports and under decks, and one a few units off is a third of
     // the picture wide.
-    this.cutAway(shot || !this.cutaway ? 0 : this.cutFor() * this.clip * this.smallness);
+    this.cutAway(!this.cutaway ? 0 : shot ? (shot.near ?? 0) : this.cutFor() * this.clip * this.smallness);
     if (this.yours >= 0) {
       // Facing the camera, and no smaller on the screen than it is from a pack's length away.
       this.marker.position.copy(this.yoursAt);
@@ -1205,7 +1205,7 @@ export class Stage {
    * follows and need only ask what is in the way (`seen`); a shot looks at its showpiece, and
    * they may not have come to it, or may have left.
    */
-  private shows(from: THREE.Vector3, at: THREE.Vector3, watched: readonly number[]): number {
+  private shows(from: THREE.Vector3, at: THREE.Vector3, watched: readonly number[], skip = 0.5): number {
     const S = TUNING.shots;
     const probe = this.probe;
     probe.fov = this.camera.fov;
@@ -1222,7 +1222,7 @@ export class Stage {
       return Math.abs(p.x) <= S.inside && p.y <= S.inside && p.y >= -S.foot && Math.abs(p.z) <= 1;
     };
     let own = 0;
-    for (const i of watched) if (inPicture(i) && this.clearTo(from, i)) own++;
+    for (const i of watched) if (inPicture(i) && this.clearTo(from, i, skip)) own++;
     if (own > 0) return own * 10;
     // No more than `ask` lines drawn: a corkscrew full of marbles is all in the picture and all hidden.
     let others = 0;
@@ -1230,7 +1230,7 @@ export class Stage {
     for (let i = 0; i < this.active && others < S.few && asked < S.ask; i++) {
       if (watched.includes(i) || !inPicture(i)) continue;
       asked++;
-      if (this.clearTo(from, i)) others++;
+      if (this.clearTo(from, i, skip)) others++;
     }
     return others < S.few ? 0 : 1;
   }
@@ -1245,7 +1245,7 @@ export class Stage {
     let best: THREE.Vector3 | null = null;
     let most = 0;
     for (const place of shot.places) {
-      const score = this.shows(place, shot.at, watched);
+      const score = this.shows(place, shot.at, watched, this.cutaway ? shot.near : undefined);
       // A place that shows only others of the field counts as showing none of those watched.
       if (score > 0 && (best === null || score >= Math.floor(most / 10) * 10 + more)) {
         most = score;
@@ -1361,7 +1361,7 @@ export class Stage {
         this.views.shots.checks++;
         const tally = (this.unseen.shots[this.shot.name] ??= [0, 0]);
         tally[0]++;
-        if (this.shows(this.shot.from, this.shot.at, watched) > 0) {
+        if (this.shows(this.shot.from, this.shot.at, watched, this.cutaway ? this.shot.near : undefined) > 0) {
           this.views.shots.clear++;
           tally[1]++;
           this.shotBlind = 0;
