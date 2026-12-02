@@ -1,3 +1,4 @@
+import { VIEWS, type View } from './ui/views.ts';
 import { PRESETS, readLook, type MarbleLook } from './core/looks.ts';
 
 /**
@@ -27,19 +28,25 @@ export function saveLook(look: MarbleLook): void {
 }
 
 const FOLLOW = 'marblewood.follow';
+const VIEW = 'marblewood.view';
 
-/** Whether they last asked for the camera to go with their marble. */
-export function loadFollow(): boolean {
+/**
+ * The view of a race they last asked for. Whoever asked for the camera to go with their marble,
+ * before there were other views to ask for, is still following it.
+ */
+export function loadView(): View {
   try {
-    return localStorage.getItem(FOLLOW) === '1';
+    const kept = localStorage.getItem(VIEW) as View | null;
+    if (kept !== null && VIEWS.includes(kept)) return kept;
+    return localStorage.getItem(FOLLOW) === '1' ? 'follow' : 'race';
   } catch {
-    return false;
+    return 'race';
   }
 }
 
-export function saveFollow(on: boolean): void {
+export function saveView(view: View): void {
   try {
-    localStorage.setItem(FOLLOW, on ? '1' : '0');
+    localStorage.setItem(VIEW, view);
   } catch {
     // Not kept.
   }

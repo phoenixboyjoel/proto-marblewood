@@ -514,6 +514,13 @@
   white-space: pre;
   font-variant-numeric: tabular-nums;
 }
+/* The views: a row of buttons, one pressed. */
+.mw-views {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 8px);
+  padding: calc(var(--u) * 6px) calc(var(--u) * 8px);
+}
 .mw-yours .mw-dot {
   width: calc(var(--u) * 30px);
   height: calc(var(--u) * 30px);

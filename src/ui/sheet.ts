@@ -1,3 +1,4 @@
+import { viewRow } from './views.ts';
 import { PRESETS } from '../core/looks.ts';
 import { TUNING } from '../core/tuning.ts';
 import { swatch } from '../yours.ts';
@@ -53,10 +54,11 @@ function fill(frame: HTMLElement): void {
   const bar = strip();
   bar.set({ course: 'wide', racing: home ? 0 : 212, home: home ? 300 : 88, seconds: home ? 96.4 : 83.4, round: '' });
   const you = el('div', 'mw-panel mw-yours');
-  const follow = el('button', 'mw-btn', 'Follow');
-  follow.setAttribute('aria-pressed', 'false');
-  you.append(dot(worn(3)), el('span', '', home ? 'YOU  57 of 300  home' : 'YOU  57 of 300'), follow);
-  at.left.append(linkButton('‹ Courses', '#'), bar.el, you);
+  you.append(dot(worn(3)), el('span', '', home ? 'YOU  57 of 300  home' : 'YOU  57 of 300'));
+  const views = viewRow({ race: 'Auto', follow: 'Follow', high: 'High', free: 'Free' }, (to) => views.set(to));
+  views.set('race');
+  views.offer('follow', !home);
+  at.left.append(linkButton('‹ Courses', '#'), bar.el, you, views.el);
 
   const rows: TowerRow[] = NAMES.slice(0, TUNING.towerRows).map((name, k) => {
     const in_ = home || k < 3;

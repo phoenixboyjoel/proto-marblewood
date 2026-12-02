@@ -14,8 +14,9 @@ import { podium, type PodiumRow } from './ui/podium.ts';
 import { strip } from './ui/strip.ts';
 import { titleCard } from './ui/title.ts';
 import { tower, type TowerRow } from './ui/tower.ts';
+import { VIEWS, viewRow, type View } from './ui/views.ts';
 import type { ArmMessage, CallMessage, PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StandingRow, StandingsMessage, StartMessage, TickMessage } from './sim/worker.ts';
-import { loadFollow, loadLook, saveFollow, swatch } from './yours.ts';
+import { loadLook, loadView, saveView, swatch } from './yours.ts';
 
 /**
  * The Stage for Phase 0: the race, full window, nothing to click. Point an OBS Browser Source at
@@ -477,18 +478,32 @@ const back = menu ? linkButton('‹ Courses', home) : null;
 const you = el('div', 'mw-panel mw-yours');
 const youDot = dot(swatch(myLook));
 const youPlace = el('span');
-// The camera goes with the leaders unless they ask for their own marble; what they asked last is kept.
-let following = loadFollow();
-const followButton = el('button', 'mw-btn', 'Follow');
-followButton.type = 'button';
-const showFollow = (): void => followButton.setAttribute('aria-pressed', String(following));
-followButton.addEventListener('click', () => {
-  following = !following;
-  saveFollow(following);
-  showFollow();
+// How the race is seen: by the race camera, unless they ask for their own marble, a high view or
+// the camera in their own hand. What they asked last is kept. ?camera=race|follow|high|free asks
+// for a Stage that nobody is at, and is not kept. The words are working labels (TODO(joel)).
+const askedView = params.get('camera') as View | null;
+let view: View = askedView !== null && VIEWS.includes(askedView) ? askedView : loadView();
+/** Whether the visitor has a marble still racing: only then can it be followed. */
+let mine = false;
+const choose = (to: View): void => {
+  if (to === 'follow' && !mine) return;
+  // Asked for again, the free view goes back to the leaders from wherever it had been left.
+  if (to === 'free' && view === 'free') stage.rejoin();
+  view = to;
+  saveView(to);
+  views.set(to);
+};
+const views = viewRow({ race: 'Auto', follow: 'Follow', high: 'High', free: 'Free' }, choose);
+views.set(view);
+views.offer('follow', false);
+// And by the keys 1 to 4, in the row's order, for a Stage with no row: not while something is being typed.
+window.addEventListener('keydown', (event) => {
+  const at = event.target as HTMLElement | null;
+  if (at && (at.tagName === 'INPUT' || at.tagName === 'TEXTAREA' || at.isContentEditable)) return;
+  const k = ['1', '2', '3', '4'].indexOf(event.key);
+  if (k >= 0 && !event.ctrlKey && !event.metaKey && !event.altKey) choose(VIEWS[k]);
 });
-showFollow();
-you.append(youDot, youPlace, followButton);
+you.append(youDot, youPlace);
 you.hidden = true;
 
 // Where each thing stands. Down the left: the way back, the strip and the visitor's chip. The tower is down
@@ -498,6 +513,7 @@ you.hidden = true;
 if (back) ui.left.append(back);
 ui.left.append(stripBox.el);
 if (yours >= 0 || chat) ui.left.append(you);
+if (menu) ui.left.append(views.el);
 if (towerSide !== 'off') ui[towerSide].append(towerBox.el);
 ui[towerSide === 'left' ? 'right' : 'left'].append(board.el);
 ui.top.append(sign.el, stand.el);
@@ -568,10 +584,13 @@ const frame = (now: number): void => {
     showPodium(last, now);
     // Three home is a result; fewer when there are fewer to come home.
     if (menu && last.podium.length >= Math.min(3, scenario === 'rush' ? field / TUNING.raftCrew : field)) showResults(last.podium, last.watched);
+    // Their own marble can be followed while it races. Once it is home it is in the stands, and
+    // the race is still on: back to the leaders.
+    mine = last.watched !== null && !last.watched.home;
+    views.offer('follow', mine);
+    stage.setFollow(view === 'follow' && mine);
+    stage.view = view === 'high' ? 'high' : view === 'free' ? 'free' : 'race';
     if (last.watched) {
-      // Once it is home it is in the stands, and the race is still on: back to the leaders.
-      stage.setFollow(following && !last.watched.home);
-      followButton.hidden = last.watched.home;
       you.hidden = false;
       youPlace.textContent = `YOU  ${last.watched.place} of ${field}${last.watched.home ? '  home' : ''}`;
     }
