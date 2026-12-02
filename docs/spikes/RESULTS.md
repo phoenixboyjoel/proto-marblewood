@@ -5553,7 +5553,33 @@ each shot's own count.
   before most of the field is home. What the race camera shows then was not looked at.
 - In the pane's stills the course's title card was up in the middle of races. The card is an
   animation of the stylesheet's and the pane was hidden; taken to be that, and not looked into.
-- Not on the site.
+- Not on the site. (It was put there the same day: below.)
+
+## The helix camera and the pan's shot on the site (2026-12-02)
+
+Joel said to deploy, so that he can watch the helix there. Built from `49babc2` and put on
+https://marblewood-proto.vercel.app from built files, as before. The page's script is
+`index-8V39Szit.js`. The room was not touched, and nothing here is the room's.
+
+- The build: 199 files, 18 MB, as the last one. No `ui.html`, `edit.html`, `docs`, `reports` or
+  course files.
+- On the site: the page's script and `ui/wood/manifest.json` 200; `reports/`,
+  `research_notes/`, `ui.html`, `edit.html`, `docs/`, `CLAUDE.md`, `courses/grand.json`,
+  `docs/spikes/RESULTS.md` and `src/render/stage.ts` all 404. The tuning script served has
+  `cameraHelix`.
+- Twelve on `torrent` on the site, seed `cam`, `?drawtime=1`: the race camera could see the
+  leaders in 147 of 150 looks (98%), none of the three that saw nothing in the helix or at the
+  pan; a shot was showing the race in 64 of 77 (the pan's in 22 of 25). All twelve home, the
+  wooden look on, no error on the page.
+
+To look at: `?course=torrent&n=12` and `?course=grand&n=12` on the site, and the same with
+`&helix=0` for the camera as it was.
+
+**Not verified:**
+- **Nobody has watched it.** One race, read as numbers, in a tab that was not in front and with
+  frames from a timer.
+- The console was listened to from just after the page loaded.
+- `grand`, a field of one to three, 300, OBS, a phone: not tried on the site.
 
 ## Not done
 
