@@ -5440,7 +5440,37 @@ course, real seconds.
   sees the Stage with no delay; a viewer ten seconds behind has eight seconds, by arithmetic.
 - Nobody has watched it. One race in the browser, read as text.
 - Eight races a course, one seed of chat; twelve and about 175 marbles, nothing between.
-- The room on the server and the site still have a 15 s clock (rule 21).
+- The room on the server still has a 15 s clock (rule 21). The site was given this the same
+  day (below).
+
+## The 10 s vote and the gate changes on the site (2026-12-02)
+
+Joel said to deploy. Built from `f3c3947` and put on https://marblewood-proto.vercel.app from
+built files, as before. The page's script is `index-ZIS4lsM9.js`. **The room was not touched**:
+it has the 15 s clock, the old "open gate", and a vote that may offer it. A Stage with no room
+in its address has the channel in its page, so the front page's races and `?chat=fake` have the
+changes; a Stage reached through the Deck on the site has the room's.
+
+- The build: 199 files, 18 MB: the page, 17 scripts and styles, 7 fonts, the kit, 6 models, the
+  four wooden pieces. No `ui.html`, `edit.html`, `docs`, `reports` or course files.
+- On the site: the page and its script 200; `ui/wood/manifest.json` 200; `reports/`,
+  `research_notes/`, `ui.html`, `edit.html`, `docs/`, `CLAUDE.md`, `courses/grand.json`,
+  `docs/spikes/RESULTS.md` and `src/core/tuning.ts` all 404. The tuning script served reads
+  `voteSeconds:10`.
+- Twelve on `wide` from the stand-in chat, on the site: the board came up about 6 s into the
+  race reading `10 s`, counted down, read "counting" with late votes still landing, and closed 5
+  against 7; the signboard read `tailwind ...` and then `tailwind`. The wooden look was on.
+- Twelve on `grand`, the same way: a vote from about 6 s to 24 s, `tailwind` on the signboard
+  at 25 s, and 6 s after it had gone `lowGravity`, the meter's.
+- No error on either page.
+
+**Not verified:**
+- **Nobody has watched it.** Both races were read as text, in a tab that was not in front.
+- How many came home on `wide` was not read in time. On `grand` ten of twelve were home when the
+  looking stopped, 62 s into the race; whether the last two came home was not seen.
+- The console was listened to from just after each page loaded, not from before.
+- "Open gate" was not called in either race, so the change to it was not seen on the site.
+- The room, a real chat, OBS, a phone.
 
 ## Not done
 
