@@ -5034,7 +5034,8 @@ want it too. That is Joel's to say.
   waits four seconds more for its reset. None was seen.
 - "not run" on the vote board, and the Deck's buttons against a room on the server: the room
   has not been given the change (rule 21), and until it is the buttons stay as they were.
-- Reported by the agents and not looked into: a full hype meter calling an event the Stage
+- Reported by the agents and not looked into (the first two were, on 2026-12-02: see "Votes
+  and the meter with a dozen marbles"): a full hype meter calling an event the Stage
   could no longer run; votes seldom opening by themselves in a small field; a reloaded Stage
   losing its lobby and race; `torrent` the weakest course for the race camera (leaders in sight
   72 to 76% of the time); shots on `grand` showing the race 64 to 81% of the time with one to
@@ -5302,6 +5303,109 @@ lift backs `climb`'s field up behind it.
 - What measuring by the path would do to the skip check (`npm run skip`) or to a race with
   skips off, which only that check is.
 - Nobody has watched it.
+
+## Votes and the meter with a dozen marbles (2026-12-02)
+
+Two of the faults the agents reported (2026-12-01), looked into: votes seldom opening by
+themselves in a small field, and a full meter calling an event the Stage could no longer run.
+Both were made to happen without a page: a scratch script runs the channel, the stand-in chat
+and a real race on a made-up clock, as the Stage's session does, at the Stage's pace. Twelve
+marbles from 20 made-up viewers, eight races a course. Times here are real seconds (rule 32)
+unless they say otherwise.
+
+**Votes: a vote is two thirds as long as a short race.**
+
+| Twelve marbles, eight races | First home | Races with a vote, clock 15 s (as it is) | Clock 10 s | Clock 8 s |
+|---|---|---|---|---|
+| `wide` | 29 to 37 s | 1 | 7 | 8 |
+| `climb` | 32 to 39 s | 1 | 7 | 8 |
+| `grand` | 45 to 54 s | 8 | 8 | 8 |
+| `timber` | 46 to 54 s | 8 | 8 | 8 |
+| `torrent` | 55 to 61 s | 8 | 8 | 8 |
+
+- A vote's clock runs 15 s, votes are counted for 8 s more, and its event is announced for 3: 26 s
+  in all. None opens in a race's first 5 s. On `wide` and `climb` that leaves a few seconds
+  in which one can open, and in some races none.
+- **The Stage's reckoning of how long until the first is home reads low early in a race.** It
+  takes the leader's pace so far as its pace to the line, and the start is the fastest part of a
+  course. At 5 s it read 22 to 27 s on `wide` where 25 to 30 were left, and 22 to 27 on `climb`
+  where 30 to 32 were (four races of each); with 170 marbles on `climb-release`, 21 to 25 where
+  51 to 54 were. So at the moment a vote could open, the channel reckons there is no room.
+- **Then the meter takes the turn.** It needs six of a dozen and is full 7 to 22 s in. With no
+  vote open it calls its event at once, nothing can be called for about 12 s after, and by then
+  there is no room for a vote by any reckoning.
+- On the three longer courses every race had one vote, opened at 5 s and closed at 28. The meter,
+  full at 7 to 13 s, waits behind the vote, its event and the cooling: it calls at 40 s. One
+  vote and one meter's event a race, never two votes. (Once, on `torrent`, the meter was full
+  at 4.5 s, called first, and the vote opened at 17 s.)
+- With 167 to 178 marbles from 180 viewers (`grand`, `timber`, `climb-release`, three races
+  each) it is the same: one vote at 5 to 11 s, the meter's event at 40 to 46.
+- In the browser, once: twelve on `grand` from the stand-in chat. A vote opened about 6 s in,
+  read "counting", closed 3 against 8, and the signboard read `tailwind ...` and then
+  `tailwind`. All twelve home, no error on the page.
+
+**Nothing about a vote's length was changed.** The clock is one of the numbers Joel has not set
+against a real chat (rule 24). At 10 s a viewer ten seconds behind the Stage still has eight to
+vote in; at 8 s, six. Also seen and left: the room a vote needs counts the announcement as 3
+real seconds, and at the Stage's pace it is 2.1.
+
+**The meter's fault was "open gate", and it was nearly always a dud.** A gate can be called open
+from when half of what it waits for is at it until it lifts by itself. The event is announced
+for 3 s of the simulation before it acts, and it then lifted whichever gate could be lifted at
+that moment. The seconds in this table are the simulation's.
+
+| How long "open gate" could be called for, a gate | Twelve marbles, three races | 300 marbles, one or two races |
+|---|---|---|
+| The built-in `wide`, `water`, `river`, `stunt`; `batches` | 0.4 to 5.5 s | Never: the gate's longest wait is up before half are there |
+| `climb` | 1.0 to 1.7 s | 1.2 s |
+| `grand`, `timber`, `torrent`, `slides` | 0.1 to 3.3 s | 2.8 to 11.6 s |
+| The six `-release` copies | 0.3 to 8.5 s | 0.1 to 15.8 s |
+| Share of that time in which the gate lifted by itself inside the announcement | 74 to 100% on every course but `stunt-release` (55%) | 20 to 80%, and all of it on `climb` |
+
+A dozen marbles reach a gate inside two seconds, so the gate had lifted before the announcement
+was over and the event came to nothing: the signboard said so, nothing happened, and a meter
+that had called it was spent. In 40 races from the stand-in chat it happened once (`climb`, the
+meter at 10.3 s). With 300 on `timber`, called at the first moment it could be: two calls of
+four did nothing.
+
+**What was done** (`src/core/world.ts`, `events.ts`, `channel.ts`):
+
+- **A gate the crowd has called open is the event's.** It stays down until the announcement is
+  over and lifts then, whatever arrives meanwhile.
+- **It is offered only while the gate is not about to lift by itself**: at the rate marbles have
+  come to it so far, enough will not be there before the announcement is over, nor its longest
+  wait. No new number.
+- **A vote does not offer it** (`PASSING` in `events.ts`). A vote lasts 23 s and the gate would
+  be up before the votes were counted. A full meter and a host still call it.
+
+| Called whenever it could be | Before | Now |
+|---|---|---|
+| Twelve, three races on each of 16 courses: calls | 90 | 17, on nine courses; none on `wide`, `water`, `climb`, `stunt`, `batches`, `slides`, `torrent` |
+| Calls that did nothing | Most (above) | 0 of 17 |
+| 300 on `timber`, two races: calls that did nothing | 2 of 4 | 0 of 4 |
+| 300 on `grand`, `timber`, two races: each gate lifted | | 6.8 to 8.8 s sooner than alone; first home 7 to 8 s sooner |
+| 300 on `climb-release`, `wide-release`: the later gates | | 9 to 13 s sooner; first home 11 to 12 s sooner |
+| 300 on `climb` | Callable 1.2 s | Not callable |
+
+Nobody was left unfinished by a call (`climb` has one of 300 either way). Resets with 300, alone and then called: 9 and 9, 11 and 10, 5
+and 8, 12 and 1. The channel alone, told that tailwind, low gravity and a gate could be called:
+its vote offered the two and not the gate; told only tailwind and a gate, it opened none.
+
+**What is left of it with twelve:** where "open gate" is still offered, the gate would have
+lifted by itself a second or two later anyway, and held for the announcement it lifts up to 3 s
+*later* than alone. On `grand`, every gate called, the first was home at 71.2 s of the
+simulation against 66.0 (three races, and the races differ from the first gate on). The
+reckoning is rough: one marble well ahead of the rest makes the rate look slow.
+
+**Not verified:**
+- **Nobody has watched any of it.** One race in the browser, read as text.
+- The Stage refusing an event the channel called (a word a second old) was looked for and not
+  seen in about 170 races. It can still happen; the agents' report may have been that.
+- The stand-in chat's keenness is made up, and so is every count of votes and when a meter fills.
+- Eight races a course, one seed of chat. Twelve marbles and 300; nothing between.
+- `npm run race -- --events` at 300, and the recorded `-events` files, which are of open gate as
+  it was.
+- The room on the server has none of this (rule 21), nor has the site.
 
 ## Not done
 

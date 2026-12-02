@@ -60,6 +60,11 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 11. **A crowd event is announced before it acts, one at a time, and never names a marble**
     (`src/core/events.ts`). Pickups are pieces (`pickup(...)` in `pieces.ts`), raced with
     `--no-pickups` and without it to see what they do.
+    **A gate the crowd has called open is the event's**: it stays down until the announcement
+    is over and lifts then, and "open gate" is offered only while the gate is not about to lift
+    by itself. Left to itself the gate lifted inside the announcement and the event did nothing:
+    with a dozen marbles, three calls in four or more on every course. An event that can be
+    called only for a moment is in `PASSING`, and a vote does not offer it.
 12. **A raft's hull does not grip, and no gap on a raft course is narrower than a raft is long**
     (`src/core/rafts.ts`). With a grip of 0.3, forty rafts got 14 to 18 past a row of rocks; with
     0.05, all forty every time. Rafts are raced by `RaftRun`, beside `Race`; the `rush` scenario
@@ -167,6 +172,11 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     the foot**: at the top, a board wide enough to read is wider than the room between the strip
     and the tower. `!vote N`, `!cheer`, and every word on both are working ones, `TODO(joel)`.
     The numbers (`voteSeconds`, `hypeShare` and the rest) have not been set against a real chat.
+    **A vote and its announcement take 26 s, and a dozen marbles are home in 29 to 39 on the
+    short courses**: on `wide` and `climb` one race in eight has a vote, and the meter's event
+    takes its place; on the longer courses every race has one. With a clock of 10 s it is seven
+    in eight. The clock is as it was. The Stage's reckoning of how long until the first is home
+    reads low early in a race, which is what closes the last of the room.
 25. **In a race from chat every racer holds one Boost and one Hop** (`DEALT` in
     `src/core/cards.ts`), **played with `!boost` and `!hop`.** The other four cards are not
     dealt: in a bot's hands they did nothing for whoever played them, and the Shield hurt the
