@@ -1,5 +1,5 @@
 import { parse, type ChatLine } from './chat.ts';
-import { EVENTS, type EventName } from './events.ts';
+import { EVENTS, PASSING, type EventName } from './events.ts';
 import { Lobby, type Entrant, type LobbySnapshot } from './lobby.ts';
 import { PRNG } from './rng.ts';
 import type { DeckMessage, Phase, StageReport, StageState, ToStage } from './room.ts';
@@ -155,6 +155,11 @@ export class Channel {
     return this.phase === 'race' && this.report !== null && this.report.round === this.round && !this.report.over ? this.report.callable : [];
   }
 
+  /** What a vote may offer: what can be called now and will still be there to call when the vote closes. */
+  private votable(now: number): EventName[] {
+    return this.callable(now).filter((name) => !PASSING.includes(name));
+  }
+
   /** Luck for one thing in this race: the same room on the same race draws the same. */
   private luck(what: string): PRNG {
     return new PRNG(`crowd-${this.round}-${this.votes}-${what}`);
@@ -172,7 +177,7 @@ export class Channel {
    * and its event's announcement take; a host who asks is not held to that.
    */
   private openVote(now: number, asked: boolean): ToStage[] {
-    const can = this.callable(now);
+    const can = this.votable(now);
     if (this.vote || can.length < 2 || !this.report) return [];
     const room = TUNING.voteSeconds + TUNING.voteLateSeconds + TUNING.eventAnnounceSeconds;
     if (!asked && (this.report.raceSeconds < TUNING.voteFirstSeconds || this.report.ahead < room)) return [];
@@ -401,7 +406,7 @@ export class Channel {
       home: about?.home ?? 0,
       podium: (about?.podium ?? []).map((marble) => this.roster[marble]?.name || `no. ${marble + 1}`),
       vote: this.phase === 'race' && this.vote ? this.vote.shown(now) : null,
-      canVote: !this.vote && this.callable(now).length >= 2,
+      canVote: !this.vote && this.votable(now).length >= 2,
       can: this.callable(now),
       hype: racing && this.hype ? this.hype.shown() : null,
       health: this.report?.health ?? NO_HEALTH,

@@ -7,6 +7,13 @@
 export const EVENTS = ['tailwind', 'lowGravity', 'openGate', 'flood', 'fans'] as const;
 export type EventName = (typeof EVENTS)[number];
 
+/**
+ * Events that can be called only for a moment: a gate may be lifted early for a few seconds, and
+ * then it has lifted by itself. A vote takes longer than that, so it does not offer them: the
+ * choice would be gone before the votes were counted. A full meter and a host call them at once.
+ */
+export const PASSING: readonly EventName[] = ['openGate'];
+
 /** What is on the signboard now. */
 export interface EventState {
   name: EventName;
