@@ -5655,6 +5655,33 @@ error on the page.
 - The words on the buttons are working ones.
 - Not on the site.
 
+## The views on the site (2026-12-02)
+
+Joel said to deploy, to try High and Free there. Built from `177f602` and put on
+https://marblewood-proto.vercel.app from built files, as before. The page's script is
+`index-QiHxEIyE.js`. The room was not touched, and nothing here is the room's.
+
+- The build: 199 files, 18 MB, as the last. No `ui.html`, `edit.html`, `docs`, `reports`,
+  `research_notes` or course files.
+- On the site: the page's script and `ui/wood/manifest.json` 200; `reports/`,
+  `research_notes/`, `ui.html`, `edit.html`, `docs/`, `CLAUDE.md`, `courses/grand.json`, the
+  camera report and `src/ui/views.ts` all 404. The tuning script served has `cameraHigh`.
+- Twelve on `grand` on the site, with `?menu=1`: the row read Auto pressed; High pressed, the
+  picture was the gate, the field and the pegs from high up; Free pressed and the wheel turned,
+  the picture came in close and went on with the leaders; the key 1 chose Auto and the key 2
+  Follow. The wooden look on, no error on the page.
+
+To try: any course from the front page (the row is under the YOU chip), or
+`?course=grand&n=12&menu=1`. On a Stage with no row, the keys 1 to 4 or
+`?camera=auto|follow|high|free`.
+
+**Not verified:**
+- **Nobody has used it by hand.** On the site the buttons and keys were pressed by script and
+  the wheel was a made-up event; no drag was tried there.
+- Touch on a phone. 300 marbles in High. Either view through OBS.
+- The console was listened to from just after the page loaded.
+- What this browser keeps as the last view chosen was put back to Auto afterwards.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
