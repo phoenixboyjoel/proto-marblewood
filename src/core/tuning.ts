@@ -459,9 +459,12 @@ export const TUNING = {
    * 2 to 10 seconds late; how far into a race the first may open; and how long a vote nobody
    * voted in says so. One opens only when the Stage reckons the first marble is further from
    * home than a whole vote and its event's announcement take.
+   *
+   * The clock is 10 s, Joel's choice (2026-12-02). At 15 a vote and its announcement took 26 s, a
+   * dozen marbles are home in 29 to 39 s on the short courses, and one race in eight had a vote.
    */
   voteChoices: 3,
-  voteSeconds: 15,
+  voteSeconds: 10,
   voteLateSeconds: 8,
   voteFirstSeconds: 5,
   voteShowSeconds: 3,
