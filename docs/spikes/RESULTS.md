@@ -5141,7 +5141,8 @@ without the wall and 8 with; on `river`, two races, 30 and 34; nobody on the oth
 **The balcony's skip.** The wall alone, 300 marbles: on `climb`, five races, 8.4 marbles a race
 took a skip without the wall and 13.8 with it; on `climb-release`, five races, 13.4 and 13.8;
 on `timber`, two races, 32.5 and 31.5. On `climb` about as many more skip as used to fall at
-the hairpin (six a race). Where they go over was not traced. The new recorded files show fewer
+the hairpin (six a race). Where they go over was not traced. **Twenty races say there is no
+rise: see the section after the next.** The new recorded files show fewer
 skippers than the files they replace (`climb` 11.9 a race against 18.5, `climb-release` 13.8
 against 21.2): that is whatever else changed since those were made, not the wall.
 
@@ -5199,7 +5200,7 @@ before this, from the hairpin on, was raced without it.**
 - The cameras: one race each way. The differences are within what one race differs from another.
 - Two races of 300 each way for the wall alone, and eight of twelve.
 - What the wall costs a step, if anything: the machine was busy (above).
-- Why more marbles skip on `climb` with the wall.
+- Why more marbles skip on `climb` with the wall. (They do not: twenty races, below.)
 - The site had `grand`'s wall and not these. It was given them the same day (below).
 
 ## The five courses' wall on the site (2026-12-01)
@@ -5233,6 +5234,73 @@ same time. So the slow race was the machine, and nothing here says the wall cost
 - `timber`'s first race on the site read steps of 12.6 ms at the 95th percentile with twelve
   marbles; raced again it read 1.5. Taken as the machine, not traced.
 - What the wall costs a step on a quiet machine.
+
+## The skips on `climb` with the wall: there is no rise (2026-12-01)
+
+Joel said to trace why more marbles skip on `climb` with the taller hairpin wall. Twenty races
+of 300 each way (seeds `report-0` to `report-19`), every skip and every reset logged with where
+the marble left the floor and where it came down:
+
+| A race of 300, mean and its standard error | `climb`, no wall | `climb`, wall | `climb-release`, no wall | `climb-release`, wall |
+|---|---|---|---|---|
+| Skips counted | 10.2 ± 1.1 | 11.3 ± 1.1 | 12.4 ± 0.9 | 12.8 ± 1.2 |
+| Over the low wall, 2 to 10 units along the upper deck | 2.8 ± 0.4 | 3.0 ± 0.4 | 3.0 ± 0.4 | 3.1 ± 0.4 |
+| Off the upper deck's last four units, to the lower deck | 2.6 ± 0.7 | 3.3 ± 0.7 | 4.0 ± 0.7 | 4.3 ± 0.9 |
+| Counted round the hairpin | 4.8 ± 0.7 | 4.9 ± 0.6 | 5.4 ± 0.6 | 5.4 ± 0.8 |
+| Falls at the hairpin and the deck's end | 9.1 ± 1.1 | 0.1 ± 0.1 | 8.8 ± 1.0 | 0.3 ± 0.1 |
+| Resets anywhere else | 0.9 ± 0.2 | 1.1 ± 0.2 | 2.4 ± 0.4 | 3.1 ± 0.4 |
+
+**The wall changes the falls and nothing else that twenty races can tell.** The 8.4 and 13.8 of
+five races were a low five and a high five: a race of 300 on `climb` has from 1 to 19 skips
+(standard deviation 5), so a mean of five is good to about ± 2, and the four fives of each
+twenty read 8.4, 10.2, 9.2, 12.8 without the wall and 13.8, 10.0, 10.6, 10.6 with it. The
+marbles that fell do not go over the inside instead. They stay on the course.
+
+**What fell, with 300, was squeezed out, not thrown.** The falls come while the pack is in the
+hairpin (one of 182 before 34 s), from marbles leaving the floor at 4.8 units a second with ten
+others within a unit and a half. Twelve fall there by speed (9.9 units a second, above); 300 by
+the crowd. The same wall stops both.
+
+**What the count of skips is made of.** With the wall, on `climb`:
+
+| | Share of the skips counted | Gains | Moved, straight | Off the floor |
+|---|---|---|---|---|
+| Over the low wall, mid-deck: the gamble the balcony is for | 27% | 18 units | 2.2 | 0.6 s |
+| Off the deck's last four units, by the hairpin | 29% | 9.6 | 1.5 | 1.0 s |
+| Counted round the hairpin | 44% | 3.9 | 2.1 | 2.1 s |
+
+The last are mostly not skips. Six more races, measuring the path each marble travelled while
+off the floor and whether another marble was under it: of 39 counted round the hairpin, 34 were
+riding on another marble for half that time or more, their path was 3.6 units to the straight
+line's 2.1, and 8 are still skips when the gain is set against the path. A marble carried on
+the pack round a bend this tight is off the floor (it touches no track), comes down four units
+on by the track's middle, and has moved two in a straight line: the skip rule (`progress.ts`,
+a gain over 1.5 times what was moved) reads the bend as a shortcut. Of 25 off the deck's end,
+22 are still skips by the path and 4 were riding; of 18 mid-deck, all 18 and none.
+
+So about two in five of the skippers counted on `climb` did not skip (34 of 82 in those six
+races), and what the reports call skippers there (11.9 a race recorded) is nearer 7, or 2.3% of
+the field, under the 3% the bounds ask for. **The rule was not changed**: with skips legal a counted skip does nothing to a
+race (it is in the reports, the editor's measure and the debug HUD), and changing how it is
+counted moves the skippers recorded on every course with a tight bend and a pack.
+
+**Not the cause, though looked at:** how full the hairpin is. The pack there is as big with the
+wall as without (118 to 145 marbles in the deck's last six units and the hairpin, the same
+number race for race in five races), stays as long and passes at the same 17 marbles a second. On `climb` the
+hairpin holds about 70 marbles for 16 seconds and on `climb-release` for 8, one race each: the
+lift backs `climb`'s field up behind it.
+
+**Not verified:**
+- That the wall changes the skips by nothing: twenty races each way would show a difference of
+  three a race and would not show one of one.
+- The marbles off the deck's end were not followed further than the counts above: whether they
+  go over the low wall's last two units, where it rises, or over the full wall on the pack's
+  back.
+- The other balcony courses' skippers were not taken apart this way. `timber` and `river`
+  record 30 and more a race.
+- What measuring by the path would do to the skip check (`npm run skip`) or to a race with
+  skips off, which only that check is.
+- Nobody has watched it.
 
 ## Not done
 

@@ -408,6 +408,11 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     hardly ever (one fall in ten races on the last five, where there were 35). The seven other
     balcony courses do not have it: nothing fell at their hairpin, twelve or 300. Felt before
     the place did less: a fast marble is in the air over the patch.
+    **A count of skips or resets wants twenty races, not five**: 300 on `climb` have from 1 to
+    19 skips a race, and five races each way showed the wall adding five a race where twenty
+    showed none. **And the skippers a report counts are not all skips**: a marble carried on the
+    pack round a tight bend is off the floor, comes down further on by the track's middle than
+    it moved in a straight line, and is counted. On `climb` that is about two in five.
 
 ## Commands
 
