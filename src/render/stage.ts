@@ -1371,7 +1371,7 @@ export class Stage {
       // camera's turn, which can go and look. The shot may come back, from whichever of its
       // places then shows them. It does not change its place while it is up: tried, it changed
       // half a second before it came down.
-      const blind = this.looks && this.shotBlind >= C.hidden && held >= C.hold;
+      const blind = this.looks && this.shotBlind >= C.hidden && held >= (this.active <= S.few ? S.fewHold : C.hold);
       if (blind) {
         this.gaveUp = this.shot;
         this.gaveUpAt = seconds;
