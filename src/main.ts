@@ -479,9 +479,9 @@ const you = el('div', 'mw-panel mw-yours');
 const youDot = dot(swatch(myLook));
 const youPlace = el('span');
 // How the race is seen: by the race camera, unless they ask for their own marble, a high view or
-// the camera in their own hand. What they asked last is kept. ?camera=race|follow|high|free asks
+// the camera in their own hand. What they asked last is kept. ?camera=auto|follow|high|free asks
 // for a Stage that nobody is at, and is not kept. The words are working labels (TODO(joel)).
-const askedView = params.get('camera') as View | null;
+const askedView = (params.get('camera') === 'auto' ? 'race' : params.get('camera')) as View | null;
 let view: View = askedView !== null && VIEWS.includes(askedView) ? askedView : loadView();
 /** Whether the visitor has a marble still racing: only then can it be followed. */
 let mine = false;
