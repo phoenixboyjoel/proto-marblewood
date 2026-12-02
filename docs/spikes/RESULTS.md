@@ -5344,8 +5344,8 @@ unless they say otherwise.
   read "counting", closed 3 against 8, and the signboard read `tailwind ...` and then
   `tailwind`. All twelve home, no error on the page.
 
-**Nothing about a vote's length was changed.** The clock is one of the numbers Joel has not set
-against a real chat (rule 24). At 10 s a viewer ten seconds behind the Stage still has eight to
+**Nothing about a vote's length was changed here** (it was afterwards, on Joel's word: the
+section after this). The clock is one of the numbers Joel has not set against a real chat (rule 24). At 10 s a viewer ten seconds behind the Stage still has eight to
 vote in; at 8 s, six. Also seen and left: the room a vote needs counts the announcement as 3
 real seconds, and at the Stage's pace it is 2.1.
 
@@ -5406,6 +5406,41 @@ reckoning is rough: one marble well ahead of the rest makes the rate look slow.
 - `npm run race -- --events` at 300, and the recorded `-events` files, which are of open gate as
   it was.
 - The room on the server has none of this (rule 21), nor has the site.
+
+## A vote's clock is 10 s (2026-12-02)
+
+Joel, asked whether to shorten it from 15: yes. `voteSeconds` is 10; votes are still counted
+for 8 s after, so a vote and its announcement take 21 s where they took 26. Raced again with
+the gate changes in, the same way: twelve marbles from 20 made-up viewers, eight races a
+course, real seconds.
+
+| Twelve marbles, eight races | First home | Races with a vote | It opened at | Votes cast | The meter's event |
+|---|---|---|---|---|---|
+| `wide` | 30 to 35 s | 7 (was 1) | 5 s | 7 to 11 | 35 s in six races, 22 s in one, never in one |
+| `climb` | 32 to 37 s | 7 (was 1) | 5 to 6 s | 6 to 11 | 35 s in seven, 10 s in one |
+| `grand` | 44 to 51 s | 8 | 5 s, once 17 | 6 to 12 | 35 s, once 4.8 |
+| `timber` | 44 to 50 s | 8 | 5 s | 6 to 11 | 35 s |
+| `torrent` | 54 to 59 s | 8 | 5 s | 6 to 11 | 35 to 37 s |
+
+- The race in eight with no vote, on `wide` and on `climb`, is one where the reckoning read
+  under 21 s at 5 s and the meter then called first.
+- **On the two short courses the meter's event now comes as the first marble is home or just
+  after** (35 s against 30 to 37): it acts on the back of the field. Before, it came at 8 to 22 s
+  in the seven races of eight that had no vote.
+- With 172 to 177 marbles from 180 viewers on `grand`, three races: a vote at 5 s every race, 72
+  to 81 votes cast where 90 to 100 were at 15 s, the meter's event at 35 s.
+- No event was refused and no "open gate" did nothing, in 43 races.
+- In the browser, once: twelve on `wide` from the stand-in chat. The board came up 5.7 s into
+  the race reading `10 s`, counted down, read "counting" for 8 s, closed 2 against 8; the
+  signboard read `tailwind ...` then `tailwind`, and 6 s after it was gone `lowGravity ...`,
+  the meter's. All twelve home, no error on the page.
+
+**Not verified:**
+- **Whether 10 s is long enough for real viewers.** The stand-in votes at a made-up rate and
+  sees the Stage with no delay; a viewer ten seconds behind has eight seconds, by arithmetic.
+- Nobody has watched it. One race in the browser, read as text.
+- Eight races a course, one seed of chat; twelve and about 175 marbles, nothing between.
+- The room on the server and the site still have a 15 s clock (rule 21).
 
 ## Not done
 

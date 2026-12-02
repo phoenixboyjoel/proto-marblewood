@@ -172,11 +172,12 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     the foot**: at the top, a board wide enough to read is wider than the room between the strip
     and the tower. `!vote N`, `!cheer`, and every word on both are working ones, `TODO(joel)`.
     The numbers (`voteSeconds`, `hypeShare` and the rest) have not been set against a real chat.
-    **A vote and its announcement take 26 s, and a dozen marbles are home in 29 to 39 on the
-    short courses**: on `wide` and `climb` one race in eight has a vote, and the meter's event
-    takes its place; on the longer courses every race has one. With a clock of 10 s it is seven
-    in eight. The clock is as it was. The Stage's reckoning of how long until the first is home
-    reads low early in a race, which is what closes the last of the room.
+    **A vote's clock is 10 s, Joel's choice (2026-12-02), for the sake of a dozen marbles.** They
+    are home in 29 to 39 s on the short courses. At 15 s a vote and its announcement took 26, and
+    on `wide` and `climb` one race in eight had a vote, the meter's event taking its place; at
+    10 s it is seven in eight, and every race on the longer courses either way. The Stage's
+    reckoning of how long until the first is home reads low early in a race, which is what
+    closes the last of the room. A race has one vote, not two: the meter's event comes after it.
 25. **In a race from chat every racer holds one Boost and one Hop** (`DEALT` in
     `src/core/cards.ts`), **played with `!boost` and `!hop`.** The other four cards are not
     dealt: in a bot's hands they did nothing for whoever played them, and the Shield hurt the
