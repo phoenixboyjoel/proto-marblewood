@@ -413,6 +413,8 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     showed none. **And the skippers a report counts are not all skips**: a marble carried on the
     pack round a tight bend is off the floor, comes down further on by the track's middle than
     it moved in a straight line, and is counted. On `climb` that is about two in five.
+    **The rule stays as it is** (Joel, 2026-12-01): a counted skip changes nothing in a race,
+    so a course's skippers are read with that in mind, and the rule is not to be "fixed".
 
 ## Commands
 

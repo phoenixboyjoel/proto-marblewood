@@ -5282,7 +5282,8 @@ So about two in five of the skippers counted on `climb` did not skip (34 of 82 i
 races), and what the reports call skippers there (11.9 a race recorded) is nearer 7, or 2.3% of
 the field, under the 3% the bounds ask for. **The rule was not changed**: with skips legal a counted skip does nothing to a
 race (it is in the reports, the editor's measure and the debug HUD), and changing how it is
-counted moves the skippers recorded on every course with a tight bend and a pack.
+counted moves the skippers recorded on every course with a tight bend and a pack. Joel, asked
+the same day whether to change it: no, keep it.
 
 **Not the cause, though looked at:** how full the hairpin is. The pack there is as big with the
 wall as without (118 to 145 marbles in the deck's last six units and the hairpin, the same
