@@ -5472,6 +5472,89 @@ changes; a Stage reached through the Deck on the site has the room's.
 - "Open gate" was not called in either race, so the change to it was not seen on the site.
 - The room, a real chat, OBS, a phone.
 
+## The cameras on `torrent`, and on `grand` with one to three marbles (2026-12-02)
+
+Two more of the agents' reports (2026-12-01): `torrent` the weakest course for the race camera,
+and the shots on `grand` showing little of a race of one to three. Both were made to happen,
+in the browser pane with `?drawtime=1`, one race a case.
+
+**Where the looks that saw nothing were.** `stats().views` says how often the race camera could
+see the leaders; it did not say where it could not. `stats().unseen` now does: how far round the
+course the first of those watched was at each such look, which place the camera stood in, and
+each shot's own count.
+
+| Looks that saw nothing | All | In the helix | At the bowl's pan and the line |
+|---|---|---|---|
+| `torrent`, twelve, seed `cam` | 43 of 207 | 20 | 18 |
+| `torrent`, twelve, seed `cam2` | 34 of 204 | 28 | 3 |
+| `grand`, one marble | 30 of 137 | 19 | |
+| `grand`, two | 38 of 132 | 26 | |
+| `grand`, three | 20 of 121 | 9 | |
+
+- **A helix.** A marble goes round one in about five seconds. Each place the race camera may
+  stand in is on the marble's side of the helix for a quarter of a turn, and a place is held
+  three seconds at the least: the camera was always a turn behind. Letting it stand low
+  (`?steep=0`) did nothing: 27 looks in `torrent`'s helix saw nothing, against 20.
+- **A bowl.** The field falls through the hole into a pan under the bowl and runs out to the
+  line. From above, the bowl is in the way: `torrent`'s finish, with twelve, was their
+  see-through discs (rule 41).
+- **A shot and one marble.** A shot that showed nothing came down after three seconds at the
+  soonest. One marble is over a jump in two.
+
+**What was done:**
+
+- **In a helix a small field's race camera stands in the middle of it** (`helixes` in
+  `shots.ts`, `amid` and `helixFor` in `stage.ts`, `cameraHelix` in `tuning.ts`): on the line
+  the helix winds round, six units over those it goes with, turning to look at them. From there
+  the turn below is in sight all the way round, under the turn above and over its own inside
+  wall. A cut in and a cut out. It asks as it does anywhere whether it can see them, and one it
+  cannot see from is given up for the race. `?helix=0` is the camera as it was.
+- **The pan under a bowl has a shot of its own**, from in front and low, as a gate has. The
+  bowl's supports stand in a ring round it and one was in the middle of the picture from each of
+  the three places tried, so a shot may now leave out of the picture what stands within some
+  distance of it (`near`, 7 units for the pan), as the race camera does (rule 39).
+- **In a field of three or fewer a shot that shows nothing comes down after 1.6 s**, not 3.
+
+| One race each, before and now | Race camera could see the leaders | A shot was showing the race |
+|---|---|---|
+| `torrent`, twelve, seed `cam` | 164 of 207 (79%), now 174 of 180 (97%) | 52 of 62 (84%), now 78 of 91 (86%) |
+| `torrent`, twelve, seed `cam2` | 170 of 204 (83%), now 141 of 147 (96%) | 59 of 66 (89%), now 114 of 123 (93%) |
+| `torrent`, twelve, seed `cam3`, `?helix=0` against not | 121 of 150 (81%), now 145 of 150 (97%) | 108 of 118 both ways |
+| `grand`, one marble | 107 of 137 (78%), now 129 of 140 (92%) | 49 of 72 (68%), now 53 of 70 (76%) |
+| `grand`, two | 94 of 132 (71%), now 139 of 144 (97%) | 63 of 86 (73%), now 66 of 81 (81%) |
+| `grand`, three | 101 of 121 (83%), now 114 of 125 (91%) | 83 of 99 (84%), now 84 of 99 (85%) |
+
+- No look in a helix saw nothing, in any race since.
+- The pan's shot was showing the race in 22 to 55 of 25 to 58 looks on `torrent`, and in 16 to
+  38 of 19 to 44 on `water`, `river`, `slides` and `water-release` with twelve.
+- The jump's shot on `grand`, one marble: 6 of 14 looks showed it, now 6 of 9; with two, 11 of
+  19, now 6 of 9. **The loop's is as it was**: 7 of 16 and 8 of 16 with one marble. Inside the
+  ring one marble is behind the band half the time, and nothing here changes that.
+- Elsewhere, twelve marbles, now: `grand` 139 of 142 and 101 of 120; `wide` 95 of 98 and 63 of
+  77; `water` 86 of 93; `slides` 99 of 101; `water-release` 98 of 102; `river` 58 of 71.
+- 300 on `torrent`: the pan's shot showed the race in 55 of 55 looks, the field pouring out from
+  under the bowl down to the line. The pack's own camera is not changed by any of this: 90 of
+  114.
+- A frame's drawing, twelve on `torrent`: 0.7 ms in the middle and 1.1 at the 95th percentile,
+  with the helix's camera and without.
+- No error on any page. Stills were looked at: the helix from its middle (six to eight marbles
+  in the picture, large, on the water), and the pan from in front with twelve and with 300.
+
+**Not verified:**
+- **Nobody has watched it move, and here that is the whole question.** In the middle of a helix
+  the camera turns with the leaders, once round in about five seconds. Stills cannot say
+  whether that is a good ride or a sickening one.
+- One race a case. A count of looks differs from run to run of the same race by a few (the
+  jump's shot on `torrent` read 14 of 17, then 8 of 17, then 15 of 18, in a pane with four
+  tabs).
+- `rise` (6), `panNear` (7) and `fewHold` (1.6) are first values. A helix of a low pitch, or
+  with something standing in its middle, was not met; the camera would give it up.
+- The pan's shot comes down after twelve seconds like any other but a gate's: with 300 that is
+  before most of the field is home. What the race camera shows then was not looked at.
+- In the pane's stills the course's title card was up in the middle of races. The card is an
+  animation of the stylesheet's and the pane was hidden; taken to be that, and not looked into.
+- Not on the site.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

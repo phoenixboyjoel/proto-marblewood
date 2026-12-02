@@ -246,7 +246,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     are seen from in front. **A shot goes up for the body of the leaders, not the first of them**
     (the second to the sixth of eight): the first is often alone and well ahead, and a shot that
     went up for it showed an empty loop until the others came. A shot is worked out from what the
-    track knows of itself (the marks `loop`, `corkscrew` and `jump` that those pieces leave, and
+    track knows of itself (the marks `loop`, `corkscrew`, `jump` and `pan` that those pieces leave, and
     the gates), never from a name an author gave a piece: a new showpiece gets its shot by a rule
     in `shots.ts`. **A shut gate's shot is not held for the wait**: eight seconds as the leaders
     come to the bar, then the race camera, then the shot again when the bar lifts. `?shots=0`
@@ -320,7 +320,8 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     those it is watching, or three of the rest of the field. It goes up from the first of its
     places that does (they are in the order they were chosen by eye; another is taken only for
     showing a good deal more), not at all while none does, and comes down when it has shown
-    nothing for a moment, though never in under three seconds. It does not change its place
+    nothing for a moment, though never in under three seconds (1.6 in a field of three or
+    fewer: one marble is over a jump in two). It does not change its place
     while it is up. **A shot is not held over a showpiece the leaders have already come to**:
     held for the one after, a loop's shot stood a second into a corkscrew's.
     **A gate's shot looks at the bar, not behind it.** Seen from in front, marbles come down the
@@ -426,6 +427,20 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     it moved in a straight line, and is counted. On `climb` that is about two in five.
     **The rule stays as it is** (Joel, 2026-12-01): a counted skip changes nothing in a race,
     so a course's skippers are read with that in mind, and the rule is not to be "fixed".
+43. **In a helix a small field's race camera stands in the middle of it, and a bowl's pan has a
+    shot from in front** (`helixes` in `shots.ts`, `amid` and `helixFor` in `stage.ts`,
+    `cameraHelix` in `tuning.ts`). A marble goes round a helix in about five seconds; each place
+    the camera may stand in is on its side of the helix for a quarter of that and is held three
+    seconds, so half the looks that saw nothing on `torrent` and `grand` were in the helix, and
+    standing low did not help. From the line the helix winds round, over those it goes with, the
+    turn below is in sight all the way round. It still asks whether it can see them, and gives
+    a helix up for the race if it cannot. `?helix=0` is the camera as it was. **Under a bowl
+    the field is hidden from above**, and `torrent`'s line is there: the pan is seen from in
+    front like a gate. **A shot may leave out what stands close in front of it** (`near` on a
+    `Shot`), as the race camera does: the bowl's supports ring it, and one was in the middle of
+    the picture from every place tried. **Where a camera could not see is in `stats().unseen`**
+    (how far round the course, and which place it stood in): `views` says how often, and the
+    cause was found only once it was known where.
 
 ## Commands
 
@@ -442,7 +457,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
   `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have,
   `?chat=fake` for a lobby filled from a stand-in chat, race after race, whose viewers also vote, cheer and play their cards (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?ui=1.2` to draw what the Stage puts over the race that much bigger, `?tower=left|off` for the list of the first ten down the left or not at all, `?look=kit` for
-  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?shots=fixed` for shots that go up without looking (rule 36), `?sides=0` to keep the race camera on the one side it used to stand, `?near=0` to have it stand as far from a small field as from a full one (rule 38), `?cutaway=0` to have it draw whatever stands close in front of it (rule 39), `?steep=0` to let it stand low beside a small field (rule 38), `?through=0` for no discs where a small field's marbles are hidden (rule 41), `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?gravity=1` for the pace the simulation was made at, before the Stage played it as twice the gravity (rule 32), `?drawtime=1` to
+  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?shots=fixed` for shots that go up without looking (rule 36), `?sides=0` to keep the race camera on the one side it used to stand, `?near=0` to have it stand as far from a small field as from a full one (rule 38), `?cutaway=0` to have it draw whatever stands close in front of it (rule 39), `?steep=0` to let it stand low beside a small field (rule 38), `?helix=0` to keep it out of the middle of a helix (rule 43), `?through=0` for no discs where a small field's marbles are hidden (rule 41), `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?gravity=1` for the pace the simulation was made at, before the Stage played it as twice the gravity (rule 32), `?drawtime=1` to
   time each frame's drawing and `?size=1920x1080` to draw at that many pixels whatever the
   window's size: see Debugging)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`
@@ -515,7 +530,7 @@ code uses no enums or parameter properties.
 `window.game.stats()` on the Stage returns step times, frame rate, late ticks (rule 40), the GPU string, the
 audio state, `shot`, which showpiece's own shot is up (null while the camera is with the race), and
 `views`, how often the race camera could see the leaders (rule 35) and, in its `shots`, how often a
-showpiece's shot was showing the race (rule 36). The HUD shows the same. A red bar means software rendering or a lost context.
+showpiece's shot was showing the race (rule 36), and `unseen`, where the looks that saw nothing were (rule 43). The HUD shows all but the last. A red bar means software rendering or a lost context.
 
 With `?drawtime=1` it also returns `draw`, how long a frame took to draw as the page sees it (with
 the card made to finish first), and `card`, the same by the card's own clock where the browser
