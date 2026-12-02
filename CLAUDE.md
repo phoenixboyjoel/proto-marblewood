@@ -441,6 +441,17 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     the picture from every place tried. **Where a camera could not see is in `stats().unseen`**
     (how far round the course, and which place it stood in): `views` says how often, and the
     cause was found only once it was known where.
+44. **A viewer may choose the view: Auto, Follow, High or Free** (`view` in `stage.ts`,
+    `src/ui/views.ts`, `cameraHigh` and `cameraFree` in `tuning.ts`). Auto is the race camera and
+    its shots; Follow, the visitor's own marble; High, from high over the leaders and well back,
+    with no cuts; Free, the camera in the viewer's hand (three.js's `OrbitControls`). The other
+    marble games have the first, the second and the last, and none offers a high or whole-track
+    view as a mode (`reports/Marble game cameras.md`). **The free view goes along with the leaders while
+    it is turned or brought nearer, and stays where it is put once it is moved across**: a free
+    camera the race leaves behind was the complaint about the incumbent's. Asked for again, it
+    goes back to the leaders. Every race opens as it always has, and the view is taken up after
+    that. The row of buttons is a visitor's (`?menu=1`); any Stage takes the keys 1 to 4 and
+    `?camera=`. The helix's camera (rule 43) stays: Joel, having watched it, 2026-12-02.
 
 ## Commands
 
@@ -457,7 +468,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
   `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have,
   `?chat=fake` for a lobby filled from a stand-in chat, race after race, whose viewers also vote, cheer and play their cards (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?ui=1.2` to draw what the Stage puts over the race that much bigger, `?tower=left|off` for the list of the first ten down the left or not at all, `?look=kit` for
-  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?shots=fixed` for shots that go up without looking (rule 36), `?sides=0` to keep the race camera on the one side it used to stand, `?near=0` to have it stand as far from a small field as from a full one (rule 38), `?cutaway=0` to have it draw whatever stands close in front of it (rule 39), `?steep=0` to let it stand low beside a small field (rule 38), `?helix=0` to keep it out of the middle of a helix (rule 43), `?through=0` for no discs where a small field's marbles are hidden (rule 41), `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?gravity=1` for the pace the simulation was made at, before the Stage played it as twice the gravity (rule 32), `?drawtime=1` to
+  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?shots=fixed` for shots that go up without looking (rule 36), `?sides=0` to keep the race camera on the one side it used to stand, `?near=0` to have it stand as far from a small field as from a full one (rule 38), `?cutaway=0` to have it draw whatever stands close in front of it (rule 39), `?steep=0` to let it stand low beside a small field (rule 38), `?helix=0` to keep it out of the middle of a helix (rule 43), `?camera=auto|follow|high|free` for the view (rule 44; the keys 1 to 4 choose it too), `?through=0` for no discs where a small field's marbles are hidden (rule 41), `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?gravity=1` for the pace the simulation was made at, before the Stage played it as twice the gravity (rule 32), `?drawtime=1` to
   time each frame's drawing and `?size=1920x1080` to draw at that many pixels whatever the
   window's size: see Debugging)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`

@@ -5581,6 +5581,80 @@ To look at: `?course=torrent&n=12` and `?course=grand&n=12` on the site, and the
 - The console was listened to from just after the page loaded.
 - `grand`, a field of one to three, 300, OBS, a phone: not tried on the site.
 
+## The views: Auto, Follow, High and Free (2026-12-02)
+
+Joel watched the helix's camera on the site: it is good, and it stays. He asked how the other
+marble games handle their cameras, and for a free camera and a higher angle beside Follow.
+
+**What the others do** (`reports/Marble game cameras.md`; notes in `research_notes/Marble game
+cameras/`; three researchers, no game was run):
+
+- **The same three everywhere, and no fourth.** The games that document a camera have an
+  automatic one, a follow on one marble, and a free one. Marbles on Stream: an automatic
+  director (September 2026), a snap to a marble (the keys 1 to 0 for the first ten places, a
+  click, or F), a free "spectator" camera (WASD, right mouse to look, TAB to unlock it), and a
+  cinematic look. Tumble Marble: the leader or any player, zoom, and a free camera by dragging
+  or WASD. Marble Race Creator: Free, Select and Auto on one toggle.
+- **No marble game offers a high or whole-track view as a mode.** No minimap, overview or
+  picture in a picture was found in any of them; two small games frame the whole field by
+  themselves. One host of the incumbent asked for a wide view, "not super close up". Whether
+  small marbles read from high up on a stream, nobody has shown.
+- **A free camera that the race leaves behind is the complaint**, and every free camera found
+  is fixed to the world: one that goes with the field is new, and nobody's players have tried
+  it. The incumbent's was too slow
+  to keep up, its snap came in too close and reset the zoom, and working the camera by hand at
+  all was what hosts asked to be rid of, five times in five years, before the director.
+- **Only the host has the camera.** No game lets a viewer change it.
+- **In a browser, a free camera is drag to turn, right-drag or two fingers to move, wheel or
+  pinch to zoom** (three.js's own controls and Sketchfab's agree).
+- **A browser source in OBS takes keys badly.** It is worked through OBS's Interact window, and
+  reports say the keyboard there is unreliable; a control panel docked beside it is the way
+  hosts are given control. That is what the Deck is.
+- Not found: how long any game holds a shot, how high any overview stands, or any guidance on
+  spinning cameras and sickness.
+
+**What was built** (`view`, `fromHigh`, `fromHand` and `rejoin` in `stage.ts`; `src/ui/views.ts`;
+`cameraHigh` and `cameraFree` in `tuning.ts`):
+
+| View | What it is |
+|---|---|
+| Auto | The race camera and the showpieces' shots, as before. Its working name was Race |
+| Follow | The visitor's own marble, as before. Offered only while they have one racing |
+| High | From high over the middle of the leaders (about 70 degrees up) and 24 units off or more, coming after them. It never cuts and has no shots |
+| Free | The camera in the viewer's hand: drag to turn, wheel or pinch to bring it nearer, right-drag or two fingers to move it across |
+
+- **The free view goes along with the leaders** while it is only turned or brought nearer, since
+  being left behind is what was complained of. **Moved across, it stays where it was put**, to
+  watch a place the field is coming to. Free pressed again sends it back to the leaders, from as
+  far off and the same way round.
+- A row of four buttons on a visitor's page (`?menu=1`), under their chip; the keys 1 to 4 on
+  any Stage; and `?camera=auto|follow|high|free` for a Stage nobody is at. What was chosen last is kept in the browser, and whoever had asked to follow their
+  marble still does.
+- Every race opens as it always has (the whole course, then down to the leaders), and the view
+  is taken up after that.
+- The hand's controls are three.js's own `OrbitControls`, which the editor already uses: no new
+  dependency.
+
+**Checked**, in the browser pane on `grand` with twelve: the row is there and one button is
+pressed; High holds the gate, the field and the pegs after it in one picture; Free turned and
+zoomed by a drag and the wheel and went on with the leaders; moved across (by made-up pointer
+events, since the pane's own drag has no right button) it stood still for six seconds while the
+field went through, and Free pressed again took it back to the leaders; the key 1 chose Auto;
+Follow left the row when the visitor's marble was home. The row is on the UI sheet, 24px. No
+error on the page.
+
+**Not verified:**
+- **Nobody has used it.** Whether the free view feels right in the hand, and whether High is
+  high enough or too far to tell the marbles apart, are for Joel's eyes. A marble from 24 units
+  is small.
+- A phone: the touch controls are three.js's and were not tried.
+- The free view with a chat box open, 300 marbles in High, and either view in a lobby.
+- **A host cannot change the view from the Deck**, and a Stage in OBS has no row: only its
+  address and, through OBS's Interact window, the keys and the mouse. The research says that is
+  the weak place.
+- The words on the buttons are working ones.
+- Not on the site.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
