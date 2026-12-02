@@ -52,6 +52,67 @@ function blocked(track: Track, from: THREE.Vector3, at: THREE.Vector3, a: number
   return count;
 }
 
+/** A helix of the course: where along it it is, and the upright line it winds round. */
+export interface Helix {
+  a: number;
+  b: number;
+  x: number;
+  z: number;
+}
+
+/**
+ * The helixes of a course, for the race camera to stand in the middle of (stage.ts). A helix
+ * marks itself by name where it begins (pieces.ts) and the next mark is where it ends. The line
+ * it winds round is the middle of the circle its path draws seen from above. Only one that goes
+ * all the way round: less is a bend, and has no middle to stand in.
+ */
+export function helixes(track: Track): Helix[] {
+  const out: Helix[] = [];
+  const marks = Object.entries(track.marks).sort((p, q) => p[1] - q[1]);
+  for (let i = 0; i < marks.length; i++) {
+    if (marks[i][0].replace(/\d+$/, '') !== 'helix') continue;
+    const a = marks[i][1];
+    const b = marks[i + 1]?.[1] ?? track.length;
+    const own = track.samples.filter((s) => track.length - s.remaining >= a && track.length - s.remaining <= b);
+    if (own.length < 8) continue;
+    // The circle nearest to all of them, x2 + z2 + Dx + Ez + F = 0 by least squares, about their middle.
+    const mx = own.reduce((t, s) => t + s.pos[0], 0) / own.length;
+    const mz = own.reduce((t, s) => t + s.pos[2], 0) / own.length;
+    const sum = { x: 0, z: 0, xx: 0, zz: 0, xz: 0, xr: 0, zr: 0, r: 0 };
+    for (const s of own) {
+      const x = s.pos[0] - mx;
+      const z = s.pos[2] - mz;
+      const r = x * x + z * z;
+      sum.x += x;
+      sum.z += z;
+      sum.xx += x * x;
+      sum.zz += z * z;
+      sum.xz += x * z;
+      sum.xr += x * r;
+      sum.zr += z * r;
+      sum.r += r;
+    }
+    // Three equations in D, E and F, solved by Cramer's rule.
+    const det = (m: number[][]): number => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    const m = [
+      [sum.xx, sum.xz, sum.x],
+      [sum.xz, sum.zz, sum.z],
+      [sum.x, sum.z, own.length],
+    ];
+    const v = [-sum.xr, -sum.zr, -sum.r];
+    const d = det(m);
+    if (Math.abs(d) < 1e-9) continue;
+    const col = (k: number): number[][] => m.map((row, j) => row.map((c, q) => (q === k ? v[j] : c)));
+    const x = mx - det(col(0)) / d / 2;
+    const z = mz - det(col(1)) / d / 2;
+    // All the way round: no quarter of the circle without a sample in it.
+    const quarters = new Set(own.map((s) => Math.floor((Math.atan2(s.pos[2] - z, s.pos[0] - x) + Math.PI) / (Math.PI / 2)) % 4));
+    if (quarters.size < 4) continue;
+    out.push({ a, b, x, z });
+  }
+  return out;
+}
+
 /** The shots this course has, in the order a marble comes to them. `narrow` is half the camera's angle of view the narrower way of the window, in radians. */
 export function featureShots(track: Track, narrow: number): Shot[] {
   const S = TUNING.shots;

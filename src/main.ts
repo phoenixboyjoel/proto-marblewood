@@ -152,6 +152,8 @@ stage.small = params.get('near') !== '0';
 stage.cutaway = params.get('cutaway') !== '0';
 // ?steep=0 has the race camera start low and stand anywhere for a small field, as it did.
 stage.steep = params.get('steep') !== '0';
+// ?helix=0 has the race camera stand beside a small field in a helix as anywhere else, as it did.
+stage.helixMiddle = params.get('helix') !== '0';
 // ?through=0 does not draw a hidden marble through what hides it.
 stage.seeThrough = params.get('through') !== '0';
 // A visitor from the front page has a marble of their own in the field: one of the marbles, picked

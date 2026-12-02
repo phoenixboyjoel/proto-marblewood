@@ -414,6 +414,16 @@ export const TUNING = {
    */
   cameraSides: { every: 0.2, hidden: 0.6, hold: 3, gain: 0.34 },
   /**
+   * A helix and a small field. A marble goes round one in about five seconds, and each place
+   * the race camera may stand in is on its side of the helix for a quarter of that, held three
+   * seconds at the least: it was hidden half the time it was in one. So there the camera stands
+   * in the middle of the helix, `rise` over those it goes with, and turns to look at them: from
+   * the middle the turn below is in sight all the way round, under the turn above and over its
+   * own inside wall. It goes in once the first of them is `in` round the helix and not for the
+   * last `out` of it.
+   */
+  cameraHelix: { rise: 6, in: 1, out: 3 },
+  /**
    * The lobby: how long it is open before a race, how long a result stands before the next one
    * opens, and how fast the camera circles the course meanwhile, in radians a second.
    */

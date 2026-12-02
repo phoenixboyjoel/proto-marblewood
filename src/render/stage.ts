@@ -7,7 +7,7 @@ import { TUNING } from '../core/tuning.ts';
 import { KIT, PAINT, bollards, dress, fitted, made, paintedCourse, type Look } from './dressing.ts';
 import { MarbleSkin } from './marble-look.ts';
 import { room } from './room.ts';
-import { featureShots, type Shot } from './shots.ts';
+import { featureShots, helixes, type Helix, type Shot } from './shots.ts';
 import { Solid } from './solid.ts';
 import { grained } from './grain.ts';
 import { Spray, waterSurface, waterTick } from './water.ts';
@@ -70,6 +70,8 @@ export class Stage {
   seeThrough = true;
   /** Whether the race camera leaves out of the picture what stands close in front of it. Off, a support it passes is drawn however much of the picture it takes. */
   cutaway = true;
+  /** Whether the race camera, stood near a small field, stands in the middle of a helix while they go round it. Off, it stands beside them as anywhere else. */
+  helixMiddle = true;
   /** Whether a showpiece's shot looks to see that it is showing the race. Off, a shot stands where it was worked out to and goes up whatever is in front of it. */
   looks = true;
   /**
@@ -167,6 +169,10 @@ export class Stage {
   /** Where the race camera stands (which of SIDES), since when, and how long it has not been able to see the leaders. */
   private side = 0;
   private sideSince = 0;
+  /** The course's helixes; the one whose middle the race camera is standing in; and one given up this race for showing nothing from there. */
+  private helixes: Helix[] = [];
+  private within: Helix | null = null;
+  private helixOff: Helix | null = null;
   private hiddenFor = 0;
   private sightDue = 0;
   /** A camera to try a place with: what would be in the picture from there. */
@@ -568,6 +574,7 @@ export class Stage {
     // How far off a showpiece's shot stands depends on the window's shape too.
     this.shots = featureShots(this.track, narrow);
     this.shot = null;
+    this.helixes = helixes(this.track);
   }
 
   /** Which showpiece's shot is up: its name, or null while the camera is with the race. */
@@ -629,6 +636,8 @@ export class Stage {
     this.side = 0;
     this.sideSince = 0;
     this.hiddenFor = 0;
+    this.within = null;
+    this.helixOff = null;
   }
 
   /** Point a marble out for a while: the ring and the pointer. The longest-standing one gives way when all are in use. */
@@ -934,8 +943,16 @@ export class Stage {
       const k = seconds < TUNING.cameraOpenSeconds ? 0 : (1 - Math.exp(-dt * (2.5 + (F.follow - 2.5) * (1 - many)))) * (0.25 + 0.75 * opening);
       this.clip = opening;
       this.look.lerp(middle, k);
-      // Ahead of the leaders and off to one side, looking back up the track at the field.
-      this.chase.lerp(this.beside(this.side, new THREE.Vector3()), k);
+      // Ahead of the leaders and off to one side, looking back up the track at the field. In a
+      // helix, a small field's camera stands in the middle of it instead: a cut in and a cut out.
+      const turn = own ? null : this.helixFor(first);
+      if (turn !== this.within) {
+        this.within = turn;
+        this.sideSince = seconds;
+        this.hiddenFor = 0;
+        if (turn) this.amid(turn, this.chase);
+        else this.beside(this.side, this.chase);
+      } else this.chase.lerp(turn ? this.amid(turn, new THREE.Vector3()) : this.beside(this.side, new THREE.Vector3()), k);
       // A showpiece's own shot, when those being watched have come to one: the leaders, or the viewer's own marble.
       const places: number[] = [];
       for (const i of own ? [this.yours] : leaders) {
@@ -1133,6 +1150,27 @@ export class Stage {
     return out.set(this.look.x + x * this.back, this.look.y + y * this.back, this.look.z + z * this.back);
   }
 
+  /** Where the race camera stands in the middle of a helix: on the line it winds round, over those it goes with. */
+  private amid(helix: Helix, out: THREE.Vector3): THREE.Vector3 {
+    return out.set(helix.x, this.look.y + TUNING.cameraHelix.rise, helix.z);
+  }
+
+  /**
+   * The helix a small field's camera is to stand in the middle of, if the first of those it goes
+   * with is in one. Not one given up this race, and with some room at each end: who is first
+   * changes from tick to tick, and a camera that cut in and out as two marbles traded the lead
+   * at a helix's mouth would flicker.
+   */
+  private helixFor(first: number): Helix | null {
+    if (!this.helixMiddle || !this.steepOnly()) return null;
+    const H = TUNING.cameraHelix;
+    const along = this.alongOf(this.drawn[first * 3], this.drawn[first * 3 + 1], this.drawn[first * 3 + 2]);
+    // In the air a moment: where it was.
+    if (along < 0) return this.within;
+    if (this.within && this.within !== this.helixOff && along >= this.within.a - H.out && along <= this.within.b + H.in) return this.within;
+    return this.helixes.find((h) => h !== this.helixOff && along >= h.a + H.in && along <= h.b - H.out) ?? null;
+  }
+
   /** Whether a marble can be seen from a place: nothing of the course or the kit in the way. */
   private clearTo(from: THREE.Vector3, i: number, skip = 0.5): boolean {
     // The top of the marble: one whose upper half shows over a wall is seen.
@@ -1239,9 +1277,16 @@ export class Stage {
     if (marbles.length > 0 && this.unseen.at.length < 4000) {
       const i = marbles[0];
       this.unseen.at.push(Math.round(this.alongOf(this.drawn[i * 3], this.drawn[i * 3 + 1], this.drawn[i * 3 + 2])));
-      this.unseen.side.push(this.side);
+      this.unseen.side.push(this.within ? SIDES.length : this.side);
     }
     if (!this.sides || this.hiddenFor < S.hidden || seconds - this.sideSince < S.hold) return;
+    if (this.within) {
+      // From the middle of this helix they are not to be seen: beside them again, for the rest of the race.
+      this.helixOff = this.within;
+      this.hiddenFor = 0;
+      this.views.changes++;
+      return;
+    }
     // Not asked again at once, whatever is found: on a stretch hidden from every side the question would be put every time.
     this.hiddenFor = 0;
     let best = this.side;
