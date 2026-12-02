@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EFFECT } from '../core/cards.ts';
 import { PAINTED, fieldLooks, woodLook, type MarbleLook } from '../core/looks.ts';
 import { seatAt, standRows } from '../core/stands.ts';
@@ -111,6 +112,30 @@ export class Stage {
   private readonly yoursAt = new THREE.Vector3();
   /** Whether the camera goes with the viewer's own marble in place of the leaders. */
   private follow = false;
+  /**
+   * How the picture is taken. `race`: by the race camera and the showpieces' shots. `high`: from
+   * high over the leaders and well back, with no cuts. `free`: from wherever the viewer has put
+   * the camera by hand. Turned or brought nearer, it still goes along with the leaders, or the
+   * race would be out of the picture in seconds; moved across, it stays where it was put, to
+   * watch a place the field is coming to, until `rejoin`. Every race opens as it always has, and
+   * the view is taken up after that.
+   */
+  view: 'race' | 'high' | 'free' = 'race';
+  /** The high view: what it looks at, and how far back it stands. 0 until it has stood somewhere. */
+  private readonly highAt = new THREE.Vector3();
+  private highBack = 0;
+  /**
+   * The free view: the hand's controls, made when first asked for; whether they have the camera
+   * now; where the camera stood from what it looked at when they last had it, which it is given
+   * back in the next race; and where the race camera was looking a frame ago.
+   */
+  private hand: OrbitControls | null = null;
+  private handed = false;
+  private readonly handFrom = new THREE.Vector3();
+  private handSet = false;
+  private readonly wentWith = new THREE.Vector3();
+  /** Whether the hand has moved the free view across, and so left it standing where it is. */
+  private parked = false;
   /** How many of the marbles are in the race being run. The rest are not drawn. */
   private active: number;
   /** Where each marble was last drawn. */
@@ -638,6 +663,8 @@ export class Stage {
     this.hiddenFor = 0;
     this.within = null;
     this.helixOff = null;
+    this.highBack = 0;
+    this.letGo();
   }
 
   /** Point a marble out for a while: the ring and the pointer. The longest-standing one gives way when all are in use. */
@@ -963,8 +990,11 @@ export class Stage {
       // Of eight leaders, the second and the sixth: the very first is often alone and well ahead,
       // and a shot that went up for it showed a loop with nothing in it until the others came.
       const n = places.length - 1;
-      shot = this.direct(n < 0 ? -1 : places[Math.floor(n / 4)], n < 0 ? -1 : places[Math.floor((n * 3) / 4)], seconds, dt, own ? [this.yours] : leaders);
-      if (!shot) this.keepInSight(own ? [this.yours] : group, seconds, dt);
+      // Neither a shot nor a change of side while the picture is taken some other way: nobody would see it.
+      if (this.view === 'race') {
+        shot = this.direct(n < 0 ? -1 : places[Math.floor(n / 4)], n < 0 ? -1 : places[Math.floor((n * 3) / 4)], seconds, dt, own ? [this.yours] : leaders);
+        if (!shot) this.keepInSight(own ? [this.yours] : group, seconds, dt);
+      } else this.shot = null;
     } else if (this.standView) {
       // Nobody left racing: go and look at the stands.
       const k = 1 - Math.exp(-dt * 1.5);
@@ -989,6 +1019,13 @@ export class Stage {
     // small field it goes by supports and under decks, and one a few units off is a third of
     // the picture wide.
     this.cutAway(!this.cutaway ? 0 : shot ? (shot.near ?? 0) : this.cutFor() * this.clip * this.smallness);
+    // Another view, if the viewer has asked for one: once the race has opened as every race does.
+    const view = seconds < TUNING.cameraOpenSeconds + TUNING.cameraDescendSeconds ? 'race' : this.view;
+    if (view === 'high' && leaders.length > 0) this.fromHigh(leaders, currP, dt);
+    else this.highBack = 0;
+    if (view === 'free') this.fromHand();
+    else this.letGo();
+    this.wentWith.copy(this.look);
     if (this.yours >= 0) {
       // Facing the camera, and no smaller on the screen than it is from a pack's length away.
       this.marker.position.copy(this.yoursAt);
@@ -1148,6 +1185,79 @@ export class Stage {
   private beside(side: number, out: THREE.Vector3): THREE.Vector3 {
     const [x, y, z] = SIDES[side];
     return out.set(this.look.x + x * this.back, this.look.y + y * this.back, this.look.z + z * this.back);
+  }
+
+  /**
+   * The high view: from high over the middle of the leaders, far enough off to hold them all,
+   * and further the more they are spread. It comes after them and never cuts.
+   */
+  private fromHigh(leaders: readonly number[], at: Float32Array, dt: number): void {
+    const H = TUNING.cameraHigh;
+    const middle = this.rayTo.set(0, 0, 0);
+    for (const i of leaders) middle.add(this.rayFrom.fromArray(at, i * 3));
+    middle.multiplyScalar(1 / leaders.length);
+    let spread = 0;
+    for (const i of leaders) spread = Math.max(spread, this.rayFrom.fromArray(at, i * 3).distanceTo(middle));
+    const back = H.least + spread * H.per;
+    if (this.highBack === 0) {
+      this.highAt.copy(middle);
+      this.highBack = back;
+    } else {
+      const k = 1 - Math.exp(-dt * H.follow);
+      this.highAt.lerp(middle, k);
+      this.highBack += (back - this.highBack) * k;
+    }
+    this.camera.position.copy(this.highAt).addScaledVector(this.rayFrom.set(H.from[0], H.from[1], H.from[2]).normalize(), this.highBack);
+    this.sight.copy(this.highAt);
+    this.camera.lookAt(this.sight);
+    this.cutAway(0);
+  }
+
+  /**
+   * The free view: the camera is the viewer's hand's. Taken from wherever the picture was being
+   * taken, or from where the hand left it in the race before; then turned, moved and brought
+   * nearer by the hand, and carried along with the leaders meanwhile.
+   */
+  private fromHand(): void {
+    const F = TUNING.cameraFree;
+    if (!this.hand) {
+      this.hand = new OrbitControls(this.camera, this.renderer.domElement);
+      this.hand.enableDamping = true;
+      this.hand.minDistance = F.nearest;
+      this.hand.maxDistance = F.furthest;
+      this.hand.maxPolarAngle = ((90 - F.floor) * Math.PI) / 180;
+    }
+    const hand = this.hand;
+    if (!this.handed) {
+      hand.target.copy(this.sight);
+      if (this.handSet) this.camera.position.copy(this.sight).add(this.handFrom);
+      hand.enabled = true;
+      this.handed = true;
+    } else {
+      if (!this.parked) hand.target.add(this.rayTo.copy(this.look).sub(this.wentWith));
+      this.camera.position.copy(hand.target).add(this.handFrom);
+    }
+    // What it looks at moves only when the hand moves it across: from then it is left where it is put.
+    this.rayTo.copy(hand.target);
+    hand.update();
+    if (hand.target.distanceToSquared(this.rayTo) > 1e-8) this.parked = true;
+    this.sight.copy(hand.target);
+    this.handFrom.copy(this.camera.position).sub(hand.target);
+    this.handSet = true;
+    this.cutAway(0);
+  }
+
+  /** The hand no longer has the camera. */
+  private letGo(): void {
+    this.handed = false;
+    this.parked = false;
+    if (this.hand) this.hand.enabled = false;
+  }
+
+  /** Have the free view go with the leaders again, from as far off and the same way round as the hand left it. */
+  rejoin(): void {
+    this.handed = false;
+    this.parked = false;
   }
 
   /** Where the race camera stands in the middle of a helix: on the line it winds round, over those it goes with. */

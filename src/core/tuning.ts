@@ -428,6 +428,15 @@ export const TUNING = {
    */
   cameraHelix: { rise: 6, in: 1, out: 3 },
   /**
+   * The views a viewer may choose in place of the race camera (stage.ts). High: from the way
+   * `from` points, over the middle of the leaders, `least` units off and `per` more for each
+   * unit they are spread over, coming after them at `follow` a second; it holds still and does
+   * not cut. Free: by hand, no nearer what it looks at than `nearest` nor further than
+   * `furthest`, and no lower than `floor` degrees above level, or it would be under the floor.
+   */
+  cameraHigh: { from: [2.2, 10, 3], least: 24, per: 2, follow: 2.5 },
+  cameraFree: { nearest: 2, furthest: 220, floor: 4 },
+  /**
    * The lobby: how long it is open before a race, how long a result stands before the next one
    * opens, and how fast the camera circles the course meanwhile, in radians a second.
    */
