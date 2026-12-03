@@ -2,7 +2,7 @@ import { parse, type ChatLine } from './chat.ts';
 import { EVENTS, PASSING, type EventName } from './events.ts';
 import { Lobby, type Entrant, type LobbySnapshot } from './lobby.ts';
 import { PRNG } from './rng.ts';
-import type { DeckMessage, Phase, StageReport, StageState, ToStage } from './room.ts';
+import { STAGE_VIEWS, type DeckMessage, type Phase, type StageReport, type StageState, type StageView, type ToStage } from './room.ts';
 import { TUNING } from './tuning.ts';
 import { Hype, Vote } from './vote.ts';
 
@@ -32,6 +32,8 @@ export interface ChannelSnapshot {
   round: number;
   roster: Entrant[];
   lobbySeconds: number;
+  /** How the host asked for the Stage's picture to be taken, if they have. Not in a channel written down before there were views. */
+  view?: StageView | null;
 }
 
 const NO_HEALTH: StageState['health'] = { fps: 0, stepP95: 0, lateTicks: 0, ticks: 0, gpu: '', software: false, contextLost: false, audio: '' };
@@ -48,6 +50,11 @@ export class Channel {
   /** Who each marble is in the race being run. */
   private roster: Entrant[] = [];
   private lobbySeconds: number;
+  /**
+   * How the host last asked for the Stage's picture to be taken, or null if they never have. A
+   * Stage that arrives is told it; one never told keeps what its own address and keys say.
+   */
+  private view: StageView | null = null;
   /** The Stage's last word on its race. Not written down: a Stage says it again every second. */
   private report: StageReport | null = null;
   /** The vote that is open in the race being run, how many the race has had, and its hype meter. Not written down (vote.ts). */
@@ -70,7 +77,7 @@ export class Channel {
   }
 
   snapshot(): ChannelSnapshot {
-    return { lobby: this.lobby.snapshot(), phase: this.phase, auto: this.auto, closes: this.closes, restUntil: this.restUntil, round: this.round, roster: this.roster, lobbySeconds: this.lobbySeconds };
+    return { lobby: this.lobby.snapshot(), phase: this.phase, auto: this.auto, closes: this.closes, restUntil: this.restUntil, round: this.round, roster: this.roster, lobbySeconds: this.lobbySeconds, view: this.view };
   }
 
   static restore(from: ChannelSnapshot): Channel {
@@ -81,6 +88,7 @@ export class Channel {
     channel.restUntil = from.restUntil;
     channel.round = from.round;
     channel.roster = from.roster;
+    channel.view = from.view !== undefined && from.view !== null && STAGE_VIEWS.includes(from.view) ? from.view : null;
     return channel;
   }
 
@@ -343,6 +351,11 @@ export class Channel {
     if (msg.type === 'event' && this.phase === 'race') return [this.call(msg.name, now)];
     if (msg.type === 'ballot' && this.phase === 'race') return this.openVote(now, true);
     if (msg.type === 'course' && this.phase !== 'race' && typeof msg.query === 'string') return [{ type: 'course', query: msg.query.slice(0, 200) }];
+    if (msg.type === 'view' && STAGE_VIEWS.includes(msg.view)) {
+      this.view = msg.view;
+      this.dirty = true;
+      return [{ type: 'view', view: msg.view }];
+    }
     return [];
   }
 
@@ -353,10 +366,12 @@ export class Channel {
    */
   stageArrived(now: number): ToStage[] {
     this.report = null;
-    if (this.phase === 'lobby') return [this.lobbyAsItStands(now)];
-    if (this.phase === 'race') return this.run();
-    if (this.phase === 'result') return this.auto ? this.open(now, this.lobbySeconds) : this.wait();
-    return [{ type: 'idle' }];
+    // And how its picture is to be taken, if the host has said.
+    const view: ToStage[] = this.view === null ? [] : [{ type: 'view', view: this.view }];
+    if (this.phase === 'lobby') return [this.lobbyAsItStands(now), ...view];
+    if (this.phase === 'race') return [...this.run(), ...view];
+    if (this.phase === 'result') return [...(this.auto ? this.open(now, this.lobbySeconds) : this.wait()), ...view];
+    return [{ type: 'idle' }, ...view];
   }
 
   /** The Stage is gone. What it last said about itself is no longer so. */
@@ -409,6 +424,7 @@ export class Channel {
       canVote: !this.vote && this.votable(now).length >= 2,
       can: this.callable(now),
       hype: racing && this.hype ? this.hype.shown() : null,
+      view: this.view,
       health: this.report?.health ?? NO_HEALTH,
     };
   }

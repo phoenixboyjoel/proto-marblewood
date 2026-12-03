@@ -5,7 +5,7 @@ import { FakeChat } from './core/chatters.ts';
 import type { EventName } from './core/events.ts';
 import type { Entrant } from './core/lobby.ts';
 import type { MarbleLook } from './core/looks.ts';
-import type { DeckMessage, Phase, StageReport, StageState, ToStage, Wire } from './core/room.ts';
+import type { DeckMessage, Phase, StageReport, StageState, StageView, ToStage, Wire } from './core/room.ts';
 import { TUNING } from './core/tuning.ts';
 import { ROOM_SERVER, link, type Link } from './link.ts';
 import type { Stage } from './render/stage.ts';
@@ -65,6 +65,8 @@ interface Hooks {
   arm: (marble: number, card: CardName) => void;
   /** Load a different course, keeping everything else about this Stage. */
   goto: (query: string) => void;
+  /** Take the picture this way from now on: the host asked. */
+  view: (view: StageView) => void;
   health: () => StageState['health'];
 }
 
@@ -346,6 +348,8 @@ export class Session {
         if (this.phase === 'race' && !(this.meterGone > 0 && performance.now() > this.meterGone)) this.meter.set('HYPE', msg.count, msg.need, msg.fired || msg.count >= msg.need ? 'full' : '!cheer');
       } else if (msg.type === 'course') {
         this.hooks.goto(msg.query);
+      } else if (msg.type === 'view') {
+        this.hooks.view(msg.view);
       } else if (msg.type === 'source') {
         // A real chat: nothing made up here is said, and there is no box to say it in.
         this.standIn = !msg.twitch;

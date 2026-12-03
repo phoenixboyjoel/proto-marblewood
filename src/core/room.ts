@@ -24,6 +24,14 @@ export const cleanRoom = (room: string): string =>
     .slice(0, 32);
 
 /** From the Deck to the Stage. */
+/**
+ * A way a Stage's picture is taken that a host may ask for (stage.ts): by the race camera, from
+ * high over the leaders, or by a hand at the Stage itself. Not a viewer's own marble: a Stage a
+ * host runs has none.
+ */
+export type StageView = 'race' | 'high' | 'free';
+export const STAGE_VIEWS: readonly StageView[] = ['race', 'high', 'free'];
+
 export type DeckMessage =
   /** A Deck has opened and wants to know how things stand. */
   | { type: 'hello' }
@@ -45,6 +53,8 @@ export type DeckMessage =
   | { type: 'ballot' }
   /** Race a different course. The Stage loads it. */
   | { type: 'course'; query: string }
+  /** How the Stage's picture is to be taken. Asked for again, the free view goes back to the leaders. */
+  | { type: 'view'; view: StageView }
   /** Join the room to a Twitch channel's chat, or leave it. Only a room on a server can: the answer to joining is a TwitchLink. */
   | { type: 'twitch'; connect: boolean };
 
@@ -96,6 +106,8 @@ export interface StageState {
   can?: EventName[];
   /** The hype meter of the race being run, or null. */
   hype: HypeShown | null;
+  /** How the host last asked for the Stage's picture to be taken; null when they have not, and the Stage is as its own address and keys have it. Absent from a room older than this. */
+  view?: StageView | null;
   health: {
     fps: number;
     stepP95: number;
@@ -164,6 +176,8 @@ export type ToStage =
   | ({ type: 'hype' } & HypeShown)
   /** Load a different course. */
   | { type: 'course'; query: string }
+  /** Take the picture this way from now on: the host asked. */
+  | { type: 'view'; view: StageView }
   /** Where the chat is coming from. With a real one the Stage keeps its stand-in quiet: what it sent would not be read. */
   | { type: 'source'; twitch: boolean };
 

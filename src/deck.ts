@@ -1,6 +1,6 @@
 import type { CourseData } from './core/course-data.ts';
 import { EVENTS } from './core/events.ts';
-import { cleanRoom, type DeckMessage, type StageState } from './core/room.ts';
+import { STAGE_VIEWS, cleanRoom, type DeckMessage, type StageState, type StageView } from './core/room.ts';
 import { TUNING } from './core/tuning.ts';
 import { ROOM_SERVER, link, newKey } from './link.ts';
 
@@ -129,6 +129,11 @@ const end = button('Stop', () => send({ type: 'end' }));
 const auto = el('input', { type: 'checkbox' });
 auto.addEventListener('change', () => send({ type: 'auto', on: auto.checked }));
 const events = el('div', { className: 'picks' }, ...EVENTS.map((name) => button(name, () => send({ type: 'event', name }))));
+// How the Stage's picture is taken. A viewer's own marble is not here: a host's Stage has none.
+// The words are working ones (TODO(joel)).
+const VIEW_WORDS: Record<StageView, string> = { race: 'Auto', high: 'High', free: 'Free' };
+const views = el('div', { className: 'picks' }, ...STAGE_VIEWS.map((view) => button(VIEW_WORDS[view], () => send({ type: 'view', view }))));
+const viewNote = el('p', { className: 'status' }, 'Free is worked on the Stage itself: drag to turn, wheel to come nearer, right-drag to move across. Press Free again to go back to the leaders.');
 // The crowd's own: a vote between events, which also opens by itself, and the hype meter.
 const crowd = el('p', { className: 'status' });
 const ballot = button('Open a vote', () => send({ type: 'ballot' }));
@@ -208,6 +213,12 @@ function render(): void {
     b.disabled = s?.phase !== 'race' || (s.can !== undefined && !s.can.includes(EVENTS[k]));
   });
   ballot.disabled = !s || s.phase !== 'race' || !s.canVote;
+  // Pressed is what the host last asked for. None pressed: never asked, and the Stage is as its own address has it.
+  views.querySelectorAll('button').forEach((b, k) => {
+    b.disabled = !s?.stage;
+    b.classList.toggle('on', s?.view === STAGE_VIEWS[k]);
+    b.setAttribute('aria-pressed', String(s?.view === STAGE_VIEWS[k]));
+  });
   const vote = s?.vote ?? null;
   crowd.textContent =
     s?.phase !== 'race'
@@ -301,6 +312,9 @@ page.append(
   phase,
   el('div', { className: 'line' }, el('label', {}, 'Lobby open for ', length), open, start, end),
   el('label', { className: 'line' }, auto, ' Open the next lobby by itself when a race is done'),
+  el('h2', {}, 'Camera'),
+  views,
+  viewNote,
   el('h2', {}, 'Crowd events'),
   events,
   el('div', { className: 'line' }, ballot),

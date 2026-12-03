@@ -485,12 +485,13 @@ const askedView = (params.get('camera') === 'auto' ? 'race' : params.get('camera
 let view: View = askedView !== null && VIEWS.includes(askedView) ? askedView : loadView();
 /** Whether the visitor has a marble still racing: only then can it be followed. */
 let mine = false;
-const choose = (to: View): void => {
+const choose = (to: View, keep = true): void => {
   if (to === 'follow' && !mine) return;
   // Asked for again, the free view goes back to the leaders from wherever it had been left.
   if (to === 'free' && view === 'free') stage.rejoin();
   view = to;
-  saveView(to);
+  // What a host asked for from the Deck is the channel's to remember, not this browser's.
+  if (keep) saveView(to);
   views.set(to);
 };
 const views = viewRow({ race: 'Auto', follow: 'Follow', high: 'High', free: 'Free' }, choose);
@@ -655,6 +656,7 @@ if (chat) {
       const said: ArmMessage = { type: 'arm', marble, card };
       worker?.postMessage(said);
     },
+    view: (to) => choose(to, false),
     goto: (query) => {
       // The same Stage on another course: everything in the address but which course.
       const next = new URLSearchParams(location.search);
@@ -705,6 +707,8 @@ Object.assign(window, {
       gpu: stage.gpu,
       // Which showpiece's own shot is up, or null while the camera is with the race.
       shot: stage.shotName,
+      // The view the picture is being taken by: race, follow, high or free (rule 44).
+      view,
       // How often the race camera was asked whether it could see the leaders, how often it could, and how often it changed side.
       views: { ...stage.views, shots: { ...stage.views.shots } },
       // Where the race camera could not see them, as distance round the course, and each shot's own count (rule 35, rule 36).
