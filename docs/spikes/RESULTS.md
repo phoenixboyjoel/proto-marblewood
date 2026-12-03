@@ -5651,7 +5651,8 @@ error on the page.
 - The free view with a chat box open, 300 marbles in High, and either view in a lobby.
 - **A host cannot change the view from the Deck**, and a Stage in OBS has no row: only its
   address and, through OBS's Interact window, the keys and the mouse. The research says that is
-  the weak place.
+  the weak place. (The Deck was given the buttons the same day: see "A host chooses the Stage's
+  view from the Deck".)
 - The words on the buttons are working ones.
 - Not on the site.
 
@@ -5681,6 +5682,40 @@ To try: any course from the front page (the row is under the YOU chip), or
 - Touch on a phone. 300 marbles in High. Either view through OBS.
 - The console was listened to from just after the page loaded.
 - What this browser keeps as the last view chosen was put back to Auto afterwards.
+
+## A host chooses the Stage's view from the Deck (2026-12-02)
+
+Joel said to add the buttons. A Stage in OBS has no row of its own, and the research found that
+keys reach a browser source badly; the Deck is the panel a host already has open.
+
+- **The Deck has a Camera row: Auto, High and Free** (`src/deck.ts`). Not Follow: that is a
+  visitor's own marble, and a host's Stage has none. Free is worked on the Stage itself, with the
+  mouse (in OBS, through its Interact window); pressed again on the Deck, it sends the camera
+  back to the leaders. The words are working ones.
+- **It is a request to the channel like any other** (`view` in `room.ts`, `channel.ts`). The
+  channel keeps what the host last asked for, writes it down, tells the Stage, and tells a Stage
+  that arrives later. **Until a host has asked, it says nothing**: a Stage is then as its own
+  address and keys have it, so `?camera=high` in an OBS address still holds. Once asked, the
+  host's word is over the address.
+- The Stage does not keep a host's choice in its own browser: it is the channel's to remember.
+- `stats().view` on the Stage says which view the picture is being taken by.
+
+**Checked:**
+
+| | |
+|---|---|
+| The channel alone, by script: fifteen things | All as they should be: nothing told or written down until asked; the Stage told, the Deck shown, a later Stage told; `follow` and a made-up view not taken; read back from what was written; a channel written down before there were views, or with a view that is not one, has none; Free asked twice is told twice |
+| A Deck and a Stage in the browser pane, twelve on `grand` | No button pressed and all three live once the Stage was there. High pressed: the Stage read `high` and the Deck showed High pressed. Lobby opened and the race started from the Deck: still `high`, no shot up. Free: `free`. Auto: `race`, Auto pressed. No error on either page |
+| `npm run typecheck`, the room's code with it | Passes |
+
+**Not verified:**
+- **Through the room on the server.** The room there does not know the request (rule 21): on the
+  site a Deck's Camera buttons do nothing until the room is deployed, and they are not on the
+  site at all until the site is.
+- OBS, and working the free view through its Interact window.
+- A Stage reloaded in the middle of things, with the channel in the room: by script only.
+- Nobody has pressed them but a script. The picture was not looked at this time: the Stage was a
+  tab behind another.
 
 ## Not done
 

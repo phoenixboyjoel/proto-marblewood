@@ -452,6 +452,11 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     goes back to the leaders. Every race opens as it always has, and the view is taken up after
     that. The row of buttons is a visitor's (`?menu=1`); any Stage takes the keys 1 to 4 and
     `?camera=`. The helix's camera (rule 43) stays: Joel, having watched it, 2026-12-02.
+    **A host chooses Auto, High or Free on the Deck**, since keys reach a Stage in OBS badly: a
+    request to the channel like any other (`view` in `room.ts`), which keeps it, writes it down
+    and tells a Stage that arrives later. **Until a host has asked, the channel says nothing**,
+    and a Stage is as its own address has it; once asked, the host's word is over the address.
+    `stats().view` says which view is on.
 
 ## Commands
 
