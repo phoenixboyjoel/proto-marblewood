@@ -5712,10 +5712,42 @@ keys reach a browser source badly; the Deck is the panel a host already has open
 - **Through the room on the server.** The room there does not know the request (rule 21): on the
   site a Deck's Camera buttons do nothing until the room is deployed, and they are not on the
   site at all until the site is.
+  (Both were deployed the next day: see below.)
 - OBS, and working the free view through its Interact window.
 - A Stage reloaded in the middle of things, with the channel in the room: by script only.
 - Nobody has pressed them but a script. The picture was not looked at this time: the Stage was a
   tab behind another.
+
+## The Deck's Camera buttons on the site and the room (2026-12-03)
+
+Joel said to deploy both. The site was built from `340157b` and put on
+https://marblewood-proto.vercel.app from built files, as before; the page's script is
+`index-XjN6g6xs.js`. **The room was deployed too**, from Joel's terminal (`npm run room:deploy`),
+as version `edb2513a`: the first room deploy since `54dac0b3`. It carries everything the room
+had been waiting for: the Deck's event buttons offered only where the course can run them
+(`can`), the lobby length a host chose kept for the lobbies after it, the vote's clock at 10 s,
+a vote that does not offer "open gate", and the host's view.
+
+- The build: 199 files, 18 MB, as the last. On the site the page's script, the Deck's script
+  and `ui/wood/manifest.json` 200; `reports/`, `research_notes/`, `ui.html`, `edit.html`,
+  `docs/`, `CLAUDE.md`, `courses/grand.json` and `edge/src/room.ts` 404.
+- **A Deck on the site and a Stage it opened, through the room on Cloudflare**, in two tabs of
+  one browser: the Deck said a Stage was on the room, racing `grand`, chat the stand-in; its
+  Camera buttons were live with none pressed, and the Stage read `race`. High on the Deck: the
+  Stage read `high` and the Deck showed High pressed. Free: `free`. Auto: `race`, Auto pressed.
+  High again, then the Stage reloaded: it came back `high`, told by the room. All five event
+  buttons off outside a race. No error on either page.
+
+The Stage's address, with its key, was handed from one tab to the other inside the browser and
+not read out. The test room is left idle on Cloudflare, as `votelive1126` is.
+
+**Not verified:**
+- **Nobody has used it by hand**, and nobody has looked at the picture: both tabs were read as
+  text.
+- OBS, and working the free view through its Interact window.
+- A race run from the Deck through the room, and the vote, the meter and "open gate" on the
+  room since this deploy: not tried in this check.
+- A real Twitch chat.
 
 ## Not done
 
