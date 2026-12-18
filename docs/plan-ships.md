@@ -60,9 +60,11 @@ UI or sound is taken from any game named in the notes.
     in a toy style was found. Quaternius has a licence of its own since August 2026 that forbids
     passing the files on: keep the rule of no new Quaternius downloads.
 
-## 2. Decisions for Joel before building
+## 2. Decisions
 
-These change what gets built. The plan's default is marked.
+**Joel took every default on 2026-12-18** ("go with the defaults"): ships beside the marble
+courses, each viewer's marble rides its boat, a toy sea in a tray in the playroom, boats painted
+flat with no grain, no music until there is a track we own. The choices are kept below as asked.
 
 1. **Is the ship race a new kind of race beside the marble courses, or does the game become
    ships?** Default: beside them. The marble courses, lobby, vote and UI stay; a ship race is a
