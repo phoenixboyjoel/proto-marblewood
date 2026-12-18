@@ -42,7 +42,7 @@ import { writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { Caller } from '../src/caller.ts';
 import { EventBots } from '../src/core/bots.ts';
-import { SEA_EVENTS, isSeaEvent } from '../src/core/weather.ts';
+import { SEA_EVENTS, WEATHER_EVENTS, isSeaEvent } from '../src/core/weather.ts';
 import { Regatta, regattaLake } from '../src/core/regatta.ts';
 import { buildSea } from '../src/core/sea.ts';
 import { SEA_COURSES, SEA_NAMES, type SeaCourseName } from '../src/core/sea-courses.ts';
@@ -187,7 +187,7 @@ const rows: Record<string, number | string | null>[] = [];
 for (let run = 0; run < seeds; run++) {
   const plain = eventName ? without(run) : null;
   const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea });
-  const bots = crowd ? new EventBots(race, `regatta-${run}`, SEA_EVENTS) : null;
+  const bots = crowd ? new EventBots(race, `regatta-${run}`, WEATHER_EVENTS) : null;
   /** The order when the event was called, or null until it is, and how far behind it each boat is after it. */
   let calledOrder: number[] | null = null;
   let costs: { cost: number; costBack: number } | null = null;
@@ -319,6 +319,9 @@ for (let run = 0; run < seeds; run++) {
     struck: race.weather.boatsStruck,
     pushed: race.weather.boatsPushed,
     surfed: r2(race.weather.boatsCarried / HZ),
+    seized: race.weather.creatures.boatsSeized,
+    thrown: race.weather.creatures.boatsThrown,
+    lured: race.weather.creatures.boatsLured,
     ...(costs ?? {}),
     // How much of the order when the event was called the finish keeps, with it and without: less is mixed.
     ...(plain && calledOrder ? { kept: r2(rankCorrelation(calledOrder, order)), keptPlain: r2(rankCorrelation(plain.at, plain.order)) } : {}),

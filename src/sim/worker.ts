@@ -3,7 +3,7 @@ import { CardBots, EventBots } from '../core/bots.ts';
 import type { CardName } from '../core/cards.ts';
 import { buildCourseData, type CourseData } from '../core/course-data.ts';
 import { EVENTS, type EventName } from '../core/events.ts';
-import { SEA_EVENTS, type Sky } from '../core/weather.ts';
+import { SEA_EVENTS, WEATHER_EVENTS, type Sky } from '../core/weather.ts';
 import { Endurance, Heats, Relay, type Format } from '../core/formats.ts';
 import { RaftRun, turn } from '../core/rafts.ts';
 import { Regatta, regattaLake } from '../core/regatta.ts';
@@ -298,7 +298,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
     const sim = new Regatta(R, regattaLake(sea), { count: msg.count, seed: msg.seed, sea });
     // The crowd's weather: called from outside (a vote, the meter, a host), or by a stand-in crowd.
     call = (name) => void sim.callEvent(name);
-    const crowd = msg.events ? new EventBots(sim, msg.seed, SEA_EVENTS) : null;
+    const crowd = msg.events ? new EventBots(sim, msg.seed, WEATHER_EVENTS) : null;
     let callable: EventName[] = [];
     let ahead = 999;
     const started: ReadyMessage = { type: 'ready', wood: new Array<boolean>(msg.count).fill(false) };

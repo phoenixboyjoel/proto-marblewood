@@ -416,8 +416,8 @@ export class Regatta {
         this.bodies[i].setAngvel({ x: 0, y: 0, z: 0 }, true);
         continue;
       }
-      if (this.weather.struck[i] > 0) {
-        // Struck by lightning: it sits, sail and all, until it comes round.
+      if (this.weather.struck[i] > 0 || this.weather.seized(i)) {
+        // Struck by lightning, or held by the kraken: it sits, sail and all, until it is let go.
         this.bodies[i].setLinvel({ x: 0, y: 0, z: 0 }, true);
         this.bodies[i].setAngvel({ x: 0, y: 0, z: 0 }, true);
         continue;
@@ -426,6 +426,8 @@ export class Regatta {
       const t = body.translation();
       const q = body.rotation();
       const heading = 2 * Math.atan2(q.y, q.w);
+      // In the hurricane the wind blows round its middle, so each boat has its own.
+      const wind = this.weather.event ? (this.weather.windDir(this.tick, t.x, t.z) ?? this.wind) : this.wind;
       const mk = this.sea.marks[this.mark[i]];
       // Aim at the buoy, or at the nearest point of a gate's line kept a boat's length in from its buoys.
       const aim = nearestOn(mk.a, mk.b, [t.x - ox, t.z - oz], TUNING.boatBuoy + 2 * TUNING.boatHalf[2]);
@@ -434,12 +436,15 @@ export class Regatta {
       if (chart && Math.hypot(aim[0] + ox - t.x, aim[1] + oz - t.z) > 2) bearing = chart.way(t.x - ox, t.z - oz) ?? bearing;
       // In fog or a storm a boat's aim wanders: it steers for where it guesses the mark is.
       bearing += this.weather.steer(this.tick, i, t.x, t.z, Math.hypot(aim[0] + ox - t.x, aim[1] + oz - t.z));
+      // Within hearing of the sirens a boat steers for their rock until it is close.
+      const lured = this.weather.event ? this.weather.lure(this.tick, i, t.x, t.z) : null;
+      if (lured) bearing = Math.atan2(lured.x - t.x, lured.z - t.z);
       let want = bearing;
-      if (Math.abs(wrap(bearing - this.wind)) > beat) {
+      if (Math.abs(wrap(bearing - wind)) > beat) {
         // The mark is further upwind than a boat can point: sail as close to the wind as it can,
         // on one side or the other, and go about when the other side would serve clearly better
         // or the lake is running out.
-        const on = (side: number): number => this.wind + side * beat;
+        const on = (side: number): number => wind + side * beat;
         const worse = Math.abs(wrap(bearing - on(this.side[i]))) - Math.abs(wrap(bearing - on(-this.side[i])));
         const ahead = t.x - ox + Math.sin(on(this.side[i])) * 5;
         if (worse > this.eager[i] || Math.abs(ahead) > data.half - 2) {
@@ -450,7 +455,7 @@ export class Regatta {
       }
       // Steer round any buoy or rock close ahead. Without this a boat that had just rounded one,
       // with the next dead ahead through it, sat pressed against it for the rest of the race.
-      for (const other of this.obstacles) {
+      for (const other of this.weather.event ? [...this.obstacles, ...this.weather.solid(this.tick)] : this.obstacles) {
         const near = Math.hypot(other.x - t.x, other.z - t.z);
         if (near > 2 + other.radius) continue;
         const off = wrap(Math.atan2(other.x - t.x, other.z - t.z) - want);
@@ -482,15 +487,15 @@ export class Regatta {
         // Which side of the wind's line it is on; the boat goes the other way, unless that way has
         // less open water ahead of it than the other. Away from a buoy alone, a boat pinned on a
         // wall with a buoy upwind bore away into the wall every two and a half seconds, for good.
-        const buoySide = Math.sign(wrap(Math.atan2(nearest.x - t.x, nearest.z - t.z) - this.wind)) || 1;
-        const away = (side: number): number => this.room(t.x - ox, t.z - oz, this.wind + (side * 80 * Math.PI) / 180);
+        const buoySide = Math.sign(wrap(Math.atan2(nearest.x - t.x, nearest.z - t.z) - wind)) || 1;
+        const away = (side: number): number => this.room(t.x - ox, t.z - oz, wind + (side * 80 * Math.PI) / 180);
         this.awaySide[i] = away(buoySide) > away(-buoySide) + 1 ? buoySide : -buoySide;
         this.awayUntil[i] = this.tick + Math.round(TUNING.boatAwaySeconds * TUNING.simHz);
         this.side[i] = -this.side[i];
         this.slow[i] = 0;
         this.escapes++;
       }
-      if (this.tick < this.awayUntil[i]) want = this.wind + (this.awaySide[i] * 80 * Math.PI) / 180;
+      if (this.tick < this.awayUntil[i]) want = wind + (this.awaySide[i] * 80 * Math.PI) / 180;
       const turn = Math.max(-TUNING.boatTurn, Math.min(TUNING.boatTurn, wrap(want - heading) * 4));
       body.setAngvel({ x: 0, y: turn, z: 0 }, true);
       // The sail drives the boat along its own length; the keel stops it sliding sideways.
@@ -503,7 +508,7 @@ export class Regatta {
       const weather = this.weather.event ? this.weather.windAt(this.tick, t.x, t.z) : 1;
       const shallow = this.sea.reefs.length > 0 && onReef(this.sea, t.x - ox, t.z - oz);
       if (shallow) this.reefTicks++;
-      const target = TUNING.boatSpeed * this.trim[i] * pull(wrap(heading - this.wind)) * blow * weather * this.weather.drive(i) * (shallow ? TUNING.reefDrag : 1);
+      const target = TUNING.boatSpeed * this.trim[i] * pull(wrap(heading - wind)) * blow * weather * this.weather.drive(i) * (shallow ? TUNING.reefDrag : 1);
       const push = Math.max(-TUNING.boatAccel * dt, Math.min(TUNING.boatAccel * dt, target - along));
       const slip = -across * Math.min(1, TUNING.boatKeel * dt);
       body.setLinvel({ x: wx + fx * push + fz * slip + cx, y: 0, z: wz + fz * push - fx * slip + cz }, true);
@@ -696,7 +701,9 @@ export class Regatta {
 
   /** Whether a crowd event could be called now: only the weather, and only before the first is home. */
   canCall(name: EventName): boolean {
-    return this.weather.canCall(name, this.tick, this.finishOrder.length === 0);
+    const racing = this.standings().filter((i) => this.finishedTick[i] < 0);
+    const share = racing.length > 0 ? this.made(racing[0]) / this.courseLength : 1;
+    return this.weather.canCall(name, this.tick, this.finishOrder.length === 0, share);
   }
 
   /**
@@ -708,7 +715,9 @@ export class Regatta {
   callEvent(name: EventName): boolean {
     const racing = this.standings().filter((i) => this.finishedTick[i] < 0);
     const last = racing.length > 0 ? this.made(racing[racing.length - 1]) : 0;
-    return this.weather.call(name, this.tick, this.finishOrder.length === 0, (seconds) => this.ahead(seconds), last);
+    const lead = racing.length > 0 ? this.made(racing[0]) : 0;
+    const at = { lead, length: this.courseLength, ahead: (seconds: number) => this.ahead(seconds), along: (made: number) => this.along(made) };
+    return this.weather.call(name, this.tick, this.finishOrder.length === 0, (seconds) => this.ahead(seconds), last, at);
   }
 
   /** Which way leg m runs, from where it starts to its mark's middle, in radians from +Z towards +X. */

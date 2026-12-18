@@ -444,6 +444,61 @@ export const TUNING = {
     /** How much bigger than life a cannon on the shore is drawn, to be read from the high view. */
     cannonSize: 1.6,
   },
+  /**
+   * The rare set pieces at sea (`src/core/creatures.ts`). One a race at most, only while the
+   * leader is between `rareFrom` of the course (the hurricane, `hurricaneFrom`), and never offered
+   * by a vote. Distances in units, times in seconds of the simulation, pushes in units a second.
+   */
+  rare: {
+    rareFrom: [0.2, 0.75],
+    hurricaneFrom: [0.45, 0.85],
+    /** The kraken: a band this deep across the course, this far ahead of where the leaders are when it rises. */
+    krakenLead: 2,
+    krakenDepth: 2.5,
+    /** It lets go when this share of the boats still racing are held, or this long after the first. */
+    krakenShare: 0.75,
+    krakenMost: 15,
+    /** How long after it rises boats may still be reaching it, past which it lets go of any it holds. */
+    krakenReach: 12,
+    krakenSink: 1.5,
+    /** Thrown on along the course this hard, spread over this many radians. */
+    krakenThrow: 4,
+    krakenSpread: 0.9,
+    /** The whale: half its length and half its width, how far round it the breach throws boats, and how hard. */
+    whaleLead: 1,
+    whaleLength: 2.6,
+    whaleWidth: 0.9,
+    whaleBlast: 1.5,
+    whaleThrow: 4.5,
+    /** It surfaces under the thickest knot of the leaders within this of where it was marked. */
+    whaleSnap: 6,
+    whaleRock: 1.2,
+    /** How long it lies there, how hard it puts a boat out of it each second, and how long it takes to dive. */
+    whaleSeconds: 4,
+    whaleShove: 40,
+    whaleDive: 1.5,
+    /** The serpent: how fast it swims, how long its body is, how far it reaches, and how it sways. */
+    serpentLead: 2,
+    serpentSpeed: 5,
+    serpentLength: 7,
+    serpentReach: 1.4,
+    serpentShove: 30,
+    serpentRock: 0.6,
+    serpentWaves: 0.9,
+    serpentSway: 0.8,
+    serpentMost: 30,
+    /** The sirens: this far ahead and this far to the side of the course; heard this far, and let go of this close. */
+    sirenLead: 2,
+    sirenOff: 8,
+    sirenReach: 11,
+    sirenNear: 1.8,
+    sirenSeconds: 12,
+    /** The hurricane: its radius as a share of the lake's shorter side, how much stronger its wind, and how far in it turns, in degrees. */
+    hurricaneShare: 0.48,
+    hurricaneWind: 1.1,
+    hurricaneIn: 20,
+    hurricaneSeconds: 14,
+  },
   /** A boat over a reef sails at this share of its speed. */
   reefDrag: 0.5,
   /** How long a boat is aground on a sandbar, and then how long it may cross bars without grounding again. */

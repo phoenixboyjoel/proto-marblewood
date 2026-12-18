@@ -1,10 +1,13 @@
 import type { EventName, EventState } from './events.ts';
 import { PRNG } from './rng.ts';
+import { Creatures, RARE_SEA, isRare, type CallAt, type CreatureSky, type RareName } from './creatures.ts';
 import { TUNING } from './tuning.ts';
 
 /** The crowd's events at sea. A marble race offers none of them, and a regatta none but these. */
-export const SEA_EVENTS = ['storm', 'fog', 'calm', 'cannons', 'wave'] as const;
+export const SEA_EVENTS = ['storm', 'fog', 'calm', 'cannons', 'wave', ...RARE_SEA] as const;
 export type SeaEventName = (typeof SEA_EVENTS)[number];
+/** The sea's common events, the ones a vote may offer and a stand-in crowd calls: all but the rare set pieces. */
+export const WEATHER_EVENTS: readonly SeaEventName[] = SEA_EVENTS.filter((name) => !isRare(name));
 export const isSeaEvent = (name: string): name is SeaEventName => (SEA_EVENTS as readonly string[]).includes(name);
 
 const W = TUNING.weather;
@@ -38,6 +41,8 @@ export interface Sky {
   cannons: number[];
   /** The big wave's crest: its middle, the way it runs (radians from +Z towards +X), and 0 while announced, 1 while it acts. */
   wave: [number, number, number, number] | null;
+  /** The rare set pieces (`creatures.ts`). */
+  rare: CreatureSky;
 }
 
 /** A place on the course, by how far along it is: where it is and which way the course runs there. */
@@ -120,6 +125,40 @@ export class Weather {
     this.struck = new Int32Array(count);
     this.rocked = new Int32Array(count);
     this.carry = new Float64Array(count);
+    this.creatures = new Creatures(count, lake, this.push, this.rocked);
+  }
+
+  /** The rare set pieces, which share the signboard, the push and the sail's drive. */
+  readonly creatures: Creatures;
+
+  /** The rare set piece on the signboard, if one is. */
+  private get rare(): RareName | null {
+    return this.event && isRare(this.event.name) ? this.event.name : null;
+  }
+
+  /** Whether the set piece on the signboard is acting. */
+  private rareActing(tick: number): boolean {
+    return this.rare !== null && tick >= this.event!.starts && tick < this.event!.ends;
+  }
+
+  /** Where a boat lured by the sirens steers for, if anywhere. */
+  lure(tick: number, i: number, x: number, z: number): Spot | null {
+    return this.creatures.lure(i, x, z, this.rare === 'sirens' && this.rareActing(tick));
+  }
+
+  /** The way the wind blows at a place in the hurricane, or null where it blows as everywhere. */
+  windDir(tick: number, x: number, z: number): number | null {
+    return this.creatures.windDir(x, z, this.rare === 'hurricane' && this.rareActing(tick));
+  }
+
+  /** Whether the kraken holds boat i. */
+  seized(i: number): boolean {
+    return this.creatures.seized[i] > 0;
+  }
+
+  /** What a boat steers round while it is there. */
+  solid(tick: number): { x: number; z: number; radius: number }[] {
+    return this.creatures.solid(this.rare, this.rareActing(tick), tick);
   }
 
   private running(name: SeaEventName, tick: number): boolean {
@@ -127,17 +166,24 @@ export class Weather {
   }
 
   /** Whether a sea event could be called now: none is up or cooling down, and the race is on. */
-  canCall(name: EventName, tick: number, racing: boolean): boolean {
-    return isSeaEvent(name) && racing && this.event === null && tick >= this.allowedFrom;
+  canCall(name: EventName, tick: number, racing: boolean, share = 0.5): boolean {
+    return isSeaEvent(name) && racing && this.event === null && tick >= this.allowedFrom && (!isRare(name) || this.creatures.canCall(name, share));
   }
 
   /**
    * Call it: up on the signboard now, acting after the announcement, at the place `ahead` says
    * the leaders will be by then.
    */
-  call(name: EventName, tick: number, racing: boolean, ahead: (seconds: number) => Spot, last = 0): boolean {
-    if (!isSeaEvent(name) || !this.canCall(name, tick, racing)) return false;
+  call(name: EventName, tick: number, racing: boolean, ahead: (seconds: number) => Spot, last = 0, at: CallAt | null = null): boolean {
+    if (!isSeaEvent(name) || !this.canCall(name, tick, racing, at ? at.lead / Math.max(1, at.length) : 0.5)) return false;
     const starts = tick + ticks(TUNING.eventAnnounceSeconds);
+    if (isRare(name)) {
+      if (!at) return false;
+      this.event = { name, called: tick, starts, ends: starts + ticks(this.creatures.seconds(name)) };
+      this.eventLog.push(this.event);
+      this.creatures.call(name, at);
+      return true;
+    }
     const seconds = name === 'storm' ? W.stormSeconds : name === 'fog' ? W.fogSeconds : name === 'calm' ? W.calmSeconds : name === 'wave' ? W.waveSeconds : W.cannonSeconds;
     this.event = { name, called: tick, starts, ends: starts + ticks(seconds) };
     this.eventLog.push(this.event);
@@ -236,6 +282,8 @@ export class Weather {
         this.boatsPushed++;
       }
     }
+    const rare = this.rare;
+    if (rare && this.creatures.step(rare, tick, this.rareActing(tick), where, made, front, ahead, Math.max(0, (e.starts - tick) / TUNING.simHz))) e.ends = Math.min(e.ends, tick + 1);
     if (this.crest >= 0) {
       if (this.running('wave', tick)) {
         this.crest += W.waveSpeed * dt;
@@ -265,6 +313,7 @@ export class Weather {
       this.cannonsAt = [];
       this.crest = -1;
       this.crestAt = null;
+      this.creatures.end();
       this.allowedFrom = tick + ticks(TUNING.eventCooldownSeconds);
     }
   }
@@ -301,6 +350,7 @@ export class Weather {
 
   /** How much of the wind there is here: more in the storm, little in the calm. */
   windAt(tick: number, x: number, z: number): number {
+    if (this.rare === 'hurricane') return this.creatures.windAt(x, z, this.rareActing(tick));
     if (this.storm && this.running('storm', tick) && Math.hypot(x - this.storm.x, z - this.storm.z) < this.storm.radius) return W.stormWind;
     if (this.calm && this.running('calm', tick)) {
       const d = Math.hypot(x - this.calm.x, z - this.calm.z) / this.calm.radius;
@@ -338,6 +388,7 @@ export class Weather {
       shots: falls(this.shots),
       cannons: this.cannonsAt.flatMap((c) => [c.x, c.z]),
       wave: this.crestAt ? [this.crestAt.x, this.crestAt.z, this.crestAt.dir, acting('wave')] : null,
+      rare: this.creatures.sky(this.rare, this.rareActing(tick), tick),
     };
   }
 }
