@@ -725,10 +725,11 @@ export const TUNING = {
   photoShowSeconds: 8,
   /**
    * A regatta's photo (taken by the Stage just before the winner crosses): shown when the second boat is home within this many real seconds of the
-   * first (a boat length is about a third of a second at the finish), framed at least this many
+   * first: about a boat's length, and one race in four of a dozen on the bay, shoals and isles
+   * (at 0.35 it was a third to a half of them). Framed at least this many
    * units either way of the line's middle, with the rings this many times a marble's.
    */
-  photoSeaSeconds: 0.35,
+  photoSeaSeconds: 0.2,
   photoSeaLeast: 2.2,
   photoSeaRing: 2.4,
   /** While the leader is this near the finish line the photo is taken again each frame, so the last before it crosses is kept. */
