@@ -101,6 +101,15 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     **A regatta's lobby is a dock** (`src/render/dock.ts`): each viewer in the lobby has a berth,
     and a newcomer's boat sails in to it; the camera follows the newest, else sweeps the taken
     berths. It is drawn from the lobby the Session holds and decides nothing about it (rule 19).
+    **Boats collide, and a hit turns a boat** (`spin` in `regatta.ts`, `boatKnock*` in
+    `tuning.ts`). The helm sets each boat's spin every step, so a share of what a hit gave it is
+    carried on and dies away. Only a hit counts: in a pack every boat leans on its neighbours,
+    and that spin turned boats into the wind. **A boat is stopped when it makes no way forward
+    through the water**, not when it is still: one pushed backwards bow to bow by another was
+    never stopped by its speed. It rounds a buoy on the side it can sail, and goes about before
+    a rock, never onto a side a rock blocks. How the boats feel as bodies is measured by
+    `npm run regatta -- --feel`: every result recorded before these changes (2026-12-18) was
+    raced without them.
 14. **A format is a class in `src/core/formats.ts` that owns its races.** It says which entrant
     each marble on the track is, and the page and the report ask it and nothing else. A race is
     over by `Race.over()`, not when the last straggler is home; a raft race and a regatta end
@@ -557,7 +566,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   `--hull pointed` gives the boats bows. `--sea NAME` races a sea course; `--event NAME` calls one
   sea event a third of the way round and sets each race beside the same seed without it (what it
   cost the front and the back, how much of the order it kept); `--events` has a stand-in crowd
-  call them. `window.game.call(NAME)` calls one on the Stage. Writes `docs/spikes/regatta-latest.json`
+  call them. `--feel` measures the boats as bodies: bumps, what a bump does to a boat, piles,
+  jams, how fast a boat gathers way and how tightly it turns (`Feel` in `src/core/regatta.ts`).
+  `window.game.call(NAME)` calls one on the Stage. Writes `docs/spikes/regatta-latest.json`
 - `npm run formats -- heats|endurance|relay` runs a format as a session: heats into a final on
   the wide course, the last marble circling a funnel, teams of four on the sprint course. Writes
   `docs/spikes/format-NAME.json`

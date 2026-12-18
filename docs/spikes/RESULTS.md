@@ -6321,6 +6321,75 @@ the Kenney kits) are downloaded on Joel's PC. This machine's network does not re
 
 Still not done from step 5: a crowd in the sound, which wants CC0 recordings chosen by ear.
 
+## Boats collide: the feel of the fleet as bodies (2026-12-18)
+
+Joel asked for the boats to collide, fun but realistic, funky but solid. They already touched:
+each hull is a Rapier box, and nothing kept them apart. But the helm set every boat's spin every
+step, so a bump moved a boat and never turned it.
+
+**The measure** is `npm run regatta -- --feel`, off unless asked for, so the Stage pays nothing.
+It records:
+- bumps between boats;
+- what a bump did to each boat: its change of velocity at impact, its speed half a second
+  later, and how far it turned beyond its helm in that half second;
+- the biggest group of boats touching at once;
+- the time boats spent stalled against one another, and the longest any one boat was;
+- how fast a free boat gathers or loses way;
+- its turning circle in a hard turn.
+
+**What changed:**
+- **A hit's spin carries on** (`boatKnockShare` 0.2 of it, at most `boatKnockMost`, dying over
+  `boatKnockKeep` 0.25 s). The body's angular damping is gone, since the helm sets the spin
+  anyway. Kept damped, the helm's own turn was read as a bump's and fought the helm: bumps
+  turned boats 25 to 40 degrees and some never finished. Kept whole, a light narrow hull
+  spun a fifth of a turn from a touch.
+- **Only a hit counts**: a step that changed a boat's velocity by `boatKnockFrom` (0.6) or more.
+  Counting every touch, a crush of 300 spun boats into the wind, and they stalled twice as often.
+- **Hulls bounce at 0.5**, where they were 0.3.
+- **A boat is stopped when it makes no way forward through the water.** One bow to bow with
+  another on the next leg was pushed back down the lake at 2 units a second for twenty seconds.
+  By its speed it was never stopped, and the whirlpool held the field for it.
+- **A boat rounds a buoy on the side it can sail.** One came at a finish buoy from outside the
+  line, was steered head to wind by it, and stopped there again and again for twenty seconds.
+  This is buoys only: going wide round a rock put a boat on the next one, in circles.
+- **A boat beating goes about before a rock** with less than 2.5 of room ahead, when the other
+  side has twice that, and never goes about onto a blocked side. `room` now measures to a
+  rock's edge, not its middle, where an island read as open water to a boat lying against it.
+
+All four of the last were found by the measure, in races where the new bumps put a boat
+somewhere the steering had never been tried.
+
+**Before and after.** Ten races of 12 on each course; three of 300 on the bay and on isles. The
+before column is the same measure on the physics as it was.
+
+| | before | after |
+|---|---|---|
+| 12 boats, bumps a boat a minute | 10 to 27 | 10 to 27 |
+| 12 boats, turned by a bump, median / worst tenth | 4 to 5° / 14 to 22° | 6 to 7° / 19 to 28° |
+| 12 boats, speed kept half a second after a bump (median) | 0.93 to 0.96 | 0.91 to 0.95 |
+| 12 boats, longest a boat was stuck against others | 1.3 to 2.6 s | 1.1 to 2.6 s |
+| 12 boats, last home: bay / isles / shoals / ocean / lake | 55.9 / 68.7 / 98.4 / 103.8 / 65.4 | 53.0 / 69.0 / 93.7 / 101.7 / 64.3 |
+| 300 boats, last home: bay / isles | 145.1 / 158.9 | 128.2 / 150.3 |
+| 300 boats, boat-seconds stuck against others: bay / isles | 2888 / 2487 | 2423 / 2619 |
+| 300 boats, longest a boat was stuck: bay / isles | 6.1 / 4.2 s | 4.1 / 3.9 s |
+| 300 boats, times a stopped boat bore away | 250 to 280 | 950 to 1050 |
+| Free boat's change of speed, 99th percentile | about 7 a second each second | the same |
+| Turning circle in a hard turn, median | 2.6 to 2.8 (1.8 on the lake) | 2.4 to 2.9 (1.9) |
+
+Every boat finished every race, with and without the crowd's weather and the kraken, at 12 and
+at 300. Tacks a race are as they were. A boat gathers way from a stop to full speed in under a
+second. It turns in a circle two to three boat lengths across, so it turns in arcs, and keeps
+its speed through a bump, which momentum means here. Bearing away is now three to four
+times as common in a crush of 300: it is how a boat shoved backwards in a pack gets going.
+
+Where the bumps are, on the Stage with 30 boats, is a pack jostling round the first mark.
+How it looks at 60 frames a second is for Joel's PC.
+
+**Seen on the way, not changed**: a whirlpool waits for a share of the fleet (`share` 0.9). With
+12 boats, two that skirt it leave it waiting its full `most` (25 s) for an eleventh. One race
+of isles was 30 s longer for it, before and after. Whether boats must zigzag upwind is Joel's
+to decide, and is as it was.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
