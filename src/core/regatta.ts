@@ -533,7 +533,15 @@ export class Regatta {
         if (near > 2 + other.radius) continue;
         const off = wrap(Math.atan2(other.x - t.x, other.z - t.z) - want);
         const clear = Math.PI / 3;
-        if (Math.abs(off) < clear) want += (off > 0 ? -1 : 1) * (clear - Math.abs(off));
+        if (Math.abs(off) >= clear) continue;
+        // Round it on the near side, unless it is a buoy and that points the boat into the wind,
+        // where the sail has nothing: one boat came at a finish buoy from outside the line, was
+        // turned head to wind by it, stopped, bore away, came back and stopped again for twenty
+        // seconds. Not a rock: between an island and a rock, going wide round one put a boat on
+        // the other, and it went round in circles for fifty seconds. Rocks have the chart.
+        const close = want + (off > 0 ? -1 : 1) * (clear - Math.abs(off));
+        const wide = want + (off > 0 ? 1 : -1) * (clear + Math.abs(off));
+        want = other.radius <= TUNING.boatBuoy && Math.abs(wrap(close - wind)) > beat && Math.abs(wrap(wide - wind)) <= beat ? wide : close;
       }
       // A boat that has stopped is against something: a buoy, a rock, a wall, or other boats, and
       // with the wind ahead it cannot drive off. It bears away across the wind for a moment, to
