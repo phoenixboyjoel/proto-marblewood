@@ -5839,6 +5839,48 @@ the whirlpool or the queue for the gate. **The tail is long**: 80 to 110 s from 
 fleet of 300 on a lake 60 wide is a crowd at every mark. Step 8 should try a bigger sea for a
 full channel, not a narrower course.
 
+## The shoals: reefs, sandbars and a current (2026-12-18)
+
+Step 4 of the ships plan. Two new pieces of a sea course (`src/core/sea.ts`): a **reef**, a
+circle of shallows where a boat's drive is halved (`reefDrag`), and a **sandbar**, a bank a boat
+runs aground on and is held for `sandbarSeconds` (2.5 s), then let off and not grounded again for
+`sandbarClear` (4 s), so it is never held twice running. `buildSea` keeps a sandbar four boat
+lengths from every mark, or a whole queue would ground at a buoy. A whirlpool now takes only the
+boats on its own leg (`after`): one passed close by on an earlier leg had held a boat that had not
+yet rounded the mark before it. The bay's results are the same (last home after first 7.33 s
+against 7.35). The report counts `aground` and `reefSeconds`.
+
+**The shoals** (`sea-courses.ts`, name `TODO(joel)`): a beat up a current on the east side, a
+sandbar across the inside of the first reach, a reef off the second mark, and the bay's whirlpool
+on the last reach. Each, raced in and out, at 12 boats over twenty races:
+
+| Shoals with | Held leads | Order at half | Back half to front quarter | Last home after first |
+|---|---|---|---|---|
+| marks only | 2.5 | 0.56 | 10% | 15.7 s |
+| the whirlpool | 4.1 | 0.39 | | |
+| reef, sandbar and current, no whirlpool | 4.25 | 0.53 | | |
+| **all of it** | **5.75** | **0.19** | **18%** | **15.7 s** |
+
+**The reef, the sandbar and the current change who leads, and not the order the race ends in.**
+Each adds lead changes (2.5 to 4.25 held leads) and leaves order at halfway where it was (0.56 to
+0.53): a boat that grounds loses two or three places and has them back by the next mark, since
+the boats it lost them to grounded too or sailed into the reef. It is rule 26 at sea: what costs
+one boat a few seconds does not mix a field strung out over fifteen. They are worth having for
+what they are to watch: seven groundings a race and seventy boat-seconds on the reef, each a
+moment in somebody's race. **The whirlpool still does the mixing**, and with the shallows in
+front of it a little more of it (0.39 alone, 0.19 with them), since the field reaches it in a
+different order from the one it left the start in.
+
+**At 300, five races:** all home in every race, none carried; first 75 to 102 s, nine in ten 132
+to 172 s, last 178 to 237 s; order at halfway 0.28 to 0.58; 165 to 316 groundings a race and 740
+to 3,200 boat-seconds on the reef. The beat up the current is a crowd (266 to 705 escapes, boats
+bearing away from a dead stop): the tail is 100 to 140 s, longer than the bay's. As there, a full
+channel wants a bigger sea (Step 8).
+
+**On the Stage:** the reef is pale water over a darker bottom, the sandbar a low bank of sand with
+surf round it, the current a band of chevrons moving with it (`src/render/marks.ts`). All three are
+unlit, like the rest of the sea (rule 27). Their cost in a frame is for Joel's PC (`?drawtime=1`).
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

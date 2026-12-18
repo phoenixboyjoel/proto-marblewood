@@ -165,6 +165,12 @@ costs on Joel's PC (`?drawtime=1`, with `?waves=0` beside it).
 - **Done when** the course passes the bounds at 12 and 300, each hazard's effect on order is in
   the report, and no boat is unfinished or carried.
 
+**Step 4 done (2026-12-18).** Reefs, sandbars and the current on a course, the whirlpool kept to
+its own leg, and `shoals`, raced at 12 and 300 with nobody unfinished or carried; each hazard's
+effect is in RESULTS.md. Rapids are a current in a narrow channel and need no piece of their own.
+Not done: the tell for a sandbar (a boat cannot see one coming; it is drawn, which is the tell for
+a viewer) and a sound for each (Step 5).
+
 ### Step 5. A whole round that feels finished: ceremony and sound
 
 - The round as a ceremony: lobby with boats arriving at a dock, a flyover of the course, a
