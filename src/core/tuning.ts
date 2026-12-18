@@ -319,6 +319,18 @@ export const TUNING = {
   boatStallSeconds: 1.5,
   boatAwaySeconds: 2.5,
   /**
+   * A bump (`spin` in regatta.ts): how bouncy a hull is; how long, in seconds, the spin a bump
+   * gives a boat takes to die to a third; and the share of the spin the physics gave it that is
+   * kept, never more than `boatKnockMost` radians a second, and only from a hit that changed the
+   * boat's velocity by `boatKnockFrom` or more in its step. Before 2026-12-18 a hull was 0.3 and
+   * the spin was gone by the next step.
+   */
+  boatBounce: 0.5,
+  boatKnockKeep: 0.25,
+  boatKnockShare: 0.2,
+  boatKnockMost: 1,
+  boatKnockFrom: 0.6,
+  /**
    * The report's measure of how boats bump and turn (`Feel` in regatta.ts): how many bumps it
    * follows, how long after one it looks, how often it samples a boat, and the least turn, in
    * radians a second, that counts as turning.

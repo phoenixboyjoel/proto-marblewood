@@ -274,6 +274,8 @@ export class Regatta {
   /** The turn each boat's helm asked for this tick, and the heading turned by bumps, added up. */
   private readonly helm: Float64Array;
   private readonly knocked: Float64Array;
+  /** The spin a bump gave each boat, beyond its helm: it carries on and dies away (`boatKnockKeep`). */
+  private readonly spin: Float64Array;
   private readonly speedWas: Float64Array;
   /** Each boat's speed at the end of the last tick, for how fast it gathers or loses way. */
   private readonly speedLast: Float64Array;
@@ -322,6 +324,7 @@ export class Regatta {
     this.events = options.feel ? new R.EventQueue(true) : null;
     this.helm = new Float64Array(this.count);
     this.knocked = new Float64Array(this.count);
+    this.spin = new Float64Array(this.count);
     this.speedWas = new Float64Array(this.count);
     this.speedLast = new Float64Array(this.count);
     this.vxWas = new Float64Array(this.count);
@@ -354,7 +357,8 @@ export class Regatta {
           .setTranslation(x, this.water, z)
           .enabledTranslations(true, false, true)
           .enabledRotations(false, true, false)
-          .setAngularDamping(2)
+          // No damping: the helm sets the spin each step, and a bump's dies by `boatKnockKeep`.
+          // Damped, the helm's own turn was taken for a bump's and worked against it.
           .setCanSleep(false),
       );
       // A pointed hull is a wedge at the bow on the same box. If the shape cannot be made, a box.
@@ -364,7 +368,7 @@ export class Regatta {
               new Float32Array([-hx, -hy, -hz, hx, -hy, -hz, -hx, hy, -hz, hx, hy, -hz, -hx, -hy, hz * 0.3, hx, -hy, hz * 0.3, -hx, hy, hz * 0.3, hx, hy, hz * 0.3, 0, -hy, hz, 0, hy, hz]),
             )
           : null;
-      const hull = this.world.createCollider((pointed ?? R.ColliderDesc.cuboid(hx, hy, hz)).setDensity(2).setFriction(0.05).setRestitution(0.3), body);
+      const hull = this.world.createCollider((pointed ?? R.ColliderDesc.cuboid(hx, hy, hz)).setDensity(2).setFriction(0.05).setRestitution(TUNING.boatBounce), body);
       if (options.feel) {
         hull.setActiveEvents(R.ActiveEvents.COLLISION_EVENTS);
         this.boatOf.set(hull.handle, i);
@@ -465,6 +469,7 @@ export class Regatta {
     }
     for (let i = 0; i < this.count; i++) {
       if (this.finishedTick[i] >= 0) continue;
+      this.helm[i] = 0;
       if (this.held[i] >= 0) {
         this.goRound(i);
         continue;
@@ -565,7 +570,10 @@ export class Regatta {
       }
       if (this.tick < this.awayUntil[i]) want = wind + (this.awaySide[i] * 80 * Math.PI) / 180;
       const turn = Math.max(-TUNING.boatTurn, Math.min(TUNING.boatTurn, wrap(want - heading) * 4));
-      body.setAngvel({ x: 0, y: turn, z: 0 }, true);
+      // The helm turns the boat, and a bump's spin goes on turning it a little longer: set to the
+      // helm's alone, every boat that was hit went on as if nothing had touched it.
+      this.spin[i] *= Math.exp(-dt / TUNING.boatKnockKeep);
+      body.setAngvel({ x: 0, y: turn + this.spin[i], z: 0 }, true);
       this.helm[i] = turn;
       // The sail drives the boat along its own length; the keel stops it sliding sideways.
       const fx = Math.sin(heading);
@@ -582,7 +590,7 @@ export class Regatta {
       const slip = -across * Math.min(1, TUNING.boatKeel * dt);
       body.setLinvel({ x: wx + fx * push + fz * slip + cx, y: 0, z: wz + fz * push - fx * slip + cz }, true);
     }
-    if (this.feel) this.before();
+    this.before();
     for (let k = 0; k < TUNING.substeps; k++) {
       if (this.events) {
         this.world.step(this.events);
@@ -590,6 +598,19 @@ export class Regatta {
       } else this.world.step();
     }
     this.tick++;
+    // What turned each boat beyond its helm and the spin it carried, in the step: a bump's. A
+    // share of it is kept for the next step. A hull is light and narrow, and all of it turned a
+    // boat a touch had barely moved by a fifth of a turn.
+    for (let i = 0; i < this.count; i++) {
+      if (this.finishedTick[i] >= 0) continue;
+      const body = this.bodies[i];
+      const v = body.linvel();
+      // A hit, not a press: in a pack every boat leans on its neighbours all the time, and kept,
+      // that spin turned boats into the wind until they stalled, twice as often with 300.
+      const hit = Math.hypot(v.x - this.vxWas[i], v.z - this.vzWas[i]) >= TUNING.boatKnockFrom;
+      const kick = hit ? body.angvel().y - this.helm[i] - this.spin[i] : 0;
+      this.spin[i] = this.held[i] >= 0 || this.aground[i] > 0 ? 0 : Math.max(-TUNING.boatKnockMost, Math.min(TUNING.boatKnockMost, this.spin[i] + kick * TUNING.boatKnockShare));
+    }
     if (this.feel) this.measure(this.feel);
     for (let i = 0; i < this.count; i++) {
       if (this.finishedTick[i] >= 0) continue;
@@ -618,7 +639,7 @@ export class Regatta {
     if (data.carry) this.carry();
   }
 
-  /** Each sailing boat's velocity before the world steps, and its helm's turn left as nothing until it is set. */
+  /** Each sailing boat's velocity before the world steps: a bump is told from a press by how much the step changed it. */
   private before(): void {
     for (let i = 0; i < this.count; i++) {
       if (this.finishedTick[i] >= 0) continue;
