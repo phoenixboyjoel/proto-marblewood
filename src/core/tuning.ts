@@ -784,6 +784,13 @@ export const TUNING = {
    * the last three and fires the gun. The simulation does not run meanwhile, so it is the same race.
    */
   startHoldSeconds: 4,
+  /**
+   * The flyover at sea (`flown` in stage.ts): this many real seconds over the course, from `from`
+   * up the lake on the start line through each mark in turn, standing `back` behind the path and
+   * `up` over the water and looking `ahead` along it. The start is held this much longer for it.
+   * It is the opening at sea: the race camera goes on from where it ends.
+   */
+  flyover: { seconds: 8, from: 14, back: 11, up: 9, ahead: 5 },
   /** Between a race and the lobby the picture comes up out of the page's colour over this long. */
   dipSeconds: 0.7,
   /**

@@ -152,6 +152,9 @@ const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scena
 stage.timed = params.get('drawtime') === '1';
 // A regatta is sailed on open water with waves. ?waves=0 is the flat water there was before.
 if (scenario === 'regatta' && params.get('waves') !== '0') stage.openSea(SEA_COURSES[sea]);
+// The flyover is flown over the sea alone, while the start is held for it.
+const flyover = scenario === 'regatta' && params.get('waves') !== '0' && params.get('flyover') !== '0';
+stage.flyover = flyover;
 stage.tempo = pace;
 // ?shots=0 keeps the camera with the leaders all race, as it was before the showpieces had shots of their own.
 stage.features = params.get('shots') !== '0';
@@ -468,7 +471,7 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   title.show(course ? course.name : scenario, chat ? `${fieldOf(n)}   ${DEALT.map((card) => `!${card}`).join('   ')}` : fieldOf(n));
   worker = new Worker(new URL('./sim/worker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = onMessage;
-  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, shakeAll, pace, events, format, photo: alwaysPhoto, watch, sea, hold: scenario === 'regatta' ? TUNING.startHoldSeconds : 0 };
+  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, shakeAll, pace, events, format, photo: alwaysPhoto, watch, sea, hold: scenario === 'regatta' ? TUNING.startHoldSeconds + (flyover ? TUNING.flyover.seconds : 0) : 0 };
   worker.postMessage(start);
 };
 /** Drop the race that was run, and everything on the page that was about it. */

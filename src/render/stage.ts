@@ -7,7 +7,7 @@ import { SeaMarks } from './marks.ts';
 import { SeaCreatures } from './creatures.ts';
 import { Dock } from './dock.ts';
 import { Wakes } from './wakes.ts';
-import type { SeaCourseData } from '../core/sea.ts';
+import { buildSea, type SeaCourseData } from '../core/sea.ts';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EFFECT } from '../core/cards.ts';
 import { PAINTED, fieldLooks, woodLook, type MarbleLook } from '../core/looks.ts';
@@ -315,6 +315,14 @@ export class Stage {
   private dockNewest = -1;
   /** The ends of a sea course's finish line, in the world, and where each boat was last drawn. */
   private seaFinish: [THREE.Vector3, THREE.Vector3] | null = null;
+  /**
+   * The flyover at sea: a path from the start line through each mark in the order it is sailed,
+   * flown while the start is held, before the race opens on the whole course. Off with
+   * `?flyover=0`, and the page holds the start that much less (`flyover` in tuning).
+   */
+  private flight: THREE.CatmullRomCurve3 | null = null;
+  flyover = true;
+  private flying = false;
   private boatAt = new Float32Array(0);
   /** The middle of the photo, on the line. */
   private readonly photoAt = new THREE.Vector3();
@@ -665,7 +673,7 @@ export class Stage {
 
   /** Which showpiece's shot is up: its name, or null while the camera is with the race. */
   get shotName(): string | null {
-    return this.shot?.name ?? null;
+    return this.flying ? 'flyover' : (this.shot?.name ?? null);
   }
 
   /** A marble's colour, for a readout beside the race. */
@@ -1008,6 +1016,11 @@ export class Stage {
     this.seaCamera.layers.enable(1);
     this.weather = new SeaWeather(this.scene, this.track.samples[0].pos[1] + TUNING.lakeDepth, (box.min.x + box.max.x) / 2);
     this.creatures = new SeaCreatures(this.scene, this.track.samples[0].pos[1] + TUNING.lakeDepth);
+    // The flyover's path: the middle of the start line, then each mark, a gate or the line by its middle.
+    const level = sy + TUNING.lakeDepth;
+    const way = [new THREE.Vector3(sx, level, sz + TUNING.flyover.from)];
+    for (const mark of buildSea(data).marks) way.push(new THREE.Vector3(sx + (mark.a[0] + mark.b[0]) / 2, level, sz + (mark.a[1] + mark.b[1]) / 2));
+    this.flight = way.length > 1 ? new THREE.CatmullRomCurve3(way, false, 'centripetal') : null;
     this.dock = new Dock(this.scene, data, this.track.samples[0].pos, this.track.samples[0].pos[1] + TUNING.lakeDepth, () => this.shade());
     if (this.posts) this.posts.visible = false;
     this.shade();
@@ -1033,6 +1046,25 @@ export class Stage {
     const heard = this.weather.heard;
     this.weather.heard = { strikes: 0, shots: 0, fired: 0 };
     return heard;
+  }
+
+  /**
+   * Where the flyover is, `u` of the way through it: behind and over a point on the path that
+   * eases away from the start line and in to the finish, looking along the path ahead of it.
+   */
+  private flown(u: number): Shot | null {
+    if (!this.flight) return null;
+    const F = TUNING.flyover;
+    const e = u * u * (3 - 2 * u);
+    const on = this.flight.getPointAt(e);
+    const ahead = this.flight.getPointAt(Math.min(1, e + F.ahead / this.flight.getLength()));
+    const going = this.flight.getTangentAt(e);
+    going.y = 0;
+    if (going.lengthSq() < 1e-6) going.set(0, 0, 1);
+    going.normalize();
+    const from = on.clone().addScaledVector(going, -F.back);
+    from.y += F.up;
+    return { name: 'flyover', a: 0, b: 0, from, at: ahead, places: [from] };
   }
 
   /** Each whirlpool's state, from the tick: 0 calm, 1 holding, 2 let go. */
@@ -1207,7 +1239,12 @@ export class Stage {
     this.through.visible = this.seeThrough && this.small && this.active <= TUNING.cameraSmall.upTo;
 
     if (this.began < 0) this.began = performance.now();
-    const seconds = (performance.now() - this.began) / 1000;
+    // At sea the flyover is the opening: the race camera's clock starts where its own opening
+    // would have ended, and the camera goes on from where the flyover left it. Held on the whole
+    // course from where that stands, the room's beams were in front of the lake.
+    const flying = this.flight && this.flyover ? TUNING.flyover.seconds : 0;
+    const wall = (performance.now() - this.began) / 1000;
+    const seconds = flying ? wall - flying + TUNING.cameraOpenSeconds + TUNING.cameraDescendSeconds : wall;
     let shot: Shot | null = null;
     if (leaders.length > 0) {
       // A small field's camera keeps to the steep places: the one over where it would have stood.
@@ -1306,6 +1343,14 @@ export class Stage {
       }
       shot = { name: 'set piece', a: 0, b: 0, from: this.pieceFrom, at: piece.at, places: [this.pieceFrom] };
     } else this.pieceFrom = null;
+    this.flying = wall < flying;
+    if (this.flying) {
+      shot = this.flown(wall / flying);
+      if (shot) {
+        this.chase.copy(shot.from);
+        this.look.copy(shot.at);
+      }
+    }
     // A cut, both ways: the race camera has gone on with the leaders meanwhile, so it is where it should be.
     this.camera.position.copy(shot ? shot.from : this.chase);
     this.sight.copy(shot ? shot.at : this.look);
