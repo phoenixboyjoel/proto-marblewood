@@ -5,6 +5,7 @@ import { SeaSurface } from './sea.ts';
 import { SeaWeather } from './weather.ts';
 import { SeaMarks } from './marks.ts';
 import { SeaCreatures } from './creatures.ts';
+import { Dock } from './dock.ts';
 import { Wakes } from './wakes.ts';
 import type { SeaCourseData } from '../core/sea.ts';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -306,6 +307,12 @@ export class Stage {
   private readonly stillCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly seaCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
   private stillOn = false;
+  /** The lobby at sea: the pier and the boats coming in to it. Null where there is no sea. */
+  private dock: Dock | null = null;
+  private readonly dockLook = new THREE.Vector3();
+  private readonly dockFrom = new THREE.Vector3();
+  private dockSince = 0;
+  private dockNewest = -1;
   /** The ends of a sea course's finish line, in the world, and where each boat was last drawn. */
   private seaFinish: [THREE.Vector3, THREE.Vector3] | null = null;
   private boatAt = new Float32Array(0);
@@ -741,7 +748,72 @@ export class Stage {
   }
 
   /** Draw the course with no race on it, the camera going slowly round: what a lobby is watched over. */
+  /**
+   * The lobby at sea: who is in it, oldest first, each to a boat at the dock; null when there is
+   * no lobby, and the dock is put away. Nothing where there is no sea.
+   */
+  setDock(entrants: { key: string; look: MarbleLook }[] | null): void {
+    if (!this.dock) return;
+    if (entrants === null) {
+      this.dock.show(false);
+      return;
+    }
+    if (!this.dock.shown) {
+      // Cut to the pier as the lobby opens.
+      this.dockSince = -1;
+      this.dock.show(true);
+    }
+    this.dock.set(entrants);
+  }
+
+  /** The lobby's camera at sea: up the lake from the pier, on the boat that came in last, or along those there. */
+  private dockCamera(dt: number): void {
+    const dock = this.dock!;
+    dock.frame(dt, this.sea ? this.seaHeight : null);
+    const D = TUNING.dock;
+    const first = this.dockSince < 0;
+    this.dockSince = first ? 0 : this.dockSince + dt;
+    if (dock.newest !== this.dockNewest) {
+      this.dockNewest = dock.newest;
+      this.dockSince = 0;
+    }
+    const at = new THREE.Vector3();
+    if (dock.newest >= 0 && this.dockSince < D.followSeconds) dock.berthAt(dock.newest, at);
+    else {
+      // Along the boats at the pier, from the first to the last, and back; the middle of the
+      // pier while there are none.
+      const sweep = Math.sin((this.dockSince / D.sweepSeconds) * Math.PI * 2);
+      const [first, last] = dock.filled() ?? [(dock.room - 1) / 2, (dock.room - 1) / 2];
+      const a = dock.berthAt(first, new THREE.Vector3());
+      const b = dock.berthAt(last, new THREE.Vector3());
+      at.lerpVectors(a, b, 0.5 + 0.5 * sweep);
+    }
+    const from = new THREE.Vector3(at.x + D.back * 0.35, at.y + D.up, at.z + D.back);
+    const k = first ? 1 : 1 - Math.exp(-dt * 1.2);
+    this.dockLook.lerp(at, k);
+    this.dockFrom.lerp(from, k);
+    if (first) {
+      this.dockLook.copy(at);
+      this.dockFrom.copy(from);
+    }
+    this.camera.position.copy(this.dockFrom);
+    this.look.copy(this.dockLook);
+    this.sight.copy(this.look);
+    this.camera.lookAt(this.look);
+  }
+
   idle(dt: number): void {
+    if (this.dock?.shown) {
+      // The sea goes on moving in the lobby, and the floats with it.
+      this.sea?.tick(dt * this.tempo);
+      this.marks?.tick(dt * this.tempo, this.sea ? this.seaHeight : null);
+      this.dockCamera(dt);
+      this.cutAway(0);
+      waterTick(dt);
+      this.spray?.update(dt);
+      this.present();
+      return;
+    }
     this.orbit += dt * TUNING.lobbyOrbit;
     const reach = this.wholeFrom.distanceTo(this.whole.center);
     const flat = Math.hypot(8, 9) / Math.hypot(8, 7, 9);
@@ -936,6 +1008,7 @@ export class Stage {
     this.seaCamera.layers.enable(1);
     this.weather = new SeaWeather(this.scene, this.track.samples[0].pos[1] + TUNING.lakeDepth, (box.min.x + box.max.x) / 2);
     this.creatures = new SeaCreatures(this.scene, this.track.samples[0].pos[1] + TUNING.lakeDepth);
+    this.dock = new Dock(this.scene, data, this.track.samples[0].pos, this.track.samples[0].pos[1] + TUNING.lakeDepth, () => this.shade());
     if (this.posts) this.posts.visible = false;
     this.shade();
   }

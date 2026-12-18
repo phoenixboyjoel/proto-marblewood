@@ -514,6 +514,31 @@ export const TUNING = {
     shot: 1.6,
     shotUp: 0.75,
   },
+  /**
+   * The lobby at sea (`src/render/dock.ts`): a pier across the foot of the lake, `z` from the foot
+   * and `depth` deep, its deck `height` over the water, planks `plank` wide and posts every
+   * `postEvery`; berths `spacing` apart, the end ones `edge` in from the walls, a boat lying `gap`
+   * off the pier. A boat sails in from `arriveFrom` (across, up the lake) in `arriveSeconds`.
+   * The lobby's camera stands `back` up the lake from the pier and `up` over it, looks at the boat
+   * that came in last for `followSeconds`, and otherwise sweeps along those at the pier in
+   * `sweepSeconds`. Drawn only.
+   */
+  dock: {
+    z: 1.2,
+    depth: 1.6,
+    height: 0.35,
+    plank: 0.5,
+    postEvery: 2.5,
+    spacing: 1.3,
+    edge: 2,
+    gap: 0.15,
+    arriveFrom: [3, 10] as [number, number],
+    arriveSeconds: 2.4,
+    back: 9,
+    up: 4.5,
+    followSeconds: 4,
+    sweepSeconds: 40,
+  },
   /** A rock at least this wide (its radius) is drawn as an island: a beach, a green mound, palms. Drawn only. */
   islandFrom: 4,
   /** A boat over a reef sails at this share of its speed. */
