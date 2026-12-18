@@ -598,6 +598,7 @@ const frame = (now: number): void => {
     // A gust is its x, its z and its strength: the wind is as strong as the gusts on the water.
     let gusts = 0;
     for (let g = 2; g < last.gusts.length; g += 3) gusts += Math.abs(last.gusts[g]) / (last.gusts.length / 3);
+    stage.setSky(last.sky);
     sound.frame(dt, { rolling: speed, wet: stage.water.wet / field, sea: atSea, fleet: field, wind: Math.min(1, gusts), whirl: last.whirls.includes(1) });
     for (const call of caller.hear(last, clockTicks / (TUNING.simHz * pace))) {
       sound.play(call);

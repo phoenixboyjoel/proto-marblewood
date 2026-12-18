@@ -424,6 +424,8 @@ export const TUNING = {
     blastSeconds: 0.8,
     blastRockSeconds: 1.5,
     fallShowSeconds: 1.2,
+    /** How much bigger than life a cannon on the shore is drawn, to be read from the high view. */
+    cannonSize: 1.6,
   },
   /** A boat over a reef sails at this share of its speed. */
   reefDrag: 0.5,

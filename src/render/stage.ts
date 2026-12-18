@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import type { Sky } from '../core/weather.ts';
 import { Fleet } from './boats.ts';
 import { SeaSurface } from './sea.ts';
+import { SeaWeather } from './weather.ts';
 import { SeaMarks } from './marks.ts';
 import { Wakes } from './wakes.ts';
 import type { SeaCourseData } from '../core/sea.ts';
@@ -231,6 +233,7 @@ export class Stage {
   private readonly pools: THREE.Mesh[] = [];
   private sea: SeaSurface | null = null;
   private marks: SeaMarks | null = null;
+  private weather: SeaWeather | null = null;
   private posts: THREE.Object3D | null = null;
   private wakes: Wakes | null = null;
   /** Where the race camera's boats were at its last look, and which way they are going, smoothed. */
@@ -825,8 +828,22 @@ export class Stage {
     this.sea = new SeaSurface(box.min.x, box.max.x, box.min.z, box.max.z, box.max.y, this.sunFrom.lengthSq() > 0 ? this.sunFrom : new THREE.Vector3(6, 14, -4));
     this.scene.add(this.sea.mesh);
     this.marks = new SeaMarks(this.scene, data, this.track.samples[0].pos, this.track.samples[0].pos[1] + TUNING.lakeDepth);
+    this.weather = new SeaWeather(this.scene, this.track.samples[0].pos[1] + TUNING.lakeDepth, (box.min.x + box.max.x) / 2);
     if (this.posts) this.posts.visible = false;
     this.shade();
+  }
+
+  /** The crowd's weather at sea, from the tick (`Weather.sky`). */
+  setSky(sky: Sky | undefined): void {
+    this.weather?.setSky(sky);
+  }
+
+  /** What of the weather landed since this was last asked: strikes, shots landed and shots fired, for the sound. */
+  weatherHeard(): { strikes: number; shots: number; fired: number } {
+    if (!this.weather) return { strikes: 0, shots: 0, fired: 0 };
+    const heard = this.weather.heard;
+    this.weather.heard = { strikes: 0, shots: 0, fired: 0 };
+    return heard;
   }
 
   /** Each whirlpool's state, from the tick: 0 calm, 1 holding, 2 let go. */
@@ -1122,6 +1139,7 @@ export class Stage {
     waterTick(dt * this.tempo);
     this.sea?.tick(dt * this.tempo);
     this.marks?.tick(dt * this.tempo, this.sea ? this.seaHeight : null);
+    if (this.sea) this.weather?.tick(dt * this.tempo, this.seaHeight);
     this.spray?.update(dt * this.tempo);
     this.present();
   }

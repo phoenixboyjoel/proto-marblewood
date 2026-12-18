@@ -128,11 +128,12 @@ export class Weather {
     if (name === 'calm') this.calm = { ...ahead(TUNING.eventAnnounceSeconds + W.calmLead), radius: W.calmRadius };
     if (name === 'fog') this.fog = { ...ahead(TUNING.eventAnnounceSeconds + W.fogLead), radius: W.fogRadius };
     if (name === 'cannons') {
-      // On the shore beside where the leaders will be: one battery each side of the lake.
+      // Beside where the leaders will be, one battery each side of the lake, afloat at the water's
+      // edge: the shore beyond the wall stands too high and too far for a camera on the fleet.
       const at = ahead(TUNING.eventAnnounceSeconds);
       this.cannonsAt = [
-        { x: this.lake.x0 - 1, z: at.z },
-        { x: this.lake.x1 + 1, z: at.z },
+        { x: this.lake.x0 + 0.6, z: at.z },
+        { x: this.lake.x1 - 0.6, z: at.z },
       ];
     }
     return true;
