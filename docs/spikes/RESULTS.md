@@ -6556,6 +6556,28 @@ on the lake.
   much. The flat model's bump was tuned to turn boats (rule 13). Afloat, a hit's spin belongs
   to the body, and the keel and the helm take it back out. This is for step 5's tuning.
 
+## Boats afloat, step 2: the Stage draws them as they float (2026-12-18)
+
+`?float=1` on a regatta's Stage floats its boats.
+- **Each boat is drawn at the pose the simulation gives it**: heave, pitch and roll are the
+  water's, with nothing added. Only a lightning strike's or a capsize's roll is still drawn on
+  top, since those are states (rule 13).
+- **Each marble sits up its boat's own mast**, set by the worker, not up the world's.
+- **The sea is drawn at the simulation's clock.** Each tick carries `seaTime`, and the Stage puts
+  its waves there, between the two ticks it draws. So the waves drawn are the waves the boats
+  are on, and in the replay they run back with the boats.
+- **Through the start's hold** the simulation does not step. The waves run on from 0, and the
+  race starts with them where the hold left them (`waveFrom`), each boat set on the wave under
+  it. Until then the boats ride the drawn waves as before.
+- `?waves=0` floats the boats on flat water.
+
+**Checked in numbers.** Over 40 s of the bay at 12 boats, a boat's heave goes with the wave
+under it at the Stage's sea time with a correlation of 0.49, and at the tick's own time with
+0.26. The rest is the hull itself: it spans the wave over its length and has its own heave. At
+the start, a boat stood at −0.076 on a wave of −0.078. Seen in software at 12 boats, the race
+runs afloat with no errors, and looks from the race camera much as it did flat. How it moves
+at 60 frames a second is for Joel's PC.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

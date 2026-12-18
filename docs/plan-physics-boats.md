@@ -70,7 +70,7 @@ is natural to model. But it is not assumed here.
    - the held-flat results are unchanged;
    - nothing sinks or stays flipped;
    - steps stay inside the budget at 300.
-2. **Drawn as it floats.** The worker sends the body's own pose; the Stage stops adding its
+2. **Drawn as it floats.** Done 2026-12-18 (`?float=1`; RESULTS, "Boats afloat, step 2"). The worker sends the body's own pose; the Stage stops adding its
    cosmetic tilt for a floating boat, and runs the sea's clock from the simulation's, so the
    wave drawn is the wave the boat is on. A boat's wake, the dock and the photo read the same
    pose. Check: screenshots in software here; feel at 60 fps on Joel's PC.
