@@ -662,6 +662,34 @@
   }
 }
 
+/* The caller's line: one line, bold, coming down into its place under the signboard. */
+.mw-call {
+  align-self: center;
+  max-width: calc(var(--u) * 640px);
+  padding: calc(var(--u) * 8px) calc(var(--u) * 24px);
+  background: var(--paper-light);
+  border-width: calc(var(--u) * 3px);
+  animation: mw-call-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.mw-call > span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 700 calc(var(--u) * 30px) / 1.2 var(--font-name);
+  letter-spacing: 0.02em;
+}
+@keyframes mw-call-in {
+  0% {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * -16px));
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* The count before a held start: one figure, large, landing with a small overshoot. */
 .mw-count {
   align-self: center;

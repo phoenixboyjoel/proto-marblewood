@@ -1,20 +1,7 @@
+import type { Call } from './caller.ts';
 import { TUNING } from './core/tuning.ts';
 
 const S = TUNING.sound;
-
-/** What the sound reads of the race each frame: a few of the tick's fields, and nothing it works out for itself. */
-export interface Heard {
-  tick: number;
-  leaders: number[];
-  finished: number;
-  /** For a regatta, the tacks made so far: a sail flaps as a boat goes about. */
-  nudges: number;
-  /** For a regatta, each whirlpool: 0 not yet, 1 holding, 2 let go. */
-  whirls: number[];
-  /** For a regatta, how many times a boat has run aground. */
-  groundings?: number;
-  over: boolean;
-}
 
 /**
  * Everything the Stage sounds like, made in Web Audio from noise and oscillators: no recording,
@@ -23,8 +10,8 @@ export interface Heard {
  * race, one-shots for what happens in it, and the stingers, which are music and can be turned
  * off alone (`?music=0`). `?sound=0` is silence, `?volume=0.5` half as loud.
  *
- * It decides nothing about the race: the page tells it what is on (`frame`), and `hear` reads a
- * tick for the moments that have a sound (a lead change, a boat aground, the first one home).
+ * It decides nothing about the race: the page tells it what is on (`frame`), and the caller's
+ * moments (`src/caller.ts`) are played by `play`.
  */
 export class Sound {
   readonly ctx: AudioContext;
@@ -46,12 +33,6 @@ export class Sound {
   private creakAt = 0;
   private flapAt = 0;
   private windDrift = 0;
-  /** What was last heard, to tell what changed. */
-  private was: Heard | null = null;
-  private leader = -1;
-  private leaderSince = 0;
-  private belledAt = -1e9;
-  private belled = -1;
   private sailing = false;
 
   constructor(params: URLSearchParams) {
@@ -387,39 +368,14 @@ export class Sound {
     }
   }
 
-  /**
-   * Read a tick for the moments that have a sound. A lead change rings the bell once the new
-   * leader has held it `leadHoldSeconds`, and not more often than `bellGapSeconds`; the first
-   * home has the stinger, the second and third a bell each.
-   */
-  hear(tick: Heard, seconds: number): void {
-    const was = this.was;
-    this.was = { ...tick, leaders: tick.leaders.slice(0, 1), whirls: tick.whirls.slice() };
-    if (!was || tick.tick < was.tick) {
-      this.leader = tick.leaders[0] ?? -1;
-      this.belled = this.leader;
-      this.leaderSince = seconds;
-      return;
-    }
-    if (this.sailing && tick.nudges > was.nudges) this.flap(tick.nudges - was.nudges);
-    if (this.sailing && (tick.groundings ?? 0) > (was.groundings ?? 0)) this.thud();
-    tick.whirls.forEach((state, k) => {
-      if (state === 2 && was.whirls[k] !== 2) this.bell(2, 0.7);
-    });
-    if (tick.finished > was.finished) {
-      if (was.finished === 0) this.stinger('win');
-      else if (was.finished < 3) this.bell(1, 0.8);
-    }
-    if (tick.finished > 0) return;
-    const first = tick.leaders[0] ?? -1;
-    if (first !== this.leader) {
-      this.leader = first;
-      this.leaderSince = seconds;
-    }
-    if (this.leader !== this.belled && seconds - this.leaderSince >= S.leadHoldSeconds && seconds - this.belledAt >= S.bellGapSeconds && seconds > S.quietStartSeconds) {
-      this.belled = this.leader;
-      this.belledAt = seconds;
-      this.bell(1);
-    }
+  /** A moment the caller heard: a bell for a new leader, the drone's bells, a knock, a flap, the stingers. */
+  play(call: Call): void {
+    if (call.kind === 'lead') this.bell(1);
+    else if (call.kind === 'final') this.stinger('final');
+    else if (call.kind === 'whirl') this.bell(call.holding ? 1 : 2, 0.7);
+    else if (call.kind === 'aground') this.thud();
+    else if (call.kind === 'tack') this.flap(call.boats);
+    else if (call.place === 1) this.stinger('win');
+    else this.bell(1, 0.8);
   }
 }

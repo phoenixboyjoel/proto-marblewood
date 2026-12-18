@@ -17,6 +17,8 @@ import { strip } from './ui/strip.ts';
 import { titleCard } from './ui/title.ts';
 import { Sound } from './sound.ts';
 import { countCard } from './ui/count.ts';
+import { callLine } from './ui/call.ts';
+import { Caller, type Call } from './caller.ts';
 import { tower, type TowerRow } from './ui/tower.ts';
 import { VIEWS, viewRow, type View } from './ui/views.ts';
 import type { ArmMessage, CallMessage, PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StandingRow, StandingsMessage, StartMessage, TickMessage } from './sim/worker.ts';
@@ -367,6 +369,8 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   hidePodium();
   counted = 0;
   countdown.set(0);
+  caller = new Caller(finishMark);
+  line.clear();
   recent.length = 0;
   arrived = 0;
   playing = -1;
@@ -393,6 +397,8 @@ const end = (): void => {
   hidePodium();
   stripBox.el.hidden = true;
   title.hide();
+  line.clear();
+  countdown.set(0);
   board.el.hidden = true;
   hidePhoto();
   results.hidden = true;
@@ -462,9 +468,23 @@ if (yours >= 0 || chat) ui.left.append(you);
 if (menu) ui.left.append(views.el);
 if (towerSide !== 'off') ui[towerSide].append(towerBox.el);
 ui[towerSide === 'left' ? 'right' : 'left'].append(board.el);
-ui.top.append(sign.el, stand.el);
+// The caller's line, under the signboard. The words are working labels: TODO(joel).
+const line = callLine(TUNING.caller.lineSeconds, TUNING.caller.lineLeastSeconds);
+ui.top.append(sign.el, line.el, stand.el);
 ui.corner.append(title.el);
 // The count before a held start: the last three seconds, a pip each, and the gun.
+// The race's moments as the caller hears them (`src/caller.ts`): a sound for each, and a line for some.
+// At sea the finish is the last of the course's marks; elsewhere there is no final leg to call.
+const finishMark = scenario === 'regatta' ? SEA_COURSES[sea].pieces.filter((p) => p.kind === 'buoy' || p.kind === 'gate' || p.kind === 'finish').length - 1 : -1;
+let caller = new Caller(finishMark);
+/** The line for a call, or nothing. A leader is named only where a marble is its own entrant. */
+const callFor = (call: Call): string => {
+  if (call.kind === 'lead') return format === null && scenario !== 'rush' ? `LEAD   ${called(call.who)}` : '';
+  if (call.kind === 'final') return 'FINAL LEG';
+  if (call.kind === 'whirl') return call.holding ? 'WHIRLPOOL' : 'WHIRLPOOL LETS GO';
+  if (call.kind === 'aground') return call.boats === 1 ? 'AGROUND' : `${call.boats} AGROUND`;
+  return '';
+};
 const countdown = countCard();
 ui.top.append(countdown.el);
 let counted = 0;
@@ -563,7 +583,12 @@ const frame = (now: number): void => {
     let gusts = 0;
     for (let g = 2; g < last.gusts.length; g += 3) gusts += Math.abs(last.gusts[g]) / (last.gusts.length / 3);
     sound.frame(dt, { rolling: speed, wet: stage.water.wet / field, sea: atSea, fleet: field, wind: Math.min(1, gusts), whirl: last.whirls.includes(1) });
-    sound.hear(last, clockTicks / (TUNING.simHz * pace));
+    for (const call of caller.hear(last, clockTicks / (TUNING.simHz * pace))) {
+      sound.play(call);
+      const text = callFor(call);
+      if (text) line.say(text, now);
+    }
+    line.frame(now);
     // Louder for a faster entry and for more marbles going in together.
     if (stage.water.splashes > 0) sound.splash(Math.min(1, stage.water.hardest / 8 + stage.water.splashes / 40));
   } else if (chat) {

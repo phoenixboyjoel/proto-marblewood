@@ -776,9 +776,7 @@ export const TUNING = {
   /**
    * The Stage's sound (`src/sound.ts`): the levels of each bed and one-shot under one master,
    * and a compressor's threshold in dB and ratio. Not set against a stream: the build machine has
-   * no ears, and what counts is how it sits under a streamer's voice in OBS. A lead change rings
-   * the bell once the new leader has held it this long, no more often than this, and not in the
-   * first seconds, when the start sorts itself out.
+   * no ears, and what counts is how it sits under a streamer's voice in OBS.
    */
   sound: {
     master: 0.9,
@@ -802,9 +800,20 @@ export const TUNING = {
     horn: 0.12,
     stinger: 0.1,
     stingerHz: 392,
+  },
+  /**
+   * The caller (`src/caller.ts`): a new leader is called once it has held the lead this long, no
+   * more often than this, and not in the first seconds, when the start sorts itself out; boats
+   * aground are gathered over this long into one call; a line stays up this long, or this long at
+   * the least when another is waiting.
+   */
+  caller: {
     leadHoldSeconds: 1.5,
-    bellGapSeconds: 6,
+    leadGapSeconds: 6,
     quietStartSeconds: 6,
+    groundGapSeconds: 5,
+    lineSeconds: 3,
+    lineLeastSeconds: 1.5,
   },
 } as const;
 
