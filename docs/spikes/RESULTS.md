@@ -6309,8 +6309,17 @@ the Kenney kits) are downloaded on Joel's PC. This machine's network does not re
   boats moored with riders, and the race starting cleanly after it. At 60 frames a second, and
   in OBS, it is for Joel's PC.
 
-Still not done from step 5: a flyover longer than the opening; a crowd in the sound, which wants
-CC0 recordings chosen by ear.
+- **A regatta opens on a flyover** (`flown` in `stage.ts`, `flyover` in `tuning.ts`). The start
+  is held 8 s longer, and over them the camera flies a path from the start line through each
+  mark in the order it is sailed. It stands 11 behind the path and 9 over the water, eases away
+  and in, and ends over the boats on the line as the count begins. At sea it is the opening:
+  held on the whole course from where a marble course's opening stands, the room's beams were
+  in front of the lake for the first seconds of every regatta, so the race camera now goes on
+  from where the flyover leaves it. Seen here on the bay, and after a lobby on isles.
+  `stats().shot` reads `flyover` while it is up; `?flyover=0` holds the start as before. Whether
+  8 s is too long between the lobby and the gun is for a real round on Joel's PC.
+
+Still not done from step 5: a crowd in the sound, which wants CC0 recordings chosen by ear.
 
 ## Not done
 

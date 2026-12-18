@@ -195,7 +195,6 @@ a viewer) and a sound for each (Step 5).
 - suspense, dead air and moments in `npm run regatta`.
 
 Not done:
-- a flyover longer than the opening the camera already has;
 - a crowd in the sound (a procedural crowd sounded like wind on paper: it wants CC0 recordings,
   chosen by ear on Joel's PC).
 
@@ -203,6 +202,7 @@ Done since, on 2026-12-18 (RESULTS, "What step 5 left"):
 - the regatta's own photo of the finish;
 - a slowed replay of a close finish, for marbles and boats;
 - a lobby at sea: boats come in to a dock as viewers join (`src/render/dock.ts`);
+- a flyover of each sea course while its start is held (`flown` in `stage.ts`);
 - the camera coming in on the final leg;
 - the strip's numbers ticking;
 - suspense, dead air and calls in `npm run story`.
