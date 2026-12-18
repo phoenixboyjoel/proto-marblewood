@@ -768,6 +768,39 @@ export const TUNING = {
   skipOffThreshold: 2,
   /** The most of a course one skip may gain. Further than this and the marble is sent back. */
   skipCapShare: 0.25,
+  /**
+   * The Stage's sound (`src/sound.ts`): the levels of each bed and one-shot under one master,
+   * and a compressor's threshold in dB and ratio. Not set against a stream: the build machine has
+   * no ears, and what counts is how it sits under a streamer's voice in OBS. A lead change rings
+   * the bell once the new leader has held it this long, no more often than this, and not in the
+   * first seconds, when the start sorts itself out.
+   */
+  sound: {
+    master: 0.9,
+    music: 0.8,
+    squeeze: [-18, 4],
+    roll: 0.25,
+    stream: 0.16,
+    sea: 0.22,
+    swellHz: [0.11, 0.17],
+    lap: 0.05,
+    wind: 0.09,
+    windHz: 760,
+    drone: 0.18,
+    creak: 0.035,
+    flap: 0.06,
+    bell: 0.12,
+    bellHz: 523,
+    thud: 0.22,
+    pip: 0.16,
+    gun: 0.4,
+    horn: 0.12,
+    stinger: 0.1,
+    stingerHz: 392,
+    leadHoldSeconds: 1.5,
+    bellGapSeconds: 6,
+    quietStartSeconds: 6,
+  },
 } as const;
 
 export type Tuning = { -readonly [K in keyof typeof TUNING]: (typeof TUNING)[K] };

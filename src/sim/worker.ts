@@ -172,6 +172,8 @@ export interface TickMessage {
   gusts: number[];
   /** In a regatta, the mark the leader is sailing for (an index into the sea's marks), or -1. */
   nextMark: number;
+  /** In a regatta, how many times a boat has run aground so far. */
+  groundings?: number;
   /**
    * The first three home, best first: marbles in a race, rafts in a raft race, boats in a
    * regatta, and in a format the entrants standing first once the whole session is over.
@@ -344,6 +346,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           whirls: sim.whirls.map((w) => (w.let >= 0 ? 2 : w.formed >= 0 ? 1 : 0)),
           gusts: sim.gusts ? Array.from(sim.gusts.state) : [],
           nextMark: order.length > 0 ? sim.mark[order[0]] : -1,
+          groundings: sim.groundings,
           podium: sim.finishOrder.slice(0, 3),
           watched: null,
           over: sim.ended(),

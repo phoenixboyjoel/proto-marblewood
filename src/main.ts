@@ -15,6 +15,7 @@ import { dot, dress, el, places, setScale, typeFaces } from './ui/dom.ts';
 import { podium, type PodiumRow } from './ui/podium.ts';
 import { strip } from './ui/strip.ts';
 import { titleCard } from './ui/title.ts';
+import { Sound } from './sound.ts';
 import { tower, type TowerRow } from './ui/tower.ts';
 import { VIEWS, viewRow, type View } from './ui/views.ts';
 import type { ArmMessage, CallMessage, PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StandingRow, StandingsMessage, StartMessage, TickMessage } from './sim/worker.ts';
@@ -396,64 +397,8 @@ const end = (): void => {
   you.hidden = true;
 };
 
-// A rolling-noise bed whose loudness follows the field's speed, to prove audio reaches OBS.
-const audio = new AudioContext();
-const noise = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
-const data = noise.getChannelData(0);
-for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-const source = audio.createBufferSource();
-source.buffer = noise;
-source.loop = true;
-const filter = audio.createBiquadFilter();
-filter.type = 'bandpass';
-filter.frequency.value = 420;
-const gain = audio.createGain();
-gain.gain.value = 0;
-source.connect(filter).connect(gain).connect(audio.destination);
-source.start();
-window.addEventListener('pointerdown', () => void audio.resume());
-
-// Water: a hiss that rises with how much of the field is in it, and a slap as marbles go in.
-// Made from the same noise as the rolling; recorded sound is TODO: generate.
-const stream = audio.createBufferSource();
-stream.buffer = noise;
-stream.loop = true;
-stream.playbackRate.value = 1.31;
-const streamFilter = audio.createBiquadFilter();
-streamFilter.type = 'bandpass';
-streamFilter.frequency.value = 1500;
-streamFilter.Q.value = 0.6;
-const streamGain = audio.createGain();
-streamGain.gain.value = 0;
-// A slow swell in its pitch, so it burbles and does not hiss like a tap.
-const swell = audio.createOscillator();
-swell.frequency.value = 0.6;
-const swellDepth = audio.createGain();
-swellDepth.gain.value = 420;
-swell.connect(swellDepth).connect(streamFilter.frequency);
-swell.start();
-stream.connect(streamFilter).connect(streamGain).connect(audio.destination);
-stream.start();
-let splashAt = 0;
-const splashSound = (strength: number): void => {
-  // A pack going in is one sound, not three hundred.
-  if (audio.state !== 'running' || audio.currentTime < splashAt) return;
-  splashAt = audio.currentTime + 0.07;
-  const burst = audio.createBufferSource();
-  burst.buffer = noise;
-  burst.playbackRate.value = 0.7 + Math.random() * 0.6;
-  const tone = audio.createBiquadFilter();
-  tone.type = 'bandpass';
-  tone.frequency.value = 900 + Math.random() * 900;
-  tone.Q.value = 0.8;
-  const level = audio.createGain();
-  const now = audio.currentTime;
-  level.gain.setValueAtTime(0.0001, now);
-  level.gain.exponentialRampToValueAtTime(Math.min(0.3, 0.05 + 0.25 * strength), now + 0.012);
-  level.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
-  burst.connect(tone).connect(level).connect(audio.destination);
-  burst.start(now, Math.random() * 1.5, 0.32);
-};
+// What the Stage sounds like (`src/sound.ts`).
+const sound = new Sound(params);
 
 const pct = (values: number[], p: number): number => {
   if (values.length === 0) return 0;
@@ -465,16 +410,6 @@ const pct = (values: number[], p: number): number => {
 // ids; what a viewer should read is TODO(joel).
 const sign = signboard();
 let signed = '';
-const chime = (): void => {
-  const tone = audio.createOscillator();
-  const level = audio.createGain();
-  tone.frequency.value = 660;
-  level.gain.setValueAtTime(0.2, audio.currentTime);
-  level.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.35);
-  tone.connect(level).connect(audio.destination);
-  tone.start();
-  tone.stop(audio.currentTime + 0.4);
-};
 
 // For a visitor from the front page: a way back, and once three are home, how their own marble
 // did and a way to race again. The words are working labels (TODO(joel)).
@@ -587,7 +522,7 @@ const frame = (now: number): void => {
     if (!last.over) clockTicks = last.tick;
     stripBox.set({ course: course ? course.name : scenario, racing: field - last.finished, home: last.finished, seconds: clockTicks / (TUNING.simHz * pace), round: roundLabel });
     if (showing !== signed) {
-      if (last.event && !signed.startsWith(last.event.name)) chime();
+      if (last.event && !signed.startsWith(last.event.name)) sound.chime();
       signed = showing;
       sign.set(showing, last.event !== null && !last.event.running);
     }
@@ -609,15 +544,18 @@ const frame = (now: number): void => {
     let moved = 0;
     for (let i = 0; i < field * 3; i += 3) moved += Math.hypot(to.positions[i] - from.positions[i], to.positions[i + 1] - from.positions[i + 1], to.positions[i + 2] - from.positions[i + 2]);
     const speed = (moved / field) * TUNING.simHz * pace;
-    gain.gain.setTargetAtTime(Math.min(0.25, speed * 0.03), audio.currentTime, 0.1);
-    streamGain.gain.setTargetAtTime(stage.water.wet > 0 ? Math.min(0.16, 0.02 + 0.2 * Math.sqrt(stage.water.wet / field)) : 0, audio.currentTime, 0.25);
+    const atSea = scenario === 'regatta';
+    // A gust is its x, its z and its strength: the wind is as strong as the gusts on the water.
+    let gusts = 0;
+    for (let g = 2; g < last.gusts.length; g += 3) gusts += Math.abs(last.gusts[g]) / (last.gusts.length / 3);
+    sound.frame(dt, { rolling: speed, wet: stage.water.wet / field, sea: atSea, fleet: field, wind: Math.min(1, gusts), whirl: last.whirls.includes(1) });
+    sound.hear(last, clockTicks / (TUNING.simHz * pace));
     // Louder for a faster entry and for more marbles going in together.
-    if (stage.water.splashes > 0) splashSound(Math.min(1, stage.water.hardest / 8 + stage.water.splashes / 40));
+    if (stage.water.splashes > 0) sound.splash(Math.min(1, stage.water.hardest / 8 + stage.water.splashes / 40));
   } else if (chat) {
     // No race on: the lobby is open, and the camera goes round the course.
     stage.idle(dt);
-    gain.gain.setTargetAtTime(0, audio.currentTime, 0.2);
-    streamGain.gain.setTargetAtTime(0, audio.currentTime, 0.2);
+    sound.frame(dt, null);
   }
   session?.frame(last, standing);
 
@@ -630,7 +568,7 @@ const frame = (now: number): void => {
       `render ${fps.toFixed(0)} fps  worst frame ${Math.max(...frameTimes).toFixed(0)} ms  late ticks ${lateTicks}/${ticksSeen}`,
       `finished ${last.finished}  resets ${last.resets}  skipped ${last.skippers}  nudges ${last.nudges}  t ${(last.tick / (TUNING.simHz * pace)).toFixed(1)} s${cards ? `  cards played ${last.cardsFired}` : ''}`,
       `gpu ${stage.gpu.name}`,
-      `audio ${audio.state}${audio.state === 'suspended' ? ' (click the page for sound)' : ''}`,
+      `audio ${sound.state}${sound.state === 'suspended' ? ' (click the page for sound)' : ''}`,
       ...(last.wind === null ? [] : [`wind going ${last.wind} degrees (0 is up the lake); resets are boats bearing away, nudges are tacks`]),
     ].join('\n');
   }
@@ -687,7 +625,7 @@ if (chat) {
       gpu: stage.gpu.name,
       software: stage.gpu.software,
       contextLost: stage.contextLost,
-      audio: audio.state,
+      audio: sound.state,
     }),
   });
 } else {
@@ -727,7 +665,9 @@ Object.assign(window, {
       draw: stage.drawTimes.length > 0 ? { p50: pct(stage.drawTimes, 0.5), p95: pct(stage.drawTimes, 0.95), max: Math.max(...stage.drawTimes), frames: stage.drawTimes.length } : null,
       // The same by the graphics card's own clock, where the browser has one.
       card: stage.cardTimes.length > 0 ? { p50: pct(stage.cardTimes, 0.5), p95: pct(stage.cardTimes, 0.95), max: Math.max(...stage.cardTimes), frames: stage.cardTimes.length } : null,
-      audio: audio.state,
+      audio: sound.state,
+      // How loud the Stage is as it leaves, in dB of full scale: its mean and its peak, now.
+      sound: sound.level(),
       ui: dressed ? 'wood' : 'plain',
     }),
   },
