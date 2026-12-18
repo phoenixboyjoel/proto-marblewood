@@ -553,7 +553,11 @@ export class Regatta {
       // The boat's way through the water: what the sail and keel act on. The current carries it besides.
       const wx = v.x - cx;
       const wz = v.z - cz;
-      this.slow[i] = Math.hypot(v.x, v.z) < TUNING.boatStalled ? this.slow[i] + 1 : 0;
+      // Stopped is making no way forward through the water, whatever is carrying the boat: one
+      // bow to bow with another on the next leg was pushed back down the lake at two units a
+      // second for twenty seconds, and by its speed alone it was never stopped.
+      const way = wx * Math.sin(heading) + wz * Math.cos(heading);
+      this.slow[i] = way < TUNING.boatStalled ? this.slow[i] + 1 : 0;
       if (this.slow[i] > Math.round(TUNING.boatStallSeconds * TUNING.simHz) && this.tick >= this.awayUntil[i]) {
         let nearest = this.obstacles[0];
         for (const other of this.obstacles) if (Math.hypot(other.x - t.x, other.z - t.z) - other.radius < Math.hypot(nearest.x - t.x, nearest.z - t.z) - nearest.radius) nearest = other;
