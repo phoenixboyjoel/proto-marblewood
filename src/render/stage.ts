@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Fleet } from './boats.ts';
 import { SeaSurface } from './sea.ts';
 import { SeaMarks } from './marks.ts';
+import { Wakes } from './wakes.ts';
 import type { SeaCourseData } from '../core/sea.ts';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EFFECT } from '../core/cards.ts';
@@ -231,6 +232,7 @@ export class Stage {
   private sea: SeaSurface | null = null;
   private marks: SeaMarks | null = null;
   private posts: THREE.Object3D | null = null;
+  private wakes: Wakes | null = null;
   private readonly seaHeight = (x: number, z: number): number => this.sea!.height(x, z);
   /** A see-through shell round each marble that has a card effect on it. */
   private readonly halos: THREE.InstancedMesh;
@@ -848,6 +850,9 @@ export class Stage {
     const dt = this.fleetAt > 0 ? Math.min(0.1, (now - this.fleetAt) / 1000) : 0;
     this.fleetAt = now;
     const blowing = ((wind ?? 0) * Math.PI) / 180;
+    if (this.fleet && this.sea && !this.wakes) this.wakes = new Wakes(this.scene, n);
+    this.wakes?.tick(dt);
+    const level = this.track.samples[0].pos[1] + TUNING.lakeDepth;
     const d = this.dummy;
     for (let r = 0; r < n; r++) {
       const i = r * 7;
@@ -859,10 +864,16 @@ export class Stage {
       this.qb.set(curr[i + 3], curr[i + 4], curr[i + 5], curr[i + 6]);
       d.quaternion.slerpQuaternions(this.qa, this.qb, a);
       d.updateMatrix();
-      if (this.fleet) this.fleet.set(r, d.matrix, 2 * Math.atan2(d.quaternion.y, d.quaternion.w), blowing, dt, this.sea ? this.seaHeight : null);
+      const heading = 2 * Math.atan2(d.quaternion.y, d.quaternion.w);
+      if (this.fleet) this.fleet.set(r, d.matrix, heading, blowing, dt, this.sea ? this.seaHeight : null);
+      if (this.wakes) {
+        const back = TUNING.boatHalf[2] * 0.9;
+        this.wakes.put(r, d.position.x - Math.sin(heading) * back, d.position.z - Math.cos(heading) * back, heading, level, this.seaHeight);
+      }
       else this.rafts?.setMatrixAt(r, d.matrix);
     }
     if (this.fleet) this.fleet.done();
+    this.wakes?.done();
     if (this.rafts) this.rafts.instanceMatrix.needsUpdate = true;
   }
 
