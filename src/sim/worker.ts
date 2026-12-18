@@ -185,6 +185,8 @@ export interface TickMessage {
   countdown?: number;
   /** In a regatta, the weather to draw (`Weather.sky`). */
   sky?: Sky;
+  /** In a regatta, how far over each boat struck by lightning is drawn, 0 upright to 255 knocked down. */
+  knocked?: Uint8Array;
   /**
    * The first three home, best first: marbles in a race, rafts in a raft race, boats in a
    * regatta, and in a format the entrants standing first once the whole session is over.
@@ -322,9 +324,15 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
         steps++;
         const positions = new Float32Array(msg.count * 3);
         const rotations = new Float32Array(msg.count * 4);
+        const knocked = new Uint8Array(msg.count);
+        const stall = TUNING.weather.strikeStallSeconds * TUNING.simHz;
+        const [over, up] = TUNING.weather.knockSeconds;
         for (let b = 0; b < msg.count; b++) {
           positions.set([sim.poses[b * 7], sim.poses[b * 7 + 1] + deck, sim.poses[b * 7 + 2]], b * 3);
           rotations.set(sim.poses.subarray(b * 7 + 3, b * 7 + 7), b * 4);
+          // Struck: over on its side quickly, held there, and up again before it sails on.
+          const left = sim.weather.struck[b];
+          if (left > 0) knocked[b] = Math.round(255 * Math.min(1, (stall - left) / (over * TUNING.simHz), left / (up * TUNING.simHz)));
         }
         if (stepped && sim.tick % TUNING.towerEveryTicks === 0) {
           callable = SEA_EVENTS.filter((name) => sim.canCall(name));
@@ -376,6 +384,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           groundings: sim.groundings,
           countdown: (held * tickMs) / 1000,
           sky: sim.weather.sky(sim.tick),
+          knocked,
           podium: sim.finishOrder.slice(0, 3),
           watched: null,
           over: sim.ended(),

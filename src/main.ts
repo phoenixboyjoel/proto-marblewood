@@ -601,6 +601,7 @@ const frame = (now: number): void => {
     let gusts = 0;
     for (let g = 2; g < last.gusts.length; g += 3) gusts += Math.abs(last.gusts[g]) / (last.gusts.length / 3);
     stage.setSky(last.sky);
+    stage.setKnocked(last.knocked);
     // The weather's sounds: rain while the storm acts, the wind gone in the calm, and each strike and shot.
     const sky = last.sky;
     const calmed = sky?.calm && sky.calm[3] > 0;

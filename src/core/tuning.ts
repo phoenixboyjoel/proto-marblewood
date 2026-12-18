@@ -406,6 +406,9 @@ export const TUNING = {
     strikeWarnSeconds: 0.7,
     strikeRadius: 2,
     strikeStallSeconds: 2.5,
+    /** A struck boat is drawn knocked down this far on its side, in degrees, going over and coming up in these seconds. Drawn only. */
+    knockRoll: 80,
+    knockSeconds: [0.35, 0.8],
     fogSeconds: 18,
     fogSight: 8,
     fogRadius: 16,

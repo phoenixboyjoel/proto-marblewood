@@ -228,6 +228,8 @@ export class Stage {
   private rafts: THREE.InstancedMesh | null = null;
   /** A regatta's boats, drawn as the toy sailboat (`boats.ts`), in place of the rafts' boxes. */
   private fleet: Fleet | null = null;
+  /** How far over each boat is knocked (`setKnocked`). */
+  private knocked: Uint8Array | null = null;
   private fleetAt = 0;
   /** The track's water as drawn, and in a regatta the open sea drawn in its place. */
   private readonly pools: THREE.Mesh[] = [];
@@ -899,7 +901,7 @@ export class Stage {
       d.quaternion.slerpQuaternions(this.qa, this.qb, a);
       d.updateMatrix();
       const heading = 2 * Math.atan2(d.quaternion.y, d.quaternion.w);
-      if (this.fleet) this.fleet.set(r, d.matrix, heading, blowing, dt, this.sea ? this.seaHeight : null);
+      if (this.fleet) this.fleet.set(r, d.matrix, heading, blowing, dt, this.sea ? this.seaHeight : null, this.knocked && r < this.knocked.length ? this.knocked[r] / 255 : 0);
       if (this.wakes) {
         const back = TUNING.boatHalf[2] * 0.9;
         this.wakes.put(r, d.position.x - Math.sin(heading) * back, d.position.z - Math.cos(heading) * back, heading, level, this.seaHeight);
@@ -909,6 +911,11 @@ export class Stage {
     if (this.fleet) this.fleet.done();
     this.wakes?.done();
     if (this.rafts) this.rafts.instanceMatrix.needsUpdate = true;
+  }
+
+  /** How far over each boat is knocked, 0 to 255, as the tick has it. */
+  setKnocked(knocked: Uint8Array | undefined): void {
+    this.knocked = knocked ?? null;
   }
 
   /** Which card effects each marble has on it now, as EFFECT bits. */
@@ -951,7 +958,7 @@ export class Stage {
       const a = jumped ? 1 : alpha;
       d.position.set(prevP[p] + (currP[p] - prevP[p]) * a, prevP[p + 1] + (currP[p + 1] - prevP[p + 1]) * a, prevP[p + 2] + (currP[p + 2] - prevP[p + 2]) * a);
       // A marble riding a boat on the waves goes up and down with it.
-      if (this.fleet && this.sea && i < this.fleet.count) d.position.add(this.lifted.fromArray(this.fleet.lift, p));
+      if (this.fleet && i < this.fleet.count) d.position.add(this.lifted.fromArray(this.fleet.lift, p));
       const under = this.spray && i < this.wet.length ? this.wet[i] : 0;
       if (under > 0 && this.spray && !jumped) {
         water.wet++;

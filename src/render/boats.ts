@@ -18,6 +18,8 @@ const PAINT = [0xd8432f, 0x2f6fd8, 0xf2b630, 0x2f9e5a, 0xef7d2a, 0x8a4fc2, 0x1ea
 const MAST_Z = 0.27;
 /** Where the marble's middle sits over the boat's, as the worker puts it (`boatHalf[1] + marbleRadius`). */
 const SEAT_Y = TUNING.boatHalf[1] + TUNING.marbleRadius;
+/** How far over a boat struck by lightning goes, in radians. */
+const KNOCK_ROLL = (TUNING.weather.knockRoll * Math.PI) / 180;
 /** The most a boom is let out, and how close to the wind a sail fills. */
 const BOOM_MOST = (85 * Math.PI) / 180;
 const LUFF = (40 * Math.PI) / 180;
@@ -98,10 +100,10 @@ export class Fleet {
    * The sail eases towards where it should be rather than snapping, so a tack swings the boom
    * across instead of teleporting it.
    */
-  set(i: number, flat: THREE.Matrix4, heading: number, wind: number, dt: number, sea: ((x: number, z: number) => number) | null): void {
+  set(i: number, flat: THREE.Matrix4, heading: number, wind: number, dt: number, sea: ((x: number, z: number) => number) | null, knock = 0): void {
     if (!this.hull || !this.trim || !this.sail) return;
     let hull = flat;
-    if (sea) {
+    if (sea || knock > 0) {
       // Ride the waves: four points of the hull read the surface, and the boat heaves by their
       // mean, pitches by bow against stern and rolls by side against side. Drawn only.
       const x = flat.elements[12];
@@ -109,12 +111,14 @@ export class Fleet {
       const fx = Math.sin(heading);
       const fz = Math.cos(heading);
       const [along, across] = TUNING.seaFeel;
-      const bow = sea(x + fx * along, z + fz * along);
-      const stern = sea(x - fx * along, z - fz * along);
-      const starboard = sea(x + fz * across, z - fx * across);
-      const port = sea(x - fz * across, z + fx * across);
+      const height = sea ?? ((): number => 0);
+      const bow = height(x + fx * along, z + fz * along);
+      const stern = height(x - fx * along, z - fz * along);
+      const starboard = height(x + fz * across, z - fx * across);
+      const port = height(x - fz * across, z + fx * across);
       this.tilt.makeRotationX(-Math.atan2(bow - stern, 2 * along));
-      this.roll.makeRotationZ(Math.atan2(starboard - port, 2 * across));
+      // Knocked down by lightning: over on its side, mast and marble with it (`knockRoll`).
+      this.roll.makeRotationZ(Math.atan2(starboard - port, 2 * across) + knock * KNOCK_ROLL);
       this.tilt.multiply(this.roll).setPosition(0, (bow + stern + starboard + port) / 4, 0);
       hull = this.floated.multiplyMatrices(flat, this.tilt);
       this.seat.set(0, SEAT_Y, 0).applyMatrix4(hull);
@@ -122,7 +126,7 @@ export class Fleet {
       this.lift[i * 3] = this.seat.x - this.seatWas.x;
       this.lift[i * 3 + 1] = this.seat.y - this.seatWas.y;
       this.lift[i * 3 + 2] = this.seat.z - this.seatWas.z;
-    }
+    } else this.lift.fill(0, i * 3, i * 3 + 3);
     this.hull.setMatrixAt(i, hull);
     this.trim.setMatrixAt(i, hull);
     // Where the wind comes from, from the bow: 0 is head to wind, positive from starboard.
