@@ -32,7 +32,15 @@ export type SeaPiece =
    * boats on an earlier leg that cross it are not caught. Put it where the fleet is strung out,
    * so it closes it up.
    */
-  | { kind: 'whirlpool'; at: XZ; radius: number; share: number; most: number; after: number };
+  | { kind: 'whirlpool'; at: XZ; radius: number; share: number; most: number; after: number }
+  /** A reef: shallow water over coral. A boat crossing it sails at `reefDrag` of its speed; nothing stops it. */
+  | { kind: 'reef'; at: XZ; radius: number }
+  /**
+   * A sandbar from `from` to `to`, `half` either side of that line. A boat that sails onto it is
+   * aground for `sandbarSeconds`, then floats off and may cross the rest of it: it is not grounded
+   * on it again for `sandbarClear` seconds. A way out by time, so nothing is held for good (rule 9).
+   */
+  | { kind: 'sandbar'; from: XZ; to: XZ; half: number };
 
 export type SeaKind = SeaPiece['kind'];
 
@@ -44,6 +52,8 @@ export const SEA_KINDS: Record<SeaKind, string> = {
   rock: 'a rock to steer round',
   current: 'a band of running water',
   whirlpool: 'water that holds the boats that reach it and lets them all go together',
+  reef: 'shallow water that slows a boat crossing it',
+  sandbar: 'a bar a boat runs aground on for a moment, then floats off',
 };
 
 export interface SeaCourseData {
@@ -98,8 +108,21 @@ export interface Whirlpool {
   after: number;
 }
 
+export interface Reef {
+  at: XZ;
+  radius: number;
+}
+
+export interface Sandbar {
+  from: XZ;
+  to: XZ;
+  half: number;
+}
+
 export interface Sea {
   data: SeaCourseData;
+  reefs: Reef[];
+  sandbars: Sandbar[];
   marks: Mark[];
   rocks: Rock[];
   currents: Current[];
@@ -127,13 +150,17 @@ export function buildSea(data: SeaCourseData): Sea {
   const rocks: Rock[] = [];
   const currents: Current[] = [];
   const whirlpools: Whirlpool[] = [];
+  const reefs: Reef[] = [];
+  const sandbars: Sandbar[] = [];
   const problems: string[] = [];
   for (const piece of data.pieces) {
     if (piece.kind === 'buoy') marks.push({ kind: 'buoy', a: piece.at, b: piece.at });
     else if (piece.kind === 'gate' || piece.kind === 'finish') marks.push({ kind: piece.kind, a: piece.from, b: piece.to });
     else if (piece.kind === 'rock') rocks.push({ at: piece.at, radius: piece.radius });
     else if (piece.kind === 'current') currents.push({ from: piece.from, to: piece.to, half: piece.half, speed: piece.speed });
-    else whirlpools.push({ at: piece.at, radius: piece.radius, share: piece.share, most: piece.most, after: piece.after });
+    else if (piece.kind === 'whirlpool') whirlpools.push({ at: piece.at, radius: piece.radius, share: piece.share, most: piece.most, after: piece.after });
+    else if (piece.kind === 'reef') reefs.push({ at: piece.at, radius: piece.radius });
+    else sandbars.push({ from: piece.from, to: piece.to, half: piece.half });
   }
   if (marks.length === 0) problems.push(`${data.name}: no marks`);
   const finishes = marks.filter((m) => m.kind === 'finish').length;
@@ -168,10 +195,37 @@ export function buildSea(data: SeaCourseData): Sea {
     const pull = w.radius * TUNING.whirlDrawReach;
     for (const r of rocks) if (Math.hypot(r.at[0] - w.at[0], r.at[1] - w.at[1]) < pull + r.radius + least) problems.push(`${data.name}: whirlpool ${i + 1} would draw boats onto rock at ${r.at.join(', ')}`);
   }
-  return { data, marks, rocks, currents, whirlpools, problems };
+  for (const [i, b] of sandbars.entries()) {
+    // A boat aground beside a buoy is aground in the queue round it: keep bars clear of the marks.
+    for (const [j, m] of marks.entries()) {
+      const d = Math.min(distToSegment(m.a, b.from, b.to), distToSegment(m.b, b.from, b.to)) - b.half;
+      if (d < TUNING.boatBuoy + 4 * TUNING.boatHalf[2]) problems.push(`${data.name}: sandbar ${i + 1} is ${d.toFixed(2)} from mark ${j + 1}, closer than four boat lengths`);
+    }
+  }
+  return { data, marks, rocks, currents, whirlpools, reefs, sandbars, problems };
 }
 
 /** The water's own speed at a place: the currents' bands, each fading to nothing over its last unit either side. */
+/** How far point p is from the segment a-b. */
+function distToSegment(p: XZ, a: XZ, b: XZ): number {
+  const lx = b[0] - a[0];
+  const lz = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * lx + (p[1] - a[1]) * lz) / (lx * lx + lz * lz || 1)));
+  return Math.hypot(p[0] - a[0] - lx * t, p[1] - a[1] - lz * t);
+}
+
+/** Whether x, z is over a reef. */
+export function onReef(sea: Sea, x: number, z: number): boolean {
+  for (const r of sea.reefs) if ((x - r.at[0]) ** 2 + (z - r.at[1]) ** 2 < r.radius * r.radius) return true;
+  return false;
+}
+
+/** Whether x, z is on a sandbar. */
+export function onSandbar(sea: Sea, x: number, z: number): boolean {
+  for (const b of sea.sandbars) if (distToSegment([x, z], b.from, b.to) < b.half) return true;
+  return false;
+}
+
 export function currentAt(sea: Sea, x: number, z: number): XZ {
   let vx = 0;
   let vz = 0;

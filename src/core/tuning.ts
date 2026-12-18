@@ -376,6 +376,11 @@ export const TUNING = {
    * A whirlpool: how far out from its edge, in its own radii, its water draws boats in and how fast
    * at its edge; how fast a boat goes round in it; how fast it is thrown out when it lets go.
    */
+  /** A boat over a reef sails at this share of its speed. */
+  reefDrag: 0.5,
+  /** How long a boat is aground on a sandbar, and then how long it may cross bars without grounding again. */
+  sandbarSeconds: 2.5,
+  sandbarClear: 4,
   whirlDrawReach: 2,
   whirlDraw: 2.5,
   whirlSpin: 4,

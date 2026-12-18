@@ -1,6 +1,6 @@
 import { buildCourse, finishLine, startPad, wet, type Piece } from './pieces.ts';
 import { PRNG } from './rng.ts';
-import { buildSea, currentAt, Gusts, nearestOn, shadows, type Sea, type SeaCourseData, type XZ } from './sea.ts';
+import { buildSea, currentAt, Gusts, nearestOn, onReef, onSandbar, shadows, type Sea, type SeaCourseData, type XZ } from './sea.ts';
 import { SEA_COURSES } from './sea-courses.ts';
 import type { Track } from './track.ts';
 import { TUNING } from './tuning.ts';
@@ -195,6 +195,12 @@ export class Regatta {
   readonly gusts: Gusts | null;
   /** The whirlpool each boat is going round in, or -1. */
   readonly held: Int32Array;
+  /** Ticks each boat has still to sit aground on a sandbar, and the tick until which it cannot ground again. */
+  readonly aground: Int32Array;
+  private readonly clearOf: Int32Array;
+  /** Times a boat ran aground, and boat-ticks spent over a reef: what the shallows cost the fleet. */
+  groundings = 0;
+  reefTicks = 0;
   /** Each whirlpool: when it formed, when the first boat went in, how many it has held, and when it let them go (-1 until then). */
   readonly whirls: { formed: number; first: number; taken: number; let: number }[] = [];
   tick = 0;
@@ -263,6 +269,8 @@ export class Regatta {
     this.breeze = new Float64Array(this.count).fill(1);
     this.held = new Int32Array(this.count).fill(-1);
     this.ring = new Float64Array(this.count);
+    this.aground = new Int32Array(this.count);
+    this.clearOf = new Int32Array(this.count);
     for (let k = 0; k < this.sea.whirlpools.length; k++) this.whirls.push({ formed: -1, first: -1, taken: 0, let: -1 });
     this.prevX = new Float64Array(this.count);
     this.prevZ = new Float64Array(this.count);
@@ -392,6 +400,13 @@ export class Regatta {
         this.goRound(i);
         continue;
       }
+      if (this.aground[i] > 0) {
+        // On the sand: it sits where it is until it floats off.
+        this.aground[i]--;
+        this.bodies[i].setLinvel({ x: 0, y: 0, z: 0 }, true);
+        this.bodies[i].setAngvel({ x: 0, y: 0, z: 0 }, true);
+        continue;
+      }
       const body = this.bodies[i];
       const t = body.translation();
       const q = body.rotation();
@@ -431,7 +446,7 @@ export class Regatta {
       // spent a race pressed against a buoy that stood between them and the next.
       const v = body.linvel();
       let [cx, cz] = this.sea.currents.length > 0 ? currentAt(this.sea, t.x - ox, t.z - oz) : [0, 0];
-      const [dx, dz] = this.draw(t.x - ox, t.z - oz);
+      const [dx, dz] = this.draw(t.x - ox, t.z - oz, this.mark[i]);
       cx += dx;
       cz += dz;
       // The boat's way through the water: what the sail and keel act on. The current carries it besides.
@@ -462,7 +477,9 @@ export class Regatta {
       const across = wx * fz - wz * fx;
       const blow = (this.gusts ? this.gusts.at(t.x - ox, t.z - oz) : 1) * (data.shadow ? this.breeze[i] : 1);
       if (this.gusts || data.shadow) this.breeze[i] = blow;
-      const target = TUNING.boatSpeed * this.trim[i] * pull(wrap(heading - this.wind)) * blow;
+      const shallow = this.sea.reefs.length > 0 && onReef(this.sea, t.x - ox, t.z - oz);
+      if (shallow) this.reefTicks++;
+      const target = TUNING.boatSpeed * this.trim[i] * pull(wrap(heading - this.wind)) * blow * (shallow ? TUNING.reefDrag : 1);
       const push = Math.max(-TUNING.boatAccel * dt, Math.min(TUNING.boatAccel * dt, target - along));
       const slip = -across * Math.min(1, TUNING.boatKeel * dt);
       body.setLinvel({ x: wx + fx * push + fz * slip + cx, y: 0, z: wz + fz * push - fx * slip + cz }, true);
@@ -475,6 +492,11 @@ export class Regatta {
       const mk = this.sea.marks[this.mark[i]];
       const here: XZ = [t.x - ox, t.z - oz];
       this.take(i, here);
+      if (this.sea.sandbars.length > 0 && this.tick >= this.clearOf[i] && onSandbar(this.sea, here[0], here[1])) {
+        this.aground[i] = Math.round(TUNING.sandbarSeconds * TUNING.simHz);
+        this.clearOf[i] = this.tick + Math.round((TUNING.sandbarSeconds + TUNING.sandbarClear) * TUNING.simHz);
+        this.groundings++;
+      }
       const passed = mk.kind === 'buoy' ? Math.hypot(mk.a[0] - here[0], mk.a[1] - here[1]) <= TUNING.boatReach : crosses([this.prevX[i] - ox, this.prevZ[i] - oz], here, mk.a, mk.b);
       this.prevX[i] = t.x;
       this.prevZ[i] = t.z;
@@ -492,11 +514,13 @@ export class Regatta {
   }
 
   /** The water drawing a boat into a whirlpool that has not yet let go: in towards it, and round. */
-  private draw(x: number, z: number): XZ {
+  private draw(x: number, z: number, mark: number): XZ {
     let vx = 0;
     let vz = 0;
     for (const [k, w] of this.sea.whirlpools.entries()) {
       if (this.whirls[k].formed < 0 || this.whirls[k].let >= 0) continue;
+      // Only a boat on the leg it waits on: one still on an earlier leg that crosses it sails on.
+      if (mark < w.after) continue;
       const rx = x - w.at[0];
       const rz = z - w.at[1];
       const d = Math.hypot(rx, rz);
@@ -515,6 +539,7 @@ export class Regatta {
     if (this.held[i] >= 0) return;
     for (const [k, w] of this.sea.whirlpools.entries()) {
       if (this.whirls[k].formed < 0 || this.whirls[k].let >= 0) continue;
+      if (this.mark[i] < w.after) continue;
       const d = Math.hypot(here[0] - w.at[0], here[1] - w.at[1]);
       if (d >= w.radius) continue;
       this.held[i] = k;
@@ -602,7 +627,7 @@ export class Regatta {
     const [ox, oz] = this.origin;
     for (let i = 0; i < this.count; i++) {
       if (this.finishedTick[i] >= 0) continue;
-      if (this.held[i] >= 0) {
+      if (this.held[i] >= 0 || this.aground[i] > 0) {
         this.bestTick[i] = this.tick;
         continue;
       }

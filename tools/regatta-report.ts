@@ -122,6 +122,9 @@ for (let run = 0; run < seeds; run++) {
     // Times a boat that had stopped bore away to get going again.
     escapes: race.escapes,
     carried: race.carried,
+    // What the shallows cost: times a boat ran aground, and seconds boats spent over a reef, all told.
+    aground: race.groundings,
+    reefSeconds: Math.round(race.reefTicks / TUNING.simHz),
     leads: leadChanges,
     held: heldChanges,
     ...Object.fromEntries(
