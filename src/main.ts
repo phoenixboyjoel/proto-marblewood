@@ -123,7 +123,7 @@ const towerSide = params.get('tower') === 'left' ? 'left' : params.get('tower') 
 // open, ?chatters=N how many made-up viewers there are.
 // ?room=CODE has the Stage wait for a host: a Deck (?deck=1) on the same room, in this browser.
 const room = cleanRoom(params.get('room') ?? '') || null;
-const chat = (params.get('chat') === 'fake' || room !== null) && !format && scenario !== 'rush' && scenario !== 'regatta';
+const chat = (params.get('chat') === 'fake' || room !== null) && !format && scenario !== 'rush';
 // The race is a wooden playset. ?look=kit shows the Kenney kit as it comes, which the wood was made from.
 const look = params.get('look') === 'kit' ? 'kit' : 'wood';
 // Where the way back goes: the front page, in the look this race is in.
@@ -283,7 +283,7 @@ const showPodium = (tick: TickMessage, now: number): void => {
     return;
   }
   // A raft and a format's entrant have no marble of their own to show, and no time on the tower.
-  const plain = format !== null || scenario === 'rush' || scenario === 'regatta';
+  const plain = format !== null || scenario === 'rush';
   const rows: PodiumRow[] = tick.podium.slice(0, stood === 'all' ? 3 : 1).map((who, k) => {
     const worn = plain ? null : stage.lookOf(who);
     const row = plain ? undefined : standing?.rows.find((r) => r.marble === who && r.home);

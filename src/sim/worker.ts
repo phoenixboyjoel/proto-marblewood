@@ -113,8 +113,8 @@ export interface StandingRow {
 }
 
 /**
- * Sent every towerEveryTicks of a race to a line: how the field stands. A raft race, a regatta,
- * an endurance round and a relay send none.
+ * Sent every towerEveryTicks of a race to a line, or of a regatta: how the field stands. A raft
+ * race, an endurance round and a relay send none.
  */
 export interface StandingsMessage {
   type: 'standings';
@@ -300,6 +300,22 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
         for (let b = 0; b < msg.count; b++) {
           positions.set([sim.poses[b * 7], sim.poses[b * 7 + 1] + deck, sim.poses[b * 7 + 2]], b * 3);
           rotations.set(sim.poses.subarray(b * 7 + 3, b * 7 + 7), b * 4);
+        }
+        if (sim.tick % TUNING.towerEveryTicks === 0) {
+          // The tower, as a race's: every boat by how far along the course it has come (rule 13's
+          // honest measure), those home first. How far behind is said in marble widths, as a race's is.
+          const standing = sim.standings();
+          const lead = sim.made(standing[0]);
+          const row = (boat: number, k: number): StandingRow => {
+            const home = sim.finishedTick[boat] >= 0;
+            return { marble: boat, entrant: boat, place: k + 1, home, seconds: home ? sim.finishedTick[boat] / perSecond : 0, behind: home ? 0 : (lead - sim.made(boat)) / (TUNING.marbleRadius * 2) };
+          };
+          const rows = standing.slice(0, TUNING.towerRows).map(row);
+          const at = standing.indexOf(msg.watch);
+          if (at >= TUNING.towerRows) rows.push(row(msg.watch, at));
+          const all = Uint16Array.from(standing);
+          const stands: StandingsMessage = { type: 'standings', order: all, rows };
+          ctx.postMessage(stands, [all.buffer]);
         }
         const rafts = sim.poses.slice();
         const order = sim.standings().filter((b) => sim.finishedTick[b] < 0);
