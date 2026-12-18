@@ -5749,6 +5749,53 @@ not read out. The test room is left idle on Cloudflare, as `votelive1126` is.
   room since this deploy: not tried in this check.
 - A real Twitch chat.
 
+## The Regatta, measured honestly (2026-12-18)
+
+The ships plan (`docs/plan-ships.md`, Joel's defaults agreed 2026-12-18) starts here, because its
+research found the Regatta's lead changes were counted wrong. `tools/regatta-report.ts` took the
+leader to be the boat nearest its next buoy and counted every switch, a tenth of a second apart.
+On a beat two boats on opposite tacks swap that every zigzag without either gaining.
+
+**What changed.** A boat's place is now how far along the course it has come
+(`Regatta.made`): the legs it has finished, by the straight lines from the middle of the start
+through each buoy, and how far along this leg it is. `standings()` ranks by it, so the Stage's
+tower does too. The report counts lead changes two ways: `leads`, every change of the boat
+furthest along, as the marble tools count them, and `held`, only where the new leader stays in
+front for two seconds. It adds the order at the leader's quarter, half and three quarters set
+against the finish (`order`), the share of the back half then that finish in the front quarter
+(`hope`), and `stuck`, boats that gained nothing for ten seconds at some point.
+
+**The old figures.** The same five races of 200 as Step H, counted the old way and two new ways
+(a scratch script, before the change): 16 to 25 lead changes as reported; 3 to 6 held for two
+seconds; 3 to 5 by progress along the leg, held. **Step H's "15 to 33 lead changes" were mostly
+boats on opposite tacks.**
+
+**Now, 200 boats, five races:**
+
+| Measure | Result |
+|---|---|
+| Lead changes held two seconds | 3 to 5 |
+| Lead changes by progress, every change | 20 to 31 (still flickers: progress along a beat rises and falls with each tack) |
+| Order at the leader's quarter / half / three quarters vs finish | 0.17 to 0.60 / 0.54 to 0.89 / 0.67 to 0.97 |
+| Back half at halfway that finish in the front quarter | 0 to 12% (25% would be pure luck) |
+| First home / nine in ten / last | 53 to 61 s / 79 to 103 s / 106 to 140 s |
+| Boats that gained nothing for ten seconds | 37 to 85 a race |
+| Step time, 99th percentile | 2.2 to 2.7 ms |
+
+**Twelve boats, twenty races:** 0 to 6 held lead changes, 2.4 on average; order at halfway 0.59 on
+average; back half at halfway into the front quarter 7%; first home 53 to 62 s and the last 7 s
+after on average; nobody stuck. **Each boat's sail luck (4%) set against the finish: 0.33 on
+average**, against 0.09 with 200. In a small fleet that is spread thin the luckiest sail wins
+more often than not: a thing for Step 2 to fix.
+
+**Where the boats stop.** In one race of 200, 69 of the 85 boats that went ten seconds without
+gaining did so at the first buoy and just past it, 35 to 50 s in: a jam rounding the windward
+mark. Most of the rest were at the last buoy.
+
+**So:** the Regatta is a race of a few real lead changes, its order mostly settled by halfway,
+like the dry marble courses. The wind is not yet doing what Step H thought. The `held` measure is
+the one to judge the ships work by.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
