@@ -18,8 +18,8 @@ const PAINT = [0xd8432f, 0x2f6fd8, 0xf2b630, 0x2f9e5a, 0xef7d2a, 0x8a4fc2, 0x1ea
 const MAST_Z = 0.27;
 /** Where the marble's middle sits over the boat's, as the worker puts it (`boatHalf[1] + marbleRadius`). */
 const SEAT_Y = TUNING.boatHalf[1] + TUNING.marbleRadius;
-/** How far over a boat struck by lightning goes, in radians. */
-const KNOCK_ROLL = (TUNING.weather.knockRoll * Math.PI) / 180;
+/** How far over a boat is when the tick says it is all the way over (255): as far as a capsize goes, in radians. */
+const KNOCK_ROLL = (Math.max(TUNING.weather.knockRoll, TUNING.weather.capsizeRoll) * Math.PI) / 180;
 /** The most a boom is let out, and how close to the wind a sail fills. */
 const BOOM_MOST = (85 * Math.PI) / 180;
 const LUFF = (40 * Math.PI) / 180;
@@ -117,7 +117,7 @@ export class Fleet {
       const starboard = height(x + fz * across, z - fx * across);
       const port = height(x - fz * across, z + fx * across);
       this.tilt.makeRotationX(-Math.atan2(bow - stern, 2 * along));
-      // Knocked down by lightning: over on its side, mast and marble with it (`knockRoll`).
+      // Knocked down by lightning or capsized: over on its side, mast and marble with it (`knockRoll`, `capsizeRoll`).
       this.roll.makeRotationZ(Math.atan2(starboard - port, 2 * across) + knock * KNOCK_ROLL);
       this.tilt.multiply(this.roll).setPosition(0, (bow + stern + starboard + port) / 4, 0);
       hull = this.floated.multiplyMatrices(flat, this.tilt);

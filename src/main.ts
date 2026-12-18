@@ -704,10 +704,10 @@ const frame = (now: number): void => {
     for (let g = 2; g < last.gusts.length; g += 3) gusts += Math.abs(last.gusts[g]) / (last.gusts.length / 3);
     stage.setSky(last.sky);
     stage.setKnocked(last.knocked);
-    // The weather's sounds: rain while the storm acts, the wind gone in the calm, and each strike and shot.
+    // The weather's sounds: rain while the storm or the squall acts, the wind gone in the calm, and each strike and shot.
     const sky = last.sky;
     const calmed = sky?.calm && sky.calm[3] > 0;
-    sound.frame(dt, { rolling: speed, wet: stage.water.wet / field, sea: atSea, fleet: field, wind: calmed ? 0 : Math.min(1, gusts + (sky?.storm && sky.storm[3] > 0 ? 0.6 : 0) + (sky?.rare.hurricane && sky.rare.hurricane[3] > 0 ? 0.8 : 0)), whirl: last.whirls.includes(1), rain: !!(sky?.storm && sky.storm[3] > 0) });
+    sound.frame(dt, { rolling: speed, wet: stage.water.wet / field, sea: atSea, fleet: field, wind: calmed ? 0 : Math.min(1, gusts + (sky?.storm && sky.storm[3] > 0 ? 0.6 : 0) + (sky?.rare.hurricane && sky.rare.hurricane[3] > 0 ? 0.8 : 0) + (sky?.squall && sky.squall[3] > 0 ? 0.6 : 0)), whirl: last.whirls.includes(1), rain: !!(sky?.storm && sky.storm[3] > 0) || !!(sky?.squall && sky.squall[3] > 0) });
     const weathered = stage.weatherHeard();
     if (weathered.strikes > 0) sound.thunder();
     if (weathered.fired > 0) sound.cannon();

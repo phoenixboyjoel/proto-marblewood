@@ -115,6 +115,8 @@ export class SeaWeather {
   private readonly splashes: THREE.Mesh[] = [];
   private readonly guns: THREE.Group[] = [];
   private readonly wave: THREE.Mesh;
+  /** The squall's line: a dark band of ruffled water across the course, rain falling over it. */
+  private readonly squall: THREE.Mesh;
   private sky: Sky | null = null;
   private time = 0;
   private readonly dummy = new THREE.Object3D();
@@ -142,6 +144,7 @@ export class SeaWeather {
     };
     this.storm = flat(1, softDisc(new THREE.Color(0x1d2433), 0.35, 1), 0.12);
     this.calm = flat(1, softDisc(new THREE.Color(0xe8f4f6), 0.3, 0.25), 0.1);
+    this.squall = flat(1, softDisc(new THREE.Color(0x1a2230), 0.4, 1), 0.13);
     for (let k = 0; k < FOG_LAYERS; k++) {
       const layer = flat(1, softDisc(new THREE.Color(0xf2f2ee), 0.55, 1), 0.3 + k * 0.45);
       layer.rotation.z = k * 1.7;
@@ -286,15 +289,30 @@ export class SeaWeather {
       const f = sky?.fog ?? null;
       set(layer, f ? [f[0] + Math.sin(this.time * 0.2 + k) * 1.5, f[1] + Math.cos(this.time * 0.17 + k * 2) * 1.5, f[2] * (1 - k * 0.08), 1] : null, f ? f[3] * (0.62 - k * 0.07) : 0, 0);
     });
-    // Rain in the storm while it acts, falling and wrapping round.
+    // The squall: an ellipse of dark water lying across the course, darker once it acts.
+    const squall = sky?.squall ?? null;
+    const [across, deep] = TUNING.weather.squallLook;
+    if (squall) {
+      set(this.squall, [squall[0], squall[1], 1, squall[3]], 0.6, 0.3);
+      this.squall.rotation.set(-Math.PI / 2, 0, squall[2], 'YXZ');
+      this.squall.scale.set(across / 2, deep / 2, 1);
+    } else this.squall.visible = false;
+    // Rain in the storm or over the squall's line while it acts, falling and wrapping round.
     const storm = sky?.storm ?? null;
-    this.rain.visible = storm !== null && storm[3] > 0;
-    if (storm && this.rain.visible) {
+    const raining = storm !== null && storm[3] > 0 ? storm : squall !== null && squall[3] > 0 ? squall : null;
+    this.rain.visible = raining !== null;
+    if (raining) {
+      // Spread over the storm's disc, or over the squall's band: across the course and along it.
+      const [sx, sz] = raining === storm ? [raining[2], raining[2]] : [across / 2, deep / 2];
+      const turn = raining === storm ? 0 : raining[2];
+      const [c, s] = [Math.cos(turn), Math.sin(turn)];
       for (let k = 0; k < RAIN; k++) {
         let y = this.rainAt[k * 3 + 1] - dt * 14;
         if (y < 0) y += 9;
         this.rainAt[k * 3 + 1] = y;
-        this.dummy.position.set(storm[0] + this.rainAt[k * 3] * storm[2], this.water + y, storm[1] + this.rainAt[k * 3 + 2] * storm[2]);
+        const a = this.rainAt[k * 3] * sx;
+        const b = this.rainAt[k * 3 + 2] * sz;
+        this.dummy.position.set(raining[0] + a * c + b * s, this.water + y, raining[1] - a * s + b * c);
         this.dummy.rotation.set(0, (k * 0.37) % Math.PI, 0.12);
         this.dummy.updateMatrix();
         this.rain.setMatrixAt(k, this.dummy.matrix);

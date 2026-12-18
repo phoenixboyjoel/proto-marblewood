@@ -187,7 +187,7 @@ export interface TickMessage {
   countdown?: number;
   /** In a regatta, the weather to draw (`Weather.sky`). */
   sky?: Sky;
-  /** In a regatta, how far over each boat struck by lightning is drawn, 0 upright to 255 knocked down. */
+  /** In a regatta, how far over each boat struck by lightning or capsized is drawn, 0 upright to 255 as far as a capsize. */
   knocked?: Uint8Array;
   /**
    * The first three home, best first: marbles in a race, rafts in a raft race, boats in a
@@ -332,12 +332,19 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
         const knocked = new Uint8Array(msg.count);
         const stall = TUNING.weather.strikeStallSeconds * TUNING.simHz;
         const [over, up] = TUNING.weather.knockSeconds;
+        const flat = TUNING.weather.capsizeSeconds * TUNING.simHz;
+        const [goes, rights] = TUNING.weather.capsizeTurn;
+        // 255 is the furthest over a boat is drawn, a capsize's; a strike is drawn less far.
+        const most = Math.max(TUNING.weather.knockRoll, TUNING.weather.capsizeRoll);
         for (let b = 0; b < msg.count; b++) {
           positions.set([sim.poses[b * 7], sim.poses[b * 7 + 1] + deck, sim.poses[b * 7 + 2]], b * 3);
           rotations.set(sim.poses.subarray(b * 7 + 3, b * 7 + 7), b * 4);
           // Struck: over on its side quickly, held there, and up again before it sails on.
           const left = sim.weather.struck[b];
-          if (left > 0) knocked[b] = Math.round(255 * Math.min(1, (stall - left) / (over * TUNING.simHz), left / (up * TUNING.simHz)));
+          if (left > 0) knocked[b] = Math.round(((255 * TUNING.weather.knockRoll) / most) * Math.min(1, (stall - left) / (over * TUNING.simHz), left / (up * TUNING.simHz)));
+          // Capsized: over until the sail lies on the water, held, and righted before it sails on.
+          const flatLeft = sim.weather.over[b];
+          if (flatLeft > 0) knocked[b] = Math.max(knocked[b], Math.round(((255 * TUNING.weather.capsizeRoll) / most) * Math.min(1, (flat - flatLeft) / (goes * TUNING.simHz), flatLeft / (rights * TUNING.simHz))));
         }
         if (stepped && sim.tick % TUNING.towerEveryTicks === 0) {
           callable = SEA_EVENTS.filter((name) => sim.canCall(name));
