@@ -144,6 +144,16 @@ with `?drawtime=1` on and off when it changes the drawing (rule 27). Every numbe
 - **Done when** a screenshot reads as a finished game to someone who has not seen it, and
   `?drawtime=1` shows the sea's cost on Joel's PC.
 
+**Step 3 so far (2026-12-18).** Done: the boat (`tools/make-boats.py`, `public/models/boat.glb`),
+drawn per boat with its sail set by the wind (`src/render/boats.ts`); the waves
+(`src/core/waves.ts`) and the sea drawn from them (`src/render/sea.ts`), with the boats and their
+marbles riding them; the marks as floats, posts and rocks, and the whirlpool turning while it holds
+(`src/render/marks.ts`); wakes (`src/render/wakes.ts`); the wind and its gusts on the water. Not
+yet: ladder lines and each leader's next mark; the cameras for open water (the race camera trails
+fast boats at the top of the picture); the photo at the line; a sail's backed and slack shapes and
+a second hull; seating chat's marbles in the boats (a regatta has no lobby yet); and what all of it
+costs on Joel's PC (`?drawtime=1`, with `?waves=0` beside it).
+
 ### Step 4. Hazards built into the course, and the first sea course
 
 - Rocks, reefs (slow, not stop), sandbars (ground for a fixed time, then float off), rapids (a
