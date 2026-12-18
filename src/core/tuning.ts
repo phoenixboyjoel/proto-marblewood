@@ -358,6 +358,8 @@ export const TUNING = {
   boatLuck: 0.04,
   /** How far off running before the wind a boat can still point, in degrees. Past this the sail does not pull. */
   boatNoGo: 135,
+  /** A toy pushed by the wind (`sailing: 'push'`): its speed straight into the wind, as a share of its speed before it. */
+  pushUpwind: 0.45,
   /** A buoy's radius, how near a boat must pass to have rounded it, and the room each boat has on the start line. */
   boatBuoy: 0.5,
   boatReach: 3,

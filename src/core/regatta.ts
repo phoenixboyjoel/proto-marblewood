@@ -65,6 +65,12 @@ export interface RegattaOptions {
   waves?: boolean;
   /** Afloat, the waves' clock at the first step, in seconds: the Stage's sea has been running through the hold. */
   waveFrom?: number;
+  /**
+   * How the wind drives a boat: `tack`, by the polar, which no boat can sail into and so zigzags
+   * upwind; or `push`, a toy pushed by the wind, slowest into it but never stopped by it, which
+   * points at its mark (`pushed`). Tack unless said.
+   */
+  sailing?: 'tack' | 'push';
 }
 
 /** Which way a body's bow points across the water, from +Z towards +X, however it is pitched and rolled. */
@@ -114,6 +120,16 @@ const rad = (deg: number): number => (deg * Math.PI) / 180;
  * How hard a sail pulls, by the angle between where the boat points and where the wind is
  * going: 0 is running before it, a quarter-turn is across it, and past boatNoGo it does not pull.
  */
+/**
+ * A toy pushed by the wind (`sailing: 'push'`): fastest running before it, slowest straight into
+ * it, and never stopped by it, so it points at its mark and never goes about. The other way to
+ * read "toy boats" (docs/plan-physics-boats.md, step 4); Joel chooses.
+ */
+function pushed(off: number): number {
+  const low = TUNING.pushUpwind;
+  return low + ((1 - low) * (1 + Math.cos(off))) / 2;
+}
+
 function pull(off: number): number {
   const deg = (Math.abs(off) * 180) / Math.PI;
   const noGo = TUNING.boatNoGo;
@@ -265,6 +281,8 @@ export class Regatta {
   tick = 0;
   /** Whether the boats float (`float` in the options), and the waves that lift them, if any. */
   readonly floating: boolean;
+  /** Pushed by the wind (`sailing: 'push'`) rather than sailing by the polar. */
+  readonly push: boolean;
   /** Afloat, the waves' clock at the first step (`waveFrom`). */
   private readonly waveFrom: number;
   private readonly waves: Wave[];
@@ -342,6 +360,7 @@ export class Regatta {
     const data = this.sea.data;
     this.swinging = options.swings ?? true;
     this.floating = options.float ?? false;
+    this.push = options.sailing === 'push';
     this.waves = this.floating && options.waves !== false ? seaWaves() : [];
     this.waveFrom = options.waveFrom ?? 0;
     this.goal = new Float64Array(this.count);
@@ -524,7 +543,8 @@ export class Regatta {
     const dt = 1 / TUNING.simHz;
     const data = this.sea.data;
     if (this.swinging && this.tick > 0 && this.tick % Math.round(TUNING.regattaWindSeconds * TUNING.simHz) === 0) this.swing();
-    const beat = (TUNING.boatNoGo * Math.PI) / 180;
+    // Pushed by the wind, no way is closer to it than a boat can point.
+    const beat = this.push ? Math.PI : (TUNING.boatNoGo * Math.PI) / 180;
     const [ox, oz] = this.origin;
     this.gusts?.drift(this.wind);
     if (this.weather.event) {
@@ -711,7 +731,7 @@ export class Regatta {
       const weather = this.weather.event ? this.weather.windAt(this.tick, t.x, t.z) : 1;
       const shallow = this.sea.reefs.length > 0 && onReef(this.sea, t.x - ox, t.z - oz);
       if (shallow) this.reefTicks++;
-      const target = TUNING.boatSpeed * this.trim[i] * pull(wrap(heading - wind)) * blow * weather * this.weather.drive(i) * (shallow ? TUNING.reefDrag : 1);
+      const target = TUNING.boatSpeed * this.trim[i] * (this.push ? pushed(wrap(heading - wind)) : pull(wrap(heading - wind))) * blow * weather * this.weather.drive(i) * (shallow ? TUNING.reefDrag : 1);
       if (this.floating) {
         this.goal[i] = target;
         this.sailing[i] = 1;

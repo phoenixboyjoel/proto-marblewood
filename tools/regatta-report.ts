@@ -78,6 +78,8 @@ const measureFeel = process.argv.includes('--feel');
 /** Floating boats (`float` in regatta.ts), and with `--flat` on the still water. */
 const floating = process.argv.includes('--float');
 const flatWater = process.argv.includes('--flat');
+// Toys pushed by the wind, not sailing by the polar (docs/plan-physics-boats.md, step 4).
+const pushed = process.argv.includes('--push');
 if (!SEA_NAMES.includes(seaName as SeaCourseName)) throw new Error(`no sea course ${seaName}: ${SEA_NAMES.join(', ')}`);
 const sea = SEA_COURSES[seaName as SeaCourseName];
 const HZ = TUNING.simHz;
@@ -139,7 +141,7 @@ console.log(`regatta on ${seaName}: ${boats} boats, ${hull} hulls, lake ${2 * se
  * along the course each boat was each second.
  */
 function without(run: number): { order: number[]; made: Float64Array[]; at: number[] } {
-  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea, float: floating, waves: !flatWater });
+  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea, float: floating, waves: !flatWater, sailing: pushed ? 'push' : 'tack' });
   const made: Float64Array[] = [];
   let at: number[] = [];
   for (let t = 0; t < cap * HZ && race.finishOrder.length < boats; t++) {
@@ -163,7 +165,7 @@ const at = (xs: number[], p: number): number | null => {
 const or = (n: number | null, f: (n: number) => number): number | null => (n === null ? null : f(n));
 for (let run = 0; run < seeds; run++) {
   const plain = eventName ? without(run) : null;
-  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea, feel: measureFeel, float: floating, waves: !flatWater });
+  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea, feel: measureFeel, float: floating, waves: !flatWater, sailing: pushed ? 'push' : 'tack' });
   const bots = crowd ? new EventBots(race, `regatta-${run}`, WEATHER_EVENTS) : null;
   /** The order when the event was called, or null until it is, and how far behind it each boat is after it. */
   let calledOrder: number[] | null = null;
@@ -344,6 +346,6 @@ for (let run = 0; run < seeds; run++) {
 console.table(rows);
 if (feels.length > 0) console.table(feels);
 writeFileSync(
-  new URL(`../docs/spikes/regatta-latest${seaName === 'lake' ? '' : `-${seaName}`}${boats === 200 && hull === 'box' && !calm ? '' : `-${boats}`}${eventName ? `-${eventName}` : crowd ? '-events' : ''}${measureFeel ? '-feel' : ''}${floating ? '-float' : ''}.json`, import.meta.url),
+  new URL(`../docs/spikes/regatta-latest${seaName === 'lake' ? '' : `-${seaName}`}${boats === 200 && hull === 'box' && !calm ? '' : `-${boats}`}${eventName ? `-${eventName}` : crowd ? '-events' : ''}${measureFeel ? '-feel' : ''}${floating ? '-float' : ''}${pushed ? '-push' : ''}.json`, import.meta.url),
   JSON.stringify({ when: new Date().toISOString(), sea: seaName, boats, hull, calm, event: eventName || (crowd ? 'crowd' : ''), rows, ...(feels.length > 0 ? { feel: feels } : {}) }, null, 2),
 );
