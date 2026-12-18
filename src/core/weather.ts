@@ -4,7 +4,7 @@ import { Creatures, RARE_SEA, isRare, type CallAt, type CreatureSky, type RareNa
 import { TUNING } from './tuning.ts';
 
 /** The crowd's events at sea. A marble race offers none of them, and a regatta none but these. */
-export const SEA_EVENTS = ['storm', 'fog', 'calm', 'cannons', 'wave', ...RARE_SEA] as const;
+export const SEA_EVENTS = ['storm', 'fog', 'calm', 'cannons', 'wave', 'squall', ...RARE_SEA] as const;
 export type SeaEventName = (typeof SEA_EVENTS)[number];
 /** The sea's common events, the ones a vote may offer and a stand-in crowd calls: all but the rare set pieces. */
 export const WEATHER_EVENTS: readonly SeaEventName[] = SEA_EVENTS.filter((name) => !isRare(name));
@@ -41,6 +41,8 @@ export interface Sky {
   cannons: number[];
   /** The big wave's crest: its middle, the way it runs (radians from +Z towards +X), and 0 while announced, 1 while it acts. */
   wave: [number, number, number, number] | null;
+  /** The squall's line: its middle, the way the course runs there, and 0 while announced, 1 while it acts. */
+  squall: [number, number, number, number] | null;
   /** The rare set pieces (`creatures.ts`). */
   rare: CreatureSky;
 }
@@ -73,6 +75,10 @@ export interface Along extends Spot {
  * - `wave`: the one event for the back. A crest runs along the course from behind the last boat,
  *   faster than a boat sails, and carries on those it reaches until it breaks on the front quarter.
  *   It closes the field up and reorders nothing by itself (rule 26): what mixes is what comes after.
+ * - `squall`: a line of hard wind and rain laid just ahead of the leader, which runs back down the
+ *   course through the front of the fleet. Each boat it passes may be knocked flat (`over`): a
+ *   capsized boat has no sail, drifts downwind and with the current, and is righted after a few
+ *   seconds. It stops at the middle of the fleet, so it costs the front and spares the back.
  *
  * The Regatta asks it for the wind at a place, a boat's steering error, a push, and whether a
  * boat is struck. It keeps the event on the signboard as `Race` does for a marble race.
@@ -93,6 +99,17 @@ export class Weather {
   /** How far along the course the wave's crest is, or -1 when there is none. */
   private crest = -1;
   private crestAt: Along | null = null;
+  /** How far along the course the squall's line is, or -1 when there is none, and which boats it has passed. */
+  private squall = -1;
+  private squallAt: Along | null = null;
+  /** Whether the squall's line has blown out: it stays on the signboard until the boats it put over are up. */
+  private blown = false;
+  private readonly passed: Uint8Array;
+  /** Ticks each boat still lies capsized by the squall: no sail, drifting. */
+  readonly over: Int32Array;
+  /** Each boat's capsizes this race, for the report. */
+  readonly capsizes: Uint8Array;
+  boatsCapsized = 0;
   /** Each boat's wandering aim, its phase and how fast it turns, for fog and the storm. */
   private readonly wander: Float64Array;
   private readonly wanderRate: Float64Array;
@@ -125,6 +142,9 @@ export class Weather {
     this.struck = new Int32Array(count);
     this.rocked = new Int32Array(count);
     this.carry = new Float64Array(count);
+    this.passed = new Uint8Array(count);
+    this.over = new Int32Array(count);
+    this.capsizes = new Uint8Array(count);
     this.creatures = new Creatures(count, lake, this.push, this.rocked);
   }
 
@@ -184,7 +204,7 @@ export class Weather {
       this.creatures.call(name, at);
       return true;
     }
-    const seconds = name === 'storm' ? W.stormSeconds : name === 'fog' ? W.fogSeconds : name === 'calm' ? W.calmSeconds : name === 'wave' ? W.waveSeconds : W.cannonSeconds;
+    const seconds = name === 'storm' ? W.stormSeconds : name === 'fog' ? W.fogSeconds : name === 'calm' ? W.calmSeconds : name === 'wave' ? W.waveSeconds : name === 'squall' ? W.squallSeconds : W.cannonSeconds;
     this.event = { name, called: tick, starts, ends: starts + ticks(seconds) };
     this.eventLog.push(this.event);
     if (name === 'storm') this.storm = { ...ahead(TUNING.eventAnnounceSeconds + W.stormLead), radius: W.stormRadius };
@@ -192,6 +212,11 @@ export class Weather {
     if (name === 'fog') this.fog = { ...ahead(TUNING.eventAnnounceSeconds + W.fogLead), radius: W.fogRadius };
     // The wave rises behind the last boat; it is drawn there through the announcement, and starts to run when it acts.
     if (name === 'wave') this.crest = Math.max(0, last - W.waveBehind);
+    // The squall is put just ahead of the leader in `step`, and kept there until it acts.
+    if (name === 'squall') {
+      this.passed.fill(0);
+      this.blown = false;
+    }
     if (name === 'cannons') {
       // Beside where the leaders will be, one battery each side of the lake, afloat at the water's
       // edge: the shore beyond the wall stands too high and too far for a camera on the fleet.
@@ -218,6 +243,7 @@ export class Weather {
       this.push[i * 2 + 1] *= k;
       if (this.struck[i] > 0) this.struck[i]--;
       if (this.rocked[i] > 0) this.rocked[i]--;
+      if (this.over[i] > 0) this.over[i]--;
     }
     const e = this.event;
     if (!e) return;
@@ -300,6 +326,29 @@ export class Weather {
       }
       this.crestAt = along(this.crest);
     }
+    if (e.name === 'squall' && front.length > 0) {
+      if (tick < e.starts) this.squall = made(front[0]) + W.squallAhead;
+      else if (this.running('squall', tick) && !this.blown) {
+        // It runs back down the course; each boat it passes is knocked flat or not, once.
+        this.squall -= W.squallSpeed * dt;
+        for (const i of front) {
+          if (this.passed[i] || made(i) < this.squall) continue;
+          this.passed[i] = 1;
+          if (this.rng.next() >= W.squallChance) continue;
+          this.over[i] = ticks(W.capsizeSeconds);
+          this.capsizes[i]++;
+          this.boatsCapsized++;
+        }
+        // It blows itself out at the middle of the fleet: what it costs, it costs the front. With a
+        // dozen boats that is a second and a half, too short to be seen; so it stays where it blew
+        // out, raining, until the last boat it put over is righted.
+        if (this.squall < made(front[Math.min(front.length - 1, Math.floor(front.length * W.squallReach))])) {
+          this.blown = true;
+          e.ends = Math.min(e.ends, tick + ticks(W.capsizeSeconds));
+        }
+      }
+      this.squallAt = along(this.squall);
+    }
     const keep = (falls: Fall[]): void => {
       for (let k = falls.length - 1; k >= 0; k--) if (tick > falls[k].lands + ticks(W.fallShowSeconds)) falls.splice(k, 1);
     };
@@ -313,6 +362,8 @@ export class Weather {
       this.cannonsAt = [];
       this.crest = -1;
       this.crestAt = null;
+      this.squall = -1;
+      this.squallAt = null;
       this.creatures.end();
       this.allowedFrom = tick + ticks(TUNING.eventCooldownSeconds);
     }
@@ -345,7 +396,7 @@ export class Weather {
 
   /** How much of its drive a boat's sail has: none for a moment after a shot lands by it. */
   drive(i: number): number {
-    return this.rocked[i] > 0 ? 0 : 1;
+    return this.rocked[i] > 0 || this.over[i] > 0 ? 0 : 1;
   }
 
   /** How much of the wind there is here: more in the storm, little in the calm. */
@@ -388,6 +439,7 @@ export class Weather {
       shots: falls(this.shots),
       cannons: this.cannonsAt.flatMap((c) => [c.x, c.z]),
       wave: this.crestAt ? [this.crestAt.x, this.crestAt.z, this.crestAt.dir, acting('wave')] : null,
+      squall: this.squallAt ? [this.squallAt.x, this.squallAt.z, this.squallAt.dir, acting('squall')] : null,
       rare: this.creatures.sky(this.rare, this.rareActing(tick), tick),
     };
   }

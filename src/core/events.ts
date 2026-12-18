@@ -5,7 +5,7 @@
  * what a viewer reads on the signboard is TODO(joel). The ones from `storm` on are a regatta's, and its
  * alone (`src/core/weather.ts`): a marble race refuses them, and a regatta refuses the rest.
  */
-export const EVENTS = ['tailwind', 'lowGravity', 'openGate', 'flood', 'fans', 'storm', 'fog', 'calm', 'cannons', 'wave', 'kraken', 'whale', 'serpent', 'sirens', 'hurricane'] as const;
+export const EVENTS = ['tailwind', 'lowGravity', 'openGate', 'flood', 'fans', 'storm', 'fog', 'calm', 'cannons', 'wave', 'squall', 'kraken', 'whale', 'serpent', 'sirens', 'hurricane'] as const;
 export type EventName = (typeof EVENTS)[number];
 
 /**

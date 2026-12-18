@@ -112,6 +112,20 @@ function lost(called: number[], plain: number[], withIt: number[]): { lost: numb
   };
 }
 
+/** The places a capsize cost, on average: where each boat put over finished less where it would have, over its capsizes. */
+function perCapsize(capsizes: Uint8Array, plain: number[], withIt: number[]): number {
+  const was = new Map(plain.map((b, k) => [b, k] as const));
+  const now = new Map(withIt.map((b, k) => [b, k] as const));
+  let places = 0;
+  let count = 0;
+  capsizes.forEach((n, b) => {
+    if (n === 0) return;
+    places += (now.get(b) ?? 0) - (was.get(b) ?? 0);
+    count += n;
+  });
+  return r2(places / Math.max(1, count));
+}
+
 const R = await loadRapier('simd');
 const track = regattaLake(sea);
 for (const problem of buildSea(sea).problems) console.log(`RULE ${problem}`);
@@ -282,6 +296,9 @@ for (let run = 0; run < seeds; run++) {
     seized: race.weather.creatures.boatsSeized,
     thrown: race.weather.creatures.boatsThrown,
     lured: race.weather.creatures.boatsLured,
+    capsized: race.weather.boatsCapsized,
+    // Places each capsize cost the boat it put over, against the same seed without the event.
+    ...(plain && race.weather.boatsCapsized > 0 ? { perCapsize: perCapsize(race.weather.capsizes, plain.order, order) } : {}),
     ...(costs ?? {}),
     // How much of the order when the event was called the finish keeps, with it and without: less is mixed.
     ...(plain && calledOrder ? { kept: r2(rankCorrelation(calledOrder, order)), keptPlain: r2(rankCorrelation(plain.at, plain.order)) } : {}),

@@ -487,6 +487,24 @@ export class Regatta {
         this.bodies[i].setAngvel({ x: 0, y: 0, z: 0 }, true);
         continue;
       }
+      if (this.weather.over[i] > 0) {
+        // Capsized by the squall: no sail and no helm. Its way through the water dies, and it
+        // drifts downwind and with the current and any whirlpool until it is righted.
+        const body = this.bodies[i];
+        const t = body.translation();
+        const v = body.linvel();
+        let [cx, cz] = this.sea.currents.length > 0 ? currentAt(this.sea, t.x - ox, t.z - oz) : [0, 0];
+        const [dx, dz] = this.draw(t.x - ox, t.z - oz, this.mark[i]);
+        const drift = TUNING.weather.capsizeDrift;
+        cx += dx + this.weather.push[i * 2] + Math.sin(this.wind) * drift;
+        cz += dz + this.weather.push[i * 2 + 1] + Math.cos(this.wind) * drift;
+        const k = Math.min(1, TUNING.weather.capsizeDrag * dt);
+        body.setLinvel({ x: v.x + (cx - v.x) * k, y: 0, z: v.z + (cz - v.z) * k }, true);
+        body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+        this.spin[i] = 0;
+        this.slow[i] = 0;
+        continue;
+      }
       const body = this.bodies[i];
       const t = body.translation();
       const q = body.rotation();

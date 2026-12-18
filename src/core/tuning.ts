@@ -462,6 +462,26 @@ export const TUNING = {
     waveWidth: 3,
     waveCarry: 2.5,
     waveBreak: 0.25,
+    /**
+     * The squall: its line is laid `squallAhead` units of the course ahead of the leader and runs
+     * back down the course at `squallSpeed` a second once it acts. Each boat it passes is knocked
+     * flat with a chance of `squallChance`; it blows out when it reaches the boat a share
+     * `squallReach` of the way down the fleet, or after `squallSeconds`. A capsized boat lies
+     * over for `capsizeSeconds` with no sail, drifting downwind at `capsizeDrift` besides the
+     * current, its way through the water dying at `capsizeDrag` a second.
+     */
+    squallSeconds: 16,
+    squallAhead: 3,
+    squallSpeed: 4,
+    squallChance: 0.5,
+    squallReach: 0.5,
+    capsizeSeconds: 4,
+    capsizeDrift: 0.8,
+    capsizeDrag: 2,
+    /** A capsized boat is drawn over this far, in degrees, its sail on the water, going over and coming up in these seconds; the squall's line this long across the course and this deep along it. Drawn only. */
+    capsizeRoll: 100,
+    capsizeTurn: [0.5, 1.2] as [number, number],
+    squallLook: [14, 4] as [number, number],
     /** How the wave's crest is drawn: its length across the course, its depth along it, and its height. Drawn only. */
     waveLook: [12, 3.6, 1.1],
     /** How much bigger than life a cannon on the shore is drawn, to be read from the high view. */
