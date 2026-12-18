@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-18T12:21:19.097Z",
+  "when": "2026-12-18T12:25:58.250Z",
   "sea": "bay",
   "boats": 12,
   "hull": "box",
@@ -26,10 +26,10 @@
       "stuck": 0,
       "startToFinish": 0.13,
       "luckToFinish": 0.35,
-      "stepP50": 0.15,
-      "stepP99": 0.59,
-      "stepMax": 61.07,
-      "overHalfFrame": 1
+      "stepP50": 0.13,
+      "stepP99": 4.45,
+      "stepMax": 62.05,
+      "overHalfFrame": 9
     },
     {
       "seed": "regatta-1",
@@ -52,10 +52,10 @@
       "stuck": 0,
       "startToFinish": -0.01,
       "luckToFinish": 0.66,
-      "stepP50": 0.13,
-      "stepP99": 0.43,
-      "stepMax": 1.38,
-      "overHalfFrame": 0
+      "stepP50": 0.12,
+      "stepP99": 0.62,
+      "stepMax": 8.35,
+      "overHalfFrame": 1
     },
     {
       "seed": "regatta-2",
@@ -78,9 +78,9 @@
       "stuck": 1,
       "startToFinish": -0.25,
       "luckToFinish": 0.4,
-      "stepP50": 0.08,
-      "stepP99": 0.26,
-      "stepMax": 0.5,
+      "stepP50": 0.11,
+      "stepP99": 0.45,
+      "stepMax": 7.42,
       "overHalfFrame": 0
     },
     {
@@ -104,9 +104,9 @@
       "stuck": 0,
       "startToFinish": 0.57,
       "luckToFinish": 0.41,
-      "stepP50": 0.08,
-      "stepP99": 0.35,
-      "stepMax": 8.17,
+      "stepP50": 0.14,
+      "stepP99": 0.48,
+      "stepMax": 0.72,
       "overHalfFrame": 0
     },
     {
@@ -130,9 +130,9 @@
       "stuck": 0,
       "startToFinish": -0.78,
       "luckToFinish": 0.15,
-      "stepP50": 0.07,
-      "stepP99": 0.35,
-      "stepMax": 0.59,
+      "stepP50": 0.14,
+      "stepP99": 0.49,
+      "stepMax": 1.8,
       "overHalfFrame": 0
     }
   ]

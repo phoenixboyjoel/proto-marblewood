@@ -441,9 +441,12 @@ export class Regatta {
       if (this.slow[i] > Math.round(TUNING.boatStallSeconds * TUNING.simHz) && this.tick >= this.awayUntil[i]) {
         let nearest = this.obstacles[0];
         for (const other of this.obstacles) if (Math.hypot(other.x - t.x, other.z - t.z) - other.radius < Math.hypot(nearest.x - t.x, nearest.z - t.z) - nearest.radius) nearest = other;
-        // Which side of the wind's line it is on; the boat goes the other way.
+        // Which side of the wind's line it is on; the boat goes the other way, unless that way has
+        // less open water ahead of it than the other. Away from a buoy alone, a boat pinned on a
+        // wall with a buoy upwind bore away into the wall every two and a half seconds, for good.
         const buoySide = Math.sign(wrap(Math.atan2(nearest.x - t.x, nearest.z - t.z) - this.wind)) || 1;
-        this.awaySide[i] = -buoySide;
+        const away = (side: number): number => this.room(t.x - ox, t.z - oz, this.wind + (side * 80 * Math.PI) / 180);
+        this.awaySide[i] = away(buoySide) > away(-buoySide) + 1 ? buoySide : -buoySide;
         this.awayUntil[i] = this.tick + Math.round(TUNING.boatAwaySeconds * TUNING.simHz);
         this.side[i] = -this.side[i];
         this.slow[i] = 0;
@@ -572,6 +575,28 @@ export class Regatta {
   }
 
   /** A boat that has come no further for boatCarrySeconds is carried a little along its leg. Each one is a fault of the course. */
+  /** How far a boat at x, z (from the lake's origin) has open water along `heading`: to a wall, or to a buoy or rock in its way. At most 10. */
+  private room(x: number, z: number, heading: number): number {
+    const fx = Math.sin(heading);
+    const fz = Math.cos(heading);
+    const { half, length } = this.sea.data;
+    let most = 10;
+    if (fx > 1e-6) most = Math.min(most, (half - x) / fx);
+    if (fx < -1e-6) most = Math.min(most, (-half - x) / fx);
+    if (fz > 1e-6) most = Math.min(most, (length - z) / fz);
+    if (fz < -1e-6) most = Math.min(most, -z / fz);
+    const [ox, oz] = this.origin;
+    for (const o of this.obstacles) {
+      const px = o.x - ox - x;
+      const pz = o.z - oz - z;
+      const along = px * fx + pz * fz;
+      if (along <= 0) continue;
+      const off = Math.abs(px * fz - pz * fx);
+      if (off < o.radius + TUNING.boatHalf[0]) most = Math.min(most, along);
+    }
+    return Math.max(0, most);
+  }
+
   private carry(): void {
     const wait = Math.round(TUNING.boatCarrySeconds * TUNING.simHz);
     const [ox, oz] = this.origin;
