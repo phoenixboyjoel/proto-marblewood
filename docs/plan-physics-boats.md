@@ -64,7 +64,7 @@ is natural to model. But it is not assumed here.
 
 ## Steps, each with its check
 
-1. **Float.** The forces above, behind `float`, measured against the held-flat baseline.
+1. **Float.** Done 2026-12-18: `docs/spikes/RESULTS.md`, "Boats afloat, step 1". The forces above, behind `float`, measured against the held-flat baseline.
    Done when:
    - every boat finishes, at 12 on all five sea courses and at 300 on bay and isles;
    - the held-flat results are unchanged;

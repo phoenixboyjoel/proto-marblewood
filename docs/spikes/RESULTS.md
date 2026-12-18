@@ -6464,6 +6464,98 @@ announcement and dark once it acts. A capsized boat lies on its side with its sa
 water, the marble with it, and comes up again. Rain and wind play while it acts. How it looks at
 60 frames a second, and whether the line reads from the high view, is for Joel's PC.
 
+## Boats afloat, step 1: the float (2026-12-18)
+
+Joel's new direction: boats run on the marbles' physics, plus buoyancy. The plan is
+`docs/plan-physics-boats.md`, and the research behind it is `research_notes/Ships/physics_boats.md`.
+
+**What changed.** Each boat is a free rigid body of mass 1, with its weight 0.08 low in the hull.
+The water holds it up at four points under the hull: lift to the wave's height there, damped
+against the point's own rise. Its rocking is damped, and a capped torque (the "cheat keel")
+rights it.
+- **The sail** is a force at the mast, towards the speed the polar gives through the water.
+- **The keel** is a sideways force under the hull.
+- **The helm** is a torque towards the turn asked for.
+- **The water's velocity** is the current, a whirlpool's draw, a shot's push, and the waves'
+  own flow (`waveFlow` in `src/core/waves.ts`). So the waves the Stage draws now lift and
+  carry the boats.
+- **The holds** (whirlpool, sandbar, strike, capsize) set a boat's way and turn and leave its
+  heave, pitch and roll to the water.
+
+It is all behind `float`: `npm run regatta -- --float`, and `--flat` for no waves. The
+held-flat race is unchanged: twenty races at 12 on the bay came out identical, row for row and
+in the feel measures. Nothing is on the Stage yet (step 2).
+
+**Found on the way, each measured before it was kept:**
+- **Calls into the physics.** Forces put on one at a time cost about 15 calls into WASM a boat
+  a substep. Summed in JS and put on as one force and one torque, the 99th-percentile step
+  went from 10.2 ms to 5.85 at 300.
+- **A helm that turns slowly is beaten by a pack.** At a time constant of 1/8 s the turning
+  circle grew from 2.45 to 3.3 and bumps turned boats three times as far. At 1/30 s, capped at
+  120 rad/s², both are back near the flat model.
+- **The stall check reads the way through the water the boat is on.** Afloat, a wave's flow
+  of about 0.4 a second carries the boat back and forth; left out, boats bore away twice as
+  often.
+- **A hull collides with taller sides than it floats on** (`sides` 0.35, against the hull's
+  0.1). As deep as it is drawn, a hull tipped by a pack rode up onto the next.
+- **A whirlpool of 250 boats does not fit in a pool of radius 5.** 250 hulls cover about 110
+  square units; the ring they are held on is 47. Held flat they overlap. Afloat they were
+  forced up and under each other, and went over. Now the rings spread as the pool fills
+  (`packing`): flips went from about 22 to 17 a race. Afloat, the crowd turns wider than the
+  pool is drawn.
+- **Upside down, the keel's pull was nothing.** It went as the sine of the lean, and a boat on
+  its back stayed there up to 28 s. Past a quarter turn it now pulls in full about the boat's
+  length. A boat still over after 2 s is righted where it is (`overSeconds`, counted as
+  `righted`): the longest a boat is over is now 2.0 s.
+
+**At 12 boats, twenty races on each course** (simulation seconds):
+
+| Course | Last home, flat → afloat | Escapes | order50 | hope50 | Dead air | Bumps a boat-minute | Turned by a bump | Turning circle | Lean, median / 99% | Heave 99% |
+|---|---|---|---|---|---|---|---|---|---|---|
+| lake | 64.3 → 66.0 | 0.8 → 1.25 | 0.56 → 0.61 | 0.08 → 0.09 | 26.7 → 23.5 | 28 → 42 | 6.0° → 3.5° | 1.84 → 2.0 | 3.3° / 12° | 0.06 |
+| bay | 53.8 → 55.6 | 0.55 → 1.35 | 0.16 → 0.20 | 0.23 → 0.20 | 14.2 → 14.1 | 20 → 28 | 6.9° → 3.9° | 2.45 → 2.68 | 3.3° / 19° | 0.09 |
+| shoals | 94.6 → 97.7 | 3.0 → 5.4 | 0.16 → 0.19 | 0.21 → 0.21 | 17.1 → 16.8 | 17 → 24 | 7.4° → 3.5° | 2.50 → 2.55 | 3.5° / 17° | 0.09 |
+| isles | 67.3 → 69.0 | 1.05 → 3.9 | 0.41 → 0.29 | 0.11 → 0.17 | 18.2 → 19.0 | 26 → 33 | 6.4° → 3.9° | 2.33 → 2.77 | 3.3° / 13° | 0.07 |
+| ocean | 103.1 → 104.7 | 3.6 → 4.45 | 0.02 → 0.05 | 0.25 → 0.26 | 34.9 → 31.6 | 10 → 18 | 6.5° → 3.0° | 3.07 → 3.34 | 3.3° / 20° | 0.10 |
+
+Every boat finished every race. No boat flipped or sank. Every whirlpool let go on its share,
+none on its clock, and the longest wait was 1 to 4 s longer.
+
+**At 300 boats, three races:**
+
+| | bay, flat | bay, afloat | isles, flat | isles, afloat |
+|---|---|---|---|---|
+| First / last home | 53.7 / 128.2 | 61.7 / 152.1 | 63.8 / 150.3 | 68.3 / 152.3 |
+| Step, 99th percentile | 3.7 ms | 5.6 ms | 4.0 ms | 5.9 ms |
+| Times a stopped boat bore away | 952 | 2097 | 1054 | 1496 |
+| Longest jam | 3.2 s | 12.7 s | 3.6 s | 7.0 s |
+| Flipped a race / righted in place | — | 21 / 7 | — | 13 / 4 |
+
+Every boat finished. None sank. Every whirlpool ran to its clock at 300, flat as well as afloat:
+that was so before.
+
+**The squall afloat**, twenty races at 12 boats:
+
+| Course | Front quarter lost, flat → afloat | Back half lost | Order kept, with / without |
+|---|---|---|---|
+| lake | 2.0 → 1.35 s | 1.2 → 1.24 s | 0.38 / 0.45 |
+| bay | 1.2 → 1.41 s | 1.0 → 0.85 s | 0.06 / 0.31 |
+| shoals | 1.7 → 1.73 s | 0.5 → 0.56 s | 0.07 / 0.17 |
+
+At 300 on the bay, three races: 84 capsized a race; the front lost 1.26 s and the back nothing;
+every boat finished. It still costs the front more than the back on every course, if only just
+on the lake.
+
+**What breaks, or nearly does.**
+- **300 boats are slower to clear.** The bay's last boat is home 24 s later, and its longest
+  jam went from 3 to 13 s. The jams are at the buoys either side of the whirlpool. The helm and
+  the sail are forces now, and a pack presses back.
+- **The step costs half as much again** at 300. It is inside the budget, but not by as much.
+- **Boats flip in a whirlpool of 300**, and are righted.
+- **A bump does less than it did**: it turns a boat about half as far, and shoves it a fifth as
+  much. The flat model's bump was tuned to turn boats (rule 13). Afloat, a hit's spin belongs
+  to the body, and the keel and the helm take it back out. This is for step 5's tuning.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

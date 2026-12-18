@@ -566,7 +566,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   catch-up current (`--catchup 0` turns it off). Writes `docs/spikes/rafts-latest-HOW.json`
 - `npm run regatta -- --boats 200` the Regatta: boats sail themselves round buoys in a wind that
   swings. Step time, when boats get home, lead changes. `--calm` holds the wind steady,
-  `--hull pointed` gives the boats bows. `--sea NAME` races a sea course; `--event NAME` calls one
+  `--hull pointed` gives the boats bows. `--float` floats them: free bodies held up by the water and pushed by forces (`docs/plan-physics-boats.md`), with `--flat` for no waves. `--sea NAME` races a sea course; `--event NAME` calls one
   sea event a third of the way round and sets each race beside the same seed without it (what it
   cost the front and the back, how much of the order it kept); `--events` has a stand-in crowd
   call them. `--feel` measures the boats as bodies: bumps, what a bump does to a boat, piles,
