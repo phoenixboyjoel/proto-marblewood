@@ -835,6 +835,7 @@ Object.assign(window, {
       resets: last?.resets ?? 0,
       split: board.el.hidden ? null : board.el.textContent,
       photo: photoBox.el.hidden ? null : photoBox.caption.textContent,
+      replay: replay.at >= 0,
       gpu: stage.gpu,
       // Which showpiece's own shot is up, or null while the camera is with the race.
       shot: stage.shotName,
