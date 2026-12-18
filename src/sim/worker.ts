@@ -3,6 +3,7 @@ import { CardBots, EventBots } from '../core/bots.ts';
 import type { CardName } from '../core/cards.ts';
 import { buildCourseData, type CourseData } from '../core/course-data.ts';
 import { EVENTS, type EventName } from '../core/events.ts';
+import { SEA_EVENTS, type Sky } from '../core/weather.ts';
 import { Endurance, Heats, Relay, type Format } from '../core/formats.ts';
 import { RaftRun, turn } from '../core/rafts.ts';
 import { Regatta, regattaLake } from '../core/regatta.ts';
@@ -182,6 +183,8 @@ export interface TickMessage {
   groundings?: number;
   /** Seconds until the start, while a race is held at it (`hold`); 0 once it is racing. */
   countdown?: number;
+  /** In a regatta, the weather to draw (`Weather.sky`). */
+  sky?: Sky;
   /**
    * The first three home, best first: marbles in a race, rafts in a raft race, boats in a
    * regatta, and in a format the entrants standing first once the whole session is over.
@@ -291,6 +294,11 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
     // A regatta: the boats are simulated, and each marble is drawn riding its own.
     const sea = SEA_COURSES[msg.sea ?? 'lake'];
     const sim = new Regatta(R, regattaLake(sea), { count: msg.count, seed: msg.seed, sea });
+    // The crowd's weather: called from outside (a vote, the meter, a host), or by a stand-in crowd.
+    call = (name) => void sim.callEvent(name);
+    const crowd = msg.events ? new EventBots(sim, msg.seed, SEA_EVENTS) : null;
+    let callable: EventName[] = [];
+    let ahead = 999;
     const started: ReadyMessage = { type: 'ready', wood: new Array<boolean>(msg.count).fill(false) };
     ctx.postMessage(started);
     const deck = TUNING.boatHalf[1] + TUNING.marbleRadius;
@@ -305,8 +313,10 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
         const t0 = performance.now();
         // Stepped: the tower is told only of a race that is moving.
         const stepped = held === 0;
-        if (stepped) sim.step();
-        else held--;
+        if (stepped) {
+          crowd?.step();
+          sim.step();
+        } else held--;
         const stepMs = performance.now() - t0;
         due += tickMs;
         steps++;
@@ -317,6 +327,10 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           rotations.set(sim.poses.subarray(b * 7 + 3, b * 7 + 7), b * 4);
         }
         if (stepped && sim.tick % TUNING.towerEveryTicks === 0) {
+          callable = SEA_EVENTS.filter((name) => sim.canCall(name));
+          // How long until the first is home, at the pace the leader has kept so far, as a race reckons it.
+          const done = sim.made(sim.standings()[0]);
+          ahead = sim.finishOrder.length > 0 ? 0 : done > 1 ? Math.min(999, ((sim.courseLength - done) / done) * (sim.tick / perSecond)) : 999;
           // The tower, as a race's: every boat by how far along the course it has come (rule 13's
           // honest measure), those home first. How far behind is said in marble widths, as a race's is.
           const standing = sim.standings();
@@ -351,9 +365,9 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           armed: new Uint8Array(msg.count),
           wet: new Uint8Array(msg.count),
           cardsFired: 0,
-          event: null,
-          callable: [],
-          ahead: 0,
+          event: sim.event ? { name: sim.event.name, running: sim.tick >= sim.event.starts } : null,
+          callable,
+          ahead,
           rafts,
           wind: Math.round((sim.wind * 180) / Math.PI),
           whirls: sim.whirls.map((w) => (w.let >= 0 ? 2 : w.formed >= 0 ? 1 : 0)),
@@ -361,6 +375,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           nextMark: order.length > 0 ? sim.mark[order[0]] : -1,
           groundings: sim.groundings,
           countdown: (held * tickMs) / 1000,
+          sky: sim.weather.sky(sim.tick),
           podium: sim.finishOrder.slice(0, 3),
           watched: null,
           over: sim.ended(),

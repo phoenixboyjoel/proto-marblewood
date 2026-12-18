@@ -16,6 +16,7 @@ import { PODIUM_LAND_SECONDS, podium, type PodiumRow } from './ui/podium.ts';
 import { strip } from './ui/strip.ts';
 import { titleCard } from './ui/title.ts';
 import { Sound } from './sound.ts';
+import type { EventName } from './core/events.ts';
 import { countCard } from './ui/count.ts';
 import { callLine } from './ui/call.ts';
 import { Caller, type Call } from './caller.ts';
@@ -692,6 +693,11 @@ Object.assign(window, {
   game: {
     scenario,
     count,
+    // Call a crowd event, as a vote or a host would: for trying one by hand.
+    call: (name: EventName) => {
+      const said: CallMessage = { type: 'call', name };
+      worker?.postMessage(said);
+    },
     seed,
     engine,
     stats: () => ({
