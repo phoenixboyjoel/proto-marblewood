@@ -376,6 +376,55 @@ export const TUNING = {
    * A whirlpool: how far out from its edge, in its own radii, its water draws boats in and how fast
    * at its edge; how fast a boat goes round in it; how fast it is thrown out when it lets go.
    */
+  /**
+   * The crowd's weather at sea (`src/core/weather.ts`), each acting for its seconds after the
+   * usual announcement. The storm: a cell this wide, laid where the leaders will be this long
+   * after it starts, drifting downwind; inside it the wind is this much stronger and a boat's aim
+   * wanders this many degrees; lightning every so often, marked this long before it lands, stalls
+   * the boats this near for this long. Fog: a boat further than this from its mark steers up to
+   * this many degrees off. The calm: a hole this wide, laid ahead of the leaders, with this share
+   * of the wind. The cannons: shots this many, landing this long after they are marked, pushing
+   * the boats this near out at this speed, dying away over this long. A landed shot or strike is
+   * drawn this long after. Not set against a stream: see docs/spikes/RESULTS.md.
+   */
+  /** Laid where the leaders will be: the share of their speed made good along the course. */
+  weatherMadeGood: 0.7,
+  weather: {
+    /** Lightning and shots land among this share of the fleet at the front, three at the least. */
+    aimShare: 0.25,
+    /** The storm, fog and calm go with the front: centred this many seconds ahead of the leaders, moving at most this fast. */
+    cellLead: 1.5,
+    cellSpeed: 6,
+    stormSeconds: 14,
+    stormRadius: 12,
+    stormLead: 2,
+    stormDrift: 0.6,
+    stormWind: 1.2,
+    stormSteer: 30,
+    stormWanderRate: 2.5,
+    strikeEverySeconds: 1.6,
+    strikeWarnSeconds: 0.7,
+    strikeRadius: 2,
+    strikeStallSeconds: 2.5,
+    fogSeconds: 18,
+    fogSight: 8,
+    fogRadius: 16,
+    fogLead: 2,
+    fogDrift: 45,
+    fogWanderRate: 0.8,
+    calmSeconds: 12,
+    calmRadius: 11,
+    calmLead: 2,
+    calmShare: 0.15,
+    cannonSeconds: 8,
+    cannonShots: 4,
+    cannonFlight: 1.4,
+    blastRadius: 3,
+    blastSpeed: 3.5,
+    blastSeconds: 0.8,
+    blastRockSeconds: 1.5,
+    fallShowSeconds: 1.2,
+  },
   /** A boat over a reef sails at this share of its speed. */
   reefDrag: 0.5,
   /** How long a boat is aground on a sandbar, and then how long it may cross bars without grounding again. */

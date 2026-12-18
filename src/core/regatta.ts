@@ -1,3 +1,5 @@
+import type { EventName } from './events.ts';
+import { Weather } from './weather.ts';
 import { buildCourse, finishLine, startPad, wet, type Piece } from './pieces.ts';
 import { PRNG } from './rng.ts';
 import { buildSea, currentAt, Gusts, nearestOn, onReef, onSandbar, shadows, type Sea, type SeaCourseData, type XZ } from './sea.ts';
@@ -193,6 +195,8 @@ export class Regatta {
   readonly breeze: Float64Array;
   /** Gusts and lulls on the water, where the course has them. */
   readonly gusts: Gusts | null;
+  /** The crowd's weather (`weather.ts`): what it calls, where it acts, and what it does to each boat. */
+  readonly weather: Weather;
   /** The whirlpool each boat is going round in, or -1. */
   readonly held: Int32Array;
   /** Ticks each boat has still to sit aground on a sandbar, and the tick until which it cannot ground again. */
@@ -278,6 +282,7 @@ export class Regatta {
     this.rng = rng;
     this.wind = rad(data.wind);
     this.gusts = data.gusts ? new Gusts(options.seed, half, length) : null;
+    this.weather = new Weather(this.count, options.seed, { x0: origin[0] - half, x1: origin[0] + half, z0: origin[2], z1: origin[2] + length });
     // Each boat's own way of sailing, from a draw of its own, so the race's other luck is as it was.
     const character = new PRNG(`${options.seed}-character`);
     const [hx, hy, hz] = TUNING.boatHalf;
@@ -383,6 +388,10 @@ export class Regatta {
     const beat = (TUNING.boatNoGo * Math.PI) / 180;
     const [ox, oz] = this.origin;
     this.gusts?.drift(this.wind);
+    if (this.weather.event) {
+      const front = this.standings().filter((i) => this.finishedTick[i] < 0);
+      this.weather.step(this.tick, (i) => ({ x: this.poses[i * 7], z: this.poses[i * 7 + 2] }), (i) => this.finishedTick[i] < 0, front, this.wind, (seconds) => this.ahead(seconds));
+    } else this.weather.step(this.tick, () => ({ x: 0, z: 0 }), () => false, [], this.wind, () => ({ x: 0, z: 0 }));
     if (data.shadow) {
       const xs = new Float64Array(this.count);
       const zs = new Float64Array(this.count);
@@ -407,6 +416,12 @@ export class Regatta {
         this.bodies[i].setAngvel({ x: 0, y: 0, z: 0 }, true);
         continue;
       }
+      if (this.weather.struck[i] > 0) {
+        // Struck by lightning: it sits, sail and all, until it comes round.
+        this.bodies[i].setLinvel({ x: 0, y: 0, z: 0 }, true);
+        this.bodies[i].setAngvel({ x: 0, y: 0, z: 0 }, true);
+        continue;
+      }
       const body = this.bodies[i];
       const t = body.translation();
       const q = body.rotation();
@@ -417,6 +432,8 @@ export class Regatta {
       let bearing = Math.atan2(aim[0] + ox - t.x, aim[1] + oz - t.z);
       const chart = this.charts[this.mark[i]];
       if (chart && Math.hypot(aim[0] + ox - t.x, aim[1] + oz - t.z) > 2) bearing = chart.way(t.x - ox, t.z - oz) ?? bearing;
+      // In fog or a storm a boat's aim wanders: it steers for where it guesses the mark is.
+      bearing += this.weather.steer(this.tick, i, t.x, t.z, Math.hypot(aim[0] + ox - t.x, aim[1] + oz - t.z));
       let want = bearing;
       if (Math.abs(wrap(bearing - this.wind)) > beat) {
         // The mark is further upwind than a boat can point: sail as close to the wind as it can,
@@ -447,8 +464,8 @@ export class Regatta {
       const v = body.linvel();
       let [cx, cz] = this.sea.currents.length > 0 ? currentAt(this.sea, t.x - ox, t.z - oz) : [0, 0];
       const [dx, dz] = this.draw(t.x - ox, t.z - oz, this.mark[i]);
-      cx += dx;
-      cz += dz;
+      cx += dx + this.weather.push[i * 2];
+      cz += dz + this.weather.push[i * 2 + 1];
       // The boat's way through the water: what the sail and keel act on. The current carries it besides.
       const wx = v.x - cx;
       const wz = v.z - cz;
@@ -477,9 +494,10 @@ export class Regatta {
       const across = wx * fz - wz * fx;
       const blow = (this.gusts ? this.gusts.at(t.x - ox, t.z - oz) : 1) * (data.shadow ? this.breeze[i] : 1);
       if (this.gusts || data.shadow) this.breeze[i] = blow;
+      const weather = this.weather.event ? this.weather.windAt(this.tick, t.x, t.z) : 1;
       const shallow = this.sea.reefs.length > 0 && onReef(this.sea, t.x - ox, t.z - oz);
       if (shallow) this.reefTicks++;
-      const target = TUNING.boatSpeed * this.trim[i] * pull(wrap(heading - this.wind)) * blow * (shallow ? TUNING.reefDrag : 1);
+      const target = TUNING.boatSpeed * this.trim[i] * pull(wrap(heading - this.wind)) * blow * weather * this.weather.drive(i) * (shallow ? TUNING.reefDrag : 1);
       const push = Math.max(-TUNING.boatAccel * dt, Math.min(TUNING.boatAccel * dt, target - along));
       const slip = -across * Math.min(1, TUNING.boatKeel * dt);
       body.setLinvel({ x: wx + fx * push + fz * slip + cx, y: 0, z: wz + fz * push - fx * slip + cz }, true);
@@ -665,6 +683,57 @@ export class Regatta {
   }
 
   /** Boat indices, leader first: those home in order, then by how far along the course each has come. */
+  /** The crowd's event on the signboard, as a marble race has it. */
+  get event(): Weather['event'] {
+    return this.weather.event;
+  }
+
+  /** Whether a crowd event could be called now: only the weather, and only before the first is home. */
+  canCall(name: EventName): boolean {
+    return this.weather.canCall(name, this.tick, this.finishOrder.length === 0);
+  }
+
+  /**
+   * Call a crowd event, to act where the leaders will be: from the middle of the first few racing,
+   * along the course (to their next mark, then on toward the one after) as far as they sail in
+   * the time until it acts. Carried on along their heading instead, a storm called as they rounded
+   * a mark was laid behind them.
+   */
+  callEvent(name: EventName): boolean {
+    return this.weather.call(name, this.tick, this.finishOrder.length === 0, (seconds) => this.ahead(seconds));
+  }
+
+  /** Where the leaders will be in `seconds`, along the course: see `callEvent`. */
+  private ahead(seconds: number): { x: number; z: number } {
+    const racing = this.standings().filter((i) => this.finishedTick[i] < 0);
+    const few = racing.slice(0, Math.max(3, Math.ceil(racing.length / 8)));
+    let x = 0;
+    let z = 0;
+    let speed = 0;
+    for (const i of few) {
+      const v = this.bodies[i].linvel();
+      x += this.poses[i * 7] / few.length;
+      z += this.poses[i * 7 + 2] / few.length;
+      speed += Math.hypot(v.x, v.z) / few.length;
+    }
+    // Made good along the course is less than through the water: a beat zigzags.
+    let left = Math.max(1, speed) * TUNING.weatherMadeGood * seconds;
+    const [ox, oz] = this.origin;
+    for (let m = this.mark[few[0]]; m < this.sea.marks.length && left > 0; m++) {
+      const mk = this.sea.marks[m];
+      const tx = ox + (mk.a[0] + mk.b[0]) / 2;
+      const tz = oz + (mk.a[1] + mk.b[1]) / 2;
+      const d = Math.hypot(tx - x, tz - z);
+      const go = Math.min(d, left);
+      if (d > 0) {
+        x += ((tx - x) * go) / d;
+        z += ((tz - z) * go) / d;
+      }
+      left -= go;
+    }
+    return { x, z };
+  }
+
   standings(): number[] {
     const sailing = [];
     for (let i = 0; i < this.count; i++) if (this.finishedTick[i] < 0) sailing.push(i);

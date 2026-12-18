@@ -790,6 +790,8 @@ export class Race {
    */
   canCall(name: EventName): boolean {
     if (this.event || this.tick < this.eventsAllowedFrom) return false;
+    // The weather is a regatta's (`weather.ts`).
+    if (name === 'storm' || name === 'fog' || name === 'calm' || name === 'cannons') return false;
     if (name === 'openGate' && this.gateToOpen() < 0) return false;
     if (name === 'flood' && this.track.water.length === 0) return false;
     if (name === 'fans' && this.track.fans.length === 0) return false;

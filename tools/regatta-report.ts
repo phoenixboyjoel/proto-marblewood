@@ -6,6 +6,17 @@
  *   --hull KIND   box (default) or pointed
  *   --calm        the wind never swings
  *   --sea NAME    a course from src/core/sea-courses.ts, default lake (Step H's)
+ *   --event NAME  the crowd calls this weather once, when the leader is --at of the way round
+ *                 (default 0.33), and each seed is raced again without it. `cost` is how many
+ *                 seconds of sailing a boat then in the front quarter is behind where it would
+ *                 have been, two seconds after the event ends, on average, and `costBack` the
+ *                 same for the back half: a hazard should cost the front at least as much.
+ *                 `kept` is how much of the order at the call the finish keeps, and `keptPlain`
+ *                 the same without the event: less is a field the event mixed.
+ *                 `lost`, `lostBack` and `moved` are the same in finishing places, which a race
+ *                 this chaotic makes noisy: any change at all moves a boat that would have been
+ *                 pinned later, and one seed is not enough to see an event's own share.
+ *   --events      a stand-in crowd calls the weather at random all race
  * Prints, per run: when boats got home, how often the wind swung and boats went about, how far
  * the finishing order is from the starting rows and from each boat's luck, and the step time.
  * Lead changes are counted two ways: `leads`, every time the boat furthest along the course is a
@@ -30,6 +41,8 @@
 import { writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { Caller } from '../src/caller.ts';
+import { EventBots } from '../src/core/bots.ts';
+import { SEA_EVENTS, isSeaEvent } from '../src/core/weather.ts';
 import { Regatta, regattaLake } from '../src/core/regatta.ts';
 import { buildSea } from '../src/core/sea.ts';
 import { SEA_COURSES, SEA_NAMES, type SeaCourseName } from '../src/core/sea-courses.ts';
@@ -46,6 +59,10 @@ const cap = Number(arg('cap', '240'));
 const hull = arg('hull', 'box') === 'pointed' ? 'pointed' : 'box';
 const calm = process.argv.includes('--calm');
 const seaName = arg('sea', 'lake');
+const eventName = arg('event', '');
+if (eventName && !isSeaEvent(eventName)) throw new Error(`no sea event ${eventName}: ${SEA_EVENTS.join(', ')}`);
+const eventAt = Number(arg('at', '0.33'));
+const crowd = process.argv.includes('--events');
 if (!SEA_NAMES.includes(seaName as SeaCourseName)) throw new Error(`no sea course ${seaName}: ${SEA_NAMES.join(', ')}`);
 const sea = SEA_COURSES[seaName as SeaCourseName];
 const HZ = TUNING.simHz;
@@ -62,6 +79,25 @@ function rankCorrelation(a: number[], b: number[]): number {
     sum += d * d;
   });
   return 1 - (6 * sum) / (n * (n * n - 1));
+}
+
+/**
+ * How many places the event cost, against the same seed without it: for the boats in the front
+ * quarter when it was called, and in the back half, the mean of where each finished less where it
+ * would have. Positive is places lost.
+ */
+function lost(called: number[], plain: number[], withIt: number[]): { lost: number; lostBack: number; moved: number } {
+  const was = new Map(plain.map((b, k) => [b, k] as const));
+  const now = new Map(withIt.map((b, k) => [b, k] as const));
+  const change = (b: number): number => (now.get(b) ?? 0) - (was.get(b) ?? 0);
+  const mean = (xs: number[]): number => r2(xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length));
+  const n = called.length;
+  return {
+    lost: mean(called.slice(0, Math.max(1, Math.floor(n / 4))).map(change)),
+    lostBack: mean(called.slice(Math.floor(n / 2)).map(change)),
+    // How many places a boat's finish moved either way, on average: how much it mixed.
+    moved: mean(called.map((b) => Math.abs(change(b)))),
+  };
 }
 
 /** The standard normal's cumulative share, after Abramowitz and Stegun 7.1.26. */
@@ -129,9 +165,32 @@ const track = regattaLake(sea);
 for (const problem of buildSea(sea).problems) console.log(`RULE ${problem}`);
 console.log(`regatta on ${seaName}: ${boats} boats, ${hull} hulls, lake ${2 * sea.half} by ${sea.length}, ${track.pegs.length} buoys and rocks${calm ? ', steady wind' : ''}`);
 
+/**
+ * A seed raced with no weather, to set one with an event beside: its finishing order, and how far
+ * along the course each boat was each second.
+ */
+function without(run: number): { order: number[]; made: Float64Array[]; at: number[] } {
+  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea });
+  const made: Float64Array[] = [];
+  let at: number[] = [];
+  for (let t = 0; t < cap * HZ && race.finishOrder.length < boats; t++) {
+    if (t % HZ === 0) made.push(Float64Array.from({ length: boats }, (_, i) => race.made(i)));
+    if (at.length === 0 && race.made(race.standings()[0]) >= eventAt * race.courseLength) at = race.standings();
+    race.step();
+  }
+  const order = race.standings();
+  race.free();
+  return { order, made, at };
+}
+
 const rows: Record<string, number | string | null>[] = [];
 for (let run = 0; run < seeds; run++) {
+  const plain = eventName ? without(run) : null;
   const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea });
+  const bots = crowd ? new EventBots(race, `regatta-${run}`, SEA_EVENTS) : null;
+  /** The order when the event was called, or null until it is, and how far behind it each boat is after it. */
+  let calledOrder: number[] | null = null;
+  let costs: { cost: number; costBack: number } | null = null;
   const times: number[] = [];
   let leader = -1;
   let leadChanges = 0;
@@ -155,6 +214,20 @@ for (let run = 0; run < seeds; run++) {
   const moment = new Uint8Array(boats);
   const progress: Float64Array[] = [];
   for (let t = 0; t < cap * HZ && race.finishOrder.length < boats; t++) {
+    if (eventName && !calledOrder && race.made(race.standings()[0]) >= eventAt * race.courseLength && race.callEvent(eventName as (typeof SEA_EVENTS)[number])) calledOrder = race.standings();
+    bots?.step();
+    if (plain && calledOrder && !costs) {
+      const e = race.weather.eventLog[0];
+      const second = Math.round((e.ends + 2 * HZ) / HZ);
+      if (race.tick === second * HZ && plain.made[second]) {
+        // Seconds of sailing: progress behind, over the fleet's mean progress a second so far.
+        const pace = Math.max(0.1, plain.made[second].reduce((a, b) => a + b, 0) / boats / second);
+        const behind = (b: number): number => (plain.made[second][b] - race.made(b)) / pace;
+        const n = calledOrder.length;
+        const mean = (xs: number[]): number => r2(xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length));
+        costs = { cost: mean(calledOrder.slice(0, Math.max(1, Math.floor(n / 4))).map(behind)), costBack: mean(calledOrder.slice(Math.floor(n / 2)).map(behind)) };
+      }
+    }
     const t0 = performance.now();
     race.step();
     times.push(performance.now() - t0);
@@ -242,6 +315,13 @@ for (let run = 0; run < seeds; run++) {
     deadAir: r1(deadAir),
     calls: r1((calls / firstHome) * 60),
     moment: r2(moment.reduce((a, b) => a + b, 0) / boats),
+    events: race.weather.eventLog.map((e) => e.name).join(' '),
+    struck: race.weather.boatsStruck,
+    pushed: race.weather.boatsPushed,
+    ...(costs ?? {}),
+    // How much of the order when the event was called the finish keeps, with it and without: less is mixed.
+    ...(plain && calledOrder ? { kept: r2(rankCorrelation(calledOrder, order)), keptPlain: r2(rankCorrelation(plain.at, plain.order)) } : {}),
+    ...(plain && calledOrder ? lost(calledOrder, plain.order, order) : {}),
     // 1 means boats finished in the order of their starting rows.
     startToFinish: r2(rankCorrelation(start, order)),
     // 1 means the boats with the luckiest sails finished first: the race was decided before it began.
@@ -255,6 +335,6 @@ for (let run = 0; run < seeds; run++) {
 }
 console.table(rows);
 writeFileSync(
-  new URL(`../docs/spikes/regatta-latest${seaName === 'lake' ? '' : `-${seaName}`}${boats === 200 && hull === 'box' && !calm ? '' : `-${boats}`}.json`, import.meta.url),
-  JSON.stringify({ when: new Date().toISOString(), sea: seaName, boats, hull, calm, rows }, null, 2),
+  new URL(`../docs/spikes/regatta-latest${seaName === 'lake' ? '' : `-${seaName}`}${boats === 200 && hull === 'box' && !calm ? '' : `-${boats}`}${eventName ? `-${eventName}` : crowd ? '-events' : ''}.json`, import.meta.url),
+  JSON.stringify({ when: new Date().toISOString(), sea: seaName, boats, hull, calm, event: eventName || (crowd ? 'crowd' : ''), rows }, null, 2),
 );
