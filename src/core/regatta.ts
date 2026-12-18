@@ -822,8 +822,20 @@ export class Regatta {
         continue;
       }
       if (state.let >= 0 || state.first < 0) continue;
+      // Those in it, and those already past it: a boat that sailed round it will never come in,
+      // and counted as still to come, two of twelve that did so left it waiting its whole `most`.
       let inside = 0;
-      for (let i = 0; i < this.count; i++) if (this.held[i] === k) inside++;
+      const mk = this.sea.marks[w.after];
+      const ahead = mk ? Math.hypot((mk.a[0] + mk.b[0]) / 2 - w.at[0], (mk.a[1] + mk.b[1]) / 2 - w.at[1]) - w.radius : 0;
+      for (let i = 0; i < this.count; i++) {
+        if (this.finishedTick[i] >= 0) continue;
+        if (this.held[i] === k || this.mark[i] > w.after) inside++;
+        else if (mk && this.mark[i] === w.after) {
+          const x = this.poses[i * 7] - this.origin[0];
+          const z = this.poses[i * 7 + 2] - this.origin[1];
+          if (Math.hypot((mk.a[0] + mk.b[0]) / 2 - x, (mk.a[1] + mk.b[1]) / 2 - z) < ahead) inside++;
+        }
+      }
       if (inside < w.share * racing && this.tick - state.first < w.most * TUNING.simHz) continue;
       state.let = this.tick;
       for (let i = 0; i < this.count; i++) {
