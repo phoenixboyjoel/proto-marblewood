@@ -157,6 +157,8 @@ const track = course ? buildCourseData(course) : scenario === 'regatta' ? regatt
 const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scenario !== 'regatta', look, params.get('shadows') !== '0', params.get('light') !== '0', params.get('playroom') !== '0', params.get('grain') !== '0');
 // ?drawtime=1 has each frame timed with the graphics card made to finish it: `stats().draw`. For measuring only.
 stage.timed = params.get('drawtime') === '1';
+// ?float=1 floats a regatta's boats: free bodies on the waves the Stage draws (docs/plan-physics-boats.md).
+const afloat = scenario === 'regatta' && params.get('float') === '1';
 // A regatta is sailed on open water with waves. ?waves=0 is the flat water there was before.
 if (scenario === 'regatta' && params.get('waves') !== '0') stage.openSea(SEA_COURSES[sea]);
 // The flyover is flown over the sea alone, while the start is held for it.
@@ -478,7 +480,7 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   title.show(course ? course.name : scenario, chat ? `${fieldOf(n)}   ${DEALT.map((card) => `!${card}`).join('   ')}` : fieldOf(n));
   worker = new Worker(new URL('./sim/worker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = onMessage;
-  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, shakeAll, pace, events, format, photo: alwaysPhoto, watch, sea, hold: scenario === 'regatta' ? TUNING.startHoldSeconds + (flyover ? TUNING.flyover.seconds : 0) : 0 };
+  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, shakeAll, pace, events, format, photo: alwaysPhoto, watch, sea, float: afloat, waves: params.get('waves') !== '0', hold: scenario === 'regatta' ? TUNING.startHoldSeconds + (flyover ? TUNING.flyover.seconds : 0) : 0 };
   worker.postMessage(start);
 };
 /** Drop the race that was run, and everything on the page that was about it. */
@@ -665,6 +667,9 @@ const frame = (now: number): void => {
     const replaying = replay.at >= 0;
     stage.setGates(last.gateOpen);
     stage.setMovers(from.movers, to.movers, alpha);
+    // Afloat, the sea is drawn at the simulation's clock, and the boats as it lies them once it runs.
+    stage.seaClock = to.seaTime !== undefined && from.seaTime !== undefined ? from.seaTime + (to.seaTime - from.seaTime) * alpha : null;
+    stage.afloat = afloat && to.tick > 0;
     stage.setRafts(from.rafts, to.rafts, alpha, scenario === 'regatta' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta', last.wind);
     stage.setWhirls(last.whirls);
     stage.setWind(last.wind, last.gusts);

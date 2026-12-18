@@ -63,6 +63,8 @@ export interface RegattaOptions {
   float?: boolean;
   /** With floating boats, whether the sea's waves (`waves.ts`) lift and push them. On unless said. */
   waves?: boolean;
+  /** Afloat, the waves' clock at the first step, in seconds: the Stage's sea has been running through the hold. */
+  waveFrom?: number;
 }
 
 /** Which way a body's bow points across the water, from +Z towards +X, however it is pitched and rolled. */
@@ -263,6 +265,8 @@ export class Regatta {
   tick = 0;
   /** Whether the boats float (`float` in the options), and the waves that lift them, if any. */
   readonly floating: boolean;
+  /** Afloat, the waves' clock at the first step (`waveFrom`). */
+  private readonly waveFrom: number;
   private readonly waves: Wave[];
   /** For a floating boat, what its helm and sail ask this tick: the speed it wants through the water, the spin, the water's own velocity, and whether it is sailing at all. */
   private readonly goal: Float64Array;
@@ -335,6 +339,7 @@ export class Regatta {
     this.swinging = options.swings ?? true;
     this.floating = options.float ?? false;
     this.waves = this.floating && options.waves !== false ? seaWaves() : [];
+    this.waveFrom = options.waveFrom ?? 0;
     this.goal = new Float64Array(this.count);
     this.spinTo = new Float64Array(this.count);
     this.ux = new Float64Array(this.count);
@@ -408,7 +413,8 @@ export class Regatta {
       const F = TUNING.float;
       const body = this.world.createRigidBody(
         this.floating
-          ? R.RigidBodyDesc.dynamic().setTranslation(x, this.water, z).setCanSleep(false)
+          ? // On the wave where it stands when the race starts, so it does not fall onto it or leap off it.
+            R.RigidBodyDesc.dynamic().setTranslation(x, this.water + (this.waves.length > 0 ? waveHeight(this.waves, x, z, this.waveFrom) : 0), z).setCanSleep(false)
           : R.RigidBodyDesc.dynamic()
           .setTranslation(x, this.water, z)
           .enabledTranslations(true, false, true)
@@ -652,7 +658,7 @@ export class Regatta {
       }
       // The boat's way through the water: what the sail and keel act on. The current carries it besides.
       // Afloat, a wave's water moves too, back and forth under the boat, and the boat with it.
-      const [sx, sz] = this.floating && this.waves.length > 0 ? waveFlow(this.waves, t.x, t.z, this.tick / TUNING.simHz) : [0, 0];
+      const [sx, sz] = this.floating && this.waves.length > 0 ? waveFlow(this.waves, t.x, t.z, this.seaTime()) : [0, 0];
       const wx = v.x - cx - sx;
       const wz = v.z - cz - sz;
       // Stopped is making no way forward through the water, whatever is carrying the boat: one
@@ -1153,7 +1159,7 @@ export class Regatta {
     const F = TUNING.float;
     const [hx, hy] = TUNING.boatHalf;
     const g = Math.abs(TUNING.gravity);
-    const time = (this.tick + k / TUNING.substeps) / TUNING.simHz;
+    const time = this.waveFrom + (this.tick + k / TUNING.substeps) / TUNING.simHz;
     // A point at half the hull's depth under the water carries a quarter of the weight.
     const lift = g / (F.points.length * hy);
     const damp = (F.heave * 2 * Math.sqrt(g / hy)) / F.points.length;
@@ -1276,6 +1282,11 @@ export class Regatta {
       this.ride.lean.push(lean);
       this.ride.heave.push(this.bodies[i].translation().y - this.water);
     }
+  }
+
+  /** Afloat, the waves' clock now, in seconds: what the Stage draws its sea at. */
+  seaTime(): number {
+    return this.waveFrom + this.tick / TUNING.simHz;
   }
 
   private read(): void {

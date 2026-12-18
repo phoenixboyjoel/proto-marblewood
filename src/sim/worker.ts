@@ -53,6 +53,10 @@ export interface StartMessage {
    * tools never hold. Only a regatta has one.
    */
   hold?: number;
+  /** In a regatta, boats afloat: free bodies on the waves (`float` in `RegattaOptions`). */
+  float?: boolean;
+  /** Afloat, whether the waves lift and push the boats: off where the Stage draws flat water (`?waves=0`). */
+  waves?: boolean;
   /** A marble to report the place of in every tick: the viewer's own. -1 for none. A race only, not a format. */
   watch: number;
 }
@@ -185,6 +189,8 @@ export interface TickMessage {
   groundings?: number;
   /** Seconds until the start, while a race is held at it (`hold`); 0 once it is racing. */
   countdown?: number;
+  /** In a regatta afloat, the waves' clock in seconds: the Stage draws its sea at it, so the waves drawn are those the boats ride. */
+  seaTime?: number;
   /** In a regatta, the weather to draw (`Weather.sky`). */
   sky?: Sky;
   /** In a regatta, how far over each boat struck by lightning or capsized is drawn, 0 upright to 255 as far as a capsize. */
@@ -300,7 +306,10 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
   if (msg.scenario === 'regatta') {
     // A regatta: the boats are simulated, and each marble is drawn riding its own.
     const sea = SEA_COURSES[msg.sea ?? 'lake'];
-    const sim = new Regatta(R, regattaLake(sea), { count: msg.count, seed: msg.seed, sea });
+    // The ticks the race waits at its start: each is sent as the race stands, and none is stepped.
+    const hold = Math.round(((msg.hold ?? 0) * 1000) / tickMs);
+    // Afloat, the waves run through the hold, and the boats start on them where the hold left them.
+    const sim = new Regatta(R, regattaLake(sea), { count: msg.count, seed: msg.seed, sea, float: msg.float ?? false, waves: msg.waves !== false, waveFrom: hold / TUNING.simHz });
     // The crowd's weather: called from outside (a vote, the meter, a host), or by a stand-in crowd.
     call = (name) => void sim.callEvent(name);
     const crowd = msg.events ? new EventBots(sim, msg.seed, WEATHER_EVENTS) : null;
@@ -310,8 +319,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
     ctx.postMessage(started);
     const deck = TUNING.boatHalf[1] + TUNING.marbleRadius;
     let due = performance.now();
-    // The ticks the race waits at its start: each is sent as the race stands, and none is stepped.
-    let held = Math.round(((msg.hold ?? 0) * 1000) / tickMs);
+    let held = hold;
     const sail = (): void => {
       const now = performance.now();
       if (now - due > 250) due = now;
@@ -337,7 +345,11 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
         // 255 is the furthest over a boat is drawn, a capsize's; a strike is drawn less far.
         const most = Math.max(TUNING.weather.knockRoll, TUNING.weather.capsizeRoll);
         for (let b = 0; b < msg.count; b++) {
-          positions.set([sim.poses[b * 7], sim.poses[b * 7 + 1] + deck, sim.poses[b * 7 + 2]], b * 3);
+          if (sim.floating) {
+            // On the deck as the boat lies: up the boat's own mast, not the world's.
+            const [qx, qy, qz, qw] = [sim.poses[b * 7 + 3], sim.poses[b * 7 + 4], sim.poses[b * 7 + 5], sim.poses[b * 7 + 6]];
+            positions.set([sim.poses[b * 7] + deck * 2 * (qx * qy - qw * qz), sim.poses[b * 7 + 1] + deck * (1 - 2 * (qx * qx + qz * qz)), sim.poses[b * 7 + 2] + deck * 2 * (qy * qz + qw * qx)], b * 3);
+          } else positions.set([sim.poses[b * 7], sim.poses[b * 7 + 1] + deck, sim.poses[b * 7 + 2]], b * 3);
           rotations.set(sim.poses.subarray(b * 7 + 3, b * 7 + 7), b * 4);
           // Struck: over on its side quickly, held there, and up again before it sails on.
           const left = sim.weather.struck[b];
@@ -396,6 +408,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           nextMark: order.length > 0 ? sim.mark[order[0]] : -1,
           groundings: sim.groundings,
           countdown: (held * tickMs) / 1000,
+          ...(sim.floating ? { seaTime: held > 0 ? (hold - held) / TUNING.simHz : sim.seaTime() } : {}),
           sky: sim.weather.sky(sim.tick),
           knocked,
           podium: sim.finishOrder.slice(0, 3),

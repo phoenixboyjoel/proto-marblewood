@@ -68,6 +68,13 @@ export class Stage {
    * and the water runs in it.
    */
   tempo = 1;
+  /**
+   * Afloat (`?float=1`), the sea's clock as the simulation has it, for the moment drawn: the sea
+   * is drawn at it and not run on by the frame's time. Null for the sea's own clock.
+   */
+  seaClock: number | null = null;
+  /** Afloat and racing: each boat is drawn as the simulation lies it on the water, with nothing added. */
+  afloat = false;
   /** Whether the camera cuts to a showpiece's own shot when the race comes to it. Off, it stays with the leaders. */
   features = true;
   /** Whether the race camera changes side when the course hides the leaders from where it stands. Off, it keeps the one side. */
@@ -1120,11 +1127,14 @@ export class Stage {
       this.qb.set(curr[i + 3], curr[i + 4], curr[i + 5], curr[i + 6]);
       d.quaternion.slerpQuaternions(this.qa, this.qb, a);
       d.updateMatrix();
-      const heading = 2 * Math.atan2(d.quaternion.y, d.quaternion.w);
+      // Which way the bow points across the water, however the boat is pitched and rolled.
+      const { x: qx, y: qy, z: qz, w: qw } = d.quaternion;
+      const heading = Math.atan2(2 * (qx * qz + qw * qy), 1 - 2 * (qx * qx + qy * qy));
       this.boatAt[r * 3] = d.position.x;
       this.boatAt[r * 3 + 1] = d.position.y;
       this.boatAt[r * 3 + 2] = d.position.z;
-      if (this.fleet) this.fleet.set(r, d.matrix, heading, blowing, dt, this.sea ? this.seaHeight : null, this.knocked && r < this.knocked.length ? this.knocked[r] / 255 : 0);
+      // Afloat, the water has already lifted and tipped the boat; only a knock-down is added.
+      if (this.fleet) this.fleet.set(r, d.matrix, heading, blowing, dt, this.sea && !this.afloat ? this.seaHeight : null, this.knocked && r < this.knocked.length ? this.knocked[r] / 255 : 0);
       if (this.wakes) {
         const back = TUNING.boatHalf[2] * 0.9;
         this.wakes.put(r, d.position.x - Math.sin(heading) * back, d.position.z - Math.cos(heading) * back, heading, level, this.seaHeight);
@@ -1394,7 +1404,8 @@ export class Stage {
     }
     // The water and its spray keep the race's time, not the wall's.
     waterTick(dt * this.tempo);
-    this.sea?.tick(dt * this.tempo);
+    if (this.seaClock !== null) this.sea?.at(this.seaClock);
+    else this.sea?.tick(dt * this.tempo);
     this.marks?.tick(dt * this.tempo, this.sea ? this.seaHeight : null);
     if (this.sea) this.weather?.tick(dt * this.tempo, this.seaHeight);
     if (this.sea) this.creatures?.tick(dt * this.tempo, this.seaHeight);

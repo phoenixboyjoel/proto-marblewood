@@ -174,6 +174,11 @@ export class SeaSurface {
     this.time.value += dt;
   }
 
+  /** Put the waves at `seconds` on their clock: afloat, the simulation's, so the boats ride what is drawn. */
+  at(seconds: number): void {
+    this.time.value = seconds;
+  }
+
   /** How far the surface over x, z stands above or below still water now. */
   height(x: number, z: number): number {
     return waveHeight(this.waves, x, z, this.time.value);
