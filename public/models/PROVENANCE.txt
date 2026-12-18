@@ -29,3 +29,10 @@ It has no texture: its colours are vertex colours, the hull's left white for
 the Stage to paint each boat, with ambient occlusion baked in by Cycles.
 
 Not registered in the studio's asset library.
+
+creatures.glb
+  The sea's rare set pieces as painted wooden toys: the kraken's arm (drawn eight times and
+  swayed by the Stage), the white whale, the serpent's head and one hump of its body, and a
+  carved siren sitting on a rock. Made by tools/make-creatures.py in the project's repository,
+  run with Blender 5.3's bpy from PyPI, with ambient occlusion baked into the vertex colours by
+  Cycles. No game's creature is the model for any of them. Ours; no third-party content.
