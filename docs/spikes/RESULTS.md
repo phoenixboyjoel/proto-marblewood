@@ -5796,6 +5796,49 @@ mark. Most of the rest were at the last buoy.
 like the dry marble courses. The wind is not yet doing what Step H thought. The `held` measure is
 the one to judge the ships work by.
 
+## The bay: a sea course, and a whirlpool that mixes the fleet (2026-12-18)
+
+Step 2 of the ships plan. A sea course is now data (`src/core/sea.ts`, `src/core/sea-courses.ts`):
+buoys, gates, a finishing line, rocks, bands of current and whirlpools, checked by `buildSea` as a
+marble course is by its builder (rule 12's gaps, gate widths, every whirlpool letting go).
+`npm run regatta -- --sea NAME` races one; `?scenario=regatta&sea=NAME` puts it on the Stage. The
+lake is the old Regatta exactly: 0 differences in twenty races of 12 and two of 200.
+
+**What was tried, at 12 boats over twenty races** (order at halfway against the finish; a back-half
+boat's chance of the front quarter; each boat's sail luck against the finish):
+
+| Course | Held leads | Order at half | Back half to front quarter | Luck | Last home after first |
+|---|---|---|---|---|---|
+| lake | 2.35 | 0.59 | 7% | 0.32 | 7.4 s |
+| bay as first laid out: gusts, wind shadow, boats' own character, a narrow gate | 3.0 | 0.90 | | 0.45 | 13.2 s |
+| bay without the whirlpool | 2.6 | 0.36 | 15% | 0.27 | 11.7 s |
+| **bay** | **3.55** | **0.23** | **24%** | **0.23** | **7.4 s** |
+
+**Gusts, wind shadow and less luck in the sails do not mix a regatta.** The first bay was more
+settled than the lake. What mixes it is a hold, as on a marble course (rules 10 and 26): a
+whirlpool on the reach, which forms once a boat has rounded the second mark, holds every boat that
+reaches it, and lets them all go when nine in ten of those racing are in or 25 s have gone by,
+each thrown on towards its next buoy. Caught on the beat before it, it held the first boats there
+and the finish split in two; formed later, it does what a hold does. Where it stood mattered less
+than when it formed: on the run it took order at halfway to 0.02.
+
+**At 300 the beats jam, and carrying a boat out of a jam is not needed.** With wind shadow on and
+a gate 12 wide, 144 boats a race were carried (15 s without gain, moved 3 units on). A gate 24 wide
+took that to 80, no shadow to 52 to 60; a least time between tacks changed nothing. Whatever the
+wind's direction it stayed at 66 to 88. With carrying off, every boat finished: the queues clear
+by themselves, and a carry was a boat jumping forward out of one. The bay has carrying off, and so
+has no teleports. What it did need was found by a boat that never finished: pinned on the west
+wall with its buoy upwind, it bore away from the buoy, into the wall, every two and a half
+seconds. Bearing away now goes to the side with open water (rule 13); the lake's races are the
+same to the tick.
+
+**The bay, 300 boats, five races:** all home in every race; first 52 to 56 s, nine in ten 96 to
+123 s, last 131 to 166 s; order at halfway -0.02 to 0.5 (0.17 on average); back half to the front
+quarter 5 to 36%; 159 to 197 boats go ten seconds without gaining at some point, most of them in
+the whirlpool or the queue for the gate. **The tail is long**: 80 to 110 s from first to last. A
+fleet of 300 on a lake 60 wide is a crowd at every mark. Step 8 should try a bigger sea for a
+full channel, not a narrower course.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

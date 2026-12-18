@@ -73,6 +73,15 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 13. **Anything that sails itself needs a way out of a dead stop** (`src/core/regatta.ts`). A boat
     cannot drive into the wind, so one pressed against a buoy or a wall with the wind ahead stays
     there for good. Boats steer round a buoy close ahead and bear away when they have stopped.
+    They bear away to the side with open water: away from the buoy alone, one boat bore into a
+    wall every two and a half seconds for a whole race.
+    **A sea course is data** (`src/core/sea.ts`, `src/core/sea-courses.ts`), checked by `buildSea`
+    for rule 12 and for every whirlpool letting go, and raced with `npm run regatta -- --sea NAME`.
+    **What mixes a regatta is a hold, as on a marble course**: gusts, wind shadow and a boat's
+    own character left the order settled. A whirlpool that forms after the leaders are by,
+    holds those that reach it and lets them all go on a share of the fleet did it (order at
+    halfway 0.59 on the lake, 0.23 on `bay`). **A boat is not carried out of a queue**: at 300
+    the queues at the marks clear by themselves, and a carry is a boat seen to jump.
 14. **A format is a class in `src/core/formats.ts` that owns its races.** It says which entrant
     each marble on the track is, and the page and the report ask it and nothing else. A race is
     over by `Race.over()`, not when the last straggler is home; a raft race and a regatta end
