@@ -120,6 +120,35 @@ export class SeaMarks {
         }
         geometry.computeVertexNormals();
         put(new THREE.Mesh(geometry, lit(0x8d8a84, 0.9)), piece.at[0], piece.at[1], false, level - 0.1);
+      } else if (piece.kind === 'reef') {
+        const mesh = new THREE.Mesh(new THREE.CircleGeometry(piece.radius * 1.1, 40), this.shallows(piece.radius));
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.renderOrder = 1;
+        put(mesh, piece.at[0], piece.at[1], false, level + 0.04);
+      } else if (piece.kind === 'sandbar') {
+        const dx = piece.to[0] - piece.from[0];
+        const dz = piece.to[1] - piece.from[1];
+        const length = Math.hypot(dx, dz);
+        // A low bar of sand just breaking the surface, and a rim of surf round it.
+        const bar = new THREE.Mesh(new THREE.CapsuleGeometry(piece.half, length, 4, 12), lit(0xe6cf9c, 0.95));
+        // The capsule's length is its y: laid down along +z, then turned to run from `from` to `to`.
+        bar.rotation.set(Math.PI / 2, Math.atan2(dx, dz), 0, 'YXZ');
+        bar.scale.set(1, 1, 0.12);
+        put(bar, (piece.from[0] + piece.to[0]) / 2, (piece.from[1] + piece.to[1]) / 2, false, level - 0.02);
+        const surf = new THREE.Mesh(new THREE.CapsuleGeometry(piece.half + 0.45, length, 4, 12), new THREE.MeshBasicMaterial({ color: 0xeaf6ff, transparent: true, opacity: 0.45, depthWrite: false }));
+        surf.rotation.copy(bar.rotation);
+        surf.scale.set(1, 1, 0.02);
+        surf.renderOrder = 1;
+        put(surf, (piece.from[0] + piece.to[0]) / 2, (piece.from[1] + piece.to[1]) / 2, false, level + 0.03);
+      } else if (piece.kind === 'current') {
+        const dx = piece.to[0] - piece.from[0];
+        const dz = piece.to[1] - piece.from[1];
+        const length = Math.hypot(dx, dz);
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(piece.half * 2, length), this.stream(length, piece.half * 2, piece.speed));
+        // Laid flat facing up, its +v (the way the chevrons run) turned to point from `from` to `to`.
+        mesh.rotation.set(-Math.PI / 2, Math.atan2(dx, dz) + Math.PI, 0, 'YXZ');
+        mesh.renderOrder = 1;
+        put(mesh, (piece.from[0] + piece.to[0]) / 2, (piece.from[1] + piece.to[1]) / 2, false, level + 0.05);
       } else if (piece.kind === 'whirlpool') {
         const mesh = new THREE.Mesh(new THREE.CircleGeometry(piece.radius * TUNING.whirlDrawReach, 48), this.swirl(piece.radius * TUNING.whirlDrawReach));
         mesh.rotation.x = -Math.PI / 2;
@@ -128,6 +157,78 @@ export class SeaMarks {
         this.swirls.push({ mesh, shown: 0 });
       }
     }
+  }
+
+  /** A reef seen through shallow water: paler, greener, with darker heads of coral, its edge soft. */
+  private shallows(radius: number): THREE.ShaderMaterial {
+    return new THREE.ShaderMaterial({
+      uniforms: { uTime: this.time, uRadius: { value: radius } },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: /* glsl */ `
+        varying vec2 vAt;
+        void main() {
+          vAt = position.xy;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uRadius;
+        varying vec2 vAt;
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        void main() {
+          float d = length(vAt) / uRadius;
+          float wobble = noise(vAt * 0.8) * 0.25;
+          float inside = smoothstep(1.05, 0.85, d + wobble);
+          float heads = smoothstep(0.55, 0.75, noise(vAt * 1.7 + 3.0));
+          vec3 colour = mix(vec3(0.45, 0.85, 0.80), vec3(0.85, 0.45, 0.42), heads * 0.55);
+          // Light playing on the bottom: brighter lines that wander.
+          float caustic = smoothstep(0.7, 0.95, noise(vAt * 2.5 + vec2(uTime * 0.4, -uTime * 0.3)));
+          colour += vec3(0.25) * caustic;
+          gl_FragColor = vec4(colour, inside * 0.6);
+          #include <colorspace_fragment>
+        }
+      `,
+    });
+  }
+
+  /** Running water: chevrons pointing the way it runs, drifting at its speed, faint at its edges. */
+  private stream(length: number, width: number, speed: number): THREE.ShaderMaterial {
+    return new THREE.ShaderMaterial({
+      uniforms: { uTime: this.time, uSize: { value: new THREE.Vector2(width, length) }, uSpeed: { value: speed } },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform vec2 uSize;
+        uniform float uSpeed;
+        varying vec2 vUv;
+        void main() {
+          // Across from -1 to 1, along in units, the way it runs being +v.
+          float across = vUv.x * 2.0 - 1.0;
+          float along = vUv.y * uSize.y;
+          float chevron = fract((along - abs(across) * uSize.x * 0.25 - uTime * uSpeed * 1.5) / 2.5);
+          float mark = smoothstep(0.0, 0.08, chevron) * smoothstep(0.3, 0.18, chevron);
+          float edge = smoothstep(1.0, 0.6, abs(across)) * smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.92, vUv.y);
+          gl_FragColor = vec4(vec3(0.92, 0.98, 1.0), mark * edge * 0.3);
+          #include <colorspace_fragment>
+        }
+      `,
+    });
   }
 
   /** A whirlpool's water, turning: spiral arms of foam and a dark middle, faded by `uShown`. */
