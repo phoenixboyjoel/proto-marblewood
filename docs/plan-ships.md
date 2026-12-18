@@ -197,12 +197,15 @@ a viewer) and a sound for each (Step 5).
 Not done:
 - a lobby at sea with boats arriving;
 - a flyover longer than the opening the camera already has;
-- a final leg that tightens the camera or shortens the tower;
-- the regatta's own photo of the finish, and a slowed replay of a close one;
 - a crowd in the sound (a procedural crowd sounded like wind on paper: it wants CC0 recordings,
-  chosen by ear on Joel's PC);
-- numbers that tick;
-- the measures in `npm run story` for marble courses.
+  chosen by ear on Joel's PC).
+
+Done since, on 2026-12-18 (RESULTS, "What step 5 left"):
+- the regatta's own photo of the finish;
+- a slowed replay of a close finish, for marbles and boats;
+- the camera coming in on the final leg;
+- the strip's numbers ticking;
+- suspense, dead air and calls in `npm run story`.
 
 How it sounds is unheard; that is for Joel's PC and OBS.
 

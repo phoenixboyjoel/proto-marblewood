@@ -6254,6 +6254,49 @@ and everyone gains alike.
 Not done here: the assets in `research_notes/Ships/asset_sources.md` (Poly Haven, Sketchfab and
 the Kenney kits) are downloaded on Joel's PC. This machine's network does not reach those sites.
 
+## What step 5 left: the photo at sea, the replay, the final leg (2026-12-18)
+
+- **A regatta has its photo of the finish** (`snapSea` in `src/render/stage.ts`, `judgeSeaPhoto`
+  in `src/main.ts`). Boats are drawn by the fleet as they are now, so the photo cannot be drawn
+  later from where they were, as the marbles' is. Instead:
+  - While the leader is within `photoSeaNear` (1.6) of the line, the Stage renders a still from
+    straight over it, each frame, so the one kept is the last before it crosses. The finish line
+    runs up the middle, the winner and the boat behind are ringed, and the next mark's ring is
+    left out.
+  - The still is shown in the photo's frame when that boat is home second within
+    `photoSeaSeconds`.
+  - The gap is timed by the ticks the two were home on (`podiumTicks` in the tick). Timed by the
+    drawn ticks, it read 1.54 s for a 0.5 s finish: the drawn ticks jump after a stall, and in
+    software rendering taking the still was one.
+  - **0.2 s, a boat's length, is one race in four.** Gaps between first and second over twenty
+    races of a dozen: under 0.35 s in 6 on the bay, 12 on the shoals and 11 on isles; under
+    0.2 s, 5, 6 and 5.
+- **A close finish is played again, slowly** (`replay` in `tuning.ts` and `main.ts`). Whenever the
+  photo is shown, marbles or boats, the picture plays the kept ticks again, under a REPLAY sign
+  (a working word):
+  - from 2.5 s before the winner crossed to 0.6 s after the second, at 0.35 of the speed;
+  - starting 1.2 s after the photo goes up, with a cut there and back (`cutNow`);
+  - the race goes on in the worker meanwhile, and the photo stays up until the replay is over.
+  - Seen here on wide and on the bay. How it feels at 60 frames a second is for Joel's PC.
+- **The race camera comes in on the final leg** (`finale`, `cameraFinal` 0.85), easing in as
+  slowly as it always does. This is from the caller's final leg, which a marble course now has
+  too (step 8).
+- **The strip's counts tick**: a new count rolls in from above in 160 ms, at most one roll every
+  150 ms, and none under prefers-reduced-motion.
+- **`npm run story` measures suspense, dead air and calls a minute**, with the regatta report's
+  measure (now `tools/suspense.ts`) and the Stage's own caller. Five races of a dozen each:
+
+| Course | Suspense | Last third | Longest dead air (worst) | Calls a minute |
+|---|---|---|---|---|
+| wide | 0.147 | 0.176 | 14.3 s (17.6 s) | 6.5 |
+| stunt | 0.139 | 0.246 | 17.9 s (19.2 s) | 5.5 |
+
+  These are close to the sea's: the bay has 15 s of dead air with no crowd, isles 19 s. A
+  marble course has the vote, the meter and its events to fill it (rule 24).
+
+Still not done from step 5: a lobby at sea with boats coming in to a dock; a flyover longer than
+the opening; a crowd in the sound, which wants CC0 recordings chosen by ear.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

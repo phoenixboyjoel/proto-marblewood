@@ -503,7 +503,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   with nothing to click
   (`?scenario=wide|machines|water|climb|river|stunt|rush|regatta|funnel|sprint|bowl|pileup|jam|loop-tube|loop-open|skip`,
   `?n=300`, `?seed=TEXT`, `?engine=compat|simd|deterministic`, `?hud=0`, `?cards=1` for bots
-  playing cards, `?events=1` for a stand-in crowd calling events, `?photo=1` to show the photo of the finish
+  playing cards, `?events=1` for a stand-in crowd calling events, `?photo=1` to show the photo of the finish (and its slowed replay, `replay` in `tuning.ts`; at sea a still taken over the line, `snapSea`)
   however wide the win, `?format=heats|endurance|relay` for a format
   on its own course, `?catchup=2` to try the steady push for the back of the field, `?wood=0.5` for that share of
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
@@ -564,8 +564,8 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 - `npm run story -- --scenario NAME --races 5` (or `--course NAME`) what one marble's race is like:
   at the moments the leader is a quarter, half, three quarters and nine tenths of the way round,
   how close the field's order is to the finish, how many places a marble still moves, the share
-  of the back half that reach the front quarter, and where the winner was; and how close the
-  finish is. `--events tailwind` has a stand-in crowd call that event; `--catchup N` tries the
+  of the back half that reach the front quarter, and where the winner was; how close the
+  finish is; and suspense, dead air and calls a minute, as `npm run regatta` has them. `--events tailwind` has a stand-in crowd call that event; `--catchup N` tries the
   steady push for the back (and on `npm run race` too). `npm run race -- --shake all` races with
   the shake as it was before rule 31; the report's `nudges` are the shakes that sent a marble up
   and `shoves` the ones that did not. Writes
