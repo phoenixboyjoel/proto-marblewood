@@ -7,6 +7,7 @@ import { SEA_COURSES } from './sea-courses.ts';
 import type { Track } from './track.ts';
 import { TUNING } from './tuning.ts';
 import { newWorld, type Rapier } from './world.ts';
+import { seaWaves, waveFlow, waveHeight, type Wave } from './waves.ts';
 
 type World = InstanceType<Rapier['World']>;
 type RigidBody = ReturnType<World['createRigidBody']>;
@@ -55,6 +56,27 @@ export interface RegattaOptions {
   swings?: boolean;
   /** Measure how the boats bump and turn (`Feel`), for the report. Changes nothing in the race. */
   feel?: boolean;
+  /**
+   * Floating boats: bodies free to heave, pitch and roll on the water, driven by forces, as a
+   * marble is (docs/plan-physics-boats.md). Off, the boats are held flat and their velocity is set.
+   */
+  float?: boolean;
+  /** With floating boats, whether the sea's waves (`waves.ts`) lift and push them. On unless said. */
+  waves?: boolean;
+}
+
+/** Which way a body's bow points across the water, from +Z towards +X, however it is pitched and rolled. */
+function headingOf(q: { x: number; y: number; z: number; w: number }): number {
+  return Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y));
+}
+
+/** A vector of a body's own turned into the world's, by its rotation q. */
+function turn(q: { x: number; y: number; z: number; w: number }, x: number, y: number, z: number): [number, number, number] {
+  // v + 2w(u × v) + 2u × (u × v), u the vector part of q.
+  const cx = q.y * z - q.z * y;
+  const cy = q.z * x - q.x * z;
+  const cz = q.x * y - q.y * x;
+  return [x + 2 * (q.w * cx + q.y * cz - q.z * cy), y + 2 * (q.w * cy + q.z * cx - q.x * cz), z + 2 * (q.w * cz + q.x * cy - q.y * cx)];
 }
 
 /**
@@ -239,6 +261,23 @@ export class Regatta {
   /** Each whirlpool: when it formed, when the first boat went in, how many it has held, and when it let them go (-1 until then). */
   readonly whirls: { formed: number; first: number; taken: number; let: number }[] = [];
   tick = 0;
+  /** Whether the boats float (`float` in the options), and the waves that lift them, if any. */
+  readonly floating: boolean;
+  private readonly waves: Wave[];
+  /** For a floating boat, what its helm and sail ask this tick: the speed it wants through the water, the spin, the water's own velocity, and whether it is sailing at all. */
+  private readonly goal: Float64Array;
+  private readonly spinTo: Float64Array;
+  private readonly ux: Float64Array;
+  private readonly uz: Float64Array;
+  private readonly sailing: Uint8Array;
+  /** Times a floating boat went under and was lifted back: each is a fault. */
+  sunk = 0;
+  /**
+   * How floating boats ride, sampled: each sample's lean from upright and its height over the
+   * still water, and the boats that ever went past `flipAt` degrees over.
+   */
+  readonly ride = { lean: [] as number[], heave: [] as number[], flips: 0, righted: 0 };
+  private readonly flipped: Uint8Array;
 
   private readonly world: World;
   private readonly bodies: RigidBody[] = [];
@@ -254,6 +293,10 @@ export class Regatta {
   private readonly best: number[] = [];
   private readonly bestTick: number[] = [];
   private readonly ring: Float64Array;
+  /** Afloat, how many substeps each boat has been upside down. */
+  private readonly overTicks: Int32Array;
+  /** Afloat, how many boats each whirlpool holds this step. */
+  private readonly inPool: Int32Array;
   private readonly prevX: Float64Array;
   private readonly prevZ: Float64Array;
   private readonly rng: PRNG;
@@ -290,6 +333,14 @@ export class Regatta {
     this.sea = buildSea(options.sea ?? SEA_COURSES.lake);
     const data = this.sea.data;
     this.swinging = options.swings ?? true;
+    this.floating = options.float ?? false;
+    this.waves = this.floating && options.waves !== false ? seaWaves() : [];
+    this.goal = new Float64Array(this.count);
+    this.spinTo = new Float64Array(this.count);
+    this.ux = new Float64Array(this.count);
+    this.uz = new Float64Array(this.count);
+    this.sailing = new Uint8Array(this.count);
+    this.flipped = new Uint8Array(this.count);
     this.world = newWorld(R, TUNING.substeps);
     const origin = track.samples[0].pos;
     this.origin = [origin[0], origin[2]];
@@ -332,6 +383,8 @@ export class Regatta {
     this.jamFor = new Int32Array(this.count);
     this.held = new Int32Array(this.count).fill(-1);
     this.ring = new Float64Array(this.count);
+    this.inPool = new Int32Array(this.sea.whirlpools.length);
+    this.overTicks = new Int32Array(this.count);
     this.aground = new Int32Array(this.count);
     this.clearOf = new Int32Array(this.count);
     for (let k = 0; k < this.sea.whirlpools.length; k++) this.whirls.push({ formed: -1, first: -1, taken: 0, let: -1 });
@@ -352,8 +405,11 @@ export class Regatta {
       const inRow = Math.min(perRow, this.count - row * perRow);
       const x = origin[0] + (col - (inRow - 1) / 2) * TUNING.boatSpacing + (rng.next() - 0.5) * 0.1;
       const z = origin[2] + 14 - row * (2 * hz + 0.9);
+      const F = TUNING.float;
       const body = this.world.createRigidBody(
-        R.RigidBodyDesc.dynamic()
+        this.floating
+          ? R.RigidBodyDesc.dynamic().setTranslation(x, this.water, z).setCanSleep(false)
+          : R.RigidBodyDesc.dynamic()
           .setTranslation(x, this.water, z)
           .enabledTranslations(true, false, true)
           .enabledRotations(false, true, false)
@@ -368,7 +424,14 @@ export class Regatta {
               new Float32Array([-hx, -hy, -hz, hx, -hy, -hz, -hx, hy, -hz, hx, hy, -hz, -hx, -hy, hz * 0.3, hx, -hy, hz * 0.3, -hx, hy, hz * 0.3, hx, hy, hz * 0.3, 0, -hy, hz, 0, hy, hz]),
             )
           : null;
-      const hull = this.world.createCollider((pointed ?? R.ColliderDesc.cuboid(hx, hy, hz)).setDensity(2).setFriction(0.05).setRestitution(TUNING.boatBounce), body);
+      // Afloat, the hull's sides go up and down past what floats: a hull as deep as it is drawn, tipped
+      // by a pack, rode up onto the next one, and a whirlpool of 300 stacked them.
+      const shape = (pointed ?? R.ColliderDesc.cuboid(hx, this.floating ? F.sides : hy, hz)).setFriction(0.05).setRestitution(TUNING.boatBounce);
+      // Afloat: a mass of 1 with its weight low in the hull, as a box's inertia.
+      const hull = this.world.createCollider(
+        this.floating ? shape.setMassProperties(1, { x: 0, y: -F.ballast, z: 0 }, { x: (hy * hy + hz * hz) / 3, y: (hx * hx + hz * hz) / 3, z: (hx * hx + hy * hy) / 3 }, { x: 0, y: 0, z: 0, w: 1 }) : shape.setDensity(2),
+        body,
+      );
       if (options.feel) {
         hull.setActiveEvents(R.ActiveEvents.COLLISION_EVENTS);
         this.boatOf.set(hull.handle, i);
@@ -467,6 +530,11 @@ export class Regatta {
       }
       shadows(xs, zs, sailing, this.wind, this.breeze);
     }
+    this.sailing.fill(0);
+    if (this.floating) {
+      this.inPool.fill(0);
+      for (let i = 0; i < this.count; i++) if (this.finishedTick[i] < 0 && this.held[i] >= 0) this.inPool[this.held[i]]++;
+    }
     for (let i = 0; i < this.count; i++) {
       if (this.finishedTick[i] >= 0) continue;
       this.helm[i] = 0;
@@ -477,14 +545,12 @@ export class Regatta {
       if (this.aground[i] > 0) {
         // On the sand: it sits where it is until it floats off.
         this.aground[i]--;
-        this.bodies[i].setLinvel({ x: 0, y: 0, z: 0 }, true);
-        this.bodies[i].setAngvel({ x: 0, y: 0, z: 0 }, true);
+        this.hold(i, 0, 0, 0);
         continue;
       }
       if (this.weather.struck[i] > 0 || this.weather.seized(i)) {
         // Struck by lightning, or held by the kraken: it sits, sail and all, until it is let go.
-        this.bodies[i].setLinvel({ x: 0, y: 0, z: 0 }, true);
-        this.bodies[i].setAngvel({ x: 0, y: 0, z: 0 }, true);
+        this.hold(i, 0, 0, 0);
         continue;
       }
       if (this.weather.over[i] > 0) {
@@ -499,8 +565,7 @@ export class Regatta {
         cx += dx + this.weather.push[i * 2] + Math.sin(this.wind) * drift;
         cz += dz + this.weather.push[i * 2 + 1] + Math.cos(this.wind) * drift;
         const k = Math.min(1, TUNING.weather.capsizeDrag * dt);
-        body.setLinvel({ x: v.x + (cx - v.x) * k, y: 0, z: v.z + (cz - v.z) * k }, true);
-        body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+        this.hold(i, v.x + (cx - v.x) * k, v.z + (cz - v.z) * k, 0);
         this.spin[i] = 0;
         this.slow[i] = 0;
         continue;
@@ -508,7 +573,7 @@ export class Regatta {
       const body = this.bodies[i];
       const t = body.translation();
       const q = body.rotation();
-      const heading = 2 * Math.atan2(q.y, q.w);
+      const heading = this.floating ? headingOf(q) : 2 * Math.atan2(q.y, q.w);
       // In the hurricane the wind blows round its middle, so each boat has its own.
       const wind = this.weather.event ? (this.weather.windDir(this.tick, t.x, t.z) ?? this.wind) : this.wind;
       const mk = this.sea.marks[this.mark[i]];
@@ -586,8 +651,10 @@ export class Regatta {
         cz += Math.cos(leg) * this.weather.carry[i];
       }
       // The boat's way through the water: what the sail and keel act on. The current carries it besides.
-      const wx = v.x - cx;
-      const wz = v.z - cz;
+      // Afloat, a wave's water moves too, back and forth under the boat, and the boat with it.
+      const [sx, sz] = this.floating && this.waves.length > 0 ? waveFlow(this.waves, t.x, t.z, this.tick / TUNING.simHz) : [0, 0];
+      const wx = v.x - cx - sx;
+      const wz = v.z - cz - sz;
       // Stopped is making no way forward through the water, whatever is carrying the boat: one
       // bow to bow with another on the next leg was pushed back down the lake at two units a
       // second for twenty seconds, and by its speed alone it was never stopped.
@@ -611,9 +678,17 @@ export class Regatta {
       const turn = Math.max(-TUNING.boatTurn, Math.min(TUNING.boatTurn, wrap(want - heading) * 4));
       // The helm turns the boat, and a bump's spin goes on turning it a little longer: set to the
       // helm's alone, every boat that was hit went on as if nothing had touched it.
-      this.spin[i] *= Math.exp(-dt / TUNING.boatKnockKeep);
-      body.setAngvel({ x: 0, y: turn + this.spin[i], z: 0 }, true);
       this.helm[i] = turn;
+      if (this.floating) {
+        // Afloat, the helm and the sail are forces, put on in each substep (`float`); a bump's
+        // spin is the body's own, and the helm turns it back.
+        this.spinTo[i] = turn;
+        this.ux[i] = cx;
+        this.uz[i] = cz;
+      } else {
+        this.spin[i] *= Math.exp(-dt / TUNING.boatKnockKeep);
+        body.setAngvel({ x: 0, y: turn + this.spin[i], z: 0 }, true);
+      }
       // The sail drives the boat along its own length; the keel stops it sliding sideways.
       const fx = Math.sin(heading);
       const fz = Math.cos(heading);
@@ -625,12 +700,18 @@ export class Regatta {
       const shallow = this.sea.reefs.length > 0 && onReef(this.sea, t.x - ox, t.z - oz);
       if (shallow) this.reefTicks++;
       const target = TUNING.boatSpeed * this.trim[i] * pull(wrap(heading - wind)) * blow * weather * this.weather.drive(i) * (shallow ? TUNING.reefDrag : 1);
+      if (this.floating) {
+        this.goal[i] = target;
+        this.sailing[i] = 1;
+        continue;
+      }
       const push = Math.max(-TUNING.boatAccel * dt, Math.min(TUNING.boatAccel * dt, target - along));
       const slip = -across * Math.min(1, TUNING.boatKeel * dt);
       body.setLinvel({ x: wx + fx * push + fz * slip + cx, y: 0, z: wz + fz * push - fx * slip + cz }, true);
     }
     this.before();
     for (let k = 0; k < TUNING.substeps; k++) {
+      if (this.floating) this.float(k);
       if (this.events) {
         this.world.step(this.events);
         this.contacts();
@@ -640,7 +721,7 @@ export class Regatta {
     // What turned each boat beyond its helm and the spin it carried, in the step: a bump's. A
     // share of it is kept for the next step. A hull is light and narrow, and all of it turned a
     // boat a touch had barely moved by a fifth of a turn.
-    for (let i = 0; i < this.count; i++) {
+    for (let i = 0; i < this.count && !this.floating; i++) {
       if (this.finishedTick[i] >= 0) continue;
       const body = this.bodies[i];
       const v = body.linvel();
@@ -675,6 +756,7 @@ export class Regatta {
     }
     this.letGo();
     this.read();
+    if (this.floating) this.rideNow();
     if (data.carry) this.carry();
   }
 
@@ -822,11 +904,13 @@ export class Regatta {
     // Round one way (with the draw outside it), and back to its own ring if knocked off it.
     const tx = rz / d;
     const tz = -rx / d;
-    const back = (this.ring[i] - d) * 2;
-    body.setLinvel({ x: tx * TUNING.whirlSpin + (rx / d) * back, y: 0, z: tz * TUNING.whirlSpin + (rz / d) * back }, true);
+    // Afloat, the rings spread as the pool fills: 250 hulls cover more water than a pool of 5
+    // has, and squeezed into it they stacked on each other and went over. Held flat they overlap.
+    const fit = this.floating ? Math.sqrt((this.inPool[this.held[i]] * 4 * TUNING.boatHalf[0] * TUNING.boatHalf[2]) / (Math.PI * TUNING.float.packing)) : 0;
+    const back = (this.ring[i] * Math.max(1, fit / (0.85 * w.radius)) - d) * 2;
     const q = body.rotation();
-    const heading = 2 * Math.atan2(q.y, q.w);
-    body.setAngvel({ x: 0, y: Math.max(-TUNING.boatTurn, Math.min(TUNING.boatTurn, wrap(Math.atan2(tx, tz) - heading) * 4)), z: 0 }, true);
+    const heading = this.floating ? headingOf(q) : 2 * Math.atan2(q.y, q.w);
+    this.hold(i, tx * TUNING.whirlSpin + (rx / d) * back, tz * TUNING.whirlSpin + (rz / d) * back, Math.max(-TUNING.boatTurn, Math.min(TUNING.boatTurn, wrap(Math.atan2(tx, tz) - heading) * 4)));
   }
 
   /** A whirlpool lets all its boats go at once when it holds its share of those racing, or has held them long enough. */
@@ -867,7 +951,7 @@ export class Regatta {
         const ax = aim[0] + this.origin[0] - t.x;
         const az = aim[1] + this.origin[1] - t.z;
         const d = Math.max(1e-3, Math.hypot(ax, az));
-        this.bodies[i].setLinvel({ x: (ax / d) * TUNING.whirlThrow, y: 0, z: (az / d) * TUNING.whirlThrow }, true);
+        this.hold(i, (ax / d) * TUNING.whirlThrow, (az / d) * TUNING.whirlThrow, this.bodies[i].angvel().y);
       }
     }
   }
@@ -1039,6 +1123,159 @@ export class Regatta {
 
   free(): void {
     this.world.free();
+  }
+
+  /**
+   * Set a boat's way across the water and its turn, as the states that carry a boat do (a
+   * whirlpool, a sandbar, a strike, a capsize). Held flat, that is its whole motion; afloat, it
+   * keeps its heave, pitch and roll, which are the water's.
+   */
+  private hold(i: number, vx: number, vz: number, spin: number): void {
+    const body = this.bodies[i];
+    if (!this.floating) {
+      body.setLinvel({ x: vx, y: 0, z: vz }, true);
+      body.setAngvel({ x: 0, y: spin, z: 0 }, true);
+      return;
+    }
+    const v = body.linvel();
+    const w = body.angvel();
+    body.setLinvel({ x: vx, y: v.y, z: vz }, true);
+    body.setAngvel({ x: w.x, y: spin, z: w.z }, true);
+  }
+
+  /**
+   * The forces on each floating boat for substep k: the water holding it up at the points under
+   * its hull, damped; its rocking damped; and, while it sails, the sail driving it at its mast
+   * towards the speed it wants through the water, the keel holding it from sliding sideways
+   * under it, and the helm turning it. Gravity is the world's.
+   */
+  private float(k: number): void {
+    const F = TUNING.float;
+    const [hx, hy] = TUNING.boatHalf;
+    const g = Math.abs(TUNING.gravity);
+    const time = (this.tick + k / TUNING.substeps) / TUNING.simHz;
+    // A point at half the hull's depth under the water carries a quarter of the weight.
+    const lift = g / (F.points.length * hy);
+    const damp = (F.heave * 2 * Math.sqrt(g / hy)) / F.points.length;
+    const roll = (hy * hy + 0.5 * 0.5) / 3;
+    const yaw = (hx * hx + 0.5 * 0.5) / 3;
+    for (let i = 0; i < this.count; i++) {
+      if (this.finishedTick[i] >= 0) continue;
+      const body = this.bodies[i];
+      body.resetForces(false);
+      body.resetTorques(false);
+      const t = body.translation();
+      if (t.y < this.water - F.sunk) {
+        body.setTranslation({ x: t.x, y: this.water, z: t.z }, true);
+        body.setRotation({ x: 0, y: Math.sin(headingOf(body.rotation()) / 2), z: 0, w: Math.cos(headingOf(body.rotation()) / 2) }, true);
+        body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+        this.sunk++;
+        continue;
+      }
+      const q = body.rotation();
+      const v = body.linvel();
+      const w = body.angvel();
+      // Every force is summed here and given to the body once, as a force at its centre of mass
+      // and a torque about it: a call into the physics costs more than the arithmetic.
+      const [cx, cy, cz] = turn(q, 0, -F.ballast, 0);
+      const mx = t.x + cx;
+      const my = t.y + cy;
+      const mz = t.z + cz;
+      let sumX = 0;
+      let sumY = 0;
+      let sumZ = 0;
+      let tqX = 0;
+      let tqY = 0;
+      let tqZ = 0;
+      const push = (x: number, y: number, z: number, ax: number, ay: number, az: number): void => {
+        const rx = x - mx;
+        const ry = y - my;
+        const rz = z - mz;
+        sumX += ax;
+        sumY += ay;
+        sumZ += az;
+        tqX += ry * az - rz * ay;
+        tqY += rz * ax - rx * az;
+        tqZ += rx * ay - ry * ax;
+      };
+      for (const [px, pz] of F.points) {
+        const [ox, oy, oz] = turn(q, px, -hy, pz);
+        const x = t.x + ox;
+        const y = t.y + oy;
+        const z = t.z + oz;
+        const depth = this.water + (this.waves.length > 0 ? waveHeight(this.waves, x, z, time) : 0) - y;
+        if (depth <= 0) continue;
+        // The point's own upward speed: the body's, and its turning about the centre of mass.
+        const vy = v.y + (w.z * (x - mx) - w.x * (z - mz));
+        push(x, y, z, 0, lift * Math.min(depth, F.deepest * hy) - damp * vy, 0);
+      }
+      // Rocking dies away; the turn about the upright is the helm's. And the keel rights the boat:
+      // a box floats as well upside down, and every boat game that floats its boats has one.
+      // Its pull is the sine of the lean, which is nothing upside down: past a quarter turn it
+      // pulls in full, about the boat's own length, or a boat on its back stayed there 28 s.
+      const [upx, upy, upz] = turn(q, 0, 1, 0);
+      let [ax, az] = [-upz, upx];
+      if (upy < 0) {
+        const [lx, , lz] = turn(q, 0, 0, 1);
+        const side = ax * lx + az * lz >= 0 ? 1 : -1;
+        [ax, az] = [lx * side, lz * side];
+      }
+      tqX += -F.roll * roll * w.x + F.right * roll * ax;
+      tqZ += -F.pitch * roll * w.z + F.right * roll * az;
+      // And a boat held over by others is righted where it is, as boat games do.
+      this.overTicks[i] = upy < 0 ? this.overTicks[i] + 1 : 0;
+      if (this.overTicks[i] > F.overSeconds * TUNING.simHz * TUNING.substeps) {
+        const h = headingOf(q);
+        body.setRotation({ x: 0, y: Math.sin(h / 2), z: 0, w: Math.cos(h / 2) }, true);
+        body.setAngvel({ x: 0, y: w.y, z: 0 }, true);
+        this.overTicks[i] = 0;
+        this.ride.righted++;
+        continue;
+      }
+      if (this.sailing[i]) {
+        const heading = headingOf(q);
+        const fx = Math.sin(heading);
+        const fz = Math.cos(heading);
+        let ux = this.ux[i];
+        let uz = this.uz[i];
+        if (this.waves.length > 0) {
+          const [wx, wz] = waveFlow(this.waves, t.x, t.z, time);
+          ux += wx;
+          uz += wz;
+        }
+        const wx = v.x - ux;
+        const wz = v.z - uz;
+        const along = wx * fx + wz * fz;
+        const across = wx * fz - wz * fx;
+        const drive = Math.max(-TUNING.boatAccel, Math.min(TUNING.boatAccel, (this.goal[i] - along) * TUNING.simHz));
+        const [sx, sy, sz] = turn(q, 0, F.sail, 0);
+        push(t.x + sx, t.y + sy, t.z + sz, fx * drive, 0, fz * drive);
+        const grip = -across * TUNING.boatKeel;
+        const [kx, ky, kz] = turn(q, 0, -F.keel, 0);
+        push(t.x + kx, t.y + ky, t.z + kz, fz * grip, 0, -fx * grip);
+        tqY += yaw * Math.max(-F.rudderMost, Math.min(F.rudderMost, (this.spinTo[i] - w.y) * F.rudder));
+      }
+      body.addForce({ x: sumX, y: sumY, z: sumZ }, false);
+      body.addTorque({ x: tqX, y: tqY, z: tqZ }, false);
+    }
+  }
+
+  /** Sample how the floating boats ride (`ride`). */
+  private rideNow(): void {
+    for (let i = 0; i < this.count; i++) {
+      if (this.finishedTick[i] >= 0) continue;
+      const q = this.bodies[i].rotation();
+      // The boat's own up, against the world's: 1 - 2(x² + z²) is its y.
+      const lean = (Math.acos(Math.max(-1, Math.min(1, 1 - 2 * (q.x * q.x + q.z * q.z)))) * 180) / Math.PI;
+      if (lean > TUNING.float.flipAt && !this.flipped[i]) {
+        this.flipped[i] = 1;
+        this.ride.flips++;
+      }
+      if ((this.tick + i) % TUNING.feelEvery !== 0 || this.ride.lean.length >= TUNING.feelSamples * 4) continue;
+      this.ride.lean.push(lean);
+      this.ride.heave.push(this.bodies[i].translation().y - this.water);
+    }
   }
 
   private read(): void {

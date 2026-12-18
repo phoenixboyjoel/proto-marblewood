@@ -35,6 +35,22 @@ export function seaWaves(): Wave[] {
  * at x, z. A Gerstner wave moves points sideways as well, by a fraction of a wave's height, which
  * does not show under a boat.
  */
+/**
+ * How fast the water at the surface over x, z is moving across at time t, x and z: forward under
+ * a crest and back in a trough, as the water in a wave goes round. A floating boat's hull is
+ * dragged by it (`float` in `regatta.ts`).
+ */
+export function waveFlow(waves: readonly Wave[], x: number, z: number, t: number): [number, number] {
+  let vx = 0;
+  let vz = 0;
+  for (const v of waves) {
+    const s = v.a * v.w * Math.sin(v.k * (v.dx * x + v.dz * z) - v.w * t);
+    vx += s * v.dx;
+    vz += s * v.dz;
+  }
+  return [vx, vz];
+}
+
 export function waveHeight(waves: readonly Wave[], x: number, z: number, t: number): number {
   let y = 0;
   for (const v of waves) y += v.a * Math.sin(v.k * (v.dx * x + v.dz * z) - v.w * t);

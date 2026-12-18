@@ -294,6 +294,46 @@ export const TUNING = {
    */
   raftCatchUp: 0.75,
   /**
+   * Floating boats (`float` in regatta.ts, docs/plan-physics-boats.md): each boat is a body free to
+   * heave, pitch and roll, held up by the water at `points` under its hull. A point carries a
+   * quarter of the boat's weight when it is `hy` under the surface (half the hull's depth) and
+   * more as it goes deeper, up to `deepest` times that; its vertical speed is damped by `heave`
+   * (a share of critical damping). The weight sits `ballast` under the hull's middle. The sail
+   * pushes at `sail` over the middle and the keel holds at `keel` under it, so a boat heels as it
+   * drives. The helm turns the boat by turning its spin towards what it asks at `rudder` a second,
+   * never by more than `rudderMost` radians a second each second. `roll` and `pitch` damp the
+   * boat's rocking a second. Mass is 1: every force here is per unit of mass.
+   */
+  float: {
+    points: [
+      [0.17, 0.4],
+      [-0.17, 0.4],
+      [0.17, -0.4],
+      [-0.17, -0.4],
+    ] as [number, number][],
+    deepest: 3,
+    heave: 0.5,
+    ballast: 0.08,
+    sail: 0.3,
+    keel: 0.12,
+    /** Half the height of the hull's sides as they collide: taller than the hull that floats (`boatHalf`). */
+    sides: 0.35,
+    /** The share of a whirlpool's water its boats can cover: the rings widen past the pool when there are more. */
+    packing: 0.5,
+    rudder: 30,
+    rudderMost: 120,
+    roll: 1.5,
+    pitch: 1.5,
+    /** The keel's righting, beyond what the ballast gives: radians a second each second at a boat on its side. */
+    right: 30,
+    /** A boat upside down this many seconds is righted where it is (`ride.righted`). */
+    overSeconds: 2,
+    /** A boat more than this far under the still water is lifted back to it: a fault, counted. */
+    sunk: 1.5,
+    /** A boat leaning further than this from upright, in degrees, has flipped, for the report. */
+    flipAt: 90,
+  },
+  /**
    * Regatta (src/core/regatta.ts). The lake: half its width, its length, the depth of its water.
    * A boat: half-size of the hull across, up and along; its speed with the wind across it, how
    * fast it gathers and loses way, how hard the keel stops it sliding sideways, how fast it

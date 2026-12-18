@@ -75,6 +75,9 @@ if (eventName && !isSeaEvent(eventName)) throw new Error(`no sea event ${eventNa
 const eventAt = Number(arg('at', '0.33'));
 const crowd = process.argv.includes('--events');
 const measureFeel = process.argv.includes('--feel');
+/** Floating boats (`float` in regatta.ts), and with `--flat` on the still water. */
+const floating = process.argv.includes('--float');
+const flatWater = process.argv.includes('--flat');
 if (!SEA_NAMES.includes(seaName as SeaCourseName)) throw new Error(`no sea course ${seaName}: ${SEA_NAMES.join(', ')}`);
 const sea = SEA_COURSES[seaName as SeaCourseName];
 const HZ = TUNING.simHz;
@@ -136,7 +139,7 @@ console.log(`regatta on ${seaName}: ${boats} boats, ${hull} hulls, lake ${2 * se
  * along the course each boat was each second.
  */
 function without(run: number): { order: number[]; made: Float64Array[]; at: number[] } {
-  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea });
+  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea, float: floating, waves: !flatWater });
   const made: Float64Array[] = [];
   let at: number[] = [];
   for (let t = 0; t < cap * HZ && race.finishOrder.length < boats; t++) {
@@ -160,7 +163,7 @@ const at = (xs: number[], p: number): number | null => {
 const or = (n: number | null, f: (n: number) => number): number | null => (n === null ? null : f(n));
 for (let run = 0; run < seeds; run++) {
   const plain = eventName ? without(run) : null;
-  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea, feel: measureFeel });
+  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea, feel: measureFeel, float: floating, waves: !flatWater });
   const bots = crowd ? new EventBots(race, `regatta-${run}`, WEATHER_EVENTS) : null;
   /** The order when the event was called, or null until it is, and how far behind it each boat is after it. */
   let calledOrder: number[] | null = null;
@@ -332,6 +335,8 @@ for (let run = 0; run < seeds; run++) {
       gain99: or(at(feel.gain, 0.99), r1),
       radius10: or(at(feel.radius, 0.1), r2),
       radius: or(at(feel.radius, 0.5), r2),
+      // Afloat: how far the boats lean (median and the worst hundredth, degrees), how far they heave, and how many flipped or sank.
+      ...(floating ? { lean: or(at(race.ride.lean, 0.5), r1), lean99: or(at(race.ride.lean, 0.99), r1), heave99: or(at(race.ride.heave.map(Math.abs), 0.99), r2), flips: race.ride.flips, righted: race.ride.righted, sunk: race.sunk } : {}),
     });
   }
   race.free();
@@ -339,6 +344,6 @@ for (let run = 0; run < seeds; run++) {
 console.table(rows);
 if (feels.length > 0) console.table(feels);
 writeFileSync(
-  new URL(`../docs/spikes/regatta-latest${seaName === 'lake' ? '' : `-${seaName}`}${boats === 200 && hull === 'box' && !calm ? '' : `-${boats}`}${eventName ? `-${eventName}` : crowd ? '-events' : ''}${measureFeel ? '-feel' : ''}.json`, import.meta.url),
+  new URL(`../docs/spikes/regatta-latest${seaName === 'lake' ? '' : `-${seaName}`}${boats === 200 && hull === 'box' && !calm ? '' : `-${boats}`}${eventName ? `-${eventName}` : crowd ? '-events' : ''}${measureFeel ? '-feel' : ''}${floating ? '-float' : ''}.json`, import.meta.url),
   JSON.stringify({ when: new Date().toISOString(), sea: seaName, boats, hull, calm, event: eventName || (crowd ? 'crowd' : ''), rows, ...(feels.length > 0 ? { feel: feels } : {}) }, null, 2),
 );
