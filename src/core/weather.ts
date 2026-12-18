@@ -3,7 +3,7 @@ import { PRNG } from './rng.ts';
 import { TUNING } from './tuning.ts';
 
 /** The crowd's events at sea. A marble race offers none of them, and a regatta none but these. */
-export const SEA_EVENTS = ['storm', 'fog', 'calm', 'cannons'] as const;
+export const SEA_EVENTS = ['storm', 'fog', 'calm', 'cannons', 'wave'] as const;
 export type SeaEventName = (typeof SEA_EVENTS)[number];
 export const isSeaEvent = (name: string): name is SeaEventName => (SEA_EVENTS as readonly string[]).includes(name);
 
@@ -36,6 +36,13 @@ export interface Sky {
   shots: number[];
   /** Where the cannons stand on the shore, x and z each, while they are called. */
   cannons: number[];
+  /** The big wave's crest: its middle, the way it runs (radians from +Z towards +X), and 0 while announced, 1 while it acts. */
+  wave: [number, number, number, number] | null;
+}
+
+/** A place on the course, by how far along it is: where it is and which way the course runs there. */
+export interface Along extends Spot {
+  dir: number;
 }
 
 /**
@@ -58,6 +65,9 @@ export interface Sky {
  * - `cannons`: shots from the shore at the thickest knot of the leaders, each marked where
  *   it will land; boats there are pushed aside and their sails lose their drive for a moment.
  *   Pushed alone, those ahead of a splash were pushed on: the front gained by it.
+ * - `wave`: the one event for the back. A crest runs along the course from behind the last boat,
+ *   faster than a boat sails, and carries on those it reaches until it breaks on the front quarter.
+ *   It closes the field up and reorders nothing by itself (rule 26): what mixes is what comes after.
  *
  * The Regatta asks it for the wind at a place, a boat's steering error, a push, and whether a
  * boat is struck. It keeps the event on the signboard as `Race` does for a marble race.
@@ -75,6 +85,9 @@ export class Weather {
   private readonly strikes: Fall[] = [];
   private readonly shots: Fall[] = [];
   private cannonsAt: Spot[] = [];
+  /** How far along the course the wave's crest is, or -1 when there is none. */
+  private crest = -1;
+  private crestAt: Along | null = null;
   /** Each boat's wandering aim, its phase and how fast it turns, for fog and the storm. */
   private readonly wander: Float64Array;
   private readonly wanderRate: Float64Array;
@@ -83,7 +96,10 @@ export class Weather {
   /** Ticks each boat still sits stalled by lightning, and ticks its sail has no drive after a shot. */
   readonly struck: Int32Array;
   private readonly rocked: Int32Array;
-  /** What it has done, for the report: boats struck, boats pushed. */
+  /** How fast the wave carries each boat on along its leg this tick, 0 for most. */
+  readonly carry: Float64Array;
+  /** What it has done, for the report: boats struck, boats pushed, and boat-ticks carried by the wave. */
+  boatsCarried = 0;
   strikesLanded = 0;
   boatsStruck = 0;
   boatsPushed = 0;
@@ -103,6 +119,7 @@ export class Weather {
     this.push = new Float64Array(count * 2);
     this.struck = new Int32Array(count);
     this.rocked = new Int32Array(count);
+    this.carry = new Float64Array(count);
   }
 
   private running(name: SeaEventName, tick: number): boolean {
@@ -118,15 +135,17 @@ export class Weather {
    * Call it: up on the signboard now, acting after the announcement, at the place `ahead` says
    * the leaders will be by then.
    */
-  call(name: EventName, tick: number, racing: boolean, ahead: (seconds: number) => Spot): boolean {
+  call(name: EventName, tick: number, racing: boolean, ahead: (seconds: number) => Spot, last = 0): boolean {
     if (!isSeaEvent(name) || !this.canCall(name, tick, racing)) return false;
     const starts = tick + ticks(TUNING.eventAnnounceSeconds);
-    const seconds = name === 'storm' ? W.stormSeconds : name === 'fog' ? W.fogSeconds : name === 'calm' ? W.calmSeconds : W.cannonSeconds;
+    const seconds = name === 'storm' ? W.stormSeconds : name === 'fog' ? W.fogSeconds : name === 'calm' ? W.calmSeconds : name === 'wave' ? W.waveSeconds : W.cannonSeconds;
     this.event = { name, called: tick, starts, ends: starts + ticks(seconds) };
     this.eventLog.push(this.event);
     if (name === 'storm') this.storm = { ...ahead(TUNING.eventAnnounceSeconds + W.stormLead), radius: W.stormRadius };
     if (name === 'calm') this.calm = { ...ahead(TUNING.eventAnnounceSeconds + W.calmLead), radius: W.calmRadius };
     if (name === 'fog') this.fog = { ...ahead(TUNING.eventAnnounceSeconds + W.fogLead), radius: W.fogRadius };
+    // The wave rises behind the last boat; it is drawn there through the announcement, and starts to run when it acts.
+    if (name === 'wave') this.crest = Math.max(0, last - W.waveBehind);
     if (name === 'cannons') {
       // Beside where the leaders will be, one battery each side of the lake, afloat at the water's
       // edge: the shore beyond the wall stands too high and too far for a camera on the fleet.
@@ -143,8 +162,9 @@ export class Weather {
    * Once a tick, before the boats sail. `where` gives each boat's place, `racing` whether it is
    * still racing, `front` the racing boats best first, and `windDir` the wind's direction.
    */
-  step(tick: number, where: (i: number) => Spot, racing: (i: number) => boolean, front: number[], windDir: number, ahead: (seconds: number) => Spot): void {
+  step(tick: number, where: (i: number) => Spot, racing: (i: number) => boolean, front: number[], windDir: number, ahead: (seconds: number) => Spot, made: (i: number) => number = () => 0, along: (made: number) => Along = () => ({ x: 0, z: 0, dir: 0 })): void {
     const dt = 1 / TUNING.simHz;
+    this.carry.fill(0);
     for (let i = 0; i < this.count; i++) {
       this.wander[i] += this.wanderRate[i] * dt * (this.running('storm', tick) ? W.stormWanderRate : W.fogWanderRate);
       const k = Math.exp(-dt / W.blastSeconds);
@@ -216,6 +236,22 @@ export class Weather {
         this.boatsPushed++;
       }
     }
+    if (this.crest >= 0) {
+      if (this.running('wave', tick)) {
+        this.crest += W.waveSpeed * dt;
+        // It breaks on the front quarter: it carries the back up to the pack, not the leaders away.
+        const breaks = front.length > 0 ? made(front[Math.min(front.length - 1, Math.floor(front.length * W.waveBreak))]) : 0;
+        for (const i of front) {
+          const m = made(i);
+          if (m <= this.crest && m > this.crest - W.waveWidth) {
+            this.carry[i] = W.waveCarry;
+            this.boatsCarried++;
+          }
+        }
+        if (this.crest >= breaks && front.length > 0) e.ends = Math.min(e.ends, tick + 1);
+      }
+      this.crestAt = along(this.crest);
+    }
     const keep = (falls: Fall[]): void => {
       for (let k = falls.length - 1; k >= 0; k--) if (tick > falls[k].lands + ticks(W.fallShowSeconds)) falls.splice(k, 1);
     };
@@ -227,6 +263,8 @@ export class Weather {
       this.calm = null;
       this.fog = null;
       this.cannonsAt = [];
+      this.crest = -1;
+      this.crestAt = null;
       this.allowedFrom = tick + ticks(TUNING.eventCooldownSeconds);
     }
   }
@@ -299,6 +337,7 @@ export class Weather {
       strikes: falls(this.strikes),
       shots: falls(this.shots),
       cannons: this.cannonsAt.flatMap((c) => [c.x, c.z]),
+      wave: this.crestAt ? [this.crestAt.x, this.crestAt.z, this.crestAt.dir, acting('wave')] : null,
     };
   }
 }

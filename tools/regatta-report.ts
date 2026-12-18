@@ -318,6 +318,7 @@ for (let run = 0; run < seeds; run++) {
     events: race.weather.eventLog.map((e) => e.name).join(' '),
     struck: race.weather.boatsStruck,
     pushed: race.weather.boatsPushed,
+    surfed: r2(race.weather.boatsCarried / HZ),
     ...(costs ?? {}),
     // How much of the order when the event was called the finish keeps, with it and without: less is mixed.
     ...(plain && calledOrder ? { kept: r2(rankCorrelation(calledOrder, order)), keptPlain: r2(rankCorrelation(plain.at, plain.order)) } : {}),

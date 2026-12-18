@@ -390,7 +390,7 @@ export class Regatta {
     this.gusts?.drift(this.wind);
     if (this.weather.event) {
       const front = this.standings().filter((i) => this.finishedTick[i] < 0);
-      this.weather.step(this.tick, (i) => ({ x: this.poses[i * 7], z: this.poses[i * 7 + 2] }), (i) => this.finishedTick[i] < 0, front, this.wind, (seconds) => this.ahead(seconds));
+      this.weather.step(this.tick, (i) => ({ x: this.poses[i * 7], z: this.poses[i * 7 + 2] }), (i) => this.finishedTick[i] < 0, front, this.wind, (seconds) => this.ahead(seconds), (i) => this.made(i), (made) => this.along(made));
     } else this.weather.step(this.tick, () => ({ x: 0, z: 0 }), () => false, [], this.wind, () => ({ x: 0, z: 0 }));
     if (data.shadow) {
       const xs = new Float64Array(this.count);
@@ -466,6 +466,12 @@ export class Regatta {
       const [dx, dz] = this.draw(t.x - ox, t.z - oz, this.mark[i]);
       cx += dx + this.weather.push[i * 2];
       cz += dz + this.weather.push[i * 2 + 1];
+      if (this.weather.carry[i] > 0) {
+        // On the wave's crest: carried on along its leg, as a current would carry it.
+        const leg = this.legWay(this.mark[i]);
+        cx += Math.sin(leg) * this.weather.carry[i];
+        cz += Math.cos(leg) * this.weather.carry[i];
+      }
       // The boat's way through the water: what the sail and keel act on. The current carries it besides.
       const wx = v.x - cx;
       const wz = v.z - cz;
@@ -700,7 +706,30 @@ export class Regatta {
    * a mark was laid behind them.
    */
   callEvent(name: EventName): boolean {
-    return this.weather.call(name, this.tick, this.finishOrder.length === 0, (seconds) => this.ahead(seconds));
+    const racing = this.standings().filter((i) => this.finishedTick[i] < 0);
+    const last = racing.length > 0 ? this.made(racing[racing.length - 1]) : 0;
+    return this.weather.call(name, this.tick, this.finishOrder.length === 0, (seconds) => this.ahead(seconds), last);
+  }
+
+  /** Which way leg m runs, from where it starts to its mark's middle, in radians from +Z towards +X. */
+  private legWay(m: number): number {
+    if (m >= this.sea.marks.length) return 0;
+    const [fx, fz] = this.legFrom[m];
+    const mk = this.sea.marks[m];
+    const to = this.middle(mk.a, mk.b);
+    return Math.atan2(to[0] - fx, to[1] - fz);
+  }
+
+  /** The place `made` along the course, by the straight lines through the marks, in world terms, and which way the course runs there. */
+  private along(made: number): { x: number; z: number; dir: number } {
+    let m = 0;
+    while (m + 1 < this.legAt.length && this.legAt[m + 1] <= made) m++;
+    const [fx, fz] = this.legFrom[m];
+    const mk = this.sea.marks[m];
+    const to = this.middle(mk.a, mk.b);
+    const length = Math.max(1e-6, Math.hypot(to[0] - fx, to[1] - fz));
+    const k = Math.max(0, Math.min(1, (made - this.legAt[m]) / length));
+    return { x: this.origin[0] + fx + (to[0] - fx) * k, z: this.origin[1] + fz + (to[1] - fz) * k, dir: Math.atan2(to[0] - fx, to[1] - fz) };
   }
 
   /** Where the leaders will be in `seconds`, along the course: see `callEvent`. */

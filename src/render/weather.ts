@@ -46,6 +46,53 @@ function softDisc(colour: THREE.Color, edge: number, cloud: number): THREE.Shade
 }
 
 /**
+ * The big wave's crest: a hump of water across the course, its face to the way it runs, white
+ * along the top where it breaks. `length` across, `depth` front to back. Unlit (rule 27).
+ */
+function crest(): THREE.Mesh {
+  const geometry = new THREE.PlaneGeometry(1, 1, 48, 12);
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: { strength: { value: 0 }, time: { value: 0 }, high: { value: 0 } },
+    vertexShader: /* glsl */ `
+      uniform float time;
+      uniform float high;
+      varying vec2 vAt;
+      void main() {
+        vAt = position.xy + 0.5;
+        // Across: full in the middle and down to nothing at the ends. Along: a steep face ahead, a long back.
+        float across = sin(vAt.x * 3.14159);
+        float along = vAt.y < 0.7 ? smoothstep(0.0, 0.7, vAt.y) : 1.0 - smoothstep(0.7, 1.0, vAt.y);
+        float ripple = 0.08 * sin(vAt.x * 25.0 + time * 3.0);
+        vec3 p = vec3(position.x, position.y, (along * (1.0 + ripple)) * high * across);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float strength;
+      uniform float time;
+      varying vec2 vAt;
+      void main() {
+        float across = sin(vAt.x * 3.14159);
+        float along = vAt.y < 0.7 ? smoothstep(0.0, 0.7, vAt.y) : 1.0 - smoothstep(0.7, 1.0, vAt.y);
+        float foam = smoothstep(0.55, 0.72, vAt.y) * (1.0 - smoothstep(0.78, 0.92, vAt.y));
+        foam *= 0.7 + 0.3 * sin(vAt.x * 40.0 - time * 6.0);
+        vec3 water = mix(vec3(0.16, 0.48, 0.62), vec3(0.55, 0.82, 0.88), along);
+        vec3 colour = mix(water, vec3(1.0), clamp(foam, 0.0, 1.0));
+        float a = strength * across * max(along * 0.9, foam);
+        if (a < 0.01) discard;
+        gl_FragColor = vec4(colour, clamp(a, 0.0, 1.0));
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.renderOrder = 2;
+  mesh.visible = false;
+  return mesh;
+}
+
+/**
  * The crowd's weather at sea, drawn from what the simulation says (`Weather.sky`) and simulating
  * nothing: the storm's shadow on the water, its rain and its lightning, each strike marked where
  * it will land a moment first; the calm, glassy water; the fog bank, layers of mist; the cannons
@@ -67,6 +114,7 @@ export class SeaWeather {
   private readonly balls: THREE.Mesh[] = [];
   private readonly splashes: THREE.Mesh[] = [];
   private readonly guns: THREE.Group[] = [];
+  private readonly wave: THREE.Mesh;
   private sky: Sky | null = null;
   private time = 0;
   private readonly dummy = new THREE.Object3D();
@@ -116,6 +164,8 @@ export class SeaWeather {
     this.bolt.visible = false;
     this.group.add(this.bolt);
     this.flash = flat(1.6, new THREE.MeshBasicMaterial({ color: 0xfff6c8, transparent: true, depthWrite: false }), 0.15);
+    this.wave = crest();
+    this.group.add(this.wave);
   }
 
   setSky(sky: Sky | undefined): void {
@@ -216,6 +266,21 @@ export class SeaWeather {
       m.uniforms.time.value = this.time;
     };
     set(this.storm, sky?.storm ?? null, 0.5, 0.22);
+    // The wave: rising behind the last boat while it is announced, running along the course once it acts.
+    const wave = sky?.wave ?? null;
+    this.wave.visible = wave !== null;
+    if (wave) {
+      const [length, depth, high] = TUNING.weather.waveLook;
+      const m = this.wave.material as THREE.ShaderMaterial;
+      const target = wave[3] > 0 ? 1 : 0.75;
+      m.uniforms.strength.value += (target - m.uniforms.strength.value) * Math.min(1, dt * 2);
+      m.uniforms.high.value += ((wave[3] > 0 ? high : high * 0.4) - m.uniforms.high.value) * Math.min(1, dt * 2);
+      m.uniforms.time.value = this.time;
+      // Lying flat on the water, its length across the course and its face (+y of the plane) the way it runs.
+      this.wave.position.set(wave[0] - Math.sin(wave[2]) * depth * 0.2, this.water + 0.05, wave[1] - Math.cos(wave[2]) * depth * 0.2);
+      this.wave.rotation.set(-Math.PI / 2, 0, wave[2] + Math.PI, 'YXZ');
+      this.wave.scale.set(length, depth, 1);
+    } else (this.wave.material as THREE.ShaderMaterial).uniforms.strength.value = 0;
     set(this.calm, sky?.calm ?? null, 0.55, 0.25);
     this.fog.forEach((layer, k) => {
       const f = sky?.fog ?? null;

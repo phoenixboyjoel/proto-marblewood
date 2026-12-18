@@ -427,6 +427,20 @@ export const TUNING = {
     blastSeconds: 0.8,
     blastRockSeconds: 1.5,
     fallShowSeconds: 1.2,
+    /**
+     * The big wave: its crest starts `waveBehind` units of the course behind the last boat and
+     * runs along the course at `waveSpeed` a second, carrying each boat within `waveWidth` behind
+     * it on at `waveCarry` more along its leg. It breaks when it reaches the boat a share
+     * `waveBreak` of the way down the fleet, or after `waveSeconds`.
+     */
+    waveSeconds: 20,
+    waveBehind: 10,
+    waveSpeed: 6,
+    waveWidth: 3,
+    waveCarry: 2.5,
+    waveBreak: 0.25,
+    /** How the wave's crest is drawn: its length across the course, its depth along it, and its height. Drawn only. */
+    waveLook: [12, 3.6, 1.1],
     /** How much bigger than life a cannon on the shore is drawn, to be read from the high view. */
     cannonSize: 1.6,
   },
