@@ -1,9 +1,14 @@
 import { dot, el } from './dom.ts';
 
+/** When the second and the third land after the podium's three are shown, as in `ui.css`. */
+export const PODIUM_LAND_SECONDS = [0.25, 0.6];
+
 /**
  * The podium: who came home first, large, and under it the second and the third. Shown with one
  * row, it is the winner being called out as they cross the line; with three, the result of the
- * race. It has no words of its own: a place is its number, and the time is the caller's.
+ * race. It has no words of its own: a place is its number, and the time is the caller's. It comes
+ * in with the stylesheet's motion, and the second and the third land one after the other
+ * (`PODIUM_LAND_SECONDS`, which the page's sound keeps time with).
  */
 export interface PodiumRow {
   place: number;
@@ -27,20 +32,26 @@ export function podium(): { el: HTMLElement; set: (rows: PodiumRow[]) => void; h
     if (!under) made.append(el('span', 'mw-figure', row.figure));
     return under ? [made, el('div', 'mw-figure mw-podium-time', row.figure)] : [made];
   };
+  // How many rows it showed last: the second and third land in turn once, not again when a time is filled in.
+  let had = 0;
   return {
     el: board,
     set: (rows) => {
       if (rows.length === 0) {
         board.hidden = true;
+        had = 0;
         return;
       }
       const rest = el('div', 'mw-podium-rest');
+      if (had > 1) rest.classList.add('mw-landed');
+      had = rows.length;
       rest.append(...rows.slice(1).flatMap((row) => line(row)));
       board.replaceChildren(...line(rows[0], true), ...(rows.length > 1 ? [rest] : []));
       board.hidden = false;
     },
     hide: () => {
       board.hidden = true;
+      had = 0;
     },
   };
 }

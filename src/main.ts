@@ -12,7 +12,7 @@ import { Stage } from './render/stage.ts';
 import { Session } from './session.ts';
 import { cell, linkButton, photoFrame, signboard, splitBoard } from './ui/boards.ts';
 import { dot, dress, el, places, setScale, typeFaces } from './ui/dom.ts';
-import { podium, type PodiumRow } from './ui/podium.ts';
+import { PODIUM_LAND_SECONDS, podium, type PodiumRow } from './ui/podium.ts';
 import { strip } from './ui/strip.ts';
 import { titleCard } from './ui/title.ts';
 import { Sound } from './sound.ts';
@@ -270,8 +270,11 @@ const stand = podium();
 let stood: 'none' | 'winner' | 'all' = 'none';
 let standUntil = 0;
 let standShows = '';
+/** Whether the second and third have landed on the podium this race, each with a note. */
+let landed = false;
 const hidePodium = (): void => {
   stand.hide();
+  landed = false;
   stood = 'none';
   standShows = '';
 };
@@ -302,6 +305,10 @@ const showPodium = (tick: TickMessage, now: number): void => {
   if (shows === standShows) return;
   standShows = shows;
   stand.set(rows);
+  if (rows.length > 1 && !landed) {
+    landed = true;
+    PODIUM_LAND_SECONDS.slice(0, rows.length - 1).forEach((at, k) => setTimeout(() => sound.stinger('place', 2 - k), at * 1000));
+  }
 };
 
 const photoBox = photoFrame();
