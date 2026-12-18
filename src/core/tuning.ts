@@ -318,6 +318,8 @@ export const TUNING = {
   boatStalled: 0.8,
   boatStallSeconds: 1.5,
   boatAwaySeconds: 2.5,
+  /** A boat beating goes about when a rock or island is nearer than this ahead and the other side has more room. */
+  boatTackRoom: 2.5,
   /**
    * A bump (`spin` in regatta.ts): how bouncy a hull is; how long, in seconds, the spin a bump
    * gives a boat takes to die to a third; and the share of the spin the physics gave it that is

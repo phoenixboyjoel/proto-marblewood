@@ -520,7 +520,16 @@ export class Regatta {
         const on = (side: number): number => wind + side * beat;
         const worse = Math.abs(wrap(bearing - on(this.side[i]))) - Math.abs(wrap(bearing - on(-this.side[i])));
         const ahead = t.x - ox + Math.sin(on(this.side[i])) * 5;
-        if (worse > this.eager[i] || Math.abs(ahead) > data.half - 2) {
+        // Or when a rock or island is close ahead on this side and the other has more room: a
+        // boat beating into an island stopped, bore away and came back to it for ten seconds.
+        // Rocks only, and only into clear room: counting the buoys, and with any more room as
+        // reason enough, boats rounding a mark went about back and forth, ten times as often.
+        const here = (side: number): number => this.room(t.x - ox, t.z - oz, on(side), true);
+        const blocked = here(this.side[i]) < TUNING.boatTackRoom && here(-this.side[i]) >= 2 * TUNING.boatTackRoom;
+        // And never onto a side a rock blocks for a better way to the mark: the two went about
+        // back and forth beside an island, three hundred times a race.
+        const better = worse > this.eager[i] && here(-this.side[i]) >= TUNING.boatTackRoom;
+        if (better || Math.abs(ahead) > data.half - 2 || blocked) {
           this.side[i] = -this.side[i];
           this.tacks++;
         }
@@ -845,7 +854,7 @@ export class Regatta {
     return false;
   }
 
-  private room(x: number, z: number, heading: number): number {
+  private room(x: number, z: number, heading: number, rocksOnly = false): number {
     const fx = Math.sin(heading);
     const fz = Math.cos(heading);
     const { half, length } = this.sea.data;
@@ -856,12 +865,15 @@ export class Regatta {
     if (fz < -1e-6) most = Math.min(most, -z / fz);
     const [ox, oz] = this.origin;
     for (const o of this.obstacles) {
+      if (rocksOnly && o.radius <= TUNING.boatBuoy) continue;
       const px = o.x - ox - x;
       const pz = o.z - oz - z;
       const along = px * fx + pz * fz;
       if (along <= 0) continue;
       const off = Math.abs(px * fz - pz * fx);
-      if (off < o.radius + TUNING.boatHalf[0]) most = Math.min(most, along);
+      // To its edge, not its middle: an island five across read as open water a boat was against.
+      const reach = o.radius + TUNING.boatHalf[0];
+      if (off < reach) most = Math.min(most, along - Math.sqrt(reach * reach - off * off));
     }
     return Math.max(0, most);
   }
