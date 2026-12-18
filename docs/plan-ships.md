@@ -247,6 +247,17 @@ to draw, are for Joel's PC.
 - **Done when** each is raced like the cards (rule 8), at 12 and 300, and seen from its own
   shot (rule 29).
 
+**Step 7 done (2026-12-18).** All five are in (`src/core/creatures.ts`, `src/render/creatures.ts`,
+`tools/make-creatures.py`):
+- each was raced like the weather, at 12 boats over twenty races on three courses and at 300 on
+  the bay;
+- each has its own shot while it acts.
+
+The kraken is the one that mixes, as a hold. The rest cost the front a second or two at 12,
+more at 300, and fill the race. The creatures have no bones: the kraken's arms sway as wholes,
+and a tentacle bent in the vertex shader is still to do, as is the whale's tail on a bone
+chain. How they look at speed, what they cost to draw, and how they sound are for Joel's PC.
+
 ### Step 8. Courses and the finishing pass
 
 - Two more original sea courses, each built round its set pieces, raced at 12 and 300.
@@ -263,6 +274,9 @@ to draw, are for Joel's PC.
 - OBS, sound reaching OBS, and a stream's compression of the sea and the rain.
 - The weather at speed: the storm's rain (420 streaks), five layers of fog, the wave's crest,
   and what each costs to draw (`?drawtime=1` with `window.game.call('storm')` and the rest).
+- The set pieces at speed and their cost to draw (`window.game.call('kraken')` and the rest; the
+  hurricane only once the leader is 45% round), whether each one's own shot is well placed, and
+  how their sounds sit under a voice.
 - Whether the cannons read: from the race camera, near a small field, the batteries at the
   water's edge are mostly out of the picture, and only the balls and the splashes show.
 - Whether viewers want a ship race at all. That is for a stream.

@@ -6059,6 +6059,114 @@ All of it was seen in software here. How it looks at speed, what it costs to dra
 sounds are for Joel's PC. `window.game.call('storm')` on the Stage calls one by hand, and
 `?events=1` has a stand-in crowd call them.
 
+## The rare set pieces at sea: Step 7 (2026-12-18)
+
+Five crowd events kept rare by conditions, as the research advised, and not by odds
+(`src/core/creatures.ts`):
+- one a race at most;
+- only while the leader is between a fifth and three quarters of the way round (the
+  hurricane, between 45% and 85%);
+- never offered by a vote, and not called by the stand-in crowd;
+- a full meter calls one whenever the Stage says one can be called (`RARE` in `events.ts`,
+  `crowd` in `channel.ts`).
+
+Each is announced, acts on a place and never on a named boat, and lets go of every boat it
+takes (rules 11 and 13). What each does:
+- **kraken**: a band across the course where the leaders will be. Every boat that sails into it
+  is held. When three quarters of those still racing are held, or 15 s after the first, all are
+  thrown on together, spread a little.
+- **whale**: its spout goes along with where the leaders will be through the announcement. It
+  breaches under their thickest knot, throws aside the boats over it, and lies there 4 s as
+  something to steer round.
+- **serpent**: swims across the course, timed to meet the leaders. Its body pushes the boats it
+  meets aside, the way it swims.
+- **sirens**: sing from a rock beside the course ahead of the leaders. A boat within 11 units
+  steers for the rock until it is within 1.8, then sails on.
+- **hurricane**: the wind turns round the middle of the lake, 20 degrees in towards it, at 1.1
+  times its strength. Each boat has its own wind there.
+
+**Four placements failed first:**
+- **The kraken let go on nine in ten after up to 25 s, as the whirlpool does.** It held the
+  lake's leaders 20 s and lengthened races by 24 s.
+- **The whale was placed on the straight line between the marks.** Boats round a mark wide, so
+  the leaders passed 8 to 10 units off and it threw no one.
+- **The serpent swam from the wall.** It crossed the line before the leaders came.
+- **The hurricane blew at 1.35 times the wind.** Everyone gained 5 s alike.
+
+**What each did**, raced with `npm run regatta -- --event NAME` beside the same seed without it:
+- called when the leader is a third of the way round; the hurricane at a half (`--at 0.5`);
+- 12 boats, twenty races each, in the simulation's seconds;
+- **took** is boats held (the kraken), lured (the sirens) or thrown (the rest), a race.
+
+| Course | Piece | cost | back | kept | kept without | took | longest dead air |
+|---|---|---|---|---|---|---|---|
+| lake | kraken | 12.7 | 11.4 | 0.13 | 0.38 | 8.9 | 19.2 s |
+| lake | whale | 1.5 | 1.7 | 0.39 | 0.38 | 4.2 | 18.2 s |
+| lake | serpent | 1.3 | 1.1 | 0.32 | 0.38 | 6.8 | 18.7 s |
+| lake | sirens | 1.1 | 1.4 | 0.49 | 0.38 | 12.0 | 18.6 s |
+| lake | hurricane | 0.7 | 1.7 | 0.59 | 0.59 | 0 | 20.2 s |
+| bay | kraken | 1.8 | 0.9 | 0.11 | 0.17 | 9.0 | 9.5 s |
+| bay | whale | 0.8 | 0.6 | 0.12 | 0.17 | 4.5 | 10.9 s |
+| bay | serpent | 0.8 | 1.1 | 0.07 | 0.17 | 5.2 | 11.3 s |
+| bay | sirens | 1.1 | 0.8 | 0.14 | 0.17 | 11.7 | 11.0 s |
+| bay | hurricane | -2.1 | -1.8 | 0.35 | 0.23 | 0 | 12.8 s |
+| shoals | kraken | 2.6 | 1.1 | 0.07 | 0.11 | 9.1 | 16.8 s |
+| shoals | whale | 0.3 | 0.5 | 0.09 | 0.11 | 2.5 | 16.3 s |
+| shoals | serpent | 0.0 | 1.3 | 0.16 | 0.11 | 4.3 | 18.2 s |
+| shoals | sirens | -0.3 | -0.1 | 0.06 | 0.11 | 10.2 | 16.4 s |
+| shoals | hurricane | -2.7 | -3.5 | 0.16 | 0.19 | 0 | 16.3 s |
+
+Every boat finished every race. Without an event the longest dead air is 27.4 s on the lake,
+13.9 s on the bay and 17.8 s on the shoals.
+
+**At 300 on the bay, four races each.** Without an event the finish kept 0.19 of the order at
+the call.
+
+| Piece | Front lost | Back lost | Kept | Took |
+|---|---|---|---|---|
+| kraken | 9.0 s | 6.1 s | 0.16 | 103 held |
+| whale | 1.0 s | 0.1 s | 0.08 | 38 thrown |
+| serpent | 0.8 s | -1.7 s | 0.05 | 86 thrown |
+| sirens | 3.9 s | 1.8 s | 0.04 | 172 lured |
+| hurricane | 0.3 s | 1.5 s | 0.37 | none |
+
+Four races is few, and one race's "kept" moves by 0.1 or more: read the fleet-sized ones as a
+direction.
+
+**What they show:**
+- **The kraken is the set piece that mixes, as a hold should** (rule 13). On the lake at 12 the
+  finish keeps 0.13 of the order at the call, against 0.38 without it, and on every course it
+  keeps less. Its price is the wait: the lake's leaders lose about 12 s.
+- **The whale, the serpent and the sirens each cost the front a second or two at 12, near
+  evenly.** At 300 they fall on the front harder than on the back, and the sirens hardest.
+- **The hurricane changes little but the picture:** a ring of wind turns everyone's legs alike
+  at this size.
+- **Every one shortens the longest silence**, the lake's from 27 s to 18 to 20 s.
+
+**How they look and sound.** The creatures are toys made by `tools/make-creatures.py`
+(Blender's bpy from PyPI, 2,932 triangles, occlusion baked in, no grain), lit and casting
+shadows. What is drawn of each:
+- **kraken**: eight arms rising from a band of dark water across the course, swaying, then
+  sinking when it lets go.
+- **whale**: a spout that goes along with the leaders, then the whale's back, then its dive.
+- **serpent**: a head and humps along its trail.
+- **sirens**: a carved siren on her rock, with rings of song spreading over the water.
+- **hurricane**: a wheel of cloud over the lake, its arms winding in to a clear eye.
+
+**Each has its own shot while it acts.** The camera stands on the side it was already on, 1.6
+times the piece's size off, and cuts back to the race after (rule 29). `?pieces=0` keeps the
+race camera.
+
+**The sounds**, made in Web Audio:
+- kraken: a rumble and a low minor chord on the music's bus;
+- whale: a breath of spray, then a wavering call;
+- serpent: a hiss;
+- sirens: a phrase of song every few seconds;
+- hurricane: a howl, with the wind up.
+
+Each was seen in software here, from 12 boats on the bay, with `window.game.call(NAME)`. How
+they look at speed, what they cost to draw, and how they sound are for Joel's PC.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
