@@ -5951,6 +5951,114 @@ half the dead air of the lake, and nearly every boat with a moment of its own (r
 The lake's longest silence, about 19 real seconds, is what weather and the crowd's events
 (Step 6) are for.
 
+## The crowd's weather at sea: Step 6 (2026-12-18)
+
+Five crowd events for a regatta, in `src/core/weather.ts` and through `events.ts` like the marble
+race's (rule 11): announced for three seconds, one at a time, and acting on a place on the water,
+never a named boat. A marble race offers none of them, and a regatta none but these.
+- **`storm`**: a cell of strong wind with rain, in which a boat's aim wanders. Lightning strikes
+  the thickest knot of the leaders in it about every 1.6 s, marked on the water 0.7 s before it
+  lands. That is under one flash a second, where WCAG 2.3.1 allows three. A struck boat sits
+  for 2.5 s, drawn knocked down on its side and righted.
+- **`fog`**: a bank where a boat further from its mark than it can see (8 units) steers by guess.
+- **`calm`**: a hole in the wind. A boat in it ghosts at 15% of its speed, and the current still
+  carries it.
+- **`cannons`**: a battery each side of the lake fires four shots at the leaders' thickest knot.
+  Each is marked where it will land. Boats there are pushed aside, and their sails lose their
+  drive for 1.5 s.
+- **`wave`**: a crest rises ten units of the course behind the last boat and runs along the
+  course at 6 a second. It carries each boat it reaches 2.5 a second faster along its leg, and
+  breaks on the front quarter. It is the one event for the back.
+
+**Where each one acts.** The storm, the fog and the calm go with the front, laid along the course
+where the leaders will be when it acts. Three tries came first:
+- **Laid at the leaders' place and velocity.** Just after a rounding that put the cell behind them.
+- **Left lying where the leaders would be.** Every boat sailed through it in turn, the back as
+  much as the front: an even penalty, which mixes nothing.
+- **Strikes and shots aimed at the whole fleet's thickest knot.** They fell on the boats chasing a
+  strung-out front, and the front gained by every event.
+
+Pushed alone, those ahead of a splash were pushed on. That is why a shot also takes the sail's
+drive.
+
+**What each did.** From `npm run regatta -- --event NAME`, called when the leader is a third of
+the way round, beside the same seed raced without it. 12 boats, twenty races each, in the
+simulation's seconds:
+- **cost** is how far behind the front quarter at the call stands two seconds after the event,
+  in seconds of sailing;
+- **back** is the same for the back half;
+- **kept** is how much of the order at the call the finish keeps, against the same without the
+  event.
+
+| Course | Event | cost | back | kept | kept without | longest dead air |
+|---|---|---|---|---|---|---|
+| lake | storm | 2.5 | 3.0 | 0.24 | 0.38 | 24.9 s |
+| lake | fog | 2.2 | 2.4 | 0.46 | 0.38 | 26.5 s |
+| lake | calm | 14.7 | 14.2 | 0.49 | 0.38 | 29.4 s |
+| lake | cannons | 0.5 | 0.9 | 0.51 | 0.38 | 27.4 s |
+| lake | wave | -0.5 | -1.2 | 0.36 | 0.38 | 27.3 s |
+| bay | storm | 3.1 | 2.7 | 0.21 | 0.17 | 13.4 s |
+| bay | fog | 2.3 | 2.1 | 0.15 | 0.17 | 15.6 s |
+| bay | calm | 9.1 | 8.8 | 0.00 | 0.17 | 15.6 s |
+| bay | cannons | 0.0 | 0.1 | 0.30 | 0.17 | 13.7 s |
+| bay | wave | -0.1 | -0.5 | 0.14 | 0.17 | 13.8 s |
+| shoals | storm | 2.2 | 1.8 | 0.12 | 0.11 | 16.8 s |
+| shoals | fog | 1.8 | 2.2 | 0.16 | 0.11 | 17.4 s |
+| shoals | calm | 9.9 | 8.9 | 0.22 | 0.11 | 18.8 s |
+| shoals | cannons | 0.4 | 0.3 | 0.12 | 0.11 | 18.0 s |
+| shoals | wave | -0.2 | -1.2 | 0.00 | 0.11 | 17.0 s |
+
+Every boat finished every race.
+
+**At 300 on the bay**, eight races each:
+- **storm**: the front quarter lost 4.2 s and the back half 3.4 s. The finish kept 0.23 of the
+  order at the call, against 0.17 without it.
+- **calm**: the front lost 8.0 s and the back 5.4 s. The finish kept 0.26.
+- **fog and cannons**, raced twice each: they cost 1.4 s and 1.7 s, and the finish kept about
+  0.32.
+- **wave**, raced four times: 222 boat-seconds on the crest, and the back half gained 0.1 s. The
+  finish kept 0.19, the same as without it. A crest three units deep passes each boat of a field
+  strung round the course in a second or so; to close up 300 it would have to be the whole back
+  half deep, which is a current, and rule 26 says that alone reorders nothing.
+
+**No event mixes the field by itself**, at either size, and for two reasons:
+- **At 12 boats** the fleet is about ten units long. A storm cell twelve in radius covers all of
+  it, so everyone pays nearly the same.
+- **At 300** the fleet is strung round the course. The front pays a little more, and it is far
+  enough ahead not to be caught.
+
+The lake's storm and the bay's calm are the only ones that moved the order past chance. This is
+rule 26 again, at sea: closing a field up reorders nothing, and an even penalty mixes nothing.
+What mixes a regatta stays the hold (rule 13).
+
+**What the events do is fill the race.** The caller now counts an event put up and an event
+acting as moments. The signboard says them, so they add no line. With a stand-in crowd calling
+them (`--events`), at 12 boats over twenty races:
+
+| Course | Longest dead air, without | With a crowd | Worst, without | Worst, with | Calls a minute, without | With |
+|---|---|---|---|---|---|---|
+| lake | 27.4 s | 17.2 s | 42.2 s | 23.0 s | 3.7 | 9.2 |
+| bay | 13.9 s | 12.3 s | 27.0 s | 20.0 s | 8.5 | 13.6 |
+| shoals | 17.8 s | 13.5 s | 23.9 s | 21.6 s | 8.5 | 14.1 |
+
+The price is about nine seconds of race, most of it the calm's.
+
+**How they look and sound**, drawn from `Weather.sky` and simulating nothing:
+- **storm**: a dark patch on the water, 420 streaks of rain, and a bolt with a flash where
+  lightning lands, after a yellow ring that pulses faster as it comes.
+- **calm**: pale glassy water.
+- **fog**: five drifting layers that roll in over the announcement and out at the end.
+- **cannons**: a cannon floating at each edge of the water, balls on an arc, and a column of
+  spray where each lands. On the shore beyond the wall no camera on the fleet saw them; from the
+  race camera near a small field, the batteries are still mostly out of the picture.
+- **wave**: a hump of water with foam along its top.
+- **The sounds**, made in Web Audio: rain, thunder, the cannon, a splash, and a foghorn. The calm
+  takes the wind's sound away.
+
+All of it was seen in software here. How it looks at speed, what it costs to draw, and how it
+sounds are for Joel's PC. `window.game.call('storm')` on the Stage calls one by hand, and
+`?events=1` has a stand-in crowd call them.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

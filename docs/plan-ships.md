@@ -219,6 +219,21 @@ How it sounds is unheard; that is for Joel's PC and OBS.
 - **Done when** each is raced with and without it, moves places by the measures of Step 5, and
   hits the front at least as hard as the back.
 
+**Step 6 done (2026-12-18), but for** the hurricane (Step 7's finale) and capsizing as an event
+of its own. Storm with lightning, fog, calm, cannons and the big wave are crowd events at sea
+(`src/core/weather.ts`), drawn by `src/render/weather.ts`, heard in `src/sound.ts`, and raced
+with `npm run regatta -- --event NAME` and `--events`. A boat struck by lightning is drawn
+knocked down and righted, which is the capsize's look. What they do, from
+`docs/spikes/RESULTS.md`:
+- each falls on the front at least as hard as on the back, and the wave on the back;
+- **none mixes the field by itself.** At 12 boats the fleet is ten units long, so a cell
+  covers all of it, and at 300 it is strung out round the course. Either way the cost is close to
+  even. The lake's storm and the bay's calm are the only ones that moved the order past chance;
+- what they do is fill the race: a crowd calling them took the lake's longest silence from 27 s
+  to 17 s.
+The mixing at sea stays the hold's (rule 13). How the weather looks at speed, and what it costs
+to draw, are for Joel's PC.
+
 ### Step 7. Rare set pieces
 
 - The kraken (tentacles rise in a marked patch, hold who they catch a fixed time, toss them on
@@ -246,4 +261,8 @@ How it sounds is unheard; that is for Joel's PC and OBS.
 - Frame rate and the sea's cost: the build machine draws in software. Every `?drawtime=1` figure
   that counts is from Joel's PC.
 - OBS, sound reaching OBS, and a stream's compression of the sea and the rain.
+- The weather at speed: the storm's rain (420 streaks), five layers of fog, the wave's crest,
+  and what each costs to draw (`?drawtime=1` with `window.game.call('storm')` and the rest).
+- Whether the cannons read: from the race camera, near a small field, the batteries at the
+  water's edge are mostly out of the picture, and only the balls and the splashes show.
 - Whether viewers want a ship race at all. That is for a stream.

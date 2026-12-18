@@ -82,6 +82,13 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     holds those that reach it and lets them all go on a share of the fleet did it (order at
     halfway 0.59 on the lake, 0.23 on `bay`). **A boat is not carried out of a queue**: at 300
     the queues at the marks clear by themselves, and a carry is a boat seen to jump.
+    **The crowd's weather at sea is `src/core/weather.ts`**: storm, fog, calm, cannons and the
+    wave, events like a marble race's (rule 11), drawn by `src/render/weather.ts` from
+    `Weather.sky` and simulating nothing there. Each acts where the leaders will be and goes with
+    them: left lying on the course, the back sailed through it as much as the front. **None mixes
+    the fleet by itself**, at 12 or 300; what each does is fill the race (the lake's longest
+    silence 27 s to 17 s with a crowd calling them). Raced with `npm run regatta -- --event NAME`
+    beside the same seed without it, or `--events` for a stand-in crowd.
 14. **A format is a class in `src/core/formats.ts` that owns its races.** It says which entrant
     each marble on the track is, and the page and the report ask it and nothing else. A race is
     over by `Race.over()`, not when the last straggler is home; a raft race and a regatta end
@@ -535,7 +542,10 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   catch-up current (`--catchup 0` turns it off). Writes `docs/spikes/rafts-latest-HOW.json`
 - `npm run regatta -- --boats 200` the Regatta: boats sail themselves round buoys in a wind that
   swings. Step time, when boats get home, lead changes. `--calm` holds the wind steady,
-  `--hull pointed` gives the boats bows. Writes `docs/spikes/regatta-latest.json`
+  `--hull pointed` gives the boats bows. `--sea NAME` races a sea course; `--event NAME` calls one
+  sea event a third of the way round and sets each race beside the same seed without it (what it
+  cost the front and the back, how much of the order it kept); `--events` has a stand-in crowd
+  call them. `window.game.call(NAME)` calls one on the Stage. Writes `docs/spikes/regatta-latest.json`
 - `npm run formats -- heats|endurance|relay` runs a format as a session: heats into a final on
   the wide course, the last marble circling a funnel, teams of four on the sprint course. Writes
   `docs/spikes/format-NAME.json`
