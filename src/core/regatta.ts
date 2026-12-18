@@ -135,8 +135,11 @@ class Chart {
             if (cc < 0 || rr < 0 || cc >= this.cols || rr >= this.rows) continue;
             const j = rr * this.cols + cc;
             if (blocked[j]) continue;
-            if (this.cost[j] + w < this.cost[i] - 1e-6) {
-              this.cost[i] = this.cost[j] + w;
+            // Compared as stored: past 64 a float32 is 8e-6 apart, so a double against a
+            // float32 with a finer tolerance than that never settles, and the sweep never ends.
+            const via = Math.fround(this.cost[j] + w);
+            if (via < this.cost[i] - 1e-3) {
+              this.cost[i] = via;
               changed = true;
             }
           }
