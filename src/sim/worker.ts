@@ -169,6 +169,8 @@ export interface TickMessage {
    * far: what a vote is given room by. 0 once one is home, and where there is no race to a line.
    */
   ahead: number;
+  /** In a race to a line, how far round the course the first marble still racing is, 0 to 1. 0 elsewhere. */
+  share: number;
   /** xyz then xyzw per raft, in a raft race, or per boat in a regatta; empty otherwise. */
   rafts: Float32Array;
   /** In a regatta, the way the wind is going, in degrees from +Z towards +X. */
@@ -276,6 +278,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           event: null,
           callable: [],
           ahead: 0,
+          share: 0,
           rafts,
           wind: null,
           whirls: [],
@@ -376,6 +379,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           event: sim.event ? { name: sim.event.name, running: sim.tick >= sim.event.starts } : null,
           callable,
           ahead,
+          share: 0,
           rafts,
           wind: Math.round((sim.wind * 180) / Math.PI),
           whirls: sim.whirls.map((w) => (w.let >= 0 ? 2 : w.formed >= 0 ? 1 : 0)),
@@ -529,6 +533,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
         event: race.event ? { name: race.event.name, running: race.tick >= race.event.starts } : null,
         callable,
         ahead,
+        share: order && leaders.length > 0 ? Math.max(0, Math.min(1, 1 - race.states[leaders[0]].remaining / track.length)) : 0,
         rafts: new Float32Array(0),
         wind: null,
         whirls: [],

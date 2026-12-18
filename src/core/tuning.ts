@@ -963,6 +963,8 @@ export const TUNING = {
     leadGapSeconds: 6,
     quietStartSeconds: 6,
     groundGapSeconds: 5,
+    /** On a marble course, the final leg is called when the first marble still racing is this far round. */
+    finalShare: 0.85,
     lineSeconds: 3,
     lineLeastSeconds: 1.5,
   },

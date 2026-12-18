@@ -13,6 +13,8 @@ export interface Heard {
   whirls: number[];
   /** For a regatta, the mark the leader is sailing for. */
   nextMark: number;
+  /** On a marble course, how far round the first marble still racing is, 0 to 1. */
+  share?: number;
   /** For a regatta, how many times a boat has run aground. */
   groundings?: number;
   /** The crowd's event on the signboard, and whether it is acting yet. */
@@ -82,7 +84,9 @@ export class Caller {
       this.groundSince = grounded;
       this.groundAt = seconds;
     }
-    if (!this.finalCalled && this.finishMark > 0 && tick.nextMark === this.finishMark) {
+    // At sea the final leg is the leg to the finish; on a marble course, the last stretch of it.
+    const final = this.finishMark > 0 ? tick.nextMark === this.finishMark : this.finishMark < 0 && (tick.share ?? 0) >= C.finalShare;
+    if (!this.finalCalled && final) {
       this.finalCalled = true;
       calls.push({ kind: 'final' });
     }
