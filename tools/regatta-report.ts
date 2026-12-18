@@ -17,10 +17,19 @@
  * `npm run story` does for marbles: `order` how close the order then is to the finish, `hope`
  * the share of the back half then that finish in the front quarter (a quarter by luck alone).
  * `stuck` boats that gained nothing for ten seconds at some point.
+ * What it is like to watch, until the first is home (`docs/plan-ships.md`, Step 5):
+ * `suspense` how far a viewer's belief about who wins moves in a second, on average and over the
+ * last third (Ely, Frankel and Kamenica's surprise, read off a plain model: each boat's progress
+ * wanders as much as this race shows it does, so its chance of winning is its chance of ending
+ * ahead of the rest; a hold the model cannot see coming reads as a jolt). `deadAir` the longest
+ * stretch, in seconds, with nothing for the Stage's caller (`src/caller.ts`) to say, and `calls`
+ * how many it said a minute. `moment` the share of the fleet that had one of its own: called as
+ * leader, aground, or in the first three past a quarter of the way.
  * Writes docs/spikes/regatta-latest.json.
  */
 import { writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
+import { Caller } from '../src/caller.ts';
 import { Regatta, regattaLake } from '../src/core/regatta.ts';
 import { buildSea } from '../src/core/sea.ts';
 import { SEA_COURSES, SEA_NAMES, type SeaCourseName } from '../src/core/sea-courses.ts';
@@ -55,6 +64,66 @@ function rankCorrelation(a: number[], b: number[]): number {
   return 1 - (6 * sum) / (n * (n * n - 1));
 }
 
+/** The standard normal's cumulative share, after Abramowitz and Stegun 7.1.26. */
+function phi(x: number): number {
+  const z = Math.abs(x) / Math.SQRT2;
+  const k = 1 / (1 + 0.3275911 * z);
+  const erf = 1 - ((((1.061405429 * k - 1.453152027) * k + 1.421413741) * k - 0.284496736) * k + 0.254829592) * k * Math.exp(-z * z);
+  return x >= 0 ? (1 + erf) / 2 : (1 - erf) / 2;
+}
+
+/**
+ * How far belief in who wins moves each second, on average over the race and over its last third:
+ * the square root of the summed squares of each boat's change in its chance of winning. A boat's
+ * chance is that of ending ahead of every other, each pair's gap at the end being where it is now
+ * plus a wander as wide as the race's own seconds show (the spread of a second's progress across
+ * the fleet, grown with the square root of the seconds the leader has still to go).
+ */
+function beliefMoves(progress: Float64Array[], length: number): [number, number] {
+  if (progress.length < 3) return [0, 0];
+  const boats = progress[0].length;
+  // How much a second's progress differs from boat to boat, across the race.
+  let sum = 0;
+  let sumSq = 0;
+  let count = 0;
+  for (let s = 1; s < progress.length; s++) {
+    for (let i = 0; i < boats; i++) {
+      const d = progress[s][i] - progress[s - 1][i];
+      sum += d;
+      sumSq += d * d;
+      count++;
+    }
+  }
+  const mean = sum / count;
+  const spread = Math.sqrt(Math.max(1e-9, sumSq / count - mean * mean));
+  const beliefs = progress.map((made) => {
+    let lead = 0;
+    for (const m of made) lead = Math.max(lead, m);
+    const togo = Math.max(1, (length - lead) / Math.max(1e-6, mean));
+    const width = spread * Math.sqrt(2 * togo);
+    // Only those within reach count: past four widths behind, a boat's chance is nothing.
+    const near = [...made.keys()].filter((i) => lead - made[i] < 4 * width);
+    const chance = new Float64Array(boats);
+    let total = 0;
+    for (const i of near) {
+      let p = 1;
+      for (const j of near) if (j !== i) p *= phi((made[i] - made[j]) / width);
+      chance[i] = p;
+      total += p;
+    }
+    for (const i of near) chance[i] /= total;
+    return chance;
+  });
+  const moves: number[] = [];
+  for (let s = 1; s < beliefs.length; s++) {
+    let m = 0;
+    for (let i = 0; i < boats; i++) m += (beliefs[s][i] - beliefs[s - 1][i]) ** 2;
+    moves.push(Math.sqrt(m));
+  }
+  const avg = (xs: number[]): number => r2(xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length) * 100) / 100;
+  return [avg(moves), avg(moves.slice(Math.floor((moves.length * 2) / 3)))];
+}
+
 const R = await loadRapier('simd');
 const track = regattaLake(sea);
 for (const problem of buildSea(sea).problems) console.log(`RULE ${problem}`);
@@ -77,10 +146,32 @@ for (let run = 0; run < seeds; run++) {
   const best = new Float64Array(boats);
   const bestAt = new Int32Array(boats);
   const stuck = new Set<number>();
+  // What a viewer sees: the caller as the Stage has it, and each boat's progress once a second.
+  const finishMark = race.sea.marks.length - 1;
+  const caller = new Caller(finishMark);
+  let lastCall = 0;
+  let deadAir = 0;
+  let calls = 0;
+  const moment = new Uint8Array(boats);
+  const progress: Float64Array[] = [];
   for (let t = 0; t < cap * HZ && race.finishOrder.length < boats; t++) {
     const t0 = performance.now();
     race.step();
     times.push(performance.now() - t0);
+    if (race.finishOrder.length === 0) {
+      const seconds = race.tick / HZ;
+      const first = race.standings()[0];
+      const heard = caller.hear({ tick: race.tick, leaders: [first], finished: 0, nudges: race.tacks, whirls: race.whirls.map((w) => (w.let >= 0 ? 2 : w.formed >= 0 ? 1 : 0)), nextMark: race.mark[first], groundings: race.groundings }, seconds);
+      for (const call of heard) {
+        if (call.kind === 'tack' || call.kind === 'home') continue;
+        calls++;
+        deadAir = Math.max(deadAir, seconds - lastCall);
+        lastCall = seconds;
+        if (call.kind === 'lead') moment[call.who] = 1;
+      }
+      for (let i = 0; i < boats; i++) if (race.aground[i] > 0) moment[i] = 1;
+      if (race.tick % HZ === 0) progress.push(Float64Array.from({ length: boats }, (_, i) => race.made(i)));
+    }
     if (t % 6 !== 0) continue;
     for (let i = 0; i < boats; i++) {
       if (race.finishedTick[i] >= 0) continue;
@@ -94,6 +185,7 @@ for (let run = 0; run < seeds; run++) {
     const done = race.made(order[0]) / race.courseLength;
     while (snaps.length < marks.length && (done >= marks[snaps.length] || race.finishOrder.length > 0)) snaps.push(order);
     if (race.finishOrder.length > 0) continue;
+    if (done >= 0.25) for (const i of order.slice(0, 3)) moment[i] = 1;
     if (order[0] !== leader) {
       if (leader >= 0) leadChanges++;
       leader = order[0];
@@ -107,6 +199,9 @@ for (let run = 0; run < seeds; run++) {
       held = candidate;
     }
   }
+  const firstHome = race.finishOrder.length > 0 ? race.finishedTick[race.finishOrder[0]] / HZ : cap;
+  deadAir = Math.max(deadAir, firstHome - lastCall);
+  const [suspense, suspenseLate] = beliefMoves(progress, race.courseLength);
   const sorted = times.slice().sort((a, b) => a - b);
   const home = race.finishOrder.map((i) => race.finishedTick[i] / HZ);
   const order = race.standings();
@@ -142,6 +237,11 @@ for (let run = 0; run < seeds; run++) {
       }),
     ),
     stuck: stuck.size,
+    suspense,
+    suspenseLate,
+    deadAir: r1(deadAir),
+    calls: r1((calls / firstHome) * 60),
+    moment: r2(moment.reduce((a, b) => a + b, 0) / boats),
     // 1 means boats finished in the order of their starting rows.
     startToFinish: r2(rankCorrelation(start, order)),
     // 1 means the boats with the luckiest sails finished first: the race was decided before it began.
