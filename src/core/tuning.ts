@@ -366,6 +366,8 @@ export const TUNING = {
     [75, 0.57, 0.014],
   ] as [number, number, number][],
   seaSteep: 0.55,
+  /** How far apart the ladder lines are drawn across the wind, from the leader's next mark. */
+  seaLadder: 6,
   /** How far apart a boat's hull reads the waves, along it and across it, to pitch and roll by them. */
   seaFeel: [0.45, 0.2] as [number, number],
   /**

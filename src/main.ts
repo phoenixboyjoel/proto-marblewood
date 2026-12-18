@@ -580,6 +580,7 @@ const frame = (now: number): void => {
     stage.setRafts(from.rafts, to.rafts, alpha, scenario === 'regatta' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta', last.wind);
     stage.setWhirls(last.whirls);
     stage.setWind(last.wind, last.gusts);
+    stage.setNextMark(last.nextMark);
     stage.setEffects(last.effects);
     stage.setWet(last.wet);
     const showing = last.event ? `${last.event.name}${last.event.running ? '' : ' ...'}` : '';

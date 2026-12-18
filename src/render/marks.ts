@@ -57,6 +57,13 @@ export class SeaMarks {
   private readonly swirls: { mesh: THREE.Mesh; shown: number }[] = [];
   private readonly time = { value: 0 };
   private state: number[] = [];
+  /** Where each mark is, in the order the simulation counts them (buoys, gates and the finish). */
+  readonly centres: THREE.Vector3[] = [];
+  /** How big each mark's ring is drawn: 1 round a buoy, the half-width of a gate or the finish over the ring's own radius. */
+  private readonly sizes: number[] = [];
+  /** A ring round the mark the leader is sailing for, pulsing. */
+  private readonly next: THREE.Mesh;
+  private nextAt = -1;
 
   constructor(scene: THREE.Scene, data: SeaCourseData, origin: readonly number[], level: number) {
     const [ox, , oz] = origin;
@@ -75,6 +82,21 @@ export class SeaMarks {
       }
     };
     const r = TUNING.boatBuoy;
+    for (const piece of data.pieces) {
+      if (piece.kind === 'buoy') {
+        this.centres.push(new THREE.Vector3(ox + piece.at[0], level, oz + piece.at[1]));
+        this.sizes.push(1);
+      } else if (piece.kind === 'gate' || piece.kind === 'finish') {
+        this.centres.push(new THREE.Vector3(ox + (piece.from[0] + piece.to[0]) / 2, level, oz + (piece.from[1] + piece.to[1]) / 2));
+        this.sizes.push(Math.max(1, Math.hypot(piece.to[0] - piece.from[0], piece.to[1] - piece.from[1]) / 2 / 1.6));
+      }
+    }
+    // Flat paint over the water, not lit (rule 27): a marker, not a thing.
+    this.next = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.75, 48), new THREE.MeshBasicMaterial({ color: 0xfff4c8, transparent: true, depthWrite: false }));
+    this.next.rotation.x = -Math.PI / 2;
+    this.next.renderOrder = 1;
+    this.next.visible = false;
+    scene.add(this.next);
     for (const piece of data.pieces) {
       if (piece.kind === 'buoy') put(float(r, RED, WHITE), piece.at[0], piece.at[1], true);
       else if (piece.kind === 'gate' || piece.kind === 'finish') {
@@ -147,10 +169,30 @@ export class SeaMarks {
     this.state = state;
   }
 
+  /** The mark the leader is sailing for, or -1. */
+  setNext(mark: number): void {
+    this.nextAt = mark;
+  }
+
+  /** Where the leader is sailing for, or null. */
+  get leaderMark(): THREE.Vector3 | null {
+    return this.centres[this.nextAt] ?? null;
+  }
+
   /** Bob the floats on the waves, flutter the pennants, turn and fade the whirlpools. */
   tick(dt: number, height: ((x: number, z: number) => number) | null): void {
     this.time.value += dt;
     for (const b of this.bobbing) b.thing.position.y = b.y + (height ? height(b.x, b.z) : 0);
+    const at = this.leaderMark;
+    this.next.visible = at !== null;
+    if (at) {
+      // A gate or the finish is wider than a buoy: the ring is drawn round its middle, larger.
+      const wide = this.sizes[this.nextAt];
+      const pulse = 1 + 0.12 * Math.sin(this.time.value * 4);
+      this.next.position.set(at.x, at.y + 0.05 + (height ? height(at.x, at.z) : 0), at.z);
+      this.next.scale.setScalar(pulse * wide);
+      (this.next.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.25 * Math.sin(this.time.value * 4);
+    }
     for (const [k, f] of this.flags.entries()) f.rotation.y = 0.25 * Math.sin(this.time.value * 3.1 + k * 1.7);
     for (const [k, s] of this.swirls.entries()) {
       const want = this.state[k] === 1 ? 1 : 0;

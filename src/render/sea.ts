@@ -39,8 +39,9 @@ export class SeaSurface {
         uWind: { value: new THREE.Vector2(0, 1) },
         uGusts: { value: Array.from({ length: GUSTS }, () => new THREE.Vector3()) },
         uGustRadius: { value: TUNING.gustRadius },
+        uMark: { value: new THREE.Vector3(0, 0, 0) },
       },
-      defines: { WAVES: n, GUSTS },
+      defines: { WAVES: n, GUSTS, LADDER: TUNING.seaLadder.toFixed(1) },
       vertexShader: /* glsl */ `
         uniform float uTime;
         uniform vec4 uWave[WAVES];
@@ -83,6 +84,7 @@ export class SeaSurface {
         uniform vec2 uWind;
         uniform vec3 uGusts[GUSTS];
         uniform float uGustRadius;
+        uniform vec3 uMark; // x, z of the leader's next mark, and 1 while there is one
         varying vec3 vWorld;
         varying vec3 vNormal;
         varying float vCrest;
@@ -125,6 +127,11 @@ export class SeaSurface {
           // Streaks along the wind: long thin lines, drifting downwind, plainer the harder it blows.
           float streak = smoothstep(0.88, 0.99, noise(vec2(w.x * 3.0, w.y * 0.25))) * smoothstep(0.75, 1.3, blow);
           colour = mix(colour, vec3(0.85, 0.93, 1.0), streak * 0.2);
+          // Ladder lines: across the wind, every few units from the leader's next mark, as a race
+          // on television draws them, so how far upwind or downwind of it each boat is can be read.
+          float rung = dot(vWorld.xz - uMark.xy, uWind) / LADDER;
+          float line = 1.0 - smoothstep(0.0, 0.035, abs(fract(rung + 0.5) - 0.5));
+          colour = mix(colour, vec3(1.0, 0.98, 0.9), line * 0.16 * uMark.z * smoothstep(9.0, 3.0, abs(rung)));
           // The sun's glint.
           float glint = pow(max(dot(bounce, uSun), 0.0), 220.0);
           colour += vec3(1.0, 0.92, 0.80) * glint * 0.9;
@@ -154,6 +161,12 @@ export class SeaSurface {
       if (k * 3 + 2 < gusts.length) patches[k].set(gusts[k * 3] + ox, gusts[k * 3 + 1] + oz, gusts[k * 3 + 2]);
       else patches[k].set(0, 0, 0);
     }
+  }
+
+  /** The leader's next mark, where the ladder lines are counted from, or null for none. */
+  setMark(at: THREE.Vector3 | null): void {
+    const u = (this.mesh.material as THREE.ShaderMaterial).uniforms;
+    (u.uMark.value as THREE.Vector3).set(at?.x ?? 0, at?.z ?? 0, at ? 1 : 0);
   }
 
   /** Move the waves on by `dt` seconds. */

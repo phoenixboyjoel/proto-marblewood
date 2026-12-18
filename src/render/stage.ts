@@ -831,6 +831,13 @@ export class Stage {
     this.marks?.setWhirls(state);
   }
 
+  /** The mark the leader is sailing for, from the tick, or -1: ringed, and the ladder lines counted from it. */
+  setNextMark(mark: number): void {
+    if (!this.marks || !this.sea) return;
+    this.marks.setNext(mark);
+    this.sea.setMark(this.marks.leaderMark);
+  }
+
   /** The wind, in degrees from +Z towards +X, and the gusts as the tick has them, drawn on the sea. */
   setWind(wind: number | null, gusts: readonly number[]): void {
     if (!this.sea || wind === null) return;

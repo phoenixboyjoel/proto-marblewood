@@ -170,6 +170,8 @@ export interface TickMessage {
   whirls: number[];
   /** In a regatta with gusts, each patch's x, z (from the lake's origin) and strength. Empty otherwise. */
   gusts: number[];
+  /** In a regatta, the mark the leader is sailing for (an index into the sea's marks), or -1. */
+  nextMark: number;
   /**
    * The first three home, best first: marbles in a race, rafts in a raft race, boats in a
    * regatta, and in a format the entrants standing first once the whole session is over.
@@ -263,6 +265,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           wind: null,
           whirls: [],
           gusts: [],
+          nextMark: -1,
           podium: sim.finishOrder.slice(0, 3),
           watched: null,
           over: sim.ended(),
@@ -299,16 +302,14 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           rotations.set(sim.poses.subarray(b * 7 + 3, b * 7 + 7), b * 4);
         }
         const rafts = sim.poses.slice();
+        const order = sim.standings().filter((b) => sim.finishedTick[b] < 0);
         const out: TickMessage = {
           type: 'tick',
           tick: sim.tick,
           stepMs,
           positions,
           rotations,
-          leaders: sim
-            .standings()
-            .filter((b) => sim.finishedTick[b] < 0)
-            .slice(0, 8),
+          leaders: order.slice(0, 8),
           finished: sim.finishOrder.length,
           resets: sim.escapes,
           nudges: sim.tacks,
@@ -326,6 +327,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           wind: Math.round((sim.wind * 180) / Math.PI),
           whirls: sim.whirls.map((w) => (w.let >= 0 ? 2 : w.formed >= 0 ? 1 : 0)),
           gusts: sim.gusts ? Array.from(sim.gusts.state) : [],
+          nextMark: order.length > 0 ? sim.mark[order[0]] : -1,
           podium: sim.finishOrder.slice(0, 3),
           watched: null,
           over: sim.ended(),
@@ -474,6 +476,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
         wind: null,
         whirls: [],
         gusts: [],
+        nextMark: -1,
         podium: format ? (format.over ? format.podium() : []) : race.finishOrder.slice(0, 3),
         watched: watching ? { place: order.indexOf(msg.watch) + 1, home: race.states[msg.watch].finishedTick >= 0 } : null,
         over: format ? format.over : race.over(),
