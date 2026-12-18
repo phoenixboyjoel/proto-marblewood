@@ -2,6 +2,8 @@ import { loadLook, swatch } from './yours.ts';
 import { buildCourseData, type CourseData } from './core/course-data.ts';
 import { COURSES } from './core/courses.ts';
 import { buildScenario, type ScenarioName } from './core/scenarios.ts';
+import { regattaLake } from './core/regatta.ts';
+import { SEA_COURSES, SEA_NAMES } from './core/sea-courses.ts';
 import type { Track } from './core/track.ts';
 
 /**
@@ -83,11 +85,12 @@ const other = (id: string, query: string, note: string, scenario: ScenarioName):
 const ROWS: { title: string; entries: Entry[] }[] = [
   { title: 'Tracks', entries: [...['wide', 'climb', 'stunt', 'machines'].map(builtIn), ...saved.filter((s) => !s.wet)] },
   { title: 'Water slides', entries: [...['river', 'water'].map(builtIn), ...saved.filter((s) => s.wet)] },
+  // Every sea course, the lake first as the regatta it was. What each is called is TODO(joel).
+  { title: 'At sea', entries: SEA_NAMES.map((name) => ({ id: name === 'lake' ? 'regatta' : name, query: name === 'lake' ? 'scenario=regatta' : `scenario=regatta&sea=${name}`, note: 'boats under sail', track: () => regattaLake(SEA_COURSES[name]) })) },
   {
     title: 'Other races',
     entries: [
       other('rush', 'scenario=rush', 'rafts of six', 'rush'),
-      other('regatta', 'scenario=regatta', 'boats under sail', 'regatta'),
       other('heats', 'format=heats', 'two heats and a final', 'wide'),
       other('endurance', 'format=endurance', 'the last marble in the funnel wins', 'funnel'),
       other('relay', 'format=relay', 'teams of four', 'sprint'),

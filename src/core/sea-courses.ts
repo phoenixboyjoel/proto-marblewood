@@ -74,6 +74,62 @@ export const SEA_COURSES = {
       { kind: 'finish', from: [-12, 14], to: [12, 14] },
     ],
   },
+  /**
+   * Islands (step 8 of the ships plan): two islands stand across the lake halfway up, with a
+   * strait between them as wide as the bay's gate and open water outside each, so the fleet
+   * splits three ways on the run up to the gate. Then a beat down the west side through a
+   * scatter of rocks, a reach across past a whirlpool that holds the fleet, and a beat home.
+   * The working id is ours; what viewers call it is TODO(joel).
+   */
+  isles: {
+    name: 'isles',
+    half: 32,
+    length: 104,
+    wind: 0,
+    swing: 'bounded',
+    gusts: true,
+    character: true,
+    pieces: [
+      { kind: 'rock', at: [-12, 52], radius: 5 },
+      { kind: 'rock', at: [12, 52], radius: 5 },
+      { kind: 'gate', from: [-12, 94], to: [12, 94] },
+      { kind: 'rock', at: [-20, 80], radius: 2 },
+      { kind: 'rock', at: [-26, 66], radius: 2 },
+      { kind: 'rock', at: [-17, 62], radius: 1.8 },
+      { kind: 'buoy', at: [-24, 30] },
+      { kind: 'whirlpool', at: [0, 30], radius: 5, share: 0.9, most: 25, after: 2 },
+      { kind: 'buoy', at: [24, 30] },
+      { kind: 'finish', from: [-12, 14], to: [12, 14] },
+    ],
+  },
+  /**
+   * The open sea (step 8 of the ships plan): a bigger water for a fleet of 300, with room for the
+   * whale and the serpent to come up in. A long run up the middle across a reef to a wide gate; a
+   * beat down the east side in a race of water running the boats' way, with rocks standing in it
+   * (the rapids); a reach across past a whirlpool; a beat home. The working id is ours; what viewers
+   * call it is TODO(joel).
+   */
+  ocean: {
+    name: 'ocean',
+    half: 44,
+    length: 150,
+    wind: 0,
+    swing: 'bounded',
+    gusts: true,
+    character: true,
+    pieces: [
+      { kind: 'reef', at: [0, 80], radius: 8 },
+      { kind: 'gate', from: [-16, 140], to: [16, 140] },
+      { kind: 'current', from: [30, 132], to: [30, 40], half: 8, speed: 1.4 },
+      { kind: 'rock', at: [26, 104], radius: 1.8 },
+      { kind: 'rock', at: [34, 86], radius: 1.8 },
+      { kind: 'rock', at: [27, 66], radius: 1.8 },
+      { kind: 'buoy', at: [30, 28] },
+      { kind: 'whirlpool', at: [0, 36], radius: 6, share: 0.9, most: 25, after: 2 },
+      { kind: 'buoy', at: [-30, 42] },
+      { kind: 'finish', from: [-16, 16], to: [16, 16] },
+    ],
+  },
 } satisfies Record<string, SeaCourseData>;
 
 export type SeaCourseName = keyof typeof SEA_COURSES;
