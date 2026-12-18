@@ -496,6 +496,8 @@ const callFor = (call: Call): string => {
 const countdown = countCard();
 ui.top.append(countdown.el);
 let counted = 0;
+/** Whether fog was on the signboard last frame, so its horn sounds once as it is called. */
+let fogged = false;
 /** Whether the last frame drew a race (or the lobby), for the dip between them. */
 let shownRace = false;
 if (menu) (chat ? ui.top : ui.corner).append(results);
@@ -599,7 +601,16 @@ const frame = (now: number): void => {
     let gusts = 0;
     for (let g = 2; g < last.gusts.length; g += 3) gusts += Math.abs(last.gusts[g]) / (last.gusts.length / 3);
     stage.setSky(last.sky);
-    sound.frame(dt, { rolling: speed, wet: stage.water.wet / field, sea: atSea, fleet: field, wind: Math.min(1, gusts), whirl: last.whirls.includes(1) });
+    // The weather's sounds: rain while the storm acts, the wind gone in the calm, and each strike and shot.
+    const sky = last.sky;
+    const calmed = sky?.calm && sky.calm[3] > 0;
+    sound.frame(dt, { rolling: speed, wet: stage.water.wet / field, sea: atSea, fleet: field, wind: calmed ? 0 : Math.min(1, gusts + (sky?.storm && sky.storm[3] > 0 ? 0.6 : 0)), whirl: last.whirls.includes(1), rain: !!(sky?.storm && sky.storm[3] > 0) });
+    const weathered = stage.weatherHeard();
+    if (weathered.strikes > 0) sound.thunder();
+    if (weathered.fired > 0) sound.cannon();
+    if (weathered.shots > 0) sound.splash(0.9);
+    if (last.event?.name === 'fog' && !last.event.running && !fogged) sound.foghorn();
+    fogged = last.event?.name === 'fog';
     for (const call of caller.hear(last, clockTicks / (TUNING.simHz * pace))) {
       sound.play(call);
       const text = callFor(call);

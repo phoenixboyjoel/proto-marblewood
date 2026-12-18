@@ -28,6 +28,7 @@ export class Sound {
   private readonly wind: GainNode;
   private readonly windTone: BiquadFilterNode;
   private readonly drone: GainNode;
+  private readonly rain: GainNode;
   private splashAt = 0;
   private lapAt = 0;
   private creakAt = 0;
@@ -112,6 +113,11 @@ export class Sound {
     humLevel.gain.value = 0.25;
     hum.connect(humLevel).connect(this.drone);
     hum.start();
+
+    // Rain on the water in a storm: a bright hiss with a slow wobble in it.
+    const patter = this.band('highpass', 2600, 0.5);
+    this.rain = this.bed(this.loop(1.7), patter);
+    this.lfo(0.3, 400, patter.frequency);
 
     window.addEventListener('pointerdown', () => void this.ctx.resume());
   }
@@ -211,14 +217,14 @@ export class Sound {
    * in water; `sea` is whether the race is at sea, `fleet` how many boats, `wind` 0 to 1 and
    * `whirl` whether a whirlpool is holding. With no race on, call it with nothing.
    */
-  frame(dt: number, now: { rolling: number; wet: number; sea: boolean; fleet: number; wind: number; whirl: boolean } | null): void {
+  frame(dt: number, now: { rolling: number; wet: number; sea: boolean; fleet: number; wind: number; whirl: boolean; rain?: boolean } | null): void {
     const t = this.now;
     const set = (level: GainNode, value: number, ease: number): void => {
       level.gain.setTargetAtTime(value, t, ease);
     };
     this.sailing = now?.sea ?? false;
     if (!now) {
-      for (const level of [this.roll, this.stream, this.sea, this.wind, this.drone]) set(level, 0, 0.3);
+      for (const level of [this.roll, this.stream, this.sea, this.wind, this.drone, this.rain]) set(level, 0, 0.3);
       return;
     }
     set(this.roll, now.sea ? 0 : Math.min(S.roll, now.rolling * 0.03), 0.1);
@@ -229,6 +235,7 @@ export class Sound {
     set(this.wind, now.sea ? S.wind * (0.55 + 0.45 * now.wind) * (0.85 + 0.15 * this.windDrift) : 0, 0.5);
     this.windTone.frequency.setTargetAtTime(S.windHz * (0.9 + 0.25 * now.wind + 0.08 * this.windDrift), t, 0.8);
     set(this.drone, now.sea && now.whirl ? S.drone : 0, 0.8);
+    set(this.rain, now.sea && now.rain ? S.rain : 0, 1.2);
     if (!now.sea || !this.on) return;
     // Water lapping on the hulls, more often with more boats, never all at once.
     const crowd = Math.min(1, Math.log2(1 + now.fleet) / 8);
@@ -310,6 +317,55 @@ export class Sound {
     const at = this.now;
     this.tone(at, 'sine', 90, S.thud, 0.004, 0.22, this.sfx, 0.45);
     this.burst(at + 0.02, this.band('lowpass', 900, 0.7), S.thud * 0.5, 0.03, 0.35, 0.5);
+  }
+
+  /** Thunder: the crack of the strike, then the roll of it, low and long. */
+  thunder(): void {
+    if (!this.on) return;
+    const at = this.now;
+    this.burst(at, this.band('highpass', 1800, 0.6), S.thunder * 0.6, 0.002, 0.12, 1.4);
+    const roll = this.burst(at + 0.12, this.band('lowpass', 180, 0.7), S.thunder, 0.08, 2.6, 0.45);
+    // The roll comes and goes as it rumbles away.
+    const wobble = this.ctx.createOscillator();
+    wobble.frequency.value = 3 + Math.random() * 3;
+    const depth = this.ctx.createGain();
+    depth.gain.value = S.thunder * 0.4;
+    wobble.connect(depth).connect(roll.gain);
+    wobble.start(at);
+    wobble.stop(at + 2.8);
+  }
+
+  /** A cannon from the shore: a low boom and the bark of the powder. */
+  cannon(): void {
+    if (!this.on) return;
+    const at = this.now;
+    this.tone(at, 'sine', 62, S.cannon, 0.003, 0.5, this.sfx, 0.5);
+    this.burst(at, this.band('lowpass', 700, 0.8), S.cannon * 0.7, 0.004, 0.6, 0.7);
+  }
+
+  /** A foghorn, as fog is called: two low notes, long. */
+  foghorn(): void {
+    if (!this.on) return;
+    const at = this.now;
+    const tone = this.band('lowpass', 520, 1.5);
+    const level = this.ctx.createGain();
+    level.gain.setValueAtTime(0.0001, at);
+    level.gain.exponentialRampToValueAtTime(S.foghorn, at + 0.25);
+    level.gain.setValueAtTime(S.foghorn, at + 1.6);
+    level.gain.exponentialRampToValueAtTime(0.0001, at + 2.3);
+    tone.connect(level).connect(this.sfx);
+    for (const [hz, from] of [
+      [110, 0],
+      [111.3, 0],
+      [82.4, 0.9],
+    ] as const) {
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.value = hz;
+      osc.connect(tone);
+      osc.start(at + from);
+      osc.stop(at + 2.35);
+    }
   }
 
   /** A count before the start: a short pip, higher for the last. */
