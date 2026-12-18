@@ -318,6 +318,8 @@ export const TUNING = {
     keel: 0.12,
     /** Half the height of the hull's sides as they collide: taller than the hull that floats (`boatHalf`). */
     sides: 0.35,
+    /** The radius the hull's edges are rounded to as it collides, within its size. */
+    round: 0.2,
     /** The share of a whirlpool's water its boats can cover: the rings widen past the pool when there are more. */
     packing: 0.5,
     rudder: 30,

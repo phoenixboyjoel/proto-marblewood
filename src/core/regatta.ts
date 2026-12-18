@@ -317,6 +317,15 @@ export class Regatta {
   private readonly ring: Float64Array;
   /** Afloat, which way about its length a boat the weather lays over goes, chosen as it goes: 0 upright. */
   private readonly heelSide: Int8Array;
+  /**
+   * Afloat, a boat the weather laid over is brought up over the time the state's drawing took:
+   * the substeps that will take as it lies (`riseOf`), those left (`rise`) of all of them
+   * (`riseAll`), and the lean it started up from, in radians (`riseFrom`).
+   */
+  private readonly riseOf: Int32Array;
+  private readonly rise: Int32Array;
+  private readonly riseAll: Int32Array;
+  private readonly riseFrom: Float64Array;
   /** Afloat, each boat's push from the weather as it was last step, x then z. */
   private readonly pushWas: Float64Array;
   /** Afloat, how many substeps each boat has been upside down. */
@@ -415,6 +424,10 @@ export class Regatta {
     this.overTicks = new Int32Array(this.count);
     this.pushWas = new Float64Array(this.count * 2);
     this.heelSide = new Int8Array(this.count);
+    this.riseOf = new Int32Array(this.count);
+    this.rise = new Int32Array(this.count);
+    this.riseAll = new Int32Array(this.count);
+    this.riseFrom = new Float64Array(this.count);
     this.aground = new Int32Array(this.count);
     this.clearOf = new Int32Array(this.count);
     for (let k = 0; k < this.sea.whirlpools.length; k++) this.whirls.push({ formed: -1, first: -1, taken: 0, let: -1 });
@@ -457,7 +470,13 @@ export class Regatta {
           : null;
       // Afloat, the hull's sides go up and down past what floats: a hull as deep as it is drawn, tipped
       // by a pack, rode up onto the next one, and a whirlpool of 300 stacked them.
-      const shape = (pointed ?? R.ColliderDesc.cuboid(hx, this.floating ? F.sides : hy, hz)).setFriction(0.05).setRestitution(TUNING.boatBounce);
+      // And its edges are rounded by `round`, so a hull in a pack slides along the next rather than catching a corner on it.
+      const hull0 = this.floating
+        ? F.round > 0
+          ? R.ColliderDesc.roundCuboid(hx - F.round, F.sides - F.round, hz - F.round, F.round)
+          : R.ColliderDesc.cuboid(hx, F.sides, hz)
+        : R.ColliderDesc.cuboid(hx, hy, hz);
+      const shape = (pointed ?? hull0).setFriction(0.05).setRestitution(TUNING.boatBounce);
       // Afloat: a mass of 1 with its weight low in the hull, as a box's inertia.
       const hull = this.world.createCollider(
         this.floating ? shape.setMassProperties(1, { x: 0, y: -F.ballast, z: 0 }, { x: (hy * hy + hz * hz) / 3, y: (hx * hx + hz * hz) / 3, z: (hx * hx + hy * hy) / 3 }, { x: 0, y: 0, z: 0, w: 1 }) : shape.setDensity(2),
@@ -711,14 +730,15 @@ export class Regatta {
       // The helm turns the boat, and a bump's spin goes on turning it a little longer: set to the
       // helm's alone, every boat that was hit went on as if nothing had touched it.
       this.helm[i] = turn;
+      this.spin[i] *= Math.exp(-dt / TUNING.boatKnockKeep);
       if (this.floating) {
-        // Afloat, the helm and the sail are forces, put on in each substep (`float`); a bump's
-        // spin is the body's own, and the helm turns it back.
-        this.spinTo[i] = turn;
+        // Afloat, the helm and the sail are forces, put on in each substep (`float`). The helm
+        // turns towards its own turn and the share of a bump's spin the boat carries: towards its
+        // own alone, it took a hit's turn straight back out, and a bump turned a boat half as far.
+        this.spinTo[i] = turn + this.spin[i];
         this.ux[i] = cx;
         this.uz[i] = cz;
       } else {
-        this.spin[i] *= Math.exp(-dt / TUNING.boatKnockKeep);
         body.setAngvel({ x: 0, y: turn + this.spin[i], z: 0 }, true);
       }
       // The sail drives the boat along its own length; the keel stops it sliding sideways.
@@ -754,7 +774,7 @@ export class Regatta {
     // What turned each boat beyond its helm and the spin it carried, in the step: a bump's. A
     // share of it is kept for the next step. A hull is light and narrow, and all of it turned a
     // boat a touch had barely moved by a fifth of a turn.
-    for (let i = 0; i < this.count && !this.floating; i++) {
+    for (let i = 0; i < this.count; i++) {
       if (this.finishedTick[i] >= 0) continue;
       const body = this.bodies[i];
       const v = body.linvel();
@@ -1258,10 +1278,22 @@ export class Regatta {
       }
       // Struck by lightning or capsized by the squall, the boat is laid over to leeward as far as
       // the state is drawn (`knockRoll`, `capsizeRoll`), and the keel lets it lie until it is over.
-      const capsized = this.weather.over[i] > 0;
-      const laid = capsized || this.weather.struck[i] > 0;
-      if (laid) {
-        const target = Math.cos(((capsized ? TUNING.weather.capsizeRoll : TUNING.weather.knockRoll) * Math.PI) / 180);
+      // It lies over until the last of its state, and is brought up in that, sail and all still
+      // down, as the drawn capsize and strike were (`capsizeTurn`, `knockSeconds`).
+      const capsized = this.weather.over[i] > TUNING.weather.capsizeTurn[1] * TUNING.simHz;
+      const laid = capsized || this.weather.struck[i] > TUNING.weather.knockSeconds[1] * TUNING.simHz;
+      // As it lies, how long it will take to come up: then it is brought up over that time, as
+      // the drawn capsize was, rather than snapped up by the keel in a third of a second.
+      if (laid) this.riseOf[i] = Math.round((capsized ? TUNING.weather.capsizeTurn[1] : TUNING.weather.knockSeconds[1]) * TUNING.simHz * TUNING.substeps);
+      else if (this.heelSide[i] !== 0 && this.rise[i] === 0 && this.riseOf[i] > 0) {
+        this.rise[i] = this.riseOf[i];
+        this.riseAll[i] = this.riseOf[i];
+        this.riseFrom[i] = Math.acos(Math.max(-1, Math.min(1, upy)));
+        this.riseOf[i] = 0;
+      }
+      if (laid || this.rise[i] > 0) {
+        const angle = laid ? ((capsized ? TUNING.weather.capsizeRoll : TUNING.weather.knockRoll) * Math.PI) / 180 : (this.riseFrom[i] * --this.rise[i]) / this.riseAll[i];
+        const target = Math.cos(angle);
         // About its own length, to the side that was downwind when it went over: the wind
         // swinging while it lay there turned the axis and threw one onto its back.
         const [lx, , lz] = turn(q, 0, 0, 1);
@@ -1282,7 +1314,7 @@ export class Regatta {
       }
       // And a boat held over by others is righted where it is, as boat games do; not one the
       // weather has laid over, which comes up when its state is over.
-      this.overTicks[i] = upy < 0 && !laid ? this.overTicks[i] + 1 : 0;
+      this.overTicks[i] = upy < 0 && !laid && this.rise[i] === 0 ? this.overTicks[i] + 1 : 0;
       if (this.overTicks[i] > F.overSeconds * TUNING.simHz * TUNING.substeps) {
         const h = headingOf(q);
         body.setRotation({ x: 0, y: Math.sin(h / 2), z: 0, w: Math.cos(h / 2) }, true);
