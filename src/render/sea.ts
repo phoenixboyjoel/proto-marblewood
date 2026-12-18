@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { seaWaves, waveHeight, type Wave } from '../core/waves.ts';
+import { TUNING } from '../core/tuning.ts';
 
 /**
  * A regatta's open water: a grid moved by the waves of `src/core/waves.ts`, coloured as water seen
@@ -12,6 +13,8 @@ import { seaWaves, waveHeight, type Wave } from '../core/waves.ts';
 
 /** Grid points per unit: enough for the shortest wave in the list to have three or four across it. */
 const PER_UNIT = 2;
+/** The most gust patches drawn: `gustCount` in tuning.ts. */
+const GUSTS = TUNING.gustCount;
 
 export class SeaSurface {
   readonly mesh: THREE.Mesh;
@@ -33,8 +36,11 @@ export class SeaSurface {
         uShape: { value: this.waves.map((v) => new THREE.Vector2(v.a, v.q)) },
         uSun: { value: sunFrom.clone().normalize() },
         uBox: { value: new THREE.Vector4(minX, maxX, minZ, maxZ) },
+        uWind: { value: new THREE.Vector2(0, 1) },
+        uGusts: { value: Array.from({ length: GUSTS }, () => new THREE.Vector3()) },
+        uGustRadius: { value: TUNING.gustRadius },
       },
-      defines: { WAVES: n },
+      defines: { WAVES: n, GUSTS },
       vertexShader: /* glsl */ `
         uniform float uTime;
         uniform vec4 uWave[WAVES];
@@ -74,6 +80,9 @@ export class SeaSurface {
         uniform vec3 uSun;
         uniform vec4 uBox;
         uniform float uTime;
+        uniform vec2 uWind;
+        uniform vec3 uGusts[GUSTS];
+        uniform float uGustRadius;
         varying vec3 vWorld;
         varying vec3 vNormal;
         varying float vCrest;
@@ -86,10 +95,19 @@ export class SeaSurface {
           return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
         }
         void main() {
+          // How hard the wind blows here: gusts and lulls drifting down the lake, as the race has them.
+          float blow = 1.0;
+          for (int i = 0; i < GUSTS; i++) {
+            vec2 d = vWorld.xz - uGusts[i].xy;
+            blow += uGusts[i].z * exp(-dot(d, d) / (uGustRadius * uGustRadius));
+          }
+          // The wind's own frame: along it and across it, so ripples and streaks run with it.
+          vec2 across = vec2(uWind.y, -uWind.x);
+          vec2 w = vec2(dot(vWorld.xz, across), dot(vWorld.xz, uWind) - uTime * 1.4);
           vec3 n = normalize(vNormal);
-          // Fine ripples the grid is too coarse for, in the normal only.
-          vec2 r = vStill * 3.0 + vec2(uTime * 0.35, -uTime * 0.25);
-          n = normalize(n + vec3(noise(r) - 0.5, 0.0, noise(r + 17.3) - 0.5) * 0.07);
+          // Fine ripples the grid is too coarse for, in the normal only: rougher in a gust, glassy in a lull.
+          vec2 r = vec2(w.x * 3.0, w.y * 4.5);
+          n = normalize(n + vec3(noise(r) - 0.5, 0.0, noise(r + 17.3) - 0.5) * 0.07 * clamp(blow, 0.2, 2.0) * clamp(blow, 0.2, 2.0));
           vec3 view = normalize(cameraPosition - vWorld);
           float facing = max(dot(n, view), 0.0);
           float fresnel = (0.02 + 0.98 * pow(1.0 - facing, 5.0)) * 0.8;
@@ -101,7 +119,12 @@ export class SeaSurface {
           vec3 body = mix(vec3(0.10, 0.52, 0.62), vec3(0.04, 0.30, 0.52), smoothstep(0.5, 6.0, edge));
           // Light through the side of a crest, toward the sun.
           body += vec3(0.05, 0.16, 0.14) * clamp(vCrest * 6.0, 0.0, 1.0);
+          // A gust darkens the water where it is (cat's paws); a lull is paler and smoother.
+          body *= 1.0 - 0.3 * clamp(blow - 1.0, -0.6, 0.6);
           vec3 colour = mix(body, sky, fresnel);
+          // Streaks along the wind: long thin lines, drifting downwind, plainer the harder it blows.
+          float streak = smoothstep(0.88, 0.99, noise(vec2(w.x * 3.0, w.y * 0.25))) * smoothstep(0.75, 1.3, blow);
+          colour = mix(colour, vec3(0.85, 0.93, 1.0), streak * 0.2);
           // The sun's glint.
           float glint = pow(max(dot(bounce, uSun), 0.0), 220.0);
           colour += vec3(1.0, 0.92, 0.80) * glint * 0.9;
@@ -117,6 +140,20 @@ export class SeaSurface {
     });
     this.mesh = new THREE.Mesh(geometry, material);
     this.mesh.frustumCulled = false;
+  }
+
+  /**
+   * The wind going `wind` radians from +Z towards +X, and the gusts as the tick has them (x, z from
+   * the lake's origin `ox`, `oz`, and strength, per patch).
+   */
+  setWind(wind: number, gusts: readonly number[], ox: number, oz: number): void {
+    const u = (this.mesh.material as THREE.ShaderMaterial).uniforms;
+    (u.uWind.value as THREE.Vector2).set(Math.sin(wind), Math.cos(wind));
+    const patches = u.uGusts.value as THREE.Vector3[];
+    for (let k = 0; k < GUSTS; k++) {
+      if (k * 3 + 2 < gusts.length) patches[k].set(gusts[k * 3] + ox, gusts[k * 3 + 1] + oz, gusts[k * 3 + 2]);
+      else patches[k].set(0, 0, 0);
+    }
   }
 
   /** Move the waves on by `dt` seconds. */

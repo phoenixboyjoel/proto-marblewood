@@ -831,6 +831,13 @@ export class Stage {
     this.marks?.setWhirls(state);
   }
 
+  /** The wind, in degrees from +Z towards +X, and the gusts as the tick has them, drawn on the sea. */
+  setWind(wind: number | null, gusts: readonly number[]): void {
+    if (!this.sea || wind === null) return;
+    const [ox, , oz] = this.track.samples[0].pos;
+    this.sea.setWind((wind * Math.PI) / 180, gusts, ox, oz);
+  }
+
   /**
    * Pose the rafts `alpha` of the way from the previous tick to the latest one. In a regatta
    * (`sails`) they are boats, and `wind` is the way it is going, in degrees from +Z towards +X.

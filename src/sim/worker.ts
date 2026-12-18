@@ -168,6 +168,8 @@ export interface TickMessage {
   wind: number | null;
   /** In a regatta, each whirlpool: 0 calm, 1 holding boats, 2 let go. Empty otherwise. */
   whirls: number[];
+  /** In a regatta with gusts, each patch's x, z (from the lake's origin) and strength. Empty otherwise. */
+  gusts: number[];
   /**
    * The first three home, best first: marbles in a race, rafts in a raft race, boats in a
    * regatta, and in a format the entrants standing first once the whole session is over.
@@ -260,6 +262,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           rafts,
           wind: null,
           whirls: [],
+          gusts: [],
           podium: sim.finishOrder.slice(0, 3),
           watched: null,
           over: sim.ended(),
@@ -322,6 +325,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           rafts,
           wind: Math.round((sim.wind * 180) / Math.PI),
           whirls: sim.whirls.map((w) => (w.let >= 0 ? 2 : w.formed >= 0 ? 1 : 0)),
+          gusts: sim.gusts ? Array.from(sim.gusts.state) : [],
           podium: sim.finishOrder.slice(0, 3),
           watched: null,
           over: sim.ended(),
@@ -469,6 +473,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
         rafts: new Float32Array(0),
         wind: null,
         whirls: [],
+        gusts: [],
         podium: format ? (format.over ? format.podium() : []) : race.finishOrder.slice(0, 3),
         watched: watching ? { place: order.indexOf(msg.watch) + 1, home: race.states[msg.watch].finishedTick >= 0 } : null,
         over: format ? format.over : race.over(),
