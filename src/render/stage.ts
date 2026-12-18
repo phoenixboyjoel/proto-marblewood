@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Fleet } from './boats.ts';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EFFECT } from '../core/cards.ts';
 import { PAINTED, fieldLooks, woodLook, type MarbleLook } from '../core/looks.ts';
@@ -216,11 +217,11 @@ export class Stage {
   private readonly tint = new THREE.Color();
   private readonly gates: THREE.Mesh[] = [];
   private readonly movers: THREE.Group[] = [];
-  /** The hulls in a raft race or a regatta, made the first time any arrive, and a regatta's sails. */
+  /** The rafts in a raft race, made the first time any arrive. */
   private rafts: THREE.InstancedMesh | null = null;
-  private sails: THREE.InstancedMesh | null = null;
-  private readonly mast = new THREE.Matrix4();
-  private readonly rigged = new THREE.Matrix4();
+  /** A regatta's boats, drawn as the toy sailboat (`boats.ts`), in place of the rafts' boxes. */
+  private fleet: Fleet | null = null;
+  private fleetAt = 0;
   /** A see-through shell round each marble that has a card effect on it. */
   private readonly halos: THREE.InstancedMesh;
   /**
@@ -787,24 +788,25 @@ export class Stage {
     });
   }
 
-  /** Pose the rafts `alpha` of the way from the previous tick to the latest one. */
-  setRafts(prev: Float32Array, curr: Float32Array, alpha: number, half: readonly number[], sails: boolean): void {
+  /**
+   * Pose the rafts `alpha` of the way from the previous tick to the latest one. In a regatta
+   * (`sails`) they are boats, and `wind` is the way it is going, in degrees from +Z towards +X.
+   */
+  setRafts(prev: Float32Array, curr: Float32Array, alpha: number, half: readonly number[], sails: boolean, wind: number | null = null): void {
     const n = curr.length / 7;
     if (n === 0 || prev.length !== curr.length) return;
-    if (!this.rafts) {
+    if (sails && !this.fleet) this.fleet = new Fleet(this.scene, n, () => this.shade());
+    if (!sails && !this.rafts) {
       const [hx, hy, hz] = half;
       this.rafts = new THREE.InstancedMesh(new THREE.BoxGeometry(hx * 2, hy * 2, hz * 2), new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.8 }), n);
       this.rafts.frustumCulled = false;
       this.scene.add(this.rafts);
-      if (sails) {
-        // A sail is a thin board standing behind the marble. It is for the eye; the wind acts on the boat.
-        this.sails = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.55, hz * 0.9), new THREE.MeshStandardMaterial({ color: 0xf6f1e4, roughness: 0.9 }), n);
-        this.sails.frustumCulled = false;
-        this.mast.makeTranslation(0, hy + 0.3, -hz * 0.35);
-        this.scene.add(this.sails);
-      }
       this.shade();
     }
+    const now = performance.now();
+    const dt = this.fleetAt > 0 ? Math.min(0.1, (now - this.fleetAt) / 1000) : 0;
+    this.fleetAt = now;
+    const blowing = ((wind ?? 0) * Math.PI) / 180;
     const d = this.dummy;
     for (let r = 0; r < n; r++) {
       const i = r * 7;
@@ -816,11 +818,11 @@ export class Stage {
       this.qb.set(curr[i + 3], curr[i + 4], curr[i + 5], curr[i + 6]);
       d.quaternion.slerpQuaternions(this.qa, this.qb, a);
       d.updateMatrix();
-      this.rafts.setMatrixAt(r, d.matrix);
-      if (this.sails) this.sails.setMatrixAt(r, this.rigged.multiplyMatrices(d.matrix, this.mast));
+      if (this.fleet) this.fleet.set(r, d.matrix, 2 * Math.atan2(d.quaternion.y, d.quaternion.w), blowing, dt);
+      else this.rafts?.setMatrixAt(r, d.matrix);
     }
-    this.rafts.instanceMatrix.needsUpdate = true;
-    if (this.sails) this.sails.instanceMatrix.needsUpdate = true;
+    if (this.fleet) this.fleet.done();
+    if (this.rafts) this.rafts.instanceMatrix.needsUpdate = true;
   }
 
   /** Which card effects each marble has on it now, as EFFECT bits. */
