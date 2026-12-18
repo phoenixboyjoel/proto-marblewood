@@ -431,6 +431,8 @@ export class Sound {
     else if (call.kind === 'whirl') this.bell(call.holding ? 1 : 2, 0.7);
     else if (call.kind === 'aground') this.thud();
     else if (call.kind === 'tack') this.flap(call.boats);
+    // An event has the signboard's chime, and the weather its own sounds.
+    else if (call.kind === 'event') return;
     else if (call.place === 1) this.stinger('win');
     else this.bell(1, 0.8);
   }

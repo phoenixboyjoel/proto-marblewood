@@ -234,7 +234,7 @@ for (let run = 0; run < seeds; run++) {
     if (race.finishOrder.length === 0) {
       const seconds = race.tick / HZ;
       const first = race.standings()[0];
-      const heard = caller.hear({ tick: race.tick, leaders: [first], finished: 0, nudges: race.tacks, whirls: race.whirls.map((w) => (w.let >= 0 ? 2 : w.formed >= 0 ? 1 : 0)), nextMark: race.mark[first], groundings: race.groundings }, seconds);
+      const heard = caller.hear({ tick: race.tick, leaders: [first], finished: 0, nudges: race.tacks, whirls: race.whirls.map((w) => (w.let >= 0 ? 2 : w.formed >= 0 ? 1 : 0)), nextMark: race.mark[first], groundings: race.groundings, event: race.event ? { name: race.event.name, running: race.tick >= race.event.starts } : null }, seconds);
       for (const call of heard) {
         if (call.kind === 'tack' || call.kind === 'home') continue;
         calls++;

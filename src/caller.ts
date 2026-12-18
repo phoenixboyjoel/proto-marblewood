@@ -15,6 +15,8 @@ export interface Heard {
   nextMark: number;
   /** For a regatta, how many times a boat has run aground. */
   groundings?: number;
+  /** The crowd's event on the signboard, and whether it is acting yet. */
+  event?: { name: string; running: boolean } | null;
 }
 
 /** A moment worth a sound or a line. */
@@ -24,6 +26,7 @@ export type Call =
   | { kind: 'whirl'; holding: boolean }
   | { kind: 'aground'; boats: number }
   | { kind: 'tack'; boats: number }
+  | { kind: 'event'; name: string; acting: boolean }
   | { kind: 'home'; place: number };
 
 /**
@@ -51,7 +54,7 @@ export class Caller {
 
   hear(tick: Heard, seconds: number): Call[] {
     const was = this.was;
-    this.was = { ...tick, leaders: tick.leaders.slice(0, 1), whirls: tick.whirls.slice() };
+    this.was = { ...tick, leaders: tick.leaders.slice(0, 1), whirls: tick.whirls.slice(), event: tick.event ? { ...tick.event } : null };
     const calls: Call[] = [];
     if (!was || tick.tick < was.tick) {
       this.leader = tick.leaders[0] ?? -1;
@@ -61,6 +64,11 @@ export class Caller {
       this.groundSince = tick.groundings ?? 0;
       return calls;
     }
+    // The crowd's event: put up on the signboard, and again when it acts. The signboard says it.
+    const ev = tick.event ?? null;
+    const evWas = was.event ?? null;
+    if (ev && (!evWas || evWas.name !== ev.name)) calls.push({ kind: 'event', name: ev.name, acting: ev.running });
+    else if (ev && evWas && ev.running && !evWas.running) calls.push({ kind: 'event', name: ev.name, acting: true });
     if (tick.nudges > was.nudges && this.finishMark >= 0) calls.push({ kind: 'tack', boats: tick.nudges - was.nudges });
     tick.whirls.forEach((state, k) => {
       if (state !== (was.whirls[k] ?? 0) && state > 0) calls.push({ kind: 'whirl', holding: state === 1 });
