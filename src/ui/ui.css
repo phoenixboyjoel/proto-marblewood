@@ -632,6 +632,35 @@
   }
 }
 
+/* The count before a held start: one figure, large, landing with a small overshoot. */
+.mw-count {
+  align-self: center;
+  min-width: calc(var(--u) * 150px);
+  padding: calc(var(--u) * 6px) calc(var(--u) * 30px);
+  text-align: center;
+  background: var(--plank);
+  border-width: calc(var(--u) * 4px);
+  box-shadow: 0 calc(var(--u) * 6px) 0 var(--wood-dark);
+}
+.mw-count > b {
+  display: block;
+  font: 700 calc(var(--u) * 120px) / 1 var(--font-name);
+  font-variant-numeric: tabular-nums;
+}
+.mw-count-in {
+  animation: mw-count-in 0.45s var(--mw-ease-back, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+}
+@keyframes mw-count-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* A phone held upright: a corner of the race each, and no tower, which would be the whole of it. */
 @media (max-width: 700px) {
   .mw-tower,
@@ -657,7 +686,8 @@
 }
 /* A plank painted yellow. Its cracks and its nail are at its ends, which are cut wide to keep them. */
 .wood .mw-sign,
-.wood .mw-title {
+.wood .mw-title,
+.wood .mw-count {
   border-image: var(--wood-sign) 50 175 50 100 fill / calc(var(--u) * 20px) calc(var(--u) * 70px) calc(var(--u) * 20px) calc(var(--u) * 40px) / calc(var(--u) * 6px) stretch;
 }
 .wood .mw-btn {

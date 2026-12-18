@@ -16,6 +16,7 @@ import { podium, type PodiumRow } from './ui/podium.ts';
 import { strip } from './ui/strip.ts';
 import { titleCard } from './ui/title.ts';
 import { Sound } from './sound.ts';
+import { countCard } from './ui/count.ts';
 import { tower, type TowerRow } from './ui/tower.ts';
 import { VIEWS, viewRow, type View } from './ui/views.ts';
 import type { ArmMessage, CallMessage, PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StandingRow, StandingsMessage, StartMessage, TickMessage } from './sim/worker.ts';
@@ -364,6 +365,8 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   last = null;
   hideStandings();
   hidePodium();
+  counted = 0;
+  countdown.set(0);
   recent.length = 0;
   arrived = 0;
   playing = -1;
@@ -378,7 +381,7 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   title.show(course ? course.name : scenario, chat ? `${fieldOf(n)}   ${DEALT.map((card) => `!${card}`).join('   ')}` : fieldOf(n));
   worker = new Worker(new URL('./sim/worker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = onMessage;
-  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, shakeAll, pace, events, format, photo: alwaysPhoto, watch, sea };
+  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, shakeAll, pace, events, format, photo: alwaysPhoto, watch, sea, hold: scenario === 'regatta' ? TUNING.startHoldSeconds : 0 };
   worker.postMessage(start);
 };
 /** Drop the race that was run, and everything on the page that was about it. */
@@ -461,6 +464,10 @@ if (towerSide !== 'off') ui[towerSide].append(towerBox.el);
 ui[towerSide === 'left' ? 'right' : 'left'].append(board.el);
 ui.top.append(sign.el, stand.el);
 ui.corner.append(title.el);
+// The count before a held start: the last three seconds, a pip each, and the gun.
+const countdown = countCard();
+ui.top.append(countdown.el);
+let counted = 0;
 if (menu) (chat ? ui.top : ui.corner).append(results);
 let resultsFor = '';
 const showResults = (podium: number[], watched: TickMessage['watched']): void => {
@@ -525,6 +532,13 @@ const frame = (now: number): void => {
       if (last.event && !signed.startsWith(last.event.name)) sound.chime();
       signed = showing;
       sign.set(showing, last.event !== null && !last.event.running);
+    }
+    const left = last.countdown && last.countdown > 0 ? Math.ceil(last.countdown) : 0;
+    if (left !== counted) {
+      if (left > 0 && left <= 3) sound.pip(left === 1);
+      if (left === 0 && counted > 0) sound.gun();
+      counted = left;
+      countdown.set(left <= 3 ? left : 0);
     }
     stage.draw(from.positions, from.rotations, to.positions, to.rotations, alpha, last.leaders, dt);
     showPodium(last, now);

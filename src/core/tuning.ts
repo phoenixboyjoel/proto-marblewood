@@ -594,6 +594,11 @@ export const TUNING = {
   towerEveryTicks: 15,
   titleCardSeconds: 5,
   /**
+   * A regatta is held on its start line this long, in real seconds, while the Stage counts down
+   * the last three and fires the gun. The simulation does not run meanwhile, so it is the same race.
+   */
+  startHoldSeconds: 4,
+  /**
    * The podium (src/ui/podium.ts): the first marble home is called out for winnerSeconds, and
    * when the race is over the first three stand until the next one. The hype meter, once it has
    * called its event, is taken down after hypeFiredSeconds: full, it has nothing more to say.

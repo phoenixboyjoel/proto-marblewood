@@ -5,6 +5,7 @@ import { swatch } from '../yours.ts';
 import { cell, chatBox, chip, linkButton, photoFrame, signboard, splitBoard } from './boards.ts';
 import { dot, dress, el, places, typeFaces } from './dom.ts';
 import { hypeMeter } from './hype.ts';
+import { countCard } from './count.ts';
 import { podium } from './podium.ts';
 import { strip } from './strip.ts';
 import { tags } from './tags.ts';
@@ -115,6 +116,10 @@ function fill(frame: HTMLElement): void {
   const title = titleCard(TUNING.titleCardSeconds);
   title.show('wide', '300 marbles');
   at.corner.append(title.el);
+  // The count before a held start, which a regatta has; here beside the race it would not be up.
+  const count = countCard();
+  count.set(2);
+  at.top.append(count.el);
 
   // Two side by side, which stack; one with a long name, which is cut; one pointed out, which has no place.
   // Three have played a card that has not fired yet: one of them both of theirs.

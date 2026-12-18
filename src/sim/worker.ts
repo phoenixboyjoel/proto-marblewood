@@ -46,6 +46,12 @@ export interface StartMessage {
   photo: boolean;
   /** In a regatta, the sea course it is sailed on (`SEA_COURSES`). The lake if none. */
   sea?: SeaCourseName;
+  /**
+   * Seconds the race is held at its start before the first step, for the Stage's count. The boats
+   * wait on the line and nothing in the simulation runs, so a race held is the same race. The
+   * tools never hold. Only a regatta has one.
+   */
+  hold?: number;
   /** A marble to report the place of in every tick: the viewer's own. -1 for none. A race only, not a format. */
   watch: number;
 }
@@ -174,6 +180,8 @@ export interface TickMessage {
   nextMark: number;
   /** In a regatta, how many times a boat has run aground so far. */
   groundings?: number;
+  /** Seconds until the start, while a race is held at it (`hold`); 0 once it is racing. */
+  countdown?: number;
   /**
    * The first three home, best first: marbles in a race, rafts in a raft race, boats in a
    * regatta, and in a format the entrants standing first once the whole session is over.
@@ -287,13 +295,18 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
     ctx.postMessage(started);
     const deck = TUNING.boatHalf[1] + TUNING.marbleRadius;
     let due = performance.now();
+    // The ticks the race waits at its start: each is sent as the race stands, and none is stepped.
+    let held = Math.round(((msg.hold ?? 0) * 1000) / tickMs);
     const sail = (): void => {
       const now = performance.now();
       if (now - due > 250) due = now;
       let steps = 0;
       while (now >= due && steps < 3) {
         const t0 = performance.now();
-        sim.step();
+        // Stepped: the tower is told only of a race that is moving.
+        const stepped = held === 0;
+        if (stepped) sim.step();
+        else held--;
         const stepMs = performance.now() - t0;
         due += tickMs;
         steps++;
@@ -303,7 +316,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           positions.set([sim.poses[b * 7], sim.poses[b * 7 + 1] + deck, sim.poses[b * 7 + 2]], b * 3);
           rotations.set(sim.poses.subarray(b * 7 + 3, b * 7 + 7), b * 4);
         }
-        if (sim.tick % TUNING.towerEveryTicks === 0) {
+        if (stepped && sim.tick % TUNING.towerEveryTicks === 0) {
           // The tower, as a race's: every boat by how far along the course it has come (rule 13's
           // honest measure), those home first. How far behind is said in marble widths, as a race's is.
           const standing = sim.standings();
@@ -347,6 +360,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           gusts: sim.gusts ? Array.from(sim.gusts.state) : [],
           nextMark: order.length > 0 ? sim.mark[order[0]] : -1,
           groundings: sim.groundings,
+          countdown: (held * tickMs) / 1000,
           podium: sim.finishOrder.slice(0, 3),
           watched: null,
           over: sim.ended(),
