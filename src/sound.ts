@@ -368,6 +368,98 @@ export class Sound {
     }
   }
 
+  /** The kraken rising: a rumble from under the water, and a low minor chord on the music's bus. */
+  krakenRise(): void {
+    if (!this.on) return;
+    const at = this.now;
+    this.burst(at, this.band('lowpass', 140, 0.8), S.kraken, 0.6, 2.6, 0.5);
+    this.tone(at, 'sine', 46, S.kraken * 0.8, 0.5, 2.8, this.sfx, 0.8);
+    for (const hz of [98, 116.5, 146.8]) this.tone(at + 0.3, 'triangle', hz, S.stinger * 0.8, 0.4, 2.4, this.music);
+  }
+
+  /** The kraken letting go: the water thrown up, and a last groan. */
+  krakenLet(): void {
+    if (!this.on) return;
+    const at = this.now;
+    this.burst(at, this.band('bandpass', 900, 0.6), S.kraken * 0.8, 0.02, 1.1, 0.9);
+    this.tone(at, 'sawtooth', 70, S.kraken * 0.25, 0.1, 1.2, this.sfx, 0.6);
+  }
+
+  /** The whale's spout: a breath of spray. */
+  spout(): void {
+    if (!this.on) return;
+    this.burst(this.now, this.band('bandpass', 1300, 0.7), S.whale * 0.6, 0.05, 0.7, 1.2);
+  }
+
+  /** The whale breaching: the water parting and its long low call, wavering. */
+  whaleCall(): void {
+    if (!this.on) return;
+    const at = this.now;
+    this.burst(at, this.band('lowpass', 1200, 0.6), S.whale, 0.02, 1.2, 0.8);
+    const osc = this.ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(190, at + 0.3);
+    osc.frequency.exponentialRampToValueAtTime(260, at + 1.1);
+    osc.frequency.exponentialRampToValueAtTime(120, at + 2.6);
+    const vibrato = this.ctx.createOscillator();
+    vibrato.frequency.value = 5;
+    const depth = this.ctx.createGain();
+    depth.gain.value = 6;
+    vibrato.connect(depth).connect(osc.frequency);
+    const level = this.ctx.createGain();
+    level.gain.setValueAtTime(0.0001, at + 0.3);
+    level.gain.exponentialRampToValueAtTime(S.whale, at + 0.8);
+    level.gain.exponentialRampToValueAtTime(0.0001, at + 2.8);
+    osc.connect(level).connect(this.sfx);
+    for (const node of [osc, vibrato]) {
+      node.start(at + 0.3);
+      node.stop(at + 2.9);
+    }
+  }
+
+  /** The serpent: a long hiss. */
+  hiss(): void {
+    if (!this.on) return;
+    this.burst(this.now, this.band('highpass', 3200, 0.7), S.hiss, 0.15, 1.4, 1.1);
+  }
+
+  /** The sirens' song: a few notes, wavering, on the music's bus. */
+  sirenSong(): void {
+    if (!this.on) return;
+    const at = this.now;
+    [659, 784, 880, 784, 659, 587].forEach((hz, k) => {
+      const t = at + k * 0.42;
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = hz;
+      const vibrato = this.ctx.createOscillator();
+      vibrato.frequency.value = 5.5;
+      const depth = this.ctx.createGain();
+      depth.gain.value = hz * 0.012;
+      vibrato.connect(depth).connect(osc.frequency);
+      const level = this.ctx.createGain();
+      level.gain.setValueAtTime(0.0001, t);
+      level.gain.exponentialRampToValueAtTime(S.siren, t + 0.12);
+      level.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+      osc.connect(level).connect(this.music);
+      for (const node of [osc, vibrato]) {
+        node.start(t);
+        node.stop(t + 0.65);
+      }
+    });
+  }
+
+  /** The hurricane coming on: a howl that rises and falls. */
+  howl(): void {
+    if (!this.on) return;
+    const at = this.now;
+    const filter = this.band('bandpass', 480, 3);
+    filter.frequency.setValueAtTime(380, at);
+    filter.frequency.linearRampToValueAtTime(720, at + 1.8);
+    filter.frequency.linearRampToValueAtTime(420, at + 4);
+    this.burst(at, filter, S.howl, 1.2, 3, 0.8);
+  }
+
   /** A count before the start: a short pip, higher for the last. */
   pip(last: boolean): void {
     if (!this.on) return;

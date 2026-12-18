@@ -499,6 +499,21 @@ export const TUNING = {
     hurricaneIn: 20,
     hurricaneSeconds: 14,
   },
+  /**
+   * How the rare set pieces are drawn (`src/render/creatures.ts`), and their shot: the camera
+   * stands `shot` times the piece's size off on the side it was already on, `shotUp` of that
+   * high. Drawn only.
+   */
+  rareLook: {
+    arms: 8,
+    krakenSpan: 10,
+    armHeight: 3.2,
+    whaleSize: 1,
+    serpentSize: 1.4,
+    sirenSize: 1.6,
+    shot: 1.6,
+    shotUp: 0.75,
+  },
   /** A boat over a reef sails at this share of its speed. */
   reefDrag: 0.5,
   /** How long a boat is aground on a sandbar, and then how long it may cross bars without grounding again. */
@@ -919,6 +934,11 @@ export const TUNING = {
     thunder: 0.35,
     cannon: 0.3,
     foghorn: 0.11,
+    kraken: 0.3,
+    whale: 0.18,
+    hiss: 0.08,
+    siren: 0.06,
+    howl: 0.14,
     creak: 0.035,
     flap: 0.06,
     bell: 0.12,

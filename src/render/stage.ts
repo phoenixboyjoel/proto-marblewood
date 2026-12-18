@@ -4,6 +4,7 @@ import { Fleet } from './boats.ts';
 import { SeaSurface } from './sea.ts';
 import { SeaWeather } from './weather.ts';
 import { SeaMarks } from './marks.ts';
+import { SeaCreatures } from './creatures.ts';
 import { Wakes } from './wakes.ts';
 import type { SeaCourseData } from '../core/sea.ts';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -236,6 +237,13 @@ export class Stage {
   private sea: SeaSurface | null = null;
   private marks: SeaMarks | null = null;
   private weather: SeaWeather | null = null;
+  /** The rare set pieces at sea (`creatures.ts`). */
+  private creatures: SeaCreatures | null = null;
+  /** Whether a set piece at sea has its own shot while it acts (`?pieces=0` keeps the race camera). */
+  cameraPieces = true;
+  /** Where the set piece's shot stands, chosen once when it goes up, and what it is looking at. */
+  private pieceFrom: THREE.Vector3 | null = null;
+  private readonly pieceFor = new THREE.Vector3();
   private posts: THREE.Object3D | null = null;
   private wakes: Wakes | null = null;
   /** Where the race camera's boats were at its last look, and which way they are going, smoothed. */
@@ -831,6 +839,7 @@ export class Stage {
     this.scene.add(this.sea.mesh);
     this.marks = new SeaMarks(this.scene, data, this.track.samples[0].pos, this.track.samples[0].pos[1] + TUNING.lakeDepth);
     this.weather = new SeaWeather(this.scene, this.track.samples[0].pos[1] + TUNING.lakeDepth, (box.min.x + box.max.x) / 2);
+    this.creatures = new SeaCreatures(this.scene, this.track.samples[0].pos[1] + TUNING.lakeDepth);
     if (this.posts) this.posts.visible = false;
     this.shade();
   }
@@ -838,9 +847,18 @@ export class Stage {
   /** The crowd's weather at sea, from the tick (`Weather.sky`). */
   setSky(sky: Sky | undefined): void {
     this.weather?.setSky(sky);
+    this.creatures?.setSky(sky?.rare);
   }
 
   /** What of the weather landed since this was last asked: strikes, shots landed and shots fired, for the sound. */
+  /** What the set pieces did since this was last asked, for the sound. */
+  creaturesHeard(): SeaCreatures['heard'] | null {
+    if (!this.creatures) return null;
+    const heard = this.creatures.heard;
+    this.creatures.heard = { kraken: 0, krakenLet: 0, spout: 0, breach: 0, serpent: 0, sirens: 0, hurricane: 0 };
+    return heard;
+  }
+
   weatherHeard(): { strikes: number; shots: number; fired: number } {
     if (!this.weather) return { strikes: 0, shots: 0, fired: 0 };
     const heard = this.weather.heard;
@@ -1101,6 +1119,19 @@ export class Stage {
       this.chase.lerp(this.standView.from, k);
       this.shot = null;
     }
+    // A rare set piece at sea has a shot of its own while it acts, from the side the camera was
+    // already on, looking at it: a cut in and a cut out, as a showpiece's (rule 29).
+    const piece = this.view === 'race' && this.cameraPieces ? (this.creatures?.focus() ?? null) : null;
+    if (piece) {
+      const off = new THREE.Vector3(this.chase.x - piece.at.x, 0, this.chase.z - piece.at.z);
+      if (off.lengthSq() < 1e-4) off.set(0, 0, 1);
+      if (!this.pieceFrom || this.pieceFor.distanceTo(piece.at) > piece.size) {
+        this.pieceFor.copy(piece.at);
+        this.pieceFrom = off.normalize().multiplyScalar(piece.size * TUNING.rareLook.shot).add(piece.at);
+        this.pieceFrom.y = piece.at.y + piece.size * TUNING.rareLook.shotUp;
+      }
+      shot = { name: 'set piece', a: 0, b: 0, from: this.pieceFrom, at: piece.at, places: [this.pieceFrom] };
+    } else this.pieceFrom = null;
     // A cut, both ways: the race camera has gone on with the leaders meanwhile, so it is where it should be.
     this.camera.position.copy(shot ? shot.from : this.chase);
     this.sight.copy(shot ? shot.at : this.look);
@@ -1147,6 +1178,7 @@ export class Stage {
     this.sea?.tick(dt * this.tempo);
     this.marks?.tick(dt * this.tempo, this.sea ? this.seaHeight : null);
     if (this.sea) this.weather?.tick(dt * this.tempo, this.seaHeight);
+    if (this.sea) this.creatures?.tick(dt * this.tempo, this.seaHeight);
     this.spray?.update(dt * this.tempo);
     this.present();
   }

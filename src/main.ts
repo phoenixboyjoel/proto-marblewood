@@ -155,6 +155,7 @@ if (scenario === 'regatta' && params.get('waves') !== '0') stage.openSea(SEA_COU
 stage.tempo = pace;
 // ?shots=0 keeps the camera with the leaders all race, as it was before the showpieces had shots of their own.
 stage.features = params.get('shots') !== '0';
+stage.cameraPieces = params.get('pieces') !== '0';
 // ?sides=0 keeps the race camera on the one side it used to stand, whatever is in its way.
 stage.sides = params.get('sides') !== '0';
 // ?shots=fixed has each showpiece's shot stand where it was worked out to and go up whatever is in front of it, as it did.
@@ -605,11 +606,21 @@ const frame = (now: number): void => {
     // The weather's sounds: rain while the storm acts, the wind gone in the calm, and each strike and shot.
     const sky = last.sky;
     const calmed = sky?.calm && sky.calm[3] > 0;
-    sound.frame(dt, { rolling: speed, wet: stage.water.wet / field, sea: atSea, fleet: field, wind: calmed ? 0 : Math.min(1, gusts + (sky?.storm && sky.storm[3] > 0 ? 0.6 : 0)), whirl: last.whirls.includes(1), rain: !!(sky?.storm && sky.storm[3] > 0) });
+    sound.frame(dt, { rolling: speed, wet: stage.water.wet / field, sea: atSea, fleet: field, wind: calmed ? 0 : Math.min(1, gusts + (sky?.storm && sky.storm[3] > 0 ? 0.6 : 0) + (sky?.rare.hurricane && sky.rare.hurricane[3] > 0 ? 0.8 : 0)), whirl: last.whirls.includes(1), rain: !!(sky?.storm && sky.storm[3] > 0) });
     const weathered = stage.weatherHeard();
     if (weathered.strikes > 0) sound.thunder();
     if (weathered.fired > 0) sound.cannon();
     if (weathered.shots > 0) sound.splash(0.9);
+    const creatures = stage.creaturesHeard();
+    if (creatures) {
+      if (creatures.kraken > 0) sound.krakenRise();
+      if (creatures.krakenLet > 0) sound.krakenLet();
+      if (creatures.spout > 0) sound.spout();
+      if (creatures.breach > 0) sound.whaleCall();
+      if (creatures.serpent > 0) sound.hiss();
+      if (creatures.sirens > 0) sound.sirenSong();
+      if (creatures.hurricane > 0) sound.howl();
+    }
     if (last.event?.name === 'fog' && !last.event.running && !fogged) sound.foghorn();
     fogged = last.event?.name === 'fog';
     for (const call of caller.hear(last, clockTicks / (TUNING.simHz * pace))) {
