@@ -6632,6 +6632,50 @@ were righted.
 - **A capsized boat comes up in about 0.3 s**; the drawn capsize took 1.2 s. This is for
   step 5, with how hard a blow rocks a boat.
 
+## Boats afloat, step 4: tacking or pushed by the wind (2026-12-18)
+
+Joel's open question, which the plan left open: should a toy boat zigzag upwind, or be pushed
+by the wind? Real toys give no third way. A keeled pond yacht does sail upwind and goes about.
+A toy with no keel cannot hold a course into the wind at all, and every sea course has a beat
+home. So the second model is the one games use. A toy **pushed by the wind** (`sailing:
+'push'`, `--push`, `?sailing=push`) is fastest running before it and slowest straight into it,
+at 0.45 of that (`pushUpwind`). It is never stopped by the wind, so it points at its mark and
+never goes about. Both models race afloat on the same code.
+
+**Twenty races at 12 boats on each course, afloat; tacking → pushed:**
+
+| Course | First home | First to last | Lead changes held | Order settled at halfway | Back half to front quarter | Speed decides place (`luckToFinish`) | Suspense | Dead air |
+|---|---|---|---|---|---|---|---|---|
+| lake | 59.1 → 62.8 | 6.5 → 4.3 s | 2.6 → 3.0 | 0.63 → 0.76 | 0.07 → 0.03 | 0.36 → 0.69 | 0.10 → 0.07 | 22.4 → 26.2 |
+| bay | 49.7 → 51.1 | 6.0 → 3.8 s | 3.2 → 2.6 | 0.18 → 0.70 | 0.19 → 0.07 | 0.32 → 0.66 | 0.13 → 0.09 | 14.0 → 13.4 |
+| shoals | 86.2 → 86.6 | 10.9 → 6.8 s | 5.2 → 4.8 | 0.29 → 0.24 | 0.17 → 0.26 | 0.33 → 0.37 | 0.13 → 0.10 | 16.7 → 17.8 |
+| isles | 60.3 → 64.6 | 7.0 → 3.5 s | 3.8 → 3.2 | 0.48 → 0.63 | 0.11 → 0.13 | 0.38 → 0.71 | 0.12 → 0.07 | 19.0 → 21.4 |
+| ocean | 96.7 → 100.3 | 8.3 → 5.4 s | 5.3 → 4.3 | 0.06 → 0.32 | 0.27 → 0.18 | 0.10 → 0.52 | 0.10 → 0.07 | 31.9 → 42.5 |
+
+Every boat finished every race, both ways. Pushed, no boat ever went about, and boats bore
+away from a stop almost never.
+
+**At 300 on the bay, two races pushed** (against tacking afloat, step 1):
+- every boat finished;
+- the last boat home at 127 s against 152;
+- the longest jam 4 to 6 s against 13;
+- the order at halfway 0.36 against 0.22;
+- the 99th-percentile step 5.3 to 5.5 ms.
+
+**What the numbers say.** Pushed by the wind, every boat sails the same straight line to the
+mark. The race becomes a procession that the faster boat wins:
+- the order settles earlier on four courses of five;
+- a boat's own speed decides its place twice as much;
+- suspense falls by a quarter to a third on every course;
+- the fleet comes home closer together.
+
+Tacking is what mixes a regatta besides its holds: the choice of side, and the wind swinging
+for one side or the other. Pushed, a crowd of 300 clears the marks more easily.
+
+**Not measured, and Joel's to judge:** how readable a beat is on a stream. That was the case
+against the zigzag; the Stage has ladder lines for it. **Tacking stays the default until he
+chooses.** `?sailing=push` shows the other.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

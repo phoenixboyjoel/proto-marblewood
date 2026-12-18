@@ -82,7 +82,7 @@ is natural to model. But it is not assumed here.
    - lightning as a knock-down impulse.
    Check: `--event NAME` beside the same seed, as for every event, at 12 and 300. Each must still
    cost the front at least as much as the back, and everyone must finish.
-4. **Tacking or pushed by the wind**, as above.
+4. **Tacking or pushed by the wind**, as above. Built and raced 2026-12-18 (RESULTS, "Boats afloat, step 4"): pushed, the race is a procession that the faster boat wins, and tacking mixes it. Tacking stays until Joel chooses.
 5. **Feel tuning** against the measures below, then a default. If the numbers hold, floating
    becomes the default for regattas and held-flat stays behind `?float=0` and `--flat-boats`,
    as the camera and the light keep their old forms. Joel is told the numbers first.
