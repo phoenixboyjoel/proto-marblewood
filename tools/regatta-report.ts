@@ -7,6 +7,15 @@
  *   --calm        the wind never swings
  * Prints, per run: when boats got home, how often the wind swung and boats went about, how far
  * the finishing order is from the starting rows and from each boat's luck, and the step time.
+ * Lead changes are counted two ways: `leads`, every time the boat furthest along the course is a
+ * different one (as `npm run race` counts them for marbles), and `held`, only where the new
+ * leader stays in front for two seconds. Before 2026-12-18 the leader was the boat nearest its
+ * next buoy, which two boats beating on opposite tacks swap every zigzag: 16 to 25 "lead
+ * changes" a race on 200 boats were 3 to 6 held ones.
+ * At the moments the leader is a quarter, half and three quarters of the way round, as
+ * `npm run story` does for marbles: `order` how close the order then is to the finish, `hope`
+ * the share of the back half then that finish in the front quarter (a quarter by luck alone).
+ * `stuck` boats that gained nothing for ten seconds at some point.
  * Writes docs/spikes/regatta-latest.json.
  */
 import { writeFileSync } from 'node:fs';
@@ -50,15 +59,45 @@ for (let run = 0; run < seeds; run++) {
   const times: number[] = [];
   let leader = -1;
   let leadChanges = 0;
+  let held = -1;
+  let heldChanges = 0;
+  let candidate = -1;
+  let since = 0;
+  const holdTicks = 2 * HZ;
+  // The order at the leader's quarter, half and three quarters, and who gained nothing for ten seconds.
+  const marks = [0.25, 0.5, 0.75];
+  const snaps: number[][] = [];
+  const best = new Float64Array(boats);
+  const bestAt = new Int32Array(boats);
+  const stuck = new Set<number>();
   for (let t = 0; t < cap * HZ && race.finishOrder.length < boats; t++) {
     const t0 = performance.now();
     race.step();
     times.push(performance.now() - t0);
-    if (t % 6 !== 0 || race.finishOrder.length > 0) continue;
-    const front = race.standings()[0];
-    if (front !== leader) {
+    if (t % 6 !== 0) continue;
+    for (let i = 0; i < boats; i++) {
+      if (race.finishedTick[i] >= 0) continue;
+      const made = race.made(i);
+      if (made > best[i] + 0.5) {
+        best[i] = made;
+        bestAt[i] = t;
+      } else if (t - bestAt[i] > 10 * HZ) stuck.add(i);
+    }
+    const order = race.standings();
+    const done = race.made(order[0]) / race.courseLength;
+    while (snaps.length < marks.length && (done >= marks[snaps.length] || race.finishOrder.length > 0)) snaps.push(order);
+    if (race.finishOrder.length > 0) continue;
+    if (order[0] !== leader) {
       if (leader >= 0) leadChanges++;
-      leader = front;
+      leader = order[0];
+    }
+    if (order[0] !== candidate) {
+      candidate = order[0];
+      since = t;
+    }
+    if (candidate !== held && t - since >= holdTicks) {
+      if (held >= 0) heldChanges++;
+      held = candidate;
     }
   }
   const sorted = times.slice().sort((a, b) => a - b);
@@ -75,7 +114,23 @@ for (let run = 0; run < seeds; run++) {
     tacks: race.tacks,
     // Times a boat that had stopped bore away to get going again.
     escapes: race.escapes,
-    leadChanges,
+    leads: leadChanges,
+    held: heldChanges,
+    ...Object.fromEntries(
+      marks.flatMap((m, k) => {
+        const snap = snaps[k];
+        if (!snap) return [];
+        const pct = Math.round(m * 100);
+        const finishPlace = new Map(order.map((id, p) => [id, p] as const));
+        const back = snap.slice(Math.floor(boats / 2));
+        const hope = back.filter((id) => (finishPlace.get(id) ?? boats) < boats / 4).length / back.length;
+        return [
+          [`order${pct}`, r2(rankCorrelation(snap, order))],
+          [`hope${pct}`, r2(hope)],
+        ];
+      }),
+    ),
+    stuck: stuck.size,
     // 1 means boats finished in the order of their starting rows.
     startToFinish: r2(rankCorrelation(start, order)),
     // 1 means the boats with the luckiest sails finished first: the race was decided before it began.
