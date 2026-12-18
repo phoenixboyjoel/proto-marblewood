@@ -366,6 +366,8 @@ export const TUNING = {
     [75, 0.57, 0.014],
   ] as [number, number, number][],
   seaSteep: 0.55,
+  /** The least time the race camera stands on one side at sea before going round behind the boats again. */
+  seaCameraHold: 6,
   /** How far apart the ladder lines are drawn across the wind, from the leader's next mark. */
   seaLadder: 6,
   /** How far apart a boat's hull reads the waves, along it and across it, to pitch and roll by them. */

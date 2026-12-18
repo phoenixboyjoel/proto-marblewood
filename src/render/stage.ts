@@ -233,6 +233,9 @@ export class Stage {
   private marks: SeaMarks | null = null;
   private posts: THREE.Object3D | null = null;
   private wakes: Wakes | null = null;
+  /** Where the race camera's boats were at its last look, and which way they are going, smoothed. */
+  private readonly seaWas: [number, number] = [0, 0];
+  private readonly seaGoing: [number, number] = [0, 0];
   private readonly seaHeight = (x: number, z: number): number => this.sea!.height(x, z);
   /** A see-through shell round each marble that has a card effect on it. */
   private readonly halos: THREE.InstancedMesh;
@@ -1448,6 +1451,10 @@ export class Stage {
     this.sightDue -= dt;
     if (this.sightDue > 0) return;
     this.sightDue = S.every;
+    if (this.sea && this.sides) {
+      this.behindAtSea(marbles, seconds);
+      return;
+    }
     const share = this.seen(this.chase, marbles);
     this.views.checks++;
     if (share >= 0.5) {
@@ -1489,6 +1496,49 @@ export class Stage {
     this.sideSince = seconds;
     this.views.changes++;
     // A cut, as to a showpiece's shot: swung round, the camera would pass through what was in its way.
+    this.beside(best, this.chase);
+  }
+
+  /**
+   * At sea nothing stands between the camera and the boats, so it is placed by where they are
+   * going instead: of its places, the one behind them, looking over them the way they sail. It
+   * cuts there only once they have held a course for a while and it has stood where it is for
+   * `seaCameraHold` seconds: boats tack, and a camera that followed every tack would cut each time.
+   */
+  private behindAtSea(marbles: readonly number[], seconds: number): void {
+    let x = 0;
+    let z = 0;
+    for (const i of marbles) {
+      x += this.drawn[i * 3];
+      z += this.drawn[i * 3 + 2];
+    }
+    if (marbles.length === 0) return;
+    x /= marbles.length;
+    z /= marbles.length;
+    const vx = x - this.seaWas[0];
+    const vz = z - this.seaWas[1];
+    this.seaWas[0] = x;
+    this.seaWas[1] = z;
+    // Smoothed over a few looks, so a tack does not swing it.
+    const k = 0.35;
+    this.seaGoing[0] += (vx - this.seaGoing[0]) * k;
+    this.seaGoing[1] += (vz - this.seaGoing[1]) * k;
+    const speed = Math.hypot(this.seaGoing[0], this.seaGoing[1]) / TUNING.cameraSides.every;
+    if (speed < 0.5 || speed > 30 || seconds - this.sideSince < TUNING.seaCameraHold) return;
+    let best = this.side;
+    let most = -Infinity;
+    for (let j = this.steepOnly() ? STEEP : 0; j < SIDES.length; j++) {
+      const [sx, , sz] = SIDES[j];
+      const behind = -(sx * this.seaGoing[0] + sz * this.seaGoing[1]) / Math.hypot(sx, sz);
+      if (behind > most) {
+        most = behind;
+        best = j;
+      }
+    }
+    if (best === this.side) return;
+    this.side = best;
+    this.sideSince = seconds;
+    this.views.changes++;
     this.beside(best, this.chase);
   }
 
