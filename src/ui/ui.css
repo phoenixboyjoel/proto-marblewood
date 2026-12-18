@@ -207,6 +207,36 @@
   color: var(--ink-soft);
 }
 /* Home: the time stands in ink, and the place is on wood. Not by colour alone: a time has its unit. */
+/* A row that has just moved: a small triangle in its place's corner, up or down, then gone. */
+.mw-row .mw-place {
+  position: relative;
+}
+.mw-up .mw-place::after,
+.mw-down .mw-place::after {
+  content: '';
+  position: absolute;
+  right: calc(var(--u) * 2px);
+  border-left: calc(var(--u) * 8px) solid transparent;
+  border-right: calc(var(--u) * 8px) solid transparent;
+  animation: mw-moved 1.6s ease-out both;
+}
+.mw-up .mw-place::after {
+  top: calc(var(--u) * 3px);
+  border-bottom: calc(var(--u) * 11px) solid currentColor;
+}
+.mw-down .mw-place::after {
+  bottom: calc(var(--u) * 3px);
+  border-top: calc(var(--u) * 11px) solid currentColor;
+}
+@keyframes mw-moved {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 .mw-row.mw-home .mw-gap {
   color: var(--ink);
 }
