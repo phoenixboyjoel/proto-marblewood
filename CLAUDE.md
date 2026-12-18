@@ -82,12 +82,15 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     holds those that reach it and lets them all go on a share of the fleet did it (order at
     halfway 0.59 on the lake, 0.23 on `bay`). **A boat is not carried out of a queue**: at 300
     the queues at the marks clear by themselves, and a carry is a boat seen to jump.
-    **The crowd's weather at sea is `src/core/weather.ts`**: storm, fog, calm, cannons and the
-    wave, events like a marble race's (rule 11), drawn by `src/render/weather.ts` from
+    **The crowd's weather at sea is `src/core/weather.ts`**: storm, fog, calm, cannons, the
+    wave and the squall, events like a marble race's (rule 11), drawn by `src/render/weather.ts` from
     `Weather.sky` and simulating nothing there. Each acts where the leaders will be and goes with
     them: left lying on the course, the back sailed through it as much as the front. **None mixes
     the fleet by itself**, at 12 or 300; what each does is fill the race (the lake's longest
-    silence 27 s to 17 s with a crowd calling them). Raced with `npm run regatta -- --event NAME`
+    silence 27 s to 17 s with a crowd calling them). **The squall is the capsize**: a line run
+    back from the leader to the middle of the fleet puts boats over at random (`over`), no sail
+    and drifting until they are righted. It costs the front and spares the back, and is still
+    not a hold. Raced with `npm run regatta -- --event NAME`
     beside the same seed without it, or `--events` for a stand-in crowd.
     **The rare set pieces are `src/core/creatures.ts`**: kraken, whale, serpent, sirens,
     hurricane. One a race, only in the stretch each is for, never offered by a vote: a full meter

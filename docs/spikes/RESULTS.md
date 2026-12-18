@@ -6390,6 +6390,73 @@ How it looks at 60 frames a second is for Joel's PC.
 of isles was 30 s longer for it, before and after. Whether boats must zigzag upwind is Joel's
 to decide, and is as it was.
 
+## A whirlpool counts the boats already past it (2026-12-18)
+
+What was seen on the way above, fixed at Joel's word ("Both, whirlpool first"). A whirlpool lets
+go when its share of the boats still racing has come in. A boat that had sailed round it without
+being caught was counted as still to come, which it never would be. Now a boat counts as in if
+it is held, if it is past the whirlpool's next mark, or if it is on that leg nearer the mark
+than the whirlpool is (`letGo` in `src/core/regatta.ts`).
+
+Twenty races on each of four courses at 12 boats:
+- Whirlpools left to their clock (`most`): from 1 to 0.
+- The longest wait on isles: from 25.0 s to 6.6 s.
+- Every other result came out as it was, and the 300-boat races were identical.
+
+## Capsizing: the squall (2026-12-18)
+
+The second of Joel's two ("Both, whirlpool first"), and the last of Step 6. **`squall`** is a
+crowd event like the rest (rule 11), and a vote may offer it; the word is a working id. Its line
+of hard wind and rain is laid three units of the course ahead of the leader through the
+announcement. When it acts it runs back down the course at 4 a second. Each boat it passes goes
+over with an even chance, drawn by the weather's seeded rng.
+
+**A capsized boat** has no sail and no helm for 4 s. Its way through the water dies, and it
+drifts downwind at 0.8 a second, besides the current and any whirlpool. Then it is righted and
+sails on. It is drawn over to 100 degrees, its sail on the water, in half a second, and up in
+1.2 s (`capsizeRoll`, `capsizeTurn`). This is the research's recommendation (sailing_sim §3.2):
+a capsize is a state, not physics, like a raft's spill.
+
+**Where it stops.** The line blows out at the boat halfway down the fleet (`squallReach`), so
+what it costs, it costs the front. At 12 boats that is about a second and a half, too short to
+be seen. So it stays where it blew out, raining and on the signboard, until the last boat it put
+over is up.
+
+From `npm run regatta -- --event squall`, called when the leader is a third of the way round,
+beside the same seed raced without it, in the simulation's seconds. 12 boats, twenty races each:
+- **cost** is how far behind the front quarter at the call stands two seconds after the event,
+  in seconds of sailing;
+- **back** is the same for the back half;
+- **kept** is how much of the order at the call the finish keeps, against the same without the
+  event;
+- **places a capsize** is where a capsized boat finished less where it would have, per capsize.
+
+| Course | capsized a race | places a capsize | cost | back | kept | kept without | longest dead air |
+|---|---|---|---|---|---|---|---|
+| lake | 3.4 | 3.0 | 2.0 | 1.2 | 0.34 | 0.40 | 18.3 s |
+| bay | 3.4 | 2.1 | 1.2 | 1.0 | 0.14 | 0.33 | 10.4 s |
+| shoals | 3.4 | 1.5 | 1.7 | 0.5 | -0.02 | 0.30 | 18.1 s |
+
+**At 300 on the bay**, four races:
+- 81 boats capsized a race, and each capsize cost its boat 20 places.
+- The front quarter lost 1.7 s; the back half lost nothing.
+- The finish kept 0.10 of the order at the call, against 0.17 without it.
+
+Every boat finished every race. With a stand-in crowd calling all six events (`--events`), six
+races on the bay, it was called three times, and every boat finished.
+
+**It is the first common event at sea that hits the front harder than the back on every course,
+and that moved the order on all three.** The storm, the fog and the calm fall on a fleet of 12
+nearly evenly (Step 6, above). A capsize singles out boats where the others pay nothing, and
+only in the front half. It is still not a hold: on the lake, the course with no hold of its own,
+the finish kept 0.34 against 0.40. What mixes a regatta is still the whirlpool (rule 13).
+
+**How it looks**, seen in software at 12 boats on the bay with `window.game.call('squall')`. The
+line is a dark band of water across the course with the storm's rain over it, faint through the
+announcement and dark once it acts. A capsized boat lies on its side with its sail flat on the
+water, the marble with it, and comes up again. Rain and wind play while it acts. How it looks at
+60 frames a second, and whether the line reads from the high view, is for Joel's PC.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

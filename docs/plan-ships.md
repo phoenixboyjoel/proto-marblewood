@@ -237,6 +237,14 @@ knocked down and righted, which is the capsize's look. What they do, from
 The mixing at sea stays the hold's (rule 13). How the weather looks at speed, and what it costs
 to draw, are for Joel's PC.
 
+**Capsizing done (2026-12-18)**, as the crowd event `squall`. A line of wind and rain runs back
+from just ahead of the leader to the middle of the fleet. Each boat it passes goes over with an
+even chance; a capsized boat has no sail for 4 s, drifts downwind and with the current, is drawn
+on its side, and is righted. It costs the front quarter more than the back half on every course
+(at 12: 2.0 against 1.2 s on the lake, 1.7 against 0.5 s on shoals; at 300, 1.7 against 0.0 s). It
+moved the order on all three, down to a finish that kept nothing of the order at the call on
+shoals, and it is still not a hold. Every boat finished. Numbers in `docs/spikes/RESULTS.md`.
+
 ### Step 7. Rare set pieces
 
 - The kraken (tentacles rise in a marked patch, hold who they catch a fixed time, toss them on
