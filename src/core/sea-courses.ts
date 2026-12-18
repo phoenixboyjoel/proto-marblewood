@@ -48,6 +48,32 @@ export const SEA_COURSES = {
       { kind: 'finish', from: [-12, 22], to: [12, 22] },
     ],
   },
+  /**
+   * The first course with the sea's hazards (step 4 of the ships plan). A run up the lake across a
+   * reef, which slows whoever takes the straight line, to a gate at the top; a beat down the east
+   * side, where a current runs the way the boats want and a sandbar lies across the middle of the
+   * beat; a reach past a whirlpool that holds the fleet; a beat home. A bigger lake than the bay's.
+   * The working id is ours; what viewers call it is TODO(joel).
+   */
+  shoals: {
+    name: 'shoals',
+    half: 32,
+    length: 110,
+    wind: 0,
+    swing: 'bounded',
+    gusts: true,
+    character: true,
+    pieces: [
+      { kind: 'reef', at: [0, 36], radius: 6 },
+      { kind: 'gate', from: [-12, 100], to: [12, 100] },
+      { kind: 'current', from: [22, 94], to: [22, 36], half: 5, speed: 1.0 },
+      { kind: 'sandbar', from: [4, 72], to: [14, 64], half: 1.0 },
+      { kind: 'buoy', at: [24, 26] },
+      { kind: 'whirlpool', at: [0, 44], radius: 5, share: 0.9, most: 25, after: 2 },
+      { kind: 'buoy', at: [-24, 62] },
+      { kind: 'finish', from: [-12, 14], to: [12, 14] },
+    ],
+  },
 } satisfies Record<string, SeaCourseData>;
 
 export type SeaCourseName = keyof typeof SEA_COURSES;
