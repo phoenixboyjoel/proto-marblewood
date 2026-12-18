@@ -186,6 +186,26 @@ a viewer) and a sound for each (Step 5).
 - **Done when** a round with the screen covered still says what is happening, and one watched
   end to end has no frame that reads as a reload.
 
+**Step 5 done (2026-12-18), but for what is listed here.** Done:
+- the sound (`src/sound.ts`): beds, one-shots and stingers made in Web Audio, a music bus with a
+  switch, and the level in `stats().sound`;
+- the held start, with its count and gun;
+- the caller and its line (`src/caller.ts`, `src/ui/call.ts`);
+- the tower's rows sliding, the podium's entrance and landings, and the dip between race and lobby;
+- suspense, dead air and moments in `npm run regatta`.
+
+Not done:
+- a lobby at sea with boats arriving;
+- a flyover longer than the opening the camera already has;
+- a final leg that tightens the camera or shortens the tower;
+- the regatta's own photo of the finish, and a slowed replay of a close one;
+- a crowd in the sound (a procedural crowd sounded like wind on paper: it wants CC0 recordings,
+  chosen by ear on Joel's PC);
+- numbers that tick;
+- the measures in `npm run story` for marble courses.
+
+How it sounds is unheard; that is for Joel's PC and OBS.
+
 ### Step 6. Weather and the crowd's hazards
 
 - Storm cells (strong wind inside, rain, noisy steering), lightning inside a storm (a struck boat

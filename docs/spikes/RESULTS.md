@@ -5881,6 +5881,76 @@ channel wants a bigger sea (Step 8).
 surf round it, the current a band of chevrons moving with it (`src/render/marks.ts`). All three are
 unlit, like the rest of the sea (rule 27). Their cost in a frame is for Joel's PC (`?drawtime=1`).
 
+## A round that sounds and moves like one: Step 5 (2026-12-18)
+
+Step 5 of the ships plan: the sound, the start, the caller, motion in the UI, and measures of what a
+race is like to watch.
+
+**The sound is made, not recorded** (`src/sound.ts`), from noise and oscillators in Web Audio, so
+there is no file to license and nothing for Twitch to match in a VOD. There are three buses under
+one master and a compressor:
+- **Beds that follow the race:** the marbles rolling and the water as before; at sea, a wash
+  rising and falling with two slow swells, laps against the hulls and creaks whose rate follows the
+  size of the fleet, wind in the rigging that follows the gusts, and a drone while a whirlpool holds.
+- **One-shots for its moments:** a sail flapping as boats tack, a knock as one runs aground, a
+  ship's bell for a new leader, a pip for each of the last three seconds, and the gun with a horn
+  at sea.
+- **Three stingers of our own on a music bus:** the final leg, the winner, and each place landing
+  on the podium. `?music=0` turns them off alone; `?sound=0` silences everything; `?volume=0.5`
+  plays it at half.
+
+`stats().sound` reads the level leaving the page. A minute of `shoals` recorded from the page sat
+at -32 dBFS mean and -11 at its loudest, the beds at -35 to -40, with nothing clipping. **How it
+sounds has not been heard**: the build machine has no ears. That, and how it sits under a
+streamer's voice in OBS, are for Joel's PC.
+
+**The bell was too often at first.** It rang for a new leader once it had led 0.8 s, at most
+every 4 s, and rang nine times in the first minute of a 12-boat race. At 1.5 s and 6 s it rings
+for the lead changes a viewer would call one.
+
+**A regatta waits on its line for a count** (`startHoldSeconds`, 4 real seconds). The worker sends
+the race as it stands and steps nothing, so the race is the same and the tools, which never hold,
+are unchanged. The Stage counts the last three on a card with a pip each, then fires the gun.
+
+**The caller** (`src/caller.ts`) reads the ticks for a race's moments, and the page puts some of
+them up as one line at a time under the signboard (`src/ui/call.ts`):
+- a new leader that has held the lead;
+- the leader turning for home;
+- a whirlpool taking hold and letting go;
+- boats aground, gathered over five seconds;
+- the first three home, which have the podium and no line.
+
+The words are working labels (`TODO(joel)`). The race report runs the same caller.
+
+**The tower's rows slide** to their new place, with a triangle up or down on the place for a
+moment. **The podium comes in** with a small overshoot, and the second and third land in turn,
+each with a note. **Between a race and the lobby** the picture comes up out of the page's colour
+(`dipSeconds`), so the camera's cut reads as a change of scene. A whole round with a stand-in chat
+was watched through, from lobby to race, podium, lobby and race again, with no error.
+
+**What a regatta is like to watch.** These are new columns in `npm run regatta`, at 12 boats over
+twenty races, in the simulation's seconds (the Stage plays them 1.41 times as fast):
+
+| Course | Belief moves a second, all race | Last third | Longest dead air | Calls a minute | Boats with a moment |
+|---|---|---|---|---|---|
+| lake | 0.10 | 0.10 | 27.4 s (worst 42) | 3.7 | 70% |
+| bay | 0.13 | 0.21 | 13.9 s (worst 27) | 8.5 | 90% |
+| shoals | 0.12 | 0.15 | 17.8 s (worst 24) | 8.5 | 97% |
+
+**How the columns are worked out:**
+- **Belief moves** is Ely, Frankel and Kamenica's surprise, read off a plain model: each boat's
+  progress wanders as much as the race shows it does. The model cannot see a hold coming, so a
+  whirlpool letting go reads as a jolt. That is the bay's last third.
+- **Dead air** is the longest stretch with nothing for the caller to say, up to the first boat
+  home.
+- **A moment** is a boat called as leader, run aground, or in the first three past a quarter of
+  the way.
+
+**What they show:** a course with a hold and shallows has a viewer's belief move more late on,
+half the dead air of the lake, and nearly every boat with a moment of its own (rule 34's dozen).
+The lake's longest silence, about 19 real seconds, is what weather and the crowd's events
+(Step 6) are for.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

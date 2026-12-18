@@ -467,6 +467,17 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     and a Stage is as its own address has it; once asked, the host's word is over the address.
     `stats().view` says which view is on.
 
+45. **What the Stage sounds like is made, not recorded** (`src/sound.ts`, levels in `sound` in
+    `tuning.ts`): noise and oscillators in Web Audio, so there is no file to license and nothing
+    for Twitch to match in a VOD. Beds follow the race; a moment has a one-shot; the stingers
+    are music, and are on a bus of their own that a streamer can turn off (`?music=0`). A
+    recording goes in only CC0, with its source and licence written down, as for a model.
+    **A race's moments are the caller's** (`src/caller.ts`): it reads the ticks for a new leader
+    that has held the lead, the final leg, a hazard acting, the first three home, and the sound
+    and the line under the signboard both act on what it calls. It decides nothing about the
+    race, and `npm run regatta` runs the same caller to measure dead air. Its words are working
+    labels, `TODO(joel)`. Nothing here has been heard on the build machine: a change to the
+    sound is listened to on Joel's PC and in OBS before it is called done.
 ## Commands
 
 - `npm run dev` serves the front page on http://localhost:5192: a list of courses, and a click
@@ -482,7 +493,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
   `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have,
   `?chat=fake` for a lobby filled from a stand-in chat, race after race, whose viewers also vote, cheer and play their cards (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?ui=1.2` to draw what the Stage puts over the race that much bigger, `?tower=left|off` for the list of the first ten down the left or not at all, `?look=kit` for
-  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?shots=fixed` for shots that go up without looking (rule 36), `?sides=0` to keep the race camera on the one side it used to stand, `?near=0` to have it stand as far from a small field as from a full one (rule 38), `?cutaway=0` to have it draw whatever stands close in front of it (rule 39), `?steep=0` to let it stand low beside a small field (rule 38), `?helix=0` to keep it out of the middle of a helix (rule 43), `?camera=auto|follow|high|free` for the view (rule 44; the keys 1 to 4 choose it too), `?through=0` for no discs where a small field's marbles are hidden (rule 41), `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?gravity=1` for the pace the simulation was made at, before the Stage played it as twice the gravity (rule 32), `?drawtime=1` to
+  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?shots=fixed` for shots that go up without looking (rule 36), `?sides=0` to keep the race camera on the one side it used to stand, `?near=0` to have it stand as far from a small field as from a full one (rule 38), `?cutaway=0` to have it draw whatever stands close in front of it (rule 39), `?steep=0` to let it stand low beside a small field (rule 38), `?helix=0` to keep it out of the middle of a helix (rule 43), `?camera=auto|follow|high|free` for the view (rule 44; the keys 1 to 4 choose it too), `?through=0` for no discs where a small field's marbles are hidden (rule 41), `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?gravity=1` for the pace the simulation was made at, before the Stage played it as twice the gravity (rule 32), `?sound=0` for silence, `?volume=0.5` for half as loud and `?music=0` for no stingers (rule 45), `?sea=NAME` for a regatta on a sea course from `src/core/sea-courses.ts` and `?waves=0` for the flat lake, `?drawtime=1` to
   time each frame's drawing and `?size=1920x1080` to draw at that many pixels whatever the
   window's size: see Debugging)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`
