@@ -83,7 +83,7 @@ is natural to model. But it is not assumed here.
    Check: `--event NAME` beside the same seed, as for every event, at 12 and 300. Each must still
    cost the front at least as much as the back, and everyone must finish.
 4. **Tacking or pushed by the wind**, as above. Built and raced 2026-12-18 (RESULTS, "Boats afloat, step 4"): pushed, the race is a procession that the faster boat wins, and tacking mixes it. Tacking stays until Joel chooses.
-5. **Feel tuning** against the measures below, then a default. If the numbers hold, floating
+5. **Feel tuning** against the measures below, then a default. Tuned 2026-12-18 (RESULTS, "Boats afloat, step 5"): rounded hull, bumps carry spin, rise at the end of a lay-over; the numbers hold at 12 and 300, and the default waits for Joel to see `?float=1`. If the numbers hold, floating
    becomes the default for regattas and held-flat stays behind `?float=0` and `--flat-boats`,
    as the camera and the light keep their old forms. Joel is told the numbers first.
 

@@ -6676,6 +6676,75 @@ for one side or the other. Pushed, a crowd of 300 clears the marks more easily.
 against the zigzag; the Stage has ladder lines for it. **Tacking stays the default until he
 chooses.** `?sailing=push` shows the other.
 
+## Boats afloat, step 5: feel tuning (2026-12-18)
+
+Three changes to the floating boat, each found by measuring:
+- **A rounded hull** (`float.round` 0.2: Rapier's round cuboid, the same box with its edges
+  rounded). With square corners, boats at 300 locked corner to corner at the marks.
+- **A bump's spin carried into the helm**, as on the flat model (rule 13). Afloat, the helm had
+  set the turn every step, and a bump's turn was steered out at once.
+- **A boat laid over rises during the last stretch of its state** (the last 1.2 s of a capsize,
+  the last 0.8 s of a strike). Before, it rose after the state ended, so a capsized boat lay
+  flat until it was free and then righted abruptly.
+
+**Tried and not kept:**
+- A rudder half as strong (15). It turned more after a bump, but the turning circle widened
+  and the race was slower.
+- A bouncier hull (`boatBounce` 0.8), which changed almost nothing.
+- "A bump turns a boat half as far afloat" was a misreading of the median. At the 90th
+  percentile, afloat and flat both turn 21 to 26°. What differs is the shove: 0.9 at the 90th
+  percentile afloat, against 1.9 flat. A body of mass 1 in water moves less than a flat boat.
+
+**Twenty races at 12 boats, afloat: held flat → step 4 → step 5**
+
+| Course | Last home | Escapes from a stop | Longest jam (s) | Order settled at halfway | Held lead changes | Dead air |
+|---|---|---|---|---|---|---|
+| lake | 64.3 → 65.6 → 64.4 | 0.80 → 1.75 → 0.50 | 0.86 → 1.24 → 0.91 | 0.56 → 0.63 → 0.56 | 2.5 → 2.7 → 3.9 | 26.7 → 22.4 → 21.3 |
+| bay | 53.8 → 55.8 → 53.7 | 0.55 → 1.20 → 0.15 | 0.74 → 1.09 → 0.84 | 0.16 → 0.18 → 0.29 | 3.0 → 3.2 → 3.3 | 14.2 → 14.0 → 14.0 |
+| shoals | 94.6 → 97.1 → 92.8 | 3.00 → 4.65 → 1.50 | 1.42 → 2.01 → 1.63 | 0.16 → 0.29 → 0.30 | 6.3 → 5.2 → 5.1 | 17.1 → 16.7 → 17.1 |
+| isles | 67.3 → 67.2 → 66.8 | 1.05 → 2.90 → 0.95 | 0.98 → 1.52 → 1.04 | 0.41 → 0.48 → 0.37 | 3.9 → 3.8 → 4.2 | 18.2 → 19.0 → 19.5 |
+| ocean | 103.1 → 105.0 → 104.7 | 3.60 → 4.25 → 3.50 | 1.02 → 1.19 → 0.99 | 0.02 → 0.06 → 0.05 | 5.1 → 5.3 → 4.9 | 34.9 → 31.9 → 31.4 |
+
+- Every boat finished every race.
+- Over the five courses, a boat leant 3.3 to 3.5° at the median and 12 to 16° at the 99th
+  percentile.
+- None flipped or sank.
+- The 99th-percentile step was 2.1 to 4.4 ms. A single step over 100 ms came up on some
+  courses, and held flat has the same (232 ms on isles): it is this machine, not the boats.
+
+Afloat now races as held flat does, and stops and jams are as rare. On the bay the order at
+halfway is a little more settled than held flat (0.29 against 0.16). On the lake, isles and
+ocean it is the same or more open.
+
+**Three races at 300, afloat** (held flat → step 1 → step 5):
+- **Last home**:
+  - bay: 128.2 → 152 → 123.9 s;
+  - isles: 150.3 → 152 → 136.4 s.
+- **Longest jam**: bay 3.2 → 12.7 → 7.8 s; isles 3.6 → 7.0 → 6.3 s.
+- **Flips a race**: bay 21 → 17; isles 13 → 12. These are boats tipped past 90° in the crush
+  at a mark, all righted.
+- **99th-percentile step**: 5.7 ms on both, against 3.7 and 4.0 held flat. That is inside the
+  budget (`overHalfFrame` 0).
+- Every boat finished.
+
+**The squall afloat, beside the same seed without it, on the bay:**
+- **12 boats, 10 races**: the squall cost the front 1.50 places and the back 0.77, against 1.39
+  and 0.91 held flat. The order it kept was 0.09 against 0.04. Every boat finished. One to
+  five boats a race were laid over, at 101°, and all rose again with none righted by the rule.
+- **300 boats, 2 races**: it cost the front 1.85 places and the back nothing. 90 to 111 boats
+  went past 90°, 4 to 8 of them righted by the rule. Every boat finished, the last at 124 s.
+
+**Whirlpools:** the bay's whirlpool is in every bay race above, and it let go of every boat.
+
+**Not decided here:** whether floating becomes the regatta's default. The numbers say it can:
+- every boat finishes, at 12 and at 300;
+- the races are as open as held flat;
+- a full fleet afloat comes home sooner than one held flat;
+- steps cost about half as much again at 300.
+
+What they cannot say is how it looks and feels at 60 fps on Joel's PC (`?float=1`), so the
+default stays held flat until he has seen it.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
