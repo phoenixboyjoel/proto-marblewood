@@ -22,7 +22,17 @@ export type SeaPiece =
   /** A rock: solid, round, standing out of the water. Boats steer round it. */
   | { kind: 'rock'; at: XZ; radius: number }
   /** Water running from `from` to `to` at `speed`, over a band `half` wide either side of that line. */
-  | { kind: 'current'; from: XZ; to: XZ; half: number; speed: number };
+  | { kind: 'current'; from: XZ; to: XZ; half: number; speed: number }
+  /**
+   * A whirlpool, and the sea's hold (rules 9, 10 and 26). Water round it draws boats in; a boat
+   * that reaches it goes round in it and sails no more. When `share` of the boats still racing are
+   * in it, or `most` seconds after the first went in, it lets them all go at once, thrown out
+   * towards their next mark, and takes no more. It forms only once a boat has passed mark `after`
+   * (counting from 1), which is when it is announced: before that the water there is calm, so
+   * boats on an earlier leg that cross it are not caught. Put it where the fleet is strung out,
+   * so it closes it up.
+   */
+  | { kind: 'whirlpool'; at: XZ; radius: number; share: number; most: number; after: number };
 
 export type SeaKind = SeaPiece['kind'];
 
@@ -33,6 +43,7 @@ export const SEA_KINDS: Record<SeaKind, string> = {
   finish: 'the finishing line',
   rock: 'a rock to steer round',
   current: 'a band of running water',
+  whirlpool: 'water that holds the boats that reach it and lets them all go together',
 };
 
 export interface SeaCourseData {
@@ -79,11 +90,20 @@ export interface Current {
   speed: number;
 }
 
+export interface Whirlpool {
+  at: XZ;
+  radius: number;
+  share: number;
+  most: number;
+  after: number;
+}
+
 export interface Sea {
   data: SeaCourseData;
   marks: Mark[];
   rocks: Rock[];
   currents: Current[];
+  whirlpools: Whirlpool[];
   /** What the builder found wrong with the course (rule 12): printed as RULE lines, as a marble course's are. */
   problems: string[];
 }
@@ -106,12 +126,14 @@ export function buildSea(data: SeaCourseData): Sea {
   const marks: Mark[] = [];
   const rocks: Rock[] = [];
   const currents: Current[] = [];
+  const whirlpools: Whirlpool[] = [];
   const problems: string[] = [];
   for (const piece of data.pieces) {
     if (piece.kind === 'buoy') marks.push({ kind: 'buoy', a: piece.at, b: piece.at });
     else if (piece.kind === 'gate' || piece.kind === 'finish') marks.push({ kind: piece.kind, a: piece.from, b: piece.to });
     else if (piece.kind === 'rock') rocks.push({ at: piece.at, radius: piece.radius });
-    else currents.push({ from: piece.from, to: piece.to, half: piece.half, speed: piece.speed });
+    else if (piece.kind === 'current') currents.push({ from: piece.from, to: piece.to, half: piece.half, speed: piece.speed });
+    else whirlpools.push({ at: piece.at, radius: piece.radius, share: piece.share, most: piece.most, after: piece.after });
   }
   if (marks.length === 0) problems.push(`${data.name}: no marks`);
   const finishes = marks.filter((m) => m.kind === 'finish').length;
@@ -140,7 +162,13 @@ export function buildSea(data: SeaCourseData): Sea {
     const between = dist(m.a, m.b) - 2 * TUNING.boatBuoy;
     if (between < least) problems.push(`${data.name}: mark ${i + 1} is ${between.toFixed(2)} wide between its buoys, under ${least.toFixed(2)}`);
   }
-  return { data, marks, rocks, currents, problems };
+  for (const [i, w] of whirlpools.entries()) {
+    // Rule 9: every body of water needs a way out, and a whirlpool that never opens is a trap.
+    if (!(w.most > 0) || !(w.share > 0 && w.share <= 1)) problems.push(`${data.name}: whirlpool ${i + 1} must let go on a share of the fleet and by a time`);
+    const pull = w.radius * TUNING.whirlDrawReach;
+    for (const r of rocks) if (Math.hypot(r.at[0] - w.at[0], r.at[1] - w.at[1]) < pull + r.radius + least) problems.push(`${data.name}: whirlpool ${i + 1} would draw boats onto rock at ${r.at.join(', ')}`);
+  }
+  return { data, marks, rocks, currents, whirlpools, problems };
 }
 
 /** The water's own speed at a place: the currents' bands, each fading to nothing over its last unit either side. */

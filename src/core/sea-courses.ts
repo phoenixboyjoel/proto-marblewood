@@ -23,24 +23,27 @@ export const SEA_COURSES = {
     ],
   },
   /**
-   * The same water with the sea of the ships plan's step 2 on: gusts, wind shadow, boats of their
-   * own character, carrying, and a wind that swings no more than 45 degrees either way of where it
-   * started and not on the last leg. The beat up the lake ends at a gate wide enough for the
-   * fleet to round side by side; the finish is a line at the foot of the lake, a run.
+   * The same water with the sea of the ships plan's step 2 on: gusts, boats of their own
+   * character, and a wind that swings no more than 45 degrees either way of where it started and
+   * not on the last leg. A run up the lake to a gate wide enough for the fleet to round side by
+   * side, a reach across past a whirlpool that holds the fleet until nine in ten are in it and
+   * throws each boat on toward its next buoy, and a beat home to a line at the foot.
+   * Wind shadow is off: on a crowd it jammed the beats, and it mixed less than the pool does.
+   * Carrying is off: with it on, 300 boats were carried 66 times a race out of queues that clear
+   * by themselves, and with it off all 300 finished.
    */
   bay: {
     name: 'bay',
     half: 30,
     length: 92,
-    wind: 180,
+    wind: 0,
     swing: 'bounded',
     gusts: true,
-    shadow: true,
     character: true,
-    carry: true,
     pieces: [
-      { kind: 'gate', from: [-6, 78], to: [6, 78] },
+      { kind: 'gate', from: [-12, 78], to: [12, 78] },
       { kind: 'buoy', at: [-22, 42] },
+      { kind: 'whirlpool', at: [0, 42], radius: 5, share: 0.9, most: 25, after: 2 },
       { kind: 'buoy', at: [22, 42] },
       { kind: 'finish', from: [-12, 22], to: [12, 22] },
     ],

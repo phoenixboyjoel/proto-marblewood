@@ -352,6 +352,14 @@ export const TUNING = {
   /** With carrying on, a boat that has come no further along the course for this long is carried this far along its leg. */
   boatCarrySeconds: 15,
   boatCarry: 3,
+  /**
+   * A whirlpool: how far out from its edge, in its own radii, its water draws boats in and how fast
+   * at its edge; how fast a boat goes round in it; how fast it is thrown out when it lets go.
+   */
+  whirlDrawReach: 2,
+  whirlDraw: 2.5,
+  whirlSpin: 4,
+  whirlThrow: 6,
   regattaSwing: 45,
   /**
    * When a race is over: this long after the first marble home, or at the cap, whichever comes
