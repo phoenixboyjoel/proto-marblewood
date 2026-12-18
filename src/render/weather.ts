@@ -277,7 +277,8 @@ export class SeaWeather {
       const m = this.wave.material as THREE.ShaderMaterial;
       const target = wave[3] > 0 ? 1 : 0.75;
       m.uniforms.strength.value += (target - m.uniforms.strength.value) * Math.min(1, dt * 2);
-      m.uniforms.high.value += ((wave[3] > 0 ? high : high * 0.4) - m.uniforms.high.value) * Math.min(1, dt * 2);
+      // As high as the simulation says it stands: afloat, the boats ride it (`crestHeight`).
+      m.uniforms.high.value = wave[4];
       m.uniforms.time.value = this.time;
       // Lying flat on the water, its length across the course and its face (+y of the plane) the way it runs.
       this.wave.position.set(wave[0] - Math.sin(wave[2]) * depth * 0.2, this.water + 0.05, wave[1] - Math.cos(wave[2]) * depth * 0.2);

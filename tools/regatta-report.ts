@@ -336,7 +336,7 @@ for (let run = 0; run < seeds; run++) {
       radius10: or(at(feel.radius, 0.1), r2),
       radius: or(at(feel.radius, 0.5), r2),
       // Afloat: how far the boats lean (median and the worst hundredth, degrees), how far they heave, and how many flipped or sank.
-      ...(floating ? { lean: or(at(race.ride.lean, 0.5), r1), lean99: or(at(race.ride.lean, 0.99), r1), heave99: or(at(race.ride.heave.map(Math.abs), 0.99), r2), flips: race.ride.flips, righted: race.ride.righted, sunk: race.sunk } : {}),
+      ...(floating ? { lean: or(at(race.ride.lean, 0.5), r1), lean99: or(at(race.ride.lean, 0.99), r1), heave99: or(at(race.ride.heave.map(Math.abs), 0.99), r2), flips: race.ride.flips, righted: race.ride.righted, shoves: race.ride.shoves, sunk: race.sunk } : {}),
     });
   }
   race.free();

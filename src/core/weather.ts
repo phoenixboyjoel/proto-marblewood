@@ -39,8 +39,11 @@ export interface Sky {
   shots: number[];
   /** Where the cannons stand on the shore, x and z each, while they are called. */
   cannons: number[];
-  /** The big wave's crest: its middle, the way it runs (radians from +Z towards +X), and 0 while announced, 1 while it acts. */
-  wave: [number, number, number, number] | null;
+  /**
+   * The big wave's crest: its middle, the way it runs (radians from +Z towards +X), 0 while
+   * announced and 1 while it acts, and how high it stands now (`crestHeight`).
+   */
+  wave: [number, number, number, number, number] | null;
   /** The squall's line: its middle, the way the course runs there, and 0 while announced, 1 while it acts. */
   squall: [number, number, number, number] | null;
   /** The rare set pieces (`creatures.ts`). */
@@ -99,6 +102,8 @@ export class Weather {
   /** How far along the course the wave's crest is, or -1 when there is none. */
   private crest = -1;
   private crestAt: Along | null = null;
+  /** How high the crest stands now: it rises to its height as it acts, and to less while it is announced. */
+  private crestHigh = 0;
   /** How far along the course the squall's line is, or -1 when there is none, and which boats it has passed. */
   private squall = -1;
   private squallAt: Along | null = null;
@@ -325,6 +330,8 @@ export class Weather {
         if (this.crest >= breaks && front.length > 0) e.ends = Math.min(e.ends, tick + 1);
       }
       this.crestAt = along(this.crest);
+      const high = TUNING.weather.waveLook[2] * (this.running('wave', tick) ? 1 : W.waveAnnounced);
+      this.crestHigh += (high - this.crestHigh) * Math.min(1, dt * W.waveRise);
     }
     if (e.name === 'squall' && front.length > 0) {
       if (tick < e.starts) this.squall = made(front[0]) + W.squallAhead;
@@ -362,6 +369,7 @@ export class Weather {
       this.cannonsAt = [];
       this.crest = -1;
       this.crestAt = null;
+      this.crestHigh = 0;
       this.squall = -1;
       this.squallAt = null;
       this.creatures.end();
@@ -422,6 +430,11 @@ export class Weather {
   }
 
   /** What the Stage draws. */
+  /** The big wave's crest where it stands now, for the water under a floating boat: x, z, the way it runs, its height. Null if there is none. */
+  crestNow(): [number, number, number, number] | null {
+    return this.crestAt ? [this.crestAt.x, this.crestAt.z, this.crestAt.dir, this.crestHigh] : null;
+  }
+
   sky(tick: number): Sky {
     const e = this.event;
     const acting = (name: SeaEventName): number => (this.running(name, tick) ? 1 : 0);
@@ -438,9 +451,37 @@ export class Weather {
       strikes: falls(this.strikes),
       shots: falls(this.shots),
       cannons: this.cannonsAt.flatMap((c) => [c.x, c.z]),
-      wave: this.crestAt ? [this.crestAt.x, this.crestAt.z, this.crestAt.dir, acting('wave')] : null,
+      wave: this.crestAt ? [this.crestAt.x, this.crestAt.z, this.crestAt.dir, acting('wave'), this.crestHigh] : null,
       squall: this.squallAt ? [this.squallAt.x, this.squallAt.z, this.squallAt.dir, acting('squall')] : null,
       rare: this.creatures.sky(this.rare, this.rareActing(tick), tick),
     };
   }
+}
+
+/**
+ * How far the big wave's crest lifts the water over x, z: the shape it is drawn with
+ * (`src/render/weather.ts`, `waveLook`), a hump `length` across the course and `depth` along it,
+ * full in the middle and nothing at its ends, with a steep face the way it runs and a long back.
+ * Its middle stands a fifth of its depth behind `x`, `z`. Afloat, the boats ride it.
+ */
+export function crestHeight(crest: readonly [number, number, number, number], x: number, z: number): number {
+  const [cx, cz, dir, high] = crest;
+  if (high <= 0) return 0;
+  const [length, depth] = TUNING.weather.waveLook;
+  const fx = Math.sin(dir);
+  const fz = Math.cos(dir);
+  // From its middle: how far ahead along the way it runs, and how far across.
+  const rx = x - (cx - fx * depth * 0.2);
+  const rz = z - (cz - fz * depth * 0.2);
+  const ahead = rx * fx + rz * fz;
+  const side = rx * fz - rz * fx;
+  const u = side / length + 0.5;
+  const v = ahead / depth + 0.5;
+  if (u <= 0 || u >= 1 || v <= 0 || v >= 1) return 0;
+  const smooth = (a: number, b: number, t: number): number => {
+    const k = Math.max(0, Math.min(1, (t - a) / (b - a)));
+    return k * k * (3 - 2 * k);
+  };
+  const along = v < 0.7 ? smooth(0, 0.7, v) : 1 - smooth(0.7, 1, v);
+  return along * high * Math.sin(u * Math.PI);
 }

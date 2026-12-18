@@ -1,5 +1,5 @@
 import type { EventName } from './events.ts';
-import { Weather } from './weather.ts';
+import { crestHeight, Weather } from './weather.ts';
 import { buildCourse, finishLine, startPad, wet, type Piece } from './pieces.ts';
 import { PRNG } from './rng.ts';
 import { buildSea, currentAt, Gusts, nearestOn, onReef, onSandbar, shadows, type Sea, type SeaCourseData, type XZ } from './sea.ts';
@@ -280,7 +280,7 @@ export class Regatta {
    * How floating boats ride, sampled: each sample's lean from upright and its height over the
    * still water, and the boats that ever went past `flipAt` degrees over.
    */
-  readonly ride = { lean: [] as number[], heave: [] as number[], flips: 0, righted: 0 };
+  readonly ride = { lean: [] as number[], heave: [] as number[], flips: 0, righted: 0, shoves: 0 };
   private readonly flipped: Uint8Array;
 
   private readonly world: World;
@@ -297,6 +297,10 @@ export class Regatta {
   private readonly best: number[] = [];
   private readonly bestTick: number[] = [];
   private readonly ring: Float64Array;
+  /** Afloat, which way about its length a boat the weather lays over goes, chosen as it goes: 0 upright. */
+  private readonly heelSide: Int8Array;
+  /** Afloat, each boat's push from the weather as it was last step, x then z. */
+  private readonly pushWas: Float64Array;
   /** Afloat, how many substeps each boat has been upside down. */
   private readonly overTicks: Int32Array;
   /** Afloat, how many boats each whirlpool holds this step. */
@@ -390,6 +394,8 @@ export class Regatta {
     this.ring = new Float64Array(this.count);
     this.inPool = new Int32Array(this.sea.whirlpools.length);
     this.overTicks = new Int32Array(this.count);
+    this.pushWas = new Float64Array(this.count * 2);
+    this.heelSide = new Int8Array(this.count);
     this.aground = new Int32Array(this.count);
     this.clearOf = new Int32Array(this.count);
     for (let k = 0; k < this.sea.whirlpools.length; k++) this.whirls.push({ formed: -1, first: -1, taken: 0, let: -1 });
@@ -716,6 +722,7 @@ export class Regatta {
       body.setLinvel({ x: wx + fx * push + fz * slip + cx, y: 0, z: wz + fz * push - fx * slip + cz }, true);
     }
     this.before();
+    if (this.floating) this.shove();
     for (let k = 0; k < TUNING.substeps; k++) {
       if (this.floating) this.float(k);
       if (this.events) {
@@ -1165,6 +1172,8 @@ export class Regatta {
     const damp = (F.heave * 2 * Math.sqrt(g / hy)) / F.points.length;
     const roll = (hy * hy + 0.5 * 0.5) / 3;
     const yaw = (hx * hx + 0.5 * 0.5) / 3;
+    // The big wave's crest, which the boats ride as they ride the waves.
+    const crest = this.weather.crestNow();
     for (let i = 0; i < this.count; i++) {
       if (this.finishedTick[i] >= 0) continue;
       const body = this.bodies[i];
@@ -1210,7 +1219,7 @@ export class Regatta {
         const x = t.x + ox;
         const y = t.y + oy;
         const z = t.z + oz;
-        const depth = this.water + (this.waves.length > 0 ? waveHeight(this.waves, x, z, time) : 0) - y;
+        const depth = this.water + (this.waves.length > 0 ? waveHeight(this.waves, x, z, time) : 0) + (crest ? crestHeight(crest, x, z) : 0) - y;
         if (depth <= 0) continue;
         // The point's own upward speed: the body's, and its turning about the centre of mass.
         const vy = v.y + (w.z * (x - mx) - w.x * (z - mz));
@@ -1227,10 +1236,33 @@ export class Regatta {
         const side = ax * lx + az * lz >= 0 ? 1 : -1;
         [ax, az] = [lx * side, lz * side];
       }
-      tqX += -F.roll * roll * w.x + F.right * roll * ax;
-      tqZ += -F.pitch * roll * w.z + F.right * roll * az;
-      // And a boat held over by others is righted where it is, as boat games do.
-      this.overTicks[i] = upy < 0 ? this.overTicks[i] + 1 : 0;
+      // Struck by lightning or capsized by the squall, the boat is laid over to leeward as far as
+      // the state is drawn (`knockRoll`, `capsizeRoll`), and the keel lets it lie until it is over.
+      const capsized = this.weather.over[i] > 0;
+      const laid = capsized || this.weather.struck[i] > 0;
+      if (laid) {
+        const target = Math.cos(((capsized ? TUNING.weather.capsizeRoll : TUNING.weather.knockRoll) * Math.PI) / 180);
+        // About its own length, to the side that was downwind when it went over: the wind
+        // swinging while it lay there turned the axis and threw one onto its back.
+        const [lx, , lz] = turn(q, 0, 0, 1);
+        if (this.heelSide[i] === 0) {
+          const [dx, dz] = [Math.sin(this.wind), Math.cos(this.wind)];
+          // up × wind turns the mast's top downwind; which way is that about the boat's length?
+          this.heelSide[i] = upy * dz * lx - upy * dx * lz >= 0 ? 1 : -1;
+        }
+        // Past it, it is held back: pushed alone, a boat went on over onto its back.
+        const pull = F.heel * roll * Math.max(-1, Math.min(1, (upy - target) * F.heelGain)) * this.heelSide[i];
+        const still = F.roll * F.heelDamp * roll;
+        tqX += lx * pull - still * w.x;
+        tqZ += lz * pull - still * w.z;
+      } else {
+        this.heelSide[i] = 0;
+        tqX += -F.roll * roll * w.x + F.right * roll * ax;
+        tqZ += -F.pitch * roll * w.z + F.right * roll * az;
+      }
+      // And a boat held over by others is righted where it is, as boat games do; not one the
+      // weather has laid over, which comes up when its state is over.
+      this.overTicks[i] = upy < 0 && !laid ? this.overTicks[i] + 1 : 0;
       if (this.overTicks[i] > F.overSeconds * TUNING.simHz * TUNING.substeps) {
         const h = headingOf(q);
         body.setRotation({ x: 0, y: Math.sin(h / 2), z: 0, w: Math.cos(h / 2) }, true);
@@ -1264,6 +1296,32 @@ export class Regatta {
       }
       body.addForce({ x: sumX, y: sumY, z: sumZ }, false);
       body.addTorque({ x: tqX, y: tqY, z: tqZ }, false);
+    }
+  }
+
+  /**
+   * Afloat, what the weather and the creatures add to a boat's push this step (a cannon's blast,
+   * the kraken's throw, the whale, the serpent) is a blow to the hull as well: an impulse a little
+   * over its centre of mass, so it is shoved at once and rocks. The push goes on in the water it
+   * sails through, as it does held flat.
+   */
+  private shove(): void {
+    const F = TUNING.float;
+    const push = this.weather.push;
+    for (let i = 0; i < this.count; i++) {
+      const px = push[i * 2];
+      const pz = push[i * 2 + 1];
+      const dx = px - this.pushWas[i * 2];
+      const dz = pz - this.pushWas[i * 2 + 1];
+      this.pushWas[i * 2] = px;
+      this.pushWas[i * 2 + 1] = pz;
+      // Only what was added: the push dies away by itself, and that is no blow.
+      if (this.finishedTick[i] >= 0 || dx * px + dz * pz <= 0 || Math.hypot(dx, dz) < 1e-3) continue;
+      const body = this.bodies[i];
+      const t = body.translation();
+      const [ox, oy, oz] = turn(body.rotation(), 0, F.shoveAt - F.ballast, 0);
+      body.applyImpulseAtPoint({ x: dx, y: 0, z: dz }, { x: t.x + ox, y: t.y + oy, z: t.z + oz }, true);
+      this.ride.shoves++;
     }
   }
 

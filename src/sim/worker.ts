@@ -351,6 +351,8 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
             positions.set([sim.poses[b * 7] + deck * 2 * (qx * qy - qw * qz), sim.poses[b * 7 + 1] + deck * (1 - 2 * (qx * qx + qz * qz)), sim.poses[b * 7 + 2] + deck * 2 * (qy * qz + qw * qx)], b * 3);
           } else positions.set([sim.poses[b * 7], sim.poses[b * 7 + 1] + deck, sim.poses[b * 7 + 2]], b * 3);
           rotations.set(sim.poses.subarray(b * 7 + 3, b * 7 + 7), b * 4);
+          // Afloat, a strike and a capsize lay the hull over in the water, and nothing is drawn on top.
+          if (sim.floating) continue;
           // Struck: over on its side quickly, held there, and up again before it sails on.
           const left = sim.weather.struck[b];
           if (left > 0) knocked[b] = Math.round(((255 * TUNING.weather.knockRoll) / most) * Math.min(1, (stall - left) / (over * TUNING.simHz), left / (up * TUNING.simHz)));

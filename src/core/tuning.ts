@@ -326,6 +326,14 @@ export const TUNING = {
     pitch: 1.5,
     /** The keel's righting, beyond what the ballast gives: radians a second each second at a boat on its side. */
     right: 30,
+    /** How hard the weather lays a boat over (a capsize, a lightning strike): as `right`. */
+    heel: 60,
+    /** While it is laid over, its rocking is damped this many times as hard, so it lies where it is put. */
+    heelDamp: 4,
+    /** How sharply the lay-over closes on its angle: full strength this far short of it, in the cosine of the lean. */
+    heelGain: 8,
+    /** A shove from the weather (a cannon, a creature) is put on the hull this far over its centre of mass, so it rocks. */
+    shoveAt: 0.05,
     /** A boat upside down this many seconds is righted where it is (`ride.righted`). */
     overSeconds: 2,
     /** A boat more than this far under the still water is lifted back to it: a fault, counted. */
@@ -501,6 +509,9 @@ export const TUNING = {
     waveSpeed: 6,
     waveWidth: 3,
     waveCarry: 2.5,
+    /** The crest stands this share of its height while announced, and closes on its height this much a second. */
+    waveAnnounced: 0.4,
+    waveRise: 2,
     waveBreak: 0.25,
     /**
      * The squall: its line is laid `squallAhead` units of the course ahead of the leader and runs
