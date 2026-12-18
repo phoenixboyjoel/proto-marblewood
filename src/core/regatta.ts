@@ -436,7 +436,15 @@ export class Regatta {
       const aim = nearestOn(mk.a, mk.b, [t.x - ox, t.z - oz], TUNING.boatBuoy + 2 * TUNING.boatHalf[2]);
       let bearing = Math.atan2(aim[0] + ox - t.x, aim[1] + oz - t.z);
       const chart = this.charts[this.mark[i]];
-      if (chart && Math.hypot(aim[0] + ox - t.x, aim[1] + oz - t.z) > 2) bearing = chart.way(t.x - ox, t.z - oz) ?? bearing;
+      // The chart only where a rock stands between the boat and its mark. It steers by sixteen
+      // ways, and a beat steered by it all the way went about four hundred times a race, as the
+      // way it gave flicked from one side of the wind to the other.
+      // Where the way round points into the wind the boat beats as it would to the mark, and
+      // steers off the rock when it is close (below).
+      if (chart && Math.hypot(aim[0] + ox - t.x, aim[1] + oz - t.z) > 2 && this.rockBetween(t.x - ox, t.z - oz, aim)) {
+        const round = chart.way(t.x - ox, t.z - oz);
+        if (round !== null && Math.abs(wrap(round - wind)) <= beat) bearing = round;
+      }
       // In fog or a storm a boat's aim wanders: it steers for where it guesses the mark is.
       bearing += this.weather.steer(this.tick, i, t.x, t.z, Math.hypot(aim[0] + ox - t.x, aim[1] + oz - t.z));
       // Within hearing of the sirens a boat steers for their rock until it is close.
@@ -633,6 +641,16 @@ export class Regatta {
 
   /** A boat that has come no further for boatCarrySeconds is carried a little along its leg. Each one is a fault of the course. */
   /** How far a boat at x, z (from the lake's origin) has open water along `heading`: to a wall, or to a buoy or rock in its way. At most 10. */
+  /** Whether a rock stands across the straight line from x, z to `to`, with a boat's width to spare. */
+  private rockBetween(x: number, z: number, to: XZ): boolean {
+    const clear = TUNING.boatHalf[2] + TUNING.boatHalf[0];
+    for (const r of this.sea.rocks) {
+      const p = nearestOn([x, z], to, r.at);
+      if (Math.hypot(p[0] - r.at[0], p[1] - r.at[1]) < r.radius + clear) return true;
+    }
+    return false;
+  }
+
   private room(x: number, z: number, heading: number): number {
     const fx = Math.sin(heading);
     const fz = Math.cos(heading);
