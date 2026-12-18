@@ -384,6 +384,7 @@ const onMessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage
     // A new round: paint each marble as the entrant it now is, and say which round it is.
     stage.paint(msg.entrants, msg.total);
     roundLabel = msg.label;
+    stage.finale = false;
     board.el.hidden = true;
     hidePhoto();
     hideStandings();
@@ -421,6 +422,7 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   countdown.set(0);
   caller = new Caller(finishMark);
   Object.assign(seaPhoto, { taken: -1, first: -1, second: -1, done: false });
+  stage.finale = false;
   line.clear();
   recent.length = 0;
   arrived = 0;
@@ -668,6 +670,7 @@ const frame = (now: number): void => {
     fogged = last.event?.name === 'fog';
     for (const call of caller.hear(last, clockTicks / (TUNING.simHz * pace))) {
       sound.play(call);
+      if (call.kind === 'final') stage.finale = true;
       const text = callFor(call);
       if (text) line.say(text, now);
     }

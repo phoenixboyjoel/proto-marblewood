@@ -583,6 +583,8 @@ export const TUNING = {
   throughPale: 0.3,
   /** How much nearer the camera stands to one marble it is following than to the leaders: one marble is small. */
   cameraFollowClose: 0.6,
+  /** On the final leg the race camera stands this share of its distance from the leaders, coming in as slowly as it always does. */
+  cameraFinal: 0.85,
   /**
    * Stood near a small field, the race camera does not draw the course or the kit close in front
    * of it. It passes supports and goes under decks, and what is a few units from it is a third

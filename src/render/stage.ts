@@ -129,6 +129,8 @@ export class Stage {
    * the view is taken up after that.
    */
   view: 'race' | 'high' | 'free' = 'race';
+  /** The final leg has been called (`src/caller.ts`): the race camera stands `cameraFinal` of its distance from the leaders. */
+  finale = false;
   /** The high view: what it looks at, and how far back it stands. 0 until it has stood somewhere. */
   private readonly highAt = new THREE.Vector3();
   private highBack = 0;
@@ -1166,7 +1168,7 @@ export class Stage {
       // A small field is not a pack: as near as keeps those it goes with in the picture, and no further than a pack's distance.
       const many = this.small ? Math.max(0, Math.min(1, (this.active - F.upTo) / (F.packFrom - F.upTo))) : 1;
       const near = many < 1 && !own ? Math.min(pack, Math.max(F.least, this.fit(group))) : pack;
-      const want = own ? pack * TUNING.cameraFollowClose : near + (pack - near) * many;
+      const want = own ? pack * TUNING.cameraFollowClose : (near + (pack - near) * many) * (this.finale ? TUNING.cameraFinal : 1);
       this.lift = own ? 0 : F.lift * (1 - many);
       this.smallness = 1 - many;
       // Out more quickly for a small field: there it is as near as holds them, and one that gets away is at the picture's edge at once.
