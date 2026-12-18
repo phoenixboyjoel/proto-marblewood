@@ -318,6 +318,15 @@ export const TUNING = {
   boatStalled: 0.8,
   boatStallSeconds: 1.5,
   boatAwaySeconds: 2.5,
+  /**
+   * The report's measure of how boats bump and turn (`Feel` in regatta.ts): how many bumps it
+   * follows, how long after one it looks, how often it samples a boat, and the least turn, in
+   * radians a second, that counts as turning.
+   */
+  feelSamples: 4000,
+  feelAfter: 0.5,
+  feelEvery: 6,
+  feelTurning: 0.5,
   /** The wind swings this often, by this many degrees, one way or the other. */
   regattaWindSeconds: 20,
   /**

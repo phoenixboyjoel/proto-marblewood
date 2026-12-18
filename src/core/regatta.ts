@@ -53,6 +53,34 @@ export interface RegattaOptions {
   hull?: 'box' | 'pointed';
   /** Off, the wind never swings. */
   swings?: boolean;
+  /** Measure how the boats bump and turn (`Feel`), for the report. Changes nothing in the race. */
+  feel?: boolean;
+}
+
+/**
+ * How the boats feel to watch as bodies on the water, measured for `npm run regatta`:
+ * - `bumps`: boat-to-boat contacts begun;
+ * - for a sample of bumps, each boat in it: `shove`, how much its velocity changed in the step
+ *   it was hit (units a second); `slowed`, its speed half a second later over its speed before;
+ *   `turned`, how far the bump turned it in that half second beyond where its helm turned it
+ *   (degrees);
+ * - `pile`: the most boats touching one another in one group at once;
+ * - `jammed`: boat-seconds spent touching another boat while stalled; `jamLongest`, the longest
+ *   one boat was so, in seconds;
+ * - `gain`: samples of how fast a boat's speed changed, in units a second each second, while it
+ *   touched no other boat: what momentum looks like;
+ * - `radius`: samples of a boat's turning circle while it turned at least `feelTurning`.
+ */
+export interface Feel {
+  bumps: number;
+  shove: number[];
+  slowed: number[];
+  turned: number[];
+  pile: number;
+  jammed: number;
+  jamLongest: number;
+  gain: number[];
+  radius: number[];
 }
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
@@ -237,6 +265,22 @@ export class Regatta {
   private readonly legAt: number[] = [];
   /** The length of the course by the straight lines from the start through every mark. */
   courseLength = 0;
+  /** How the boats bump and turn, when measured (`feel` in the options). */
+  readonly feel: Feel | null;
+  private readonly events: InstanceType<Rapier['EventQueue']> | null;
+  private readonly boatOf = new Map<number, number>();
+  /** Pairs of boats touching now, as `a * count + b` with a < b. */
+  private readonly touching = new Set<number>();
+  /** The turn each boat's helm asked for this tick, and the heading turned by bumps, added up. */
+  private readonly helm: Float64Array;
+  private readonly knocked: Float64Array;
+  private readonly speedWas: Float64Array;
+  /** Each boat's speed at the end of the last tick, for how fast it gathers or loses way. */
+  private readonly speedLast: Float64Array;
+  private readonly vxWas: Float64Array;
+  private readonly vzWas: Float64Array;
+  private readonly jamFor: Int32Array;
+  private readonly after: { i: number; tick: number; knocked: number; speed: number }[] = [];
 
   constructor(R: Rapier, track: Track, options: RegattaOptions) {
     this.track = track;
@@ -274,6 +318,15 @@ export class Regatta {
 
     this.poses = new Float32Array(this.count * 7);
     this.breeze = new Float64Array(this.count).fill(1);
+    this.feel = options.feel ? { bumps: 0, shove: [], slowed: [], turned: [], pile: 0, jammed: 0, jamLongest: 0, gain: [], radius: [] } : null;
+    this.events = options.feel ? new R.EventQueue(true) : null;
+    this.helm = new Float64Array(this.count);
+    this.knocked = new Float64Array(this.count);
+    this.speedWas = new Float64Array(this.count);
+    this.speedLast = new Float64Array(this.count);
+    this.vxWas = new Float64Array(this.count);
+    this.vzWas = new Float64Array(this.count);
+    this.jamFor = new Int32Array(this.count);
     this.held = new Int32Array(this.count).fill(-1);
     this.ring = new Float64Array(this.count);
     this.aground = new Int32Array(this.count);
@@ -311,7 +364,11 @@ export class Regatta {
               new Float32Array([-hx, -hy, -hz, hx, -hy, -hz, -hx, hy, -hz, hx, hy, -hz, -hx, -hy, hz * 0.3, hx, -hy, hz * 0.3, -hx, hy, hz * 0.3, hx, hy, hz * 0.3, 0, -hy, hz, 0, hy, hz]),
             )
           : null;
-      this.world.createCollider((pointed ?? R.ColliderDesc.cuboid(hx, hy, hz)).setDensity(2).setFriction(0.05).setRestitution(0.3), body);
+      const hull = this.world.createCollider((pointed ?? R.ColliderDesc.cuboid(hx, hy, hz)).setDensity(2).setFriction(0.05).setRestitution(0.3), body);
+      if (options.feel) {
+        hull.setActiveEvents(R.ActiveEvents.COLLISION_EVENTS);
+        this.boatOf.set(hull.handle, i);
+      }
       this.bodies.push(body);
       this.mark.push(0);
       this.finishedTick.push(-1);
@@ -509,6 +566,7 @@ export class Regatta {
       if (this.tick < this.awayUntil[i]) want = wind + (this.awaySide[i] * 80 * Math.PI) / 180;
       const turn = Math.max(-TUNING.boatTurn, Math.min(TUNING.boatTurn, wrap(want - heading) * 4));
       body.setAngvel({ x: 0, y: turn, z: 0 }, true);
+      this.helm[i] = turn;
       // The sail drives the boat along its own length; the keel stops it sliding sideways.
       const fx = Math.sin(heading);
       const fz = Math.cos(heading);
@@ -524,8 +582,15 @@ export class Regatta {
       const slip = -across * Math.min(1, TUNING.boatKeel * dt);
       body.setLinvel({ x: wx + fx * push + fz * slip + cx, y: 0, z: wz + fz * push - fx * slip + cz }, true);
     }
-    for (let k = 0; k < TUNING.substeps; k++) this.world.step();
+    if (this.feel) this.before();
+    for (let k = 0; k < TUNING.substeps; k++) {
+      if (this.events) {
+        this.world.step(this.events);
+        this.contacts();
+      } else this.world.step();
+    }
     this.tick++;
+    if (this.feel) this.measure(this.feel);
     for (let i = 0; i < this.count; i++) {
       if (this.finishedTick[i] >= 0) continue;
       const t = this.bodies[i].translation();
@@ -551,6 +616,102 @@ export class Regatta {
     this.letGo();
     this.read();
     if (data.carry) this.carry();
+  }
+
+  /** Each sailing boat's velocity before the world steps, and its helm's turn left as nothing until it is set. */
+  private before(): void {
+    for (let i = 0; i < this.count; i++) {
+      if (this.finishedTick[i] >= 0) continue;
+      const v = this.bodies[i].linvel();
+      this.vxWas[i] = v.x;
+      this.vzWas[i] = v.z;
+      this.speedWas[i] = Math.hypot(v.x, v.z);
+    }
+  }
+
+  /** Boats that came into contact or left it in the last step. */
+  private contacts(): void {
+    const feel = this.feel;
+    this.events?.drainCollisionEvents((h1, h2, started) => {
+      const a = this.boatOf.get(h1);
+      const b = this.boatOf.get(h2);
+      if (a === undefined || b === undefined || !feel) return;
+      const key = Math.min(a, b) * this.count + Math.max(a, b);
+      if (!started) {
+        this.touching.delete(key);
+        return;
+      }
+      if (this.touching.has(key)) return;
+      this.touching.add(key);
+      feel.bumps++;
+      if (feel.shove.length >= TUNING.feelSamples) return;
+      for (const i of [a, b]) {
+        const v = this.bodies[i].linvel();
+        feel.shove.push(Math.hypot(v.x - this.vxWas[i], v.z - this.vzWas[i]));
+        this.after.push({ i, tick: this.tick, knocked: this.knocked[i], speed: this.speedWas[i] });
+      }
+    });
+  }
+
+  /** After a step: what bumps did, how big the piles are, and how the boats gather way and turn. */
+  private measure(feel: Feel): void {
+    const dt = 1 / TUNING.simHz;
+    const later = Math.round(TUNING.feelAfter * TUNING.simHz);
+    const touched = new Uint8Array(this.count);
+    for (const key of this.touching) {
+      // A boat home is off the water, and no word may come that it has stopped touching.
+      if (this.finishedTick[Math.floor(key / this.count)] >= 0 || this.finishedTick[key % this.count] >= 0) {
+        this.touching.delete(key);
+        continue;
+      }
+      touched[Math.floor(key / this.count)] = 1;
+      touched[key % this.count] = 1;
+    }
+    for (let i = 0; i < this.count; i++) {
+      if (this.finishedTick[i] >= 0) continue;
+      const body = this.bodies[i];
+      const v = body.linvel();
+      const speed = Math.hypot(v.x, v.z);
+      // What turned the boat other than its helm: another boat, a wall, a rock.
+      const spin = body.angvel().y;
+      this.knocked[i] += (spin - this.helm[i]) * dt;
+      if (touched[i] && speed < TUNING.boatStalled) {
+        this.jamFor[i]++;
+        feel.jammed += dt;
+        feel.jamLongest = Math.max(feel.jamLongest, this.jamFor[i] * dt);
+      } else this.jamFor[i] = 0;
+      const last = this.speedLast[i];
+      this.speedLast[i] = speed;
+      if ((this.tick + i) % TUNING.feelEvery !== 0 || this.tick < 2) continue;
+      if (!touched[i] && this.held[i] < 0 && this.aground[i] <= 0) feel.gain.push(Math.abs(speed - last) / dt);
+      if (Math.abs(spin) >= TUNING.feelTurning && speed > 1) feel.radius.push(speed / Math.abs(spin));
+    }
+    while (this.after.length > 0 && this.tick - this.after[0].tick >= later) {
+      const bump = this.after.shift()!;
+      if (this.finishedTick[bump.i] >= 0) continue;
+      const v = this.bodies[bump.i].linvel();
+      if (bump.speed > 0.5) feel.slowed.push(Math.hypot(v.x, v.z) / bump.speed);
+      feel.turned.push((Math.abs(this.knocked[bump.i] - bump.knocked) * 180) / Math.PI);
+    }
+    if (this.tick % TUNING.feelEvery === 0 && this.touching.size > 0) {
+      // The touching boats in groups, by joining each pair: the biggest group is the pile.
+      const parent = new Map<number, number>();
+      const root = (x: number): number => {
+        let r = x;
+        while (parent.has(r) && parent.get(r) !== r) r = parent.get(r)!;
+        parent.set(x, r);
+        return r;
+      };
+      for (const key of this.touching) {
+        const a = root(Math.floor(key / this.count));
+        const b = root(key % this.count);
+        if (!parent.has(a)) parent.set(a, a);
+        parent.set(b, a);
+      }
+      const size = new Map<number, number>();
+      for (const x of parent.keys()) size.set(root(x), (size.get(root(x)) ?? 0) + 1);
+      for (const n of size.values()) feel.pile = Math.max(feel.pile, n);
+    }
   }
 
   /** The water drawing a boat into a whirlpool that has not yet let go: in towards it, and round. */

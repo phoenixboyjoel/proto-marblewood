@@ -17,6 +17,16 @@
  *                 this chaotic makes noisy: any change at all moves a boat that would have been
  *                 pinned later, and one seed is not enough to see an event's own share.
  *   --events      a stand-in crowd calls the weather at random all race
+ *   --feel        also measure the boats as bodies (`Feel` in src/core/regatta.ts), in a table of
+ *                 its own: `bumps` boat-to-boat contacts a race and `perBoatMin` a boat a minute;
+ *                 `shove` how much a bump changed a boat's velocity in the step it hit (median and
+ *                 90th percentile, units a second); `slowed` its speed half a second on over its
+ *                 speed before (median); `turned` how far a bump turned it beyond its helm in that
+ *                 half second (median and 90th, degrees); `pile` the most boats in one touching
+ *                 group; `jammed` boat-seconds touching another while stalled, and `jamLongest`
+ *                 the longest one boat was so; `gain` how fast a boat free of others changes
+ *                 speed, units a second each second (median, 99th: `boatAccel` bounds what the sail
+ *                 does); `radius` its turning circle while turning hard (10th percentile, median).
  * Prints, per run: when boats got home, how often the wind swung and boats went about, how far
  * the finishing order is from the starting rows and from each boat's luck, and the step time.
  * Lead changes are counted two ways: `leads`, every time the boat furthest along the course is a
@@ -64,6 +74,7 @@ const eventName = arg('event', '');
 if (eventName && !isSeaEvent(eventName)) throw new Error(`no sea event ${eventName}: ${SEA_EVENTS.join(', ')}`);
 const eventAt = Number(arg('at', '0.33'));
 const crowd = process.argv.includes('--events');
+const measureFeel = process.argv.includes('--feel');
 if (!SEA_NAMES.includes(seaName as SeaCourseName)) throw new Error(`no sea course ${seaName}: ${SEA_NAMES.join(', ')}`);
 const sea = SEA_COURSES[seaName as SeaCourseName];
 const HZ = TUNING.simHz;
@@ -125,9 +136,17 @@ function without(run: number): { order: number[]; made: Float64Array[]; at: numb
 }
 
 const rows: Record<string, number | string | null>[] = [];
+const feels: Record<string, number | string | null>[] = [];
+/** The value a share `p` of the way up a list of numbers, sorted. */
+const at = (xs: number[], p: number): number | null => {
+  if (xs.length === 0) return null;
+  const sorted = xs.slice().sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))];
+};
+const or = (n: number | null, f: (n: number) => number): number | null => (n === null ? null : f(n));
 for (let run = 0; run < seeds; run++) {
   const plain = eventName ? without(run) : null;
-  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea });
+  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea, feel: measureFeel });
   const bots = crowd ? new EventBots(race, `regatta-${run}`, WEATHER_EVENTS) : null;
   /** The order when the event was called, or null until it is, and how far behind it each boat is after it. */
   let calledOrder: number[] | null = null;
@@ -276,10 +295,33 @@ for (let run = 0; run < seeds; run++) {
     stepMax: r2(sorted[sorted.length - 1]),
     overHalfFrame: times.filter((x) => x > 500 / HZ).length,
   });
+  const feel = race.feel;
+  if (feel) {
+    const sailing = home.length > 0 ? home.reduce((a, b) => a + b, 0) / boats + ((boats - home.length) * race.tick) / HZ / boats : race.tick / HZ;
+    feels.push({
+      seed: `regatta-${run}`,
+      home: home.length,
+      bumps: feel.bumps,
+      perBoatMin: r2(feel.bumps * 2 / boats / (sailing / 60)),
+      shove: or(at(feel.shove, 0.5), r2),
+      shove90: or(at(feel.shove, 0.9), r2),
+      slowed: or(at(feel.slowed, 0.5), r2),
+      turned: or(at(feel.turned, 0.5), r1),
+      turned90: or(at(feel.turned, 0.9), r1),
+      pile: feel.pile,
+      jammed: r1(feel.jammed),
+      jamLongest: r1(feel.jamLongest),
+      gain: or(at(feel.gain, 0.5), r2),
+      gain99: or(at(feel.gain, 0.99), r1),
+      radius10: or(at(feel.radius, 0.1), r2),
+      radius: or(at(feel.radius, 0.5), r2),
+    });
+  }
   race.free();
 }
 console.table(rows);
+if (feels.length > 0) console.table(feels);
 writeFileSync(
-  new URL(`../docs/spikes/regatta-latest${seaName === 'lake' ? '' : `-${seaName}`}${boats === 200 && hull === 'box' && !calm ? '' : `-${boats}`}${eventName ? `-${eventName}` : crowd ? '-events' : ''}.json`, import.meta.url),
-  JSON.stringify({ when: new Date().toISOString(), sea: seaName, boats, hull, calm, event: eventName || (crowd ? 'crowd' : ''), rows }, null, 2),
+  new URL(`../docs/spikes/regatta-latest${seaName === 'lake' ? '' : `-${seaName}`}${boats === 200 && hull === 'box' && !calm ? '' : `-${boats}`}${eventName ? `-${eventName}` : crowd ? '-events' : ''}${measureFeel ? '-feel' : ''}.json`, import.meta.url),
+  JSON.stringify({ when: new Date().toISOString(), sea: seaName, boats, hull, calm, event: eventName || (crowd ? 'crowd' : ''), rows, ...(feels.length > 0 ? { feel: feels } : {}) }, null, 2),
 );
