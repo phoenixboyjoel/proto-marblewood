@@ -272,7 +272,13 @@ export class SeaMarks {
 
   /** The mark the leader is sailing for, or -1. */
   setNext(mark: number): void {
+    if (mark === this.nextAt) return;
     this.nextAt = mark;
+    // Made again at the mark's size, so its band is as narrow round a gate as round a buoy: scaled,
+    // a gate's was two and a half units wide and covered a third of a near camera's picture.
+    const wide = this.sizes[mark] ?? 1;
+    this.next.geometry.dispose();
+    this.next.geometry = new THREE.RingGeometry(1.75 * wide - 0.35, 1.75 * wide, Math.round(48 * Math.sqrt(wide)));
   }
 
   /** Where the leader is sailing for, or null. */
@@ -287,11 +293,11 @@ export class SeaMarks {
     const at = this.leaderMark;
     this.next.visible = at !== null;
     if (at) {
-      // A gate or the finish is wider than a buoy: the ring is drawn round its middle, larger.
-      const wide = this.sizes[this.nextAt];
-      const pulse = 1 + 0.12 * Math.sin(this.time.value * 4);
+      // A gate or the finish is wider than a buoy: the ring is drawn round its middle, larger, and
+      // pulses by as much as a buoy's does.
+      const pulse = 1 + (0.12 * Math.sin(this.time.value * 4)) / (this.sizes[this.nextAt] ?? 1);
       this.next.position.set(at.x, at.y + 0.05 + (height ? height(at.x, at.z) : 0), at.z);
-      this.next.scale.setScalar(pulse * wide);
+      this.next.scale.setScalar(pulse);
       (this.next.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.25 * Math.sin(this.time.value * 4);
     }
     for (const [k, f] of this.flags.entries()) f.rotation.y = 0.25 * Math.sin(this.time.value * 3.1 + k * 1.7);
