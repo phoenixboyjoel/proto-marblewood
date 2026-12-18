@@ -6294,8 +6294,23 @@ the Kenney kits) are downloaded on Joel's PC. This machine's network does not re
   These are close to the sea's: the bay has 15 s of dead air with no crowd, isles 19 s. A
   marble course has the vote, the meter and its events to fill it (rule 24).
 
-Still not done from step 5: a lobby at sea with boats coming in to a dock; a flyover longer than
-the opening; a crowd in the sound, which wants CC0 recordings chosen by ear.
+- **A regatta's lobby is a dock** (`src/render/dock.ts`, `setDock` and `dockCamera` in
+  `stage.ts`, `dock` in `tuning.ts`). While the lobby is open, a pier runs across the foot of
+  the lake. Each viewer who joins has a berth there, kept for as long as they are in the lobby:
+  - a newcomer's boat sails in bow first from off to one side over `arriveSeconds` (2.4) and
+    then lies head to wind, with its rider painted in the viewer's look;
+  - one who leaves sails off, and a changed look is repainted at once;
+  - the camera follows the newest arrival for `followSeconds` (4), and otherwise sweeps along
+    the berths that are taken, never the empty ones;
+  - the pier is made in code (planks, posts and a rail, lit), so there is no file to license.
+  It holds as many boats as fit across the lake at `spacing` (1.3), about forty-five on a lake
+  32 across each side; the rest of a big lobby are in its list and not at the dock. It is put
+  away when the race starts or the round goes idle. Seen here on the bay with a stand-in chat:
+  boats moored with riders, and the race starting cleanly after it. At 60 frames a second, and
+  in OBS, it is for Joel's PC.
+
+Still not done from step 5: a flyover longer than the opening; a crowd in the sound, which wants
+CC0 recordings chosen by ear.
 
 ## Not done
 

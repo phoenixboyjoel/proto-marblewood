@@ -98,6 +98,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     **A boat steers by the chart round rocks only while a rock is in its way** (`rockBetween`):
     steered by it all the way, a beat went about 400 to 700 times a race. A rock of radius
     `islandFrom` or more is drawn as an island.
+    **A regatta's lobby is a dock** (`src/render/dock.ts`): each viewer in the lobby has a berth,
+    and a newcomer's boat sails in to it; the camera follows the newest, else sweeps the taken
+    berths. It is drawn from the lobby the Session holds and decides nothing about it (rule 19).
 14. **A format is a class in `src/core/formats.ts` that owns its races.** It says which entrant
     each marble on the track is, and the page and the report ask it and nothing else. A race is
     over by `Race.over()`, not when the last straggler is home; a raft race and a regatta end
