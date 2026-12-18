@@ -5,7 +5,8 @@ import { buildCourseData, type CourseData } from '../core/course-data.ts';
 import { EVENTS, type EventName } from '../core/events.ts';
 import { Endurance, Heats, Relay, type Format } from '../core/formats.ts';
 import { RaftRun, turn } from '../core/rafts.ts';
-import { Regatta } from '../core/regatta.ts';
+import { Regatta, regattaLake } from '../core/regatta.ts';
+import { SEA_COURSES, type SeaCourseName } from '../core/sea-courses.ts';
 import { buildScenario, type ScenarioName } from '../core/scenarios.ts';
 import { TUNING } from '../core/tuning.ts';
 import { loadRapier, Race, type EngineName } from '../core/world.ts';
@@ -43,6 +44,8 @@ export interface StartMessage {
   format: 'heats' | 'endurance' | 'relay' | null;
   /** Show the photo of the finish however wide the win, to look at it. */
   photo: boolean;
+  /** In a regatta, the sea course it is sailed on (`SEA_COURSES`). The lake if none. */
+  sea?: SeaCourseName;
   /** A marble to report the place of in every tick: the viewer's own. -1 for none. A race only, not a format. */
   watch: number;
 }
@@ -267,7 +270,8 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
   }
   if (msg.scenario === 'regatta') {
     // A regatta: the boats are simulated, and each marble is drawn riding its own.
-    const sim = new Regatta(R, buildScenario('regatta'), { count: msg.count, seed: msg.seed });
+    const sea = SEA_COURSES[msg.sea ?? 'lake'];
+    const sim = new Regatta(R, regattaLake(sea), { count: msg.count, seed: msg.seed, sea });
     const started: ReadyMessage = { type: 'ready', wood: new Array<boolean>(msg.count).fill(false) };
     ctx.postMessage(started);
     const deck = TUNING.boatHalf[1] + TUNING.marbleRadius;

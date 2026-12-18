@@ -1,6 +1,8 @@
 import { DEALT } from './core/cards.ts';
 import { buildCourseData, courseProblems, type CourseData } from './core/course-data.ts';
 import { SCENARIOS, buildScenario, type ScenarioName } from './core/scenarios.ts';
+import { regattaLake } from './core/regatta.ts';
+import { SEA_COURSES, SEA_NAMES, type SeaCourseName } from './core/sea-courses.ts';
 import { hashStringToSeed, makeRandomSeedString } from './core/rng.ts';
 import { TUNING } from './core/tuning.ts';
 import { ENGINES, type EngineName } from './core/world.ts';
@@ -87,6 +89,9 @@ const scenario: ScenarioName =
           !course && (SCENARIOS as string[]).includes(params.get('scenario') ?? '')
           ? (params.get('scenario') as ScenarioName)
           : 'wide';
+// ?sea=NAME sails a regatta on that sea course (src/core/sea-courses.ts); the lake if none.
+const seaAsked = params.get('sea') ?? '';
+const sea: SeaCourseName = (SEA_NAMES as string[]).includes(seaAsked) ? (seaAsked as SeaCourseName) : 'lake';
 const wanted = Math.max(1, Math.min(1000, Number(params.get('n') ?? 300) || 300));
 // A raft race draws whole crews, and a relay whole teams: the count is rounded down to fit.
 const whole = scenario === 'rush' ? TUNING.raftCrew : format === 'relay' ? TUNING.relayLegs : 1;
@@ -131,7 +136,7 @@ hud.hidden = !showHud;
 // The readout has the top left corner, and what the Stage puts there starts under it.
 document.documentElement.classList.toggle('mw-readout', showHud);
 
-const track = course ? buildCourseData(course) : buildScenario(scenario);
+const track = course ? buildCourseData(course) : scenario === 'regatta' ? regattaLake(SEA_COURSES[sea]) : buildScenario(scenario);
 // A raft race and a regatta seat nobody: their finishers are rafts and boats, not marbles.
 // ?shadows=0 draws the race without shadows, as it was before there were any. ?light=0 lights it
 // as it was before the warmer sun and the tone curve. ?playroom=0 stands it on the one green sheet
@@ -370,7 +375,7 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   title.show(course ? course.name : scenario, chat ? `${fieldOf(n)}   ${DEALT.map((card) => `!${card}`).join('   ')}` : fieldOf(n));
   worker = new Worker(new URL('./sim/worker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = onMessage;
-  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, shakeAll, pace, events, format, photo: alwaysPhoto, watch };
+  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, shakeAll, pace, events, format, photo: alwaysPhoto, watch, sea };
   worker.postMessage(start);
 };
 /** Drop the race that was run, and everything on the page that was about it. */
@@ -570,7 +575,7 @@ const frame = (now: number): void => {
     const alpha = Math.max(0, Math.min(1, along - k));
     stage.setGates(last.gateOpen);
     stage.setMovers(from.movers, to.movers, alpha);
-    stage.setRafts(from.rafts, to.rafts, alpha, scenario === 'regatta' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta');
+    stage.setRafts(from.rafts, to.rafts, alpha, scenario === 'regatta' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta', last.wind);
     stage.setEffects(last.effects);
     stage.setWet(last.wet);
     const showing = last.event ? `${last.event.name}${last.event.running ? '' : ' ...'}` : '';
