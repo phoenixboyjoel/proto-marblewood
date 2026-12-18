@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { Fleet } from './boats.ts';
 import { SeaSurface } from './sea.ts';
+import { SeaMarks } from './marks.ts';
+import type { SeaCourseData } from '../core/sea.ts';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EFFECT } from '../core/cards.ts';
 import { PAINTED, fieldLooks, woodLook, type MarbleLook } from '../core/looks.ts';
@@ -227,6 +229,8 @@ export class Stage {
   /** The track's water as drawn, and in a regatta the open sea drawn in its place. */
   private readonly pools: THREE.Mesh[] = [];
   private sea: SeaSurface | null = null;
+  private marks: SeaMarks | null = null;
+  private posts: THREE.Object3D | null = null;
   private readonly seaHeight = (x: number, z: number): number => this.sea!.height(x, z);
   /** A see-through shell round each marble that has a card effect on it. */
   private readonly halos: THREE.InstancedMesh;
@@ -515,6 +519,9 @@ export class Stage {
       // Pegs are the kit's bollards. Plain posts stand in if the model cannot be had.
       bollards(track.pegs, look)
         .then((posts) => {
+          // At sea the marks are drawn as floats and posts (`marks.ts`), not the kit's bollards.
+          posts.visible = !this.sea;
+          this.posts = posts;
           this.scene.add(posts);
           this.shade();
         })
@@ -802,7 +809,7 @@ export class Stage {
    * Draw the track's water as open sea with waves (`sea.ts`), for a regatta. Its bounds are the
    * water's own; the boats bob on it, and each marble with its boat.
    */
-  openSea(): void {
+  openSea(data: SeaCourseData): void {
     if (this.sea || this.pools.length === 0) return;
     const box = new THREE.Box3();
     for (const pool of this.pools) {
@@ -812,6 +819,14 @@ export class Stage {
     }
     this.sea = new SeaSurface(box.min.x, box.max.x, box.min.z, box.max.z, box.max.y, this.sunFrom.lengthSq() > 0 ? this.sunFrom : new THREE.Vector3(6, 14, -4));
     this.scene.add(this.sea.mesh);
+    this.marks = new SeaMarks(this.scene, data, this.track.samples[0].pos, this.track.samples[0].pos[1] + TUNING.lakeDepth);
+    if (this.posts) this.posts.visible = false;
+    this.shade();
+  }
+
+  /** Each whirlpool's state, from the tick: 0 calm, 1 holding, 2 let go. */
+  setWhirls(state: number[]): void {
+    this.marks?.setWhirls(state);
   }
 
   /**
@@ -1078,6 +1093,7 @@ export class Stage {
     // The water and its spray keep the race's time, not the wall's.
     waterTick(dt * this.tempo);
     this.sea?.tick(dt * this.tempo);
+    this.marks?.tick(dt * this.tempo, this.sea ? this.seaHeight : null);
     this.spray?.update(dt * this.tempo);
     this.present();
   }

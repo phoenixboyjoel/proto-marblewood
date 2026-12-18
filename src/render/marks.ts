@@ -1,0 +1,162 @@
+import * as THREE from 'three';
+import type { SeaCourseData } from '../core/sea.ts';
+import { TUNING } from '../core/tuning.ts';
+
+/**
+ * What a sea course is marked with, drawn in place of the pegs the simulation has for them: a
+ * turning buoy is a red and white toy float, a gate is a pair of yellow floats with pennants and a
+ * line of small floats between them, the finish is two chequered posts with their own line, a rock
+ * is a rock. Floats bob on the waves. A whirlpool is a swirl on the water that shows only while it
+ * is holding boats, and fades when it lets them go. All for the eye: the simulation has the marks.
+ */
+
+const RED = 0xd8432f;
+const WHITE = 0xf4ede0;
+const YELLOW = 0xf2b630;
+const INK = 0x2a2522;
+
+const lit = (color: number, roughness = 0.45): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ color, roughness, flatShading: true });
+
+/** A toy float: a fat drum with a band round it and a round top. */
+function float(radius: number, body: number, band: number): THREE.Group {
+  const g = new THREE.Group();
+  const lower = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.9, radius * 0.7, 12), lit(body));
+  lower.position.y = radius * 0.1;
+  const stripe = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.02, radius * 1.02, radius * 0.32, 12), lit(band));
+  stripe.position.y = radius * 0.55;
+  const top = new THREE.Mesh(new THREE.SphereGeometry(radius, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), lit(body));
+  top.position.y = radius * 0.7;
+  g.add(lower, stripe, top);
+  return g;
+}
+
+/** A post with a pennant on top, the pennant the colour given; chequered for the finish. */
+function post(colour: number, chequer: boolean): THREE.Group {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 8), lit(WHITE, 0.6));
+  pole.position.y = 1.1;
+  g.add(pole);
+  const flag = new THREE.Group();
+  const cells = chequer ? 4 : 1;
+  for (let r = 0; r < (chequer ? 3 : 1); r++) {
+    for (let c = 0; c < cells; c++) {
+      const cell = new THREE.Mesh(new THREE.PlaneGeometry(0.8 / cells, chequer ? 0.5 / 3 : 0.5), new THREE.MeshStandardMaterial({ color: chequer ? ((r + c) % 2 ? INK : WHITE) : colour, roughness: 0.8, side: THREE.DoubleSide }));
+      cell.position.set(0.05 + (0.8 / cells) * (c + 0.5), (chequer ? 0.5 / 3 : 0.5) * (r + 0.5), 0);
+      flag.add(cell);
+    }
+  }
+  flag.position.y = 1.65;
+  g.add(flag);
+  g.userData.flag = flag;
+  return g;
+}
+
+export class SeaMarks {
+  private readonly bobbing: { thing: THREE.Object3D; x: number; z: number; y: number }[] = [];
+  private readonly flags: THREE.Object3D[] = [];
+  private readonly swirls: { mesh: THREE.Mesh; shown: number }[] = [];
+  private readonly time = { value: 0 };
+  private state: number[] = [];
+
+  constructor(scene: THREE.Scene, data: SeaCourseData, origin: readonly number[], level: number) {
+    const [ox, , oz] = origin;
+    const put = (thing: THREE.Object3D, x: number, z: number, bob: boolean, y = level): void => {
+      thing.position.set(ox + x, y, oz + z);
+      scene.add(thing);
+      if (bob) this.bobbing.push({ thing, x: ox + x, z: oz + z, y });
+    };
+    const line = (a: readonly number[], b: readonly number[], colour: number): void => {
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const count = Math.max(2, Math.floor(length / 0.7));
+      for (let k = 1; k < count; k++) {
+        const t = k / count;
+        const bead = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 5), lit(k % 2 ? colour : WHITE));
+        put(bead, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, true);
+      }
+    };
+    const r = TUNING.boatBuoy;
+    for (const piece of data.pieces) {
+      if (piece.kind === 'buoy') put(float(r, RED, WHITE), piece.at[0], piece.at[1], true);
+      else if (piece.kind === 'gate' || piece.kind === 'finish') {
+        const finish = piece.kind === 'finish';
+        for (const end of [piece.from, piece.to]) {
+          const f = float(r, finish ? WHITE : YELLOW, finish ? INK : WHITE);
+          const p = post(YELLOW, finish);
+          p.position.y = r * 1.2;
+          f.add(p);
+          this.flags.push(p.userData.flag as THREE.Object3D);
+          put(f, end[0], end[1], true);
+        }
+        line(piece.from, piece.to, finish ? INK : YELLOW);
+      } else if (piece.kind === 'rock') {
+        const geometry = new THREE.IcosahedronGeometry(piece.radius, 1);
+        const at = geometry.attributes.position;
+        for (let k = 0; k < at.count; k++) {
+          // Knocked about by where each point is, so the same rock comes out the same every race.
+          const s = 0.8 + 0.25 * Math.abs(Math.sin(at.getX(k) * 7.1 + at.getZ(k) * 3.3));
+          at.setXYZ(k, at.getX(k) * s, at.getY(k) * s * 0.7, at.getZ(k) * s);
+        }
+        geometry.computeVertexNormals();
+        put(new THREE.Mesh(geometry, lit(0x8d8a84, 0.9)), piece.at[0], piece.at[1], false, level - 0.1);
+      } else if (piece.kind === 'whirlpool') {
+        const mesh = new THREE.Mesh(new THREE.CircleGeometry(piece.radius * TUNING.whirlDrawReach, 48), this.swirl(piece.radius * TUNING.whirlDrawReach));
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.renderOrder = 1;
+        put(mesh, piece.at[0], piece.at[1], false, level + 0.06);
+        this.swirls.push({ mesh, shown: 0 });
+      }
+    }
+  }
+
+  /** A whirlpool's water, turning: spiral arms of foam and a dark middle, faded by `uShown`. */
+  private swirl(radius: number): THREE.ShaderMaterial {
+    return new THREE.ShaderMaterial({
+      uniforms: { uTime: this.time, uShown: { value: 0 }, uRadius: { value: radius } },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: /* glsl */ `
+        varying vec2 vAt;
+        void main() {
+          vAt = position.xy;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uShown;
+        uniform float uRadius;
+        varying vec2 vAt;
+        void main() {
+          float d = length(vAt) / uRadius;
+          float a = atan(vAt.y, vAt.x);
+          // Arms wound tighter towards the middle, turning faster there.
+          float arms = sin(a * 3.0 + log(d + 0.02) * 7.0 + uTime * 3.0 / (0.3 + d));
+          float foam = smoothstep(0.55, 0.95, arms) * smoothstep(1.0, 0.6, d) * smoothstep(0.05, 0.25, d);
+          float dark = smoothstep(0.45, 0.0, d);
+          vec3 colour = mix(vec3(0.02, 0.18, 0.35), vec3(0.92, 0.97, 1.0), foam);
+          float alpha = max(foam * 0.85, dark * 0.75) * smoothstep(1.0, 0.75, d);
+          gl_FragColor = vec4(colour, alpha * uShown);
+          #include <colorspace_fragment>
+        }
+      `,
+    });
+  }
+
+  /** Each whirlpool's state from the tick: 0 calm, 1 holding, 2 let go. */
+  setWhirls(state: number[]): void {
+    this.state = state;
+  }
+
+  /** Bob the floats on the waves, flutter the pennants, turn and fade the whirlpools. */
+  tick(dt: number, height: ((x: number, z: number) => number) | null): void {
+    this.time.value += dt;
+    for (const b of this.bobbing) b.thing.position.y = b.y + (height ? height(b.x, b.z) : 0);
+    for (const [k, f] of this.flags.entries()) f.rotation.y = 0.25 * Math.sin(this.time.value * 3.1 + k * 1.7);
+    for (const [k, s] of this.swirls.entries()) {
+      const want = this.state[k] === 1 ? 1 : 0;
+      // Forms over a second and a half; fades over three when it lets go.
+      s.shown += (want - s.shown) * (1 - Math.exp(-dt * (want ? 1.5 : 0.7)));
+      (s.mesh.material as THREE.ShaderMaterial).uniforms.uShown.value = s.shown;
+    }
+  }
+}

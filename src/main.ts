@@ -146,7 +146,7 @@ const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scena
 // ?drawtime=1 has each frame timed with the graphics card made to finish it: `stats().draw`. For measuring only.
 stage.timed = params.get('drawtime') === '1';
 // A regatta is sailed on open water with waves. ?waves=0 is the flat water there was before.
-if (scenario === 'regatta' && params.get('waves') !== '0') stage.openSea();
+if (scenario === 'regatta' && params.get('waves') !== '0') stage.openSea(SEA_COURSES[sea]);
 stage.tempo = pace;
 // ?shots=0 keeps the camera with the leaders all race, as it was before the showpieces had shots of their own.
 stage.features = params.get('shots') !== '0';
@@ -578,6 +578,7 @@ const frame = (now: number): void => {
     stage.setGates(last.gateOpen);
     stage.setMovers(from.movers, to.movers, alpha);
     stage.setRafts(from.rafts, to.rafts, alpha, scenario === 'regatta' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta', last.wind);
+    stage.setWhirls(last.whirls);
     stage.setEffects(last.effects);
     stage.setWet(last.wet);
     const showing = last.event ? `${last.event.name}${last.event.running ? '' : ' ...'}` : '';
