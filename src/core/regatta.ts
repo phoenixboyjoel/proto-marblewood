@@ -91,6 +91,12 @@ export class Regatta {
   private readonly rng: PRNG;
   private readonly swinging: boolean;
   private readonly water: number;
+  /** Where each leg starts: the middle of the fleet on the start line, then each buoy in turn. */
+  private readonly legFrom: [number, number][] = [];
+  /** How far along the course each leg starts, by the straight lines between the marks. */
+  private readonly legAt: number[] = [];
+  /** The length of the course by the straight lines from the start through every buoy. */
+  courseLength = 0;
 
   constructor(R: Rapier, track: Track, options: RegattaOptions) {
     this.track = track;
@@ -153,6 +159,35 @@ export class Regatta {
       this.trim.push(1 + (rng.next() * 2 - 1) * TUNING.boatLuck);
     }
     this.read();
+    // The course as a viewer reckons it: straight lines from the middle of the start through each
+    // buoy. How far a boat has got is how far along its leg it has come, not how near it is to the
+    // next buoy: two boats beating on opposite tacks swap the nearer one every zigzag.
+    let sx = 0;
+    let sz = 0;
+    for (let i = 0; i < this.count; i++) {
+      sx += this.poses[i * 7] / this.count;
+      sz += this.poses[i * 7 + 2] / this.count;
+    }
+    let from: [number, number] = [sx, sz];
+    for (const b of this.buoys) {
+      this.legFrom.push(from);
+      this.legAt.push(this.courseLength);
+      this.courseLength += Math.hypot(b[0] - from[0], b[2] - from[1]);
+      from = [b[0], b[2]];
+    }
+  }
+
+  /** How far boat i has come along the course: the legs it has finished, and its way along this one. */
+  made(i: number): number {
+    const m = this.mark[i];
+    if (m >= this.buoys.length) return this.courseLength;
+    const [fx, fz] = this.legFrom[m];
+    const to = this.buoys[m];
+    const lx = to[0] - fx;
+    const lz = to[2] - fz;
+    const length = Math.hypot(lx, lz);
+    const along = ((this.poses[i * 7] - fx) * lx + (this.poses[i * 7 + 2] - fz) * lz) / length;
+    return this.legAt[m] + Math.max(0, Math.min(length, along));
   }
 
   step(): void {
@@ -249,15 +284,12 @@ export class Regatta {
     return this.tick >= this.finishedTick[this.finishOrder[0]] + TUNING.raceEndSeconds * TUNING.simHz;
   }
 
-  /** Boat indices, leader first: those home in order, then by buoys rounded and distance to the next. */
+  /** Boat indices, leader first: those home in order, then by how far along the course each has come. */
   standings(): number[] {
     const sailing = [];
     for (let i = 0; i < this.count; i++) if (this.finishedTick[i] < 0) sailing.push(i);
-    const left = (i: number): number => {
-      const buoy = this.buoys[this.mark[i]];
-      return Math.hypot(buoy[0] - this.poses[i * 7], buoy[2] - this.poses[i * 7 + 2]);
-    };
-    sailing.sort((a, b) => this.mark[b] - this.mark[a] || left(a) - left(b));
+    const made = new Map(sailing.map((i) => [i, this.made(i)] as const));
+    sailing.sort((a, b) => (made.get(b) ?? 0) - (made.get(a) ?? 0));
     return [...this.finishOrder, ...sailing];
   }
 
