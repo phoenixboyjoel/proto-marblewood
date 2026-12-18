@@ -64,6 +64,8 @@ export function tower(rows: number): { el: HTMLElement; set: (list: TowerRow[], 
       // Where each racer stood the last time, to move its row there and slide it to where it is now.
       const was = new Map(lines.map((line, k) => [line.key, k]));
       lines.forEach((line, k) => line.set(list[k] ?? null));
+      rule.hidden = pinned === null;
+      own.set(pinned);
       const pitch = lines.length > 1 ? lines[1].el.offsetTop - lines[0].el.offsetTop : 0;
       if (shown < 0 || pitch <= 0) return;
       lines.forEach((line, k) => {
@@ -76,8 +78,6 @@ export function tower(rows: number): { el: HTMLElement; set: (list: TowerRow[], 
         void line.el.offsetWidth;
         line.el.classList.add(up ? 'mw-up' : 'mw-down');
       });
-      rule.hidden = pinned === null;
-      own.set(pinned);
     },
   };
 }
