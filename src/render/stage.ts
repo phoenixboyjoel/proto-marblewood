@@ -131,6 +131,8 @@ export class Stage {
   view: 'race' | 'high' | 'free' = 'race';
   /** The final leg has been called (`src/caller.ts`): the race camera stands `cameraFinal` of its distance from the leaders. */
   finale = false;
+  /** Cut to where the race camera wants to be on the next frame, rather than travel there: for the replay of a finish. */
+  private cutting = false;
   /** The high view: what it looks at, and how far back it stands. 0 until it has stood somewhere. */
   private readonly highAt = new THREE.Vector3();
   private highBack = 0;
@@ -882,6 +884,11 @@ export class Stage {
     this.stillOn = on;
   }
 
+  /** The race camera cuts on the next frame to where it would be, instead of travelling there. */
+  cutNow(): void {
+    this.cutting = true;
+  }
+
   /** Show each gate's bar while it is down. */
   setGates(open: boolean[]): void {
     this.gates.forEach((bar, i) => {
@@ -1172,10 +1179,11 @@ export class Stage {
       this.lift = own ? 0 : F.lift * (1 - many);
       this.smallness = 1 - many;
       // Out more quickly for a small field: there it is as near as holds them, and one that gets away is at the picture's edge at once.
-      this.back += (want - this.back) * (1 - Math.exp(-dt * (want > this.back ? 2 + (F.out - 2) * (1 - many) : 0.7)));
+      this.back += (want - this.back) * (this.cutting ? 1 : 1 - Math.exp(-dt * (want > this.back ? 2 + (F.out - 2) * (1 - many) : 0.7)));
       // The opening: the whole course held for a moment, then down to the leaders.
       const opening = Math.max(0, Math.min(1, (seconds - TUNING.cameraOpenSeconds) / TUNING.cameraDescendSeconds));
-      const k = seconds < TUNING.cameraOpenSeconds ? 0 : (1 - Math.exp(-dt * (2.5 + (F.follow - 2.5) * (1 - many)))) * (0.25 + 0.75 * opening);
+      const k = this.cutting ? 1 : seconds < TUNING.cameraOpenSeconds ? 0 : (1 - Math.exp(-dt * (2.5 + (F.follow - 2.5) * (1 - many)))) * (0.25 + 0.75 * opening);
+      this.cutting = false;
       this.clip = opening;
       this.look.lerp(middle, k);
       // Ahead of the leaders and off to one side, looking back up the track at the field. In a

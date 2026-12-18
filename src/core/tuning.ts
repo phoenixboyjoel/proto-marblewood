@@ -726,6 +726,13 @@ export const TUNING = {
   photoFinishSeconds: 0.1,
   photoShowSeconds: 8,
   /**
+   * The slowed replay of a close finish, whenever the photo is shown (marbles or boats): from
+   * `before` real seconds ahead of the winner crossing to `after` past the second, played at
+   * `speed`, `wait` seconds after the photo goes up. The picture is the replay meanwhile; the
+   * race goes on, and the picture comes back to it when the replay is done.
+   */
+  replay: { before: 2.5, after: 0.6, speed: 0.35, wait: 1.2 },
+  /**
    * A regatta's photo, taken by the Stage just before the winner crosses: shown when the second
    * boat is home within photoSeaSeconds (real) of the first. That is about a boat's length, and
    * one race in four of a dozen on the bay, shoals and isles; at 0.35 it was a third to a half of

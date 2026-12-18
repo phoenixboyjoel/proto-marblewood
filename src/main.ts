@@ -206,6 +206,13 @@ let field = count;
  * twenty times a second.
  */
 const recent: TickMessage[] = [];
+/**
+ * The ticks of the last few seconds, for the slowed replay of a close finish, and the replay:
+ * the tick it is at (a fraction), the tick it ends at, and when it starts. Not playing: `at` < 0.
+ */
+const history: TickMessage[] = [];
+const replay = { at: -1, from: -1, end: -1, startsAt: 0 };
+const replayKeep = (): number => Math.ceil((TUNING.replay.before + TUNING.photoShowSeconds + 2) * TUNING.simHz * pace);
 let arrived = 0;
 /** The tick being drawn, as a number that runs on between ticks, and when it was last moved on. Under 0 before a race's first frame. */
 let playing = -1;
@@ -324,6 +331,8 @@ const showPhoto = (msg: PhotoMessage): void => {
   photoBox.caption.textContent = `PHOTO   ${called(msg.entrants[0])} beat ${called(msg.entrants[1])} by ${msg.seconds.toFixed(3)} s   ${msg.widths.toFixed(1)} widths`;
   photoBox.el.hidden = false;
   photoUntil = performance.now() + TUNING.photoShowSeconds * 1000;
+  // Sent as the second crosses, so the newest tick is the second's; the winner's is the margin before it.
+  if (last) planReplay(last.tick - Math.round(msg.seconds * TUNING.simHz * pace), last.tick);
 };
 /**
  * A regatta's photo (`snapSea`): taken as the winner is drawn crossing, against whichever boat is
@@ -364,6 +373,21 @@ const judgeSeaPhoto = (to: TickMessage): void => {
   photoBox.caption.textContent = `PHOTO   ${called(seaPhoto.first)} beat ${called(seaPhoto.second)} by ${seconds.toFixed(2)} s`;
   photoBox.el.hidden = false;
   photoUntil = performance.now() + TUNING.photoShowSeconds * 1000;
+  planReplay(to.podiumTicks[0], to.podiumTicks[1]);
+};
+/** The replay of a finish between the ticks the winner and the second were home on, once the photo is up. */
+const planReplay = (winner: number, second: number): void => {
+  const rate = TUNING.simHz * pace;
+  replay.from = Math.round(winner - TUNING.replay.before * rate);
+  replay.end = Math.round(second + TUNING.replay.after * rate);
+  replay.at = -1;
+  replay.startsAt = performance.now() + TUNING.replay.wait * 1000;
+};
+const endReplay = (): void => {
+  if (replay.at >= 0 && photoUntil > 0) photoUntil = Math.max(photoUntil, performance.now() + TUNING.replay.wait * 2000);
+  replay.at = -1;
+  replay.from = -1;
+  replaySign.set('', false);
 };
 const hidePhoto = (): void => {
   stage.setPhoto(null);
@@ -385,6 +409,7 @@ const onMessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage
     stage.paint(msg.entrants, msg.total);
     roundLabel = msg.label;
     stage.finale = false;
+    endReplay();
     board.el.hidden = true;
     hidePhoto();
     hideStandings();
@@ -398,6 +423,9 @@ const onMessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage
   if (playing >= 0 && playing + (now - playedAt) / tickMs >= arrived) lateTicks++;
   recent.push(msg);
   if (recent.length > TUNING.play.most + 2) recent.shift();
+  history.push(msg);
+  // Kept while a replay is due or playing: the ticks it plays must still be here when it does.
+  if (history.length > replayKeep() && replay.from < 0) history.shift();
   arrived++;
   last = msg;
   ticksSeen++;
@@ -422,6 +450,8 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   countdown.set(0);
   caller = new Caller(finishMark);
   Object.assign(seaPhoto, { taken: -1, first: -1, second: -1, done: false });
+  history.length = 0;
+  endReplay();
   stage.finale = false;
   line.clear();
   recent.length = 0;
@@ -471,6 +501,8 @@ const pct = (values: number[], p: number): number => {
 // The signboard: an event is announced here before it does anything. The words are the working
 // ids; what a viewer should read is TODO(joel).
 const sign = signboard();
+// Up while the picture is the replay of a finish. The word is a working label: TODO(joel).
+const replaySign = signboard();
 let signed = '';
 
 // For a visitor from the front page: a way back, and once three are home, how their own marble
@@ -523,7 +555,7 @@ if (towerSide !== 'off') ui[towerSide].append(towerBox.el);
 ui[towerSide === 'left' ? 'right' : 'left'].append(board.el);
 // The caller's line, under the signboard. The words are working labels: TODO(joel).
 const line = callLine(TUNING.caller.lineSeconds, TUNING.caller.lineLeastSeconds);
-ui.top.append(sign.el, line.el, stand.el);
+ui.top.append(sign.el, replaySign.el, line.el, stand.el);
 ui.corner.append(title.el);
 // The count before a held start: the last three seconds, a pip each, and the gun.
 // The race's moments as the caller hears them (`src/caller.ts`): a sound for each, and a line for some.
@@ -578,7 +610,8 @@ const frame = (now: number): void => {
   lastFrame = now;
 
   if (!board.el.hidden && now > boardUntil) board.el.hidden = true;
-  if (photoUntil > 0 && now > photoUntil) hidePhoto();
+  // The photo stays up while its replay plays, and a little after.
+  if (photoUntil > 0 && now > photoUntil && replay.from < 0) hidePhoto();
   // Between a race and the lobby the camera cuts from one place to another: the picture comes up
   // out of the page's colour there, so the cut reads as a change of scene and not a reload.
   if ((last !== null) !== shownRace) {
@@ -597,9 +630,29 @@ const frame = (now: number): void => {
     const oldest = arrived - (recent.length - 1);
     const along = Math.max(0, playing - oldest);
     const k = Math.max(0, Math.min(recent.length - 2, Math.floor(along)));
-    const from = recent[k];
-    const to = recent[Math.min(recent.length - 1, k + 1)];
-    const alpha = Math.max(0, Math.min(1, along - k));
+    let from = recent[k];
+    let to = recent[Math.min(recent.length - 1, k + 1)];
+    let alpha = Math.max(0, Math.min(1, along - k));
+    // The slowed replay of a close finish: the picture plays the kept ticks over again, slowly.
+    if (replay.from >= 0 && replay.at < 0 && now >= replay.startsAt) {
+      replay.at = Math.max(replay.from, history[0]?.tick ?? replay.from);
+      replaySign.set('REPLAY', false);
+      stage.cutNow();
+    }
+    if (replay.at >= 0) {
+      replay.at += (dt * 1000 * TUNING.replay.speed) / tickMs;
+      const first = history[0]?.tick ?? 0;
+      const j = Math.floor(replay.at) - first;
+      if (replay.at >= replay.end || j < 0 || j + 1 >= history.length) {
+        endReplay();
+        stage.cutNow();
+      } else {
+        from = history[j];
+        to = history[j + 1];
+        alpha = replay.at - Math.floor(replay.at);
+      }
+    }
+    const replaying = replay.at >= 0;
     stage.setGates(last.gateOpen);
     stage.setMovers(from.movers, to.movers, alpha);
     stage.setRafts(from.rafts, to.rafts, alpha, scenario === 'regatta' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta', last.wind);
@@ -623,8 +676,8 @@ const frame = (now: number): void => {
       counted = left;
       countdown.set(left <= 3 ? left : 0);
     }
-    stage.draw(from.positions, from.rotations, to.positions, to.rotations, alpha, last.leaders, dt);
-    if (scenario === 'regatta') judgeSeaPhoto(to);
+    stage.draw(from.positions, from.rotations, to.positions, to.rotations, alpha, replaying ? to.leaders : last.leaders, dt);
+    if (scenario === 'regatta' && !replaying) judgeSeaPhoto(to);
     showPodium(last, now);
     // Three home is a result; fewer when there are fewer to come home.
     if (menu && last.podium.length >= Math.min(3, scenario === 'rush' ? field / TUNING.raftCrew : field)) showResults(last.podium, last.watched);
