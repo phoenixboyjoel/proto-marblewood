@@ -5,6 +5,7 @@
  *   --cap S       give up after this many simulated seconds, default 240
  *   --hull KIND   box (default) or pointed
  *   --calm        the wind never swings
+ *   --sea NAME    a course from src/core/sea-courses.ts, default lake (Step H's)
  * Prints, per run: when boats got home, how often the wind swung and boats went about, how far
  * the finishing order is from the starting rows and from each boat's luck, and the step time.
  * Lead changes are counted two ways: `leads`, every time the boat furthest along the course is a
@@ -21,6 +22,8 @@
 import { writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { Regatta, regattaLake } from '../src/core/regatta.ts';
+import { buildSea } from '../src/core/sea.ts';
+import { SEA_COURSES, SEA_NAMES, type SeaCourseName } from '../src/core/sea-courses.ts';
 import { TUNING } from '../src/core/tuning.ts';
 import { loadRapier } from '../src/core/world.ts';
 
@@ -33,6 +36,9 @@ const seeds = Number(arg('seeds', '5'));
 const cap = Number(arg('cap', '240'));
 const hull = arg('hull', 'box') === 'pointed' ? 'pointed' : 'box';
 const calm = process.argv.includes('--calm');
+const seaName = arg('sea', 'lake');
+if (!SEA_NAMES.includes(seaName as SeaCourseName)) throw new Error(`no sea course ${seaName}: ${SEA_NAMES.join(', ')}`);
+const sea = SEA_COURSES[seaName as SeaCourseName];
 const HZ = TUNING.simHz;
 const r1 = (n: number): number => Math.round(n * 10) / 10;
 const r2 = (n: number): number => Math.round(n * 100) / 100;
@@ -50,12 +56,13 @@ function rankCorrelation(a: number[], b: number[]): number {
 }
 
 const R = await loadRapier('simd');
-const track = regattaLake();
-console.log(`regatta: ${boats} boats, ${hull} hulls, lake ${2 * TUNING.lakeHalf} by ${TUNING.lakeLength}, ${track.pegs.length} buoys${calm ? ', steady wind' : ''}`);
+const track = regattaLake(sea);
+for (const problem of buildSea(sea).problems) console.log(`RULE ${problem}`);
+console.log(`regatta on ${seaName}: ${boats} boats, ${hull} hulls, lake ${2 * sea.half} by ${sea.length}, ${track.pegs.length} buoys and rocks${calm ? ', steady wind' : ''}`);
 
 const rows: Record<string, number | string | null>[] = [];
 for (let run = 0; run < seeds; run++) {
-  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm });
+  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea });
   const times: number[] = [];
   let leader = -1;
   let leadChanges = 0;
@@ -114,6 +121,7 @@ for (let run = 0; run < seeds; run++) {
     tacks: race.tacks,
     // Times a boat that had stopped bore away to get going again.
     escapes: race.escapes,
+    carried: race.carried,
     leads: leadChanges,
     held: heldChanges,
     ...Object.fromEntries(
@@ -144,6 +152,6 @@ for (let run = 0; run < seeds; run++) {
 }
 console.table(rows);
 writeFileSync(
-  new URL(`../docs/spikes/regatta-latest${boats === 200 && hull === 'box' && !calm ? '' : '-trial'}.json`, import.meta.url),
-  JSON.stringify({ when: new Date().toISOString(), boats, hull, calm, rows }, null, 2),
+  new URL(`../docs/spikes/regatta-latest${seaName === 'lake' ? '' : `-${seaName}`}${boats === 200 && hull === 'box' && !calm ? '' : `-${boats}`}.json`, import.meta.url),
+  JSON.stringify({ when: new Date().toISOString(), sea: seaName, boats, hull, calm, rows }, null, 2),
 );

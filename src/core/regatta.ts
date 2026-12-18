@@ -1,46 +1,52 @@
 import { buildCourse, finishLine, startPad, wet, type Piece } from './pieces.ts';
 import { PRNG } from './rng.ts';
+import { buildSea, currentAt, Gusts, nearestOn, shadows, type Sea, type SeaCourseData, type XZ } from './sea.ts';
+import { SEA_COURSES } from './sea-courses.ts';
 import type { Track } from './track.ts';
 import { TUNING } from './tuning.ts';
-import type { V3 } from './vec.ts';
 import { newWorld, type Rapier } from './world.ts';
 
 type World = InstanceType<Rapier['World']>;
 type RigidBody = ReturnType<World['createRigidBody']>;
 
 /**
- * The Regatta: one small boat for each marble, on open water, round a course of buoys. Nobody
- * steers. Each boat sails itself to the next buoy, and what the crowd controls is the wind: it
- * swings every so often, and a boat cannot sail straight into it, so a swing can put a buoy
- * upwind of half the fleet and downwind of the rest.
+ * The Regatta: one small boat for each marble, on open water, round a course of marks. Nobody
+ * steers. Each boat sails itself to the next mark, and what the crowd controls is the wind: it
+ * swings every so often, and a boat cannot sail straight into it, so a swing can put a mark
+ * upwind of half the fleet and downwind of the rest. The course is data (`sea.ts`,
+ * `sea-courses.ts`): marks, rocks, currents, and which of the sea's ways (gusts, wind shadow,
+ * character, carrying) it has on.
  *
  * Boats are held flat on the water: they slide and turn but cannot tip or sink. This is beside
  * the race, like the rafts: Race knows nothing of it.
  */
 
-/** Where the buoys stand on the lake, across it and along it, in the order they are rounded. */
-const BUOYS: [number, number][] = [
-  [0, 78],
-  [-22, 42],
-  [22, 42],
-  [0, 84],
-];
-
-/** The lake: a level sheet of water with walls, and the buoys standing in it. Not a course. */
-export function regattaLake(): Track {
-  const buoys: Piece = (l) => {
-    for (const [across, along] of BUOYS) l.peg(along, across);
+/**
+ * The lake as the Stage draws it: a level sheet of water with walls, a peg for every buoy and
+ * rock in the order the course lists them, and the line. Not a course for marbles.
+ */
+export function regattaLake(data: SeaCourseData = SEA_COURSES.lake): Track {
+  const solids: { at: XZ; radius: number }[] = [];
+  for (const piece of data.pieces) {
+    if (piece.kind === 'buoy') solids.push({ at: piece.at, radius: TUNING.boatBuoy });
+    else if (piece.kind === 'gate' || piece.kind === 'finish') solids.push({ at: piece.from, radius: TUNING.boatBuoy }, { at: piece.to, radius: TUNING.boatBuoy });
+    else if (piece.kind === 'rock') solids.push({ at: piece.at, radius: piece.radius });
+  }
+  const pegs: Piece = (l) => {
+    for (const s of solids) l.peg(s.at[1], s.at[0]);
   };
-  const track = buildCourse('regatta', [0, 10, 0], [
-    wet({ depth: TUNING.lakeDepth, flow: 0 }, startPad({ run: TUNING.lakeLength, drop: 0, half: TUNING.lakeHalf, wall: 1, columns: 1, layers: 1 }), buoys, finishLine({ run: 2, drop: 0 })),
+  const track = buildCourse(data.name === 'lake' ? 'regatta' : `sea-${data.name}`, [0, 10, 0], [
+    wet({ depth: TUNING.lakeDepth, flow: 0 }, startPad({ run: data.length, drop: 0, half: data.half, wall: 1, columns: 1, layers: 1 }), pegs, finishLine({ run: 2, drop: 0 })),
   ]);
-  for (const peg of track.pegs) peg.radius = TUNING.boatBuoy;
+  track.pegs.forEach((peg, i) => (peg.radius = solids[i]?.radius ?? TUNING.boatBuoy));
   return track;
 }
 
 export interface RegattaOptions {
   count: number;
   seed: string | number;
+  /** The course. Without one, the lake as Step H had it. */
+  sea?: SeaCourseData;
   /** A box, or a hull with a pointed bow. The pointed one is what the step time is in doubt about. */
   hull?: 'box' | 'pointed';
   /** Off, the wind never swings. */
@@ -48,6 +54,7 @@ export interface RegattaOptions {
 }
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+const rad = (deg: number): number => (deg * Math.PI) / 180;
 
 /**
  * How hard a sail pulls, by the angle between where the boat points and where the wind is
@@ -61,12 +68,111 @@ function pull(off: number): number {
   return Math.max(0, 0.7 * (1 - (deg - noGo) / 15));
 }
 
+/** Where line p0-p1 crosses line a-b, if it does. */
+function crosses(p0: XZ, p1: XZ, a: XZ, b: XZ): boolean {
+  const side = (p: XZ, q: XZ, r: XZ): number => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  const d1 = side(a, b, p0);
+  const d2 = side(a, b, p1);
+  const d3 = side(p0, p1, a);
+  const d4 = side(p0, p1, b);
+  return d1 * d2 < 0 && d3 * d4 < 0;
+}
+
+/**
+ * How far round the rocks a boat has to sail to a mark from each unit square of the lake, worked
+ * out once. A boat steers down it, so it goes round a rock and not into it; with no rocks a boat
+ * sails straight at the mark, as it always has.
+ */
+class Chart {
+  readonly cols: number;
+  readonly rows: number;
+  readonly cost: Float32Array;
+  private readonly half: number;
+
+  constructor(sea: Sea, target: (p: XZ) => XZ) {
+    const { half, length } = sea.data;
+    this.half = half;
+    this.cols = Math.ceil(2 * half);
+    this.rows = Math.ceil(length);
+    const n = this.cols * this.rows;
+    this.cost = new Float32Array(n).fill(Infinity);
+    const blocked = new Uint8Array(n);
+    const centre = (c: number, r: number): XZ => [c - half + 0.5, r + 0.5];
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        const p = centre(c, r);
+        for (const rock of sea.rocks) if (Math.hypot(p[0] - rock.at[0], p[1] - rock.at[1]) < rock.radius + TUNING.boatHalf[2] + 0.3) blocked[r * this.cols + c] = 1;
+      }
+    }
+    // Seeded from every square close to the mark, then spread out round the rocks (Dijkstra, eight ways).
+    const queue: number[] = [];
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        const p = centre(c, r);
+        const t = target(p);
+        if (!blocked[r * this.cols + c] && Math.hypot(p[0] - t[0], p[1] - t[1]) < 1) {
+          this.cost[r * this.cols + c] = 0;
+          queue.push(r * this.cols + c);
+        }
+      }
+    }
+    const steps: [number, number, number][] = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]];
+    // A simple bucketed sweep is enough at this size: relax until nothing changes.
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (let pass = 0; pass < 2; pass++) {
+        for (let k = 0; k < n; k++) {
+          const i = pass === 0 ? k : n - 1 - k;
+          if (blocked[i]) continue;
+          const c = i % this.cols;
+          const r = (i - c) / this.cols;
+          for (const [dc, dr, w] of steps) {
+            const cc = c + dc;
+            const rr = r + dr;
+            if (cc < 0 || rr < 0 || cc >= this.cols || rr >= this.rows) continue;
+            const j = rr * this.cols + cc;
+            if (blocked[j]) continue;
+            if (this.cost[j] + w < this.cost[i] - 1e-6) {
+              this.cost[i] = this.cost[j] + w;
+              changed = true;
+            }
+          }
+        }
+      }
+    }
+    void queue;
+  }
+
+  private at(x: number, z: number): number {
+    const c = Math.max(0, Math.min(this.cols - 1, Math.floor(x + this.half)));
+    const r = Math.max(0, Math.min(this.rows - 1, Math.floor(z)));
+    return this.cost[r * this.cols + c];
+  }
+
+  /** The way down the chart from a place, as an angle from +z towards +x, or null where it has nothing to say. */
+  way(x: number, z: number): number | null {
+    let best = this.at(x, z);
+    let dir: number | null = null;
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * 2 * Math.PI;
+      const v = this.at(x + Math.sin(a) * 1.5, z + Math.cos(a) * 1.5);
+      if (v < best - 1e-6) {
+        best = v;
+        dir = a;
+      }
+    }
+    return dir;
+  }
+}
+
 export class Regatta {
   readonly track: Track;
+  readonly sea: Sea;
   readonly count: number;
   /** xyz then xyzw per boat, refreshed every tick. */
   readonly poses: Float32Array;
-  /** The buoy each boat is making for, counting from 0; the number of buoys once it is home. */
+  /** The mark each boat is making for, counting from 0; the number of marks once it is home. */
   readonly mark: number[] = [];
   readonly finishedTick: number[] = [];
   readonly finishOrder: number[] = [];
@@ -77,36 +183,53 @@ export class Regatta {
   tacks = 0;
   /** Times a boat that had stopped bore away to get going again. */
   escapes = 0;
+  /** Times a boat that had come no further for a long time was carried on. Each is a fault of the course. */
+  carried = 0;
   /** How much each boat's sail is worth this race: a little luck, so the fleet is not all one boat. */
   readonly trim: number[] = [];
+  /** Each boat's share of the wind after gusts and the shadows of others, this tick. */
+  readonly breeze: Float64Array;
+  /** Gusts and lulls on the water, where the course has them. */
+  readonly gusts: Gusts | null;
   tick = 0;
 
   private readonly world: World;
   private readonly bodies: RigidBody[] = [];
-  private readonly buoys: V3[];
+  /** The point on each mark a boat aims at, in world terms, and the solid things it steers round. */
+  private readonly obstacles: { x: number; z: number; radius: number }[] = [];
+  private readonly charts: (Chart | null)[] = [];
+  private readonly origin: [number, number];
   private readonly side: number[] = [];
   private readonly slow: number[] = [];
   private readonly awayUntil: number[] = [];
   private readonly awaySide: number[] = [];
+  private readonly eager: number[] = [];
+  private readonly best: number[] = [];
+  private readonly bestTick: number[] = [];
+  private readonly prevX: Float64Array;
+  private readonly prevZ: Float64Array;
   private readonly rng: PRNG;
   private readonly swinging: boolean;
   private readonly water: number;
-  /** Where each leg starts: the middle of the fleet on the start line, then each buoy in turn. */
-  private readonly legFrom: [number, number][] = [];
+  /** Where each leg starts in the lake's terms: the middle of the fleet on the start line, then each mark in turn. */
+  private readonly legFrom: XZ[] = [];
   /** How far along the course each leg starts, by the straight lines between the marks. */
   private readonly legAt: number[] = [];
-  /** The length of the course by the straight lines from the start through every buoy. */
+  /** The length of the course by the straight lines from the start through every mark. */
   courseLength = 0;
 
   constructor(R: Rapier, track: Track, options: RegattaOptions) {
     this.track = track;
     this.count = options.count;
+    this.sea = buildSea(options.sea ?? SEA_COURSES.lake);
+    const data = this.sea.data;
     this.swinging = options.swings ?? true;
     this.world = newWorld(R, TUNING.substeps);
     const origin = track.samples[0].pos;
+    this.origin = [origin[0], origin[2]];
     this.water = origin[1] + TUNING.lakeDepth;
-    const half = TUNING.lakeHalf;
-    const length = TUNING.lakeLength;
+    const half = data.half;
+    const length = data.length;
     // The lake's four walls. The floor is not in the physics: boats are held at the surface.
     const wall = (x: number, z: number, hx: number, hz: number): void => {
       this.world.createCollider(R.ColliderDesc.cuboid(hx, 1, hz).setTranslation(origin[0] + x, this.water, origin[2] + z).setFriction(0.05).setRestitution(0.2));
@@ -115,16 +238,30 @@ export class Regatta {
     wall(half + 0.5, length / 2, 0.5, length / 2 + 1);
     wall(0, -0.5, half + 1, 0.5);
     wall(0, length + 0.5, half + 1, 0.5);
-    this.buoys = track.pegs.map((peg): V3 => [peg.pos[0], this.water, peg.pos[2]]);
-    for (const b of this.buoys) {
-      this.world.createCollider(R.ColliderDesc.cylinder(1, TUNING.boatBuoy).setTranslation(b[0], b[1], b[2]).setFriction(0.05).setRestitution(0.3));
+    // Buoys and rocks, in the order the course lists them, as the Stage's pegs are.
+    for (const piece of data.pieces) {
+      const solid = (at: XZ, radius: number): void => {
+        this.obstacles.push({ x: origin[0] + at[0], z: origin[2] + at[1], radius });
+        this.world.createCollider(R.ColliderDesc.cylinder(1, radius).setTranslation(origin[0] + at[0], this.water, origin[2] + at[1]).setFriction(0.05).setRestitution(0.3));
+      };
+      if (piece.kind === 'buoy') solid(piece.at, TUNING.boatBuoy);
+      else if (piece.kind === 'gate' || piece.kind === 'finish') {
+        solid(piece.from, TUNING.boatBuoy);
+        solid(piece.to, TUNING.boatBuoy);
+      } else if (piece.kind === 'rock') solid(piece.at, piece.radius);
     }
+    for (const m of this.sea.marks) this.charts.push(this.sea.rocks.length > 0 ? new Chart(this.sea, (p) => nearestOn(m.a, m.b, p)) : null);
 
     this.poses = new Float32Array(this.count * 7);
+    this.breeze = new Float64Array(this.count).fill(1);
+    this.prevX = new Float64Array(this.count);
+    this.prevZ = new Float64Array(this.count);
     const rng = new PRNG(options.seed);
     this.rng = rng;
-    // It starts blowing down the lake, so the first leg is a beat into it.
-    this.wind = Math.PI;
+    this.wind = rad(data.wind);
+    this.gusts = data.gusts ? new Gusts(options.seed, half, length) : null;
+    // Each boat's own way of sailing, from a draw of its own, so the race's other luck is as it was.
+    const character = new PRNG(`${options.seed}-character`);
     const [hx, hy, hz] = TUNING.boatHalf;
     const perRow = Math.max(1, Math.floor((2 * half - 8) / TUNING.boatSpacing));
     for (let i = 0; i < this.count; i++) {
@@ -157,90 +294,138 @@ export class Regatta {
       this.awayUntil.push(0);
       this.awaySide.push(1);
       this.trim.push(1 + (rng.next() * 2 - 1) * TUNING.boatLuck);
+      const [least, most] = TUNING.boatTackEager;
+      this.eager.push(rad(data.character ? least + character.next() * (most - least) : 20));
+      this.best.push(0);
+      this.bestTick.push(0);
+      this.prevX[i] = x;
+      this.prevZ[i] = z;
     }
     this.read();
     // The course as a viewer reckons it: straight lines from the middle of the start through each
-    // buoy. How far a boat has got is how far along its leg it has come, not how near it is to the
-    // next buoy: two boats beating on opposite tacks swap the nearer one every zigzag.
+    // mark. How far a boat has got is how far along its leg it has come, not how near it is to the
+    // next mark: two boats beating on opposite tacks swap the nearer one every zigzag.
     let sx = 0;
     let sz = 0;
     for (let i = 0; i < this.count; i++) {
-      sx += this.poses[i * 7] / this.count;
-      sz += this.poses[i * 7 + 2] / this.count;
+      sx += (this.poses[i * 7] - origin[0]) / this.count;
+      sz += (this.poses[i * 7 + 2] - origin[2]) / this.count;
     }
-    let from: [number, number] = [sx, sz];
-    for (const b of this.buoys) {
+    let from: XZ = [sx, sz];
+    for (const m of this.sea.marks) {
+      const to = this.middle(m.a, m.b);
       this.legFrom.push(from);
       this.legAt.push(this.courseLength);
-      this.courseLength += Math.hypot(b[0] - from[0], b[2] - from[1]);
-      from = [b[0], b[2]];
+      this.courseLength += Math.hypot(to[0] - from[0], to[1] - from[1]);
+      from = to;
     }
+  }
+
+  private middle(a: XZ, b: XZ): XZ {
+    return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   }
 
   /** How far boat i has come along the course: the legs it has finished, and its way along this one. */
   made(i: number): number {
     const m = this.mark[i];
-    if (m >= this.buoys.length) return this.courseLength;
+    if (m >= this.sea.marks.length) return this.courseLength;
     const [fx, fz] = this.legFrom[m];
-    const to = this.buoys[m];
+    const mk = this.sea.marks[m];
+    const to = this.middle(mk.a, mk.b);
     const lx = to[0] - fx;
-    const lz = to[2] - fz;
+    const lz = to[1] - fz;
     const length = Math.hypot(lx, lz);
-    const along = ((this.poses[i * 7] - fx) * lx + (this.poses[i * 7 + 2] - fz) * lz) / length;
+    const along = ((this.poses[i * 7] - this.origin[0] - fx) * lx + (this.poses[i * 7 + 2] - this.origin[1] - fz) * lz) / length;
     return this.legAt[m] + Math.max(0, Math.min(length, along));
+  }
+
+  /** The crowd's vote, stood in for by a coin: the wind swings. */
+  private swing(): void {
+    const data = this.sea.data;
+    const by = this.rng.next() < 0.5 ? -1 : 1;
+    if (data.swing === 'walk') {
+      this.wind = wrap(this.wind + (by * TUNING.regattaSwing * Math.PI) / 180);
+    } else {
+      // Not once the leader is on the last leg, and never further than one swing from the course's wind.
+      let last = false;
+      for (let i = 0; i < this.count; i++) if (this.finishedTick[i] >= 0 || this.mark[i] >= this.sea.marks.length - 1) last = true;
+      if (last) return;
+      const base = rad(data.wind);
+      const now = Math.round(wrap(this.wind - base) / rad(TUNING.regattaSwing));
+      const choices = [-1, 0, 1].filter((k) => k !== now);
+      this.wind = wrap(base + choices[by < 0 ? 0 : 1] * rad(TUNING.regattaSwing));
+    }
+    this.swings.push({ tick: this.tick, to: this.wind });
   }
 
   step(): void {
     const dt = 1 / TUNING.simHz;
-    if (this.swinging && this.tick > 0 && this.tick % Math.round(TUNING.regattaWindSeconds * TUNING.simHz) === 0) {
-      // The crowd's vote, stood in for by a coin: the wind swings one way or the other.
-      this.wind = wrap(this.wind + ((this.rng.next() < 0.5 ? -1 : 1) * TUNING.regattaSwing * Math.PI) / 180);
-      this.swings.push({ tick: this.tick, to: this.wind });
-    }
+    const data = this.sea.data;
+    if (this.swinging && this.tick > 0 && this.tick % Math.round(TUNING.regattaWindSeconds * TUNING.simHz) === 0) this.swing();
     const beat = (TUNING.boatNoGo * Math.PI) / 180;
-    const origin = this.track.samples[0].pos;
+    const [ox, oz] = this.origin;
+    this.gusts?.drift(this.wind);
+    if (data.shadow) {
+      const xs = new Float64Array(this.count);
+      const zs = new Float64Array(this.count);
+      const sailing = new Uint8Array(this.count);
+      for (let i = 0; i < this.count; i++) {
+        xs[i] = this.poses[i * 7];
+        zs[i] = this.poses[i * 7 + 2];
+        sailing[i] = this.finishedTick[i] < 0 ? 1 : 0;
+      }
+      shadows(xs, zs, sailing, this.wind, this.breeze);
+    }
     for (let i = 0; i < this.count; i++) {
       if (this.finishedTick[i] >= 0) continue;
       const body = this.bodies[i];
       const t = body.translation();
       const q = body.rotation();
       const heading = 2 * Math.atan2(q.y, q.w);
-      const buoy = this.buoys[this.mark[i]];
-      const bearing = Math.atan2(buoy[0] - t.x, buoy[2] - t.z);
+      const mk = this.sea.marks[this.mark[i]];
+      // Aim at the buoy, or at the nearest point of a gate's line kept a boat's length in from its buoys.
+      const aim = nearestOn(mk.a, mk.b, [t.x - ox, t.z - oz], TUNING.boatBuoy + 2 * TUNING.boatHalf[2]);
+      let bearing = Math.atan2(aim[0] + ox - t.x, aim[1] + oz - t.z);
+      const chart = this.charts[this.mark[i]];
+      if (chart && Math.hypot(aim[0] + ox - t.x, aim[1] + oz - t.z) > 2) bearing = chart.way(t.x - ox, t.z - oz) ?? bearing;
       let want = bearing;
       if (Math.abs(wrap(bearing - this.wind)) > beat) {
-        // The buoy is further upwind than a boat can point: sail as close to the wind as it can,
+        // The mark is further upwind than a boat can point: sail as close to the wind as it can,
         // on one side or the other, and go about when the other side would serve clearly better
         // or the lake is running out.
         const on = (side: number): number => this.wind + side * beat;
         const worse = Math.abs(wrap(bearing - on(this.side[i]))) - Math.abs(wrap(bearing - on(-this.side[i])));
-        const ahead = t.x - origin[0] + Math.sin(on(this.side[i])) * 5;
-        if (worse > (20 * Math.PI) / 180 || Math.abs(ahead) > TUNING.lakeHalf - 2) {
+        const ahead = t.x - ox + Math.sin(on(this.side[i])) * 5;
+        if (worse > this.eager[i] || Math.abs(ahead) > data.half - 2) {
           this.side[i] = -this.side[i];
           this.tacks++;
         }
         want = on(this.side[i]);
       }
-      // Steer round any buoy close ahead. Without this a boat that had just rounded one, with
-      // the next dead ahead through it, sat pressed against it for the rest of the race.
-      for (const other of this.buoys) {
-        const near = Math.hypot(other[0] - t.x, other[2] - t.z);
-        if (near > 2.5) continue;
-        const off = wrap(Math.atan2(other[0] - t.x, other[2] - t.z) - want);
+      // Steer round any buoy or rock close ahead. Without this a boat that had just rounded one,
+      // with the next dead ahead through it, sat pressed against it for the rest of the race.
+      for (const other of this.obstacles) {
+        const near = Math.hypot(other.x - t.x, other.z - t.z);
+        if (near > 2 + other.radius) continue;
+        const off = wrap(Math.atan2(other.x - t.x, other.z - t.z) - want);
         const clear = Math.PI / 3;
         if (Math.abs(off) < clear) want += (off > 0 ? -1 : 1) * (clear - Math.abs(off));
       }
-      // A boat that has stopped is against something: a buoy, a wall, or other boats, and with
-      // the wind ahead it cannot drive off. It bears away across the wind for a moment, to the
-      // side clear of the nearest buoy, and then sails on. Without this, six boats spent a race
-      // pressed against a buoy that stood between them and the next.
+      // A boat that has stopped is against something: a buoy, a rock, a wall, or other boats, and
+      // with the wind ahead it cannot drive off. It bears away across the wind for a moment, to
+      // the side clear of the nearest buoy or rock, and then sails on. Without this, six boats
+      // spent a race pressed against a buoy that stood between them and the next.
       const v = body.linvel();
+      const [cx, cz] = this.sea.currents.length > 0 ? currentAt(this.sea, t.x - ox, t.z - oz) : [0, 0];
+      // The boat's way through the water: what the sail and keel act on. The current carries it besides.
+      const wx = v.x - cx;
+      const wz = v.z - cz;
       this.slow[i] = Math.hypot(v.x, v.z) < TUNING.boatStalled ? this.slow[i] + 1 : 0;
       if (this.slow[i] > Math.round(TUNING.boatStallSeconds * TUNING.simHz) && this.tick >= this.awayUntil[i]) {
-        let nearest = this.buoys[0];
-        for (const other of this.buoys) if (Math.hypot(other[0] - t.x, other[2] - t.z) < Math.hypot(nearest[0] - t.x, nearest[2] - t.z)) nearest = other;
-        // Which side of the wind's line the buoy is on; the boat goes the other way.
-        const buoySide = Math.sign(wrap(Math.atan2(nearest[0] - t.x, nearest[2] - t.z) - this.wind)) || 1;
+        let nearest = this.obstacles[0];
+        for (const other of this.obstacles) if (Math.hypot(other.x - t.x, other.z - t.z) - other.radius < Math.hypot(nearest.x - t.x, nearest.z - t.z) - nearest.radius) nearest = other;
+        // Which side of the wind's line it is on; the boat goes the other way.
+        const buoySide = Math.sign(wrap(Math.atan2(nearest.x - t.x, nearest.z - t.z) - this.wind)) || 1;
         this.awaySide[i] = -buoySide;
         this.awayUntil[i] = this.tick + Math.round(TUNING.boatAwaySeconds * TUNING.simHz);
         this.side[i] = -this.side[i];
@@ -253,26 +438,64 @@ export class Regatta {
       // The sail drives the boat along its own length; the keel stops it sliding sideways.
       const fx = Math.sin(heading);
       const fz = Math.cos(heading);
-      const along = v.x * fx + v.z * fz;
-      const across = v.x * fz - v.z * fx;
-      const target = TUNING.boatSpeed * this.trim[i] * pull(wrap(heading - this.wind));
+      const along = wx * fx + wz * fz;
+      const across = wx * fz - wz * fx;
+      const blow = (this.gusts ? this.gusts.at(t.x - ox, t.z - oz) : 1) * (data.shadow ? this.breeze[i] : 1);
+      if (this.gusts || data.shadow) this.breeze[i] = blow;
+      const target = TUNING.boatSpeed * this.trim[i] * pull(wrap(heading - this.wind)) * blow;
       const push = Math.max(-TUNING.boatAccel * dt, Math.min(TUNING.boatAccel * dt, target - along));
       const slip = -across * Math.min(1, TUNING.boatKeel * dt);
-      body.setLinvel({ x: v.x + fx * push + fz * slip, y: 0, z: v.z + fz * push - fx * slip }, true);
+      body.setLinvel({ x: wx + fx * push + fz * slip + cx, y: 0, z: wz + fz * push - fx * slip + cz }, true);
     }
     for (let k = 0; k < TUNING.substeps; k++) this.world.step();
     this.tick++;
     for (let i = 0; i < this.count; i++) {
       if (this.finishedTick[i] >= 0) continue;
       const t = this.bodies[i].translation();
-      const buoy = this.buoys[this.mark[i]];
-      if (Math.hypot(buoy[0] - t.x, buoy[2] - t.z) > TUNING.boatReach) continue;
+      const mk = this.sea.marks[this.mark[i]];
+      const here: XZ = [t.x - ox, t.z - oz];
+      const passed = mk.kind === 'buoy' ? Math.hypot(mk.a[0] - here[0], mk.a[1] - here[1]) <= TUNING.boatReach : crosses([this.prevX[i] - ox, this.prevZ[i] - oz], here, mk.a, mk.b);
+      this.prevX[i] = t.x;
+      this.prevZ[i] = t.z;
+      if (!passed) continue;
       this.mark[i]++;
-      if (this.mark[i] < this.buoys.length) continue;
+      if (this.mark[i] < this.sea.marks.length) continue;
       this.finishedTick[i] = this.tick;
       this.finishOrder.push(i);
-      // Off the water at the last buoy, so the boats behind have room to reach it.
+      // Off the water at the last mark, so the boats behind have room to reach it.
       this.bodies[i].setEnabled(false);
+    }
+    this.read();
+    if (data.carry) this.carry();
+  }
+
+  /** A boat that has come no further for boatCarrySeconds is carried a little along its leg. Each one is a fault of the course. */
+  private carry(): void {
+    const wait = Math.round(TUNING.boatCarrySeconds * TUNING.simHz);
+    const [ox, oz] = this.origin;
+    for (let i = 0; i < this.count; i++) {
+      if (this.finishedTick[i] >= 0) continue;
+      const made = this.made(i);
+      if (made > this.best[i] + 0.5) {
+        this.best[i] = made;
+        this.bestTick[i] = this.tick;
+        continue;
+      }
+      if (this.tick - this.bestTick[i] < wait) continue;
+      const m = this.mark[i];
+      const mk = this.sea.marks[m];
+      const from = this.legFrom[m];
+      const to = this.middle(mk.a, mk.b);
+      const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+      const along = Math.min(length - 1, made - this.legAt[m] + TUNING.boatCarry) / length;
+      const x = ox + from[0] + (to[0] - from[0]) * along;
+      const z = oz + from[1] + (to[1] - from[1]) * along;
+      this.bodies[i].setTranslation({ x, y: this.water, z }, true);
+      this.bodies[i].setLinvel({ x: 0, y: 0, z: 0 }, true);
+      this.prevX[i] = x;
+      this.prevZ[i] = z;
+      this.bestTick[i] = this.tick;
+      this.carried++;
     }
     this.read();
   }

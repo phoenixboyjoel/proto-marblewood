@@ -320,6 +320,38 @@ export const TUNING = {
   boatAwaySeconds: 2.5,
   /** The wind swings this often, by this many degrees, one way or the other. */
   regattaWindSeconds: 20,
+  /**
+   * The sea (src/core/sea.ts). A gap between two solid things, or one and a wall, is either shut
+   * (under seaGapTouching) or at least seaGapBoats boat lengths wide (rule 12: with rafts, a gap
+   * wider than a raft was long never jammed; one about a raft wide did).
+   */
+  seaGapBoats: 1.5,
+  seaGapTouching: 0.05,
+  /**
+   * Gusts and lulls: how many patches drift over the lake, how much stronger or weaker each makes
+   * the wind at its middle, how wide one is, how fast it drifts, and the weakest the wind can get.
+   * Working numbers: not yet set against a race.
+   */
+  gustCount: 10,
+  gustStrength: 0.3,
+  gustRadius: 7,
+  gustSpeed: 4,
+  gustLeast: 0.4,
+  /**
+   * Wind shadow: how far behind a boat downwind its shadow reaches (sailing sources put it at six
+   * to ten boat lengths), how wide it is at the boat and how fast it widens, how much of the wind
+   * it takes right behind the boat, and the least share of the wind any boat is left.
+   */
+  windShadowLength: 6,
+  windShadowWidth: 0.6,
+  windShadowSpread: 0.15,
+  windShadowTake: 0.35,
+  windShadowLeast: 0.55,
+  /** With character on, how far in degrees a better tack must be before a boat goes about: each boat's own, between these. */
+  boatTackEager: [8, 35],
+  /** With carrying on, a boat that has come no further along the course for this long is carried this far along its leg. */
+  boatCarrySeconds: 15,
+  boatCarry: 3,
   regattaSwing: 45,
   /**
    * When a race is over: this long after the first marble home, or at the cap, whichever comes
