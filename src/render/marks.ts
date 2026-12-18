@@ -101,7 +101,8 @@ export class SeaMarks {
   /** How big each mark's ring is drawn: 1 round a buoy, the half-width of a gate or the finish over the ring's own radius. */
   private readonly sizes: number[] = [];
   /** A ring round the mark the leader is sailing for, pulsing. */
-  private readonly next: THREE.Mesh;
+  /** The ring round the mark the leader is sailing for: left out of the photo of the finish. */
+  readonly next: THREE.Mesh;
   private nextAt = -1;
 
   constructor(scene: THREE.Scene, data: SeaCourseData, origin: readonly number[], level: number) {

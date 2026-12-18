@@ -325,8 +325,49 @@ const showPhoto = (msg: PhotoMessage): void => {
   photoBox.el.hidden = false;
   photoUntil = performance.now() + TUNING.photoShowSeconds * 1000;
 };
+/**
+ * A regatta's photo (`snapSea`): taken as the winner is drawn crossing, against whichever boat is
+ * then first of those still racing, and shown when that boat is home second within
+ * photoSeaSeconds. `taken` is the tick it was taken at, -1 before, and `done` once it is decided.
+ */
+const seaPhoto = { taken: -1, first: -1, second: -1, done: false };
+const judgeSeaPhoto = (to: TickMessage): void => {
+  if (seaPhoto.done) return;
+  if (to.podium.length === 0) {
+    // Taken again each frame the leader is near the line, so the one kept is the last before it crosses.
+    const [first, second] = to.leaders;
+    if (first !== undefined && second !== undefined && stage.fromFinish(first) < TUNING.photoSeaNear && stage.snapSea(first, second)) {
+      seaPhoto.taken = to.tick;
+      seaPhoto.first = first;
+      seaPhoto.second = second;
+    }
+    return;
+  }
+  if (seaPhoto.first !== to.podium[0]) {
+    // Someone else won from out of the picture: the photo is taken at the line, late, against whoever is behind.
+    const second = to.podium[1] ?? to.leaders[0] ?? -1;
+    if (second < 0 || !stage.snapSea(to.podium[0], second)) {
+      seaPhoto.done = true;
+      return;
+    }
+    seaPhoto.taken = to.tick;
+    seaPhoto.first = to.podium[0];
+    seaPhoto.second = second;
+  }
+  if (to.podium.length < 2 || !to.podiumTicks) return;
+  seaPhoto.done = true;
+  // By the ticks they were home on: the drawn ticks jump after a stall, and taking the photo is one.
+  const seconds = (to.podiumTicks[1] - to.podiumTicks[0]) / (TUNING.simHz * pace);
+  if (to.podium[1] !== seaPhoto.second || !(alwaysPhoto || seconds < TUNING.photoSeaSeconds)) return;
+  stage.showSeaPhoto(true);
+  placePhoto();
+  photoBox.caption.textContent = `PHOTO   ${called(seaPhoto.first)} beat ${called(seaPhoto.second)} by ${seconds.toFixed(2)} s`;
+  photoBox.el.hidden = false;
+  photoUntil = performance.now() + TUNING.photoShowSeconds * 1000;
+};
 const hidePhoto = (): void => {
   stage.setPhoto(null);
+  stage.showSeaPhoto(false);
   photoBox.el.hidden = true;
   photoUntil = 0;
 };
@@ -379,6 +420,7 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   counted = 0;
   countdown.set(0);
   caller = new Caller(finishMark);
+  Object.assign(seaPhoto, { taken: -1, first: -1, second: -1, done: false });
   line.clear();
   recent.length = 0;
   arrived = 0;
@@ -580,6 +622,7 @@ const frame = (now: number): void => {
       countdown.set(left <= 3 ? left : 0);
     }
     stage.draw(from.positions, from.rotations, to.positions, to.rotations, alpha, last.leaders, dt);
+    if (scenario === 'regatta') judgeSeaPhoto(to);
     showPodium(last, now);
     // Three home is a result; fewer when there are fewer to come home.
     if (menu && last.podium.length >= Math.min(3, scenario === 'rush' ? field / TUNING.raftCrew : field)) showResults(last.podium, last.watched);

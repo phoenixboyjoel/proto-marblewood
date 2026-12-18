@@ -194,6 +194,8 @@ export interface TickMessage {
    * regatta, and in a format the entrants standing first once the whole session is over.
    */
   podium: number[];
+  /** In a regatta, the tick each of the podium's boats was home on. */
+  podiumTicks?: number[];
   /** Where the watched marble stands, from 1, and whether it is home. Null when none is watched. */
   watched: { place: number; home: boolean } | null;
   /** Whether the race is over (`Race.over`, and `ended` of a raft race or a regatta), or the whole session in a format. */
@@ -390,6 +392,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           sky: sim.weather.sky(sim.tick),
           knocked,
           podium: sim.finishOrder.slice(0, 3),
+          podiumTicks: sim.finishOrder.slice(0, 3).map((boat) => sim.finishedTick[boat]),
           watched: null,
           over: sim.ended(),
         };

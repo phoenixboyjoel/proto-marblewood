@@ -724,6 +724,16 @@ export const TUNING = {
   photoFinishSeconds: 0.1,
   photoShowSeconds: 8,
   /**
+   * A regatta's photo (taken by the Stage just before the winner crosses): shown when the second boat is home within this many real seconds of the
+   * first (a boat length is about a third of a second at the finish), framed at least this many
+   * units either way of the line's middle, with the rings this many times a marble's.
+   */
+  photoSeaSeconds: 0.35,
+  photoSeaLeast: 2.2,
+  photoSeaRing: 2.4,
+  /** While the leader is this near the finish line the photo is taken again each frame, so the last before it crosses is kept. */
+  photoSeaNear: 1.6,
+  /**
    * What the Stage puts over the race (src/ui). The tower shows this many of the leaders and is
    * told how they stand every towerEveryTicks; a course's title card stays titleCardSeconds; names
    * over marbles stack tagStackRows high before one is left out, and stand tagLift pixels above

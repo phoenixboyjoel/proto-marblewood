@@ -291,6 +291,20 @@ export class Stage {
   private readonly sunUp = new THREE.Vector3();
   private readonly rings: THREE.Mesh[] = [];
   private photoOn = false;
+  /**
+   * The photo of a regatta's finish: a still rendered from over the finish line as the Stage drew
+   * the winner crossing it, kept, and shown in the photo's frame if the second was close behind.
+   * Boats are drawn by the fleet as they are now, so a regatta's photo cannot be drawn later from
+   * where they were, as the marbles' is.
+   */
+  private readonly still = new THREE.WebGLRenderTarget(768, 432, { samples: 4, type: THREE.HalfFloatType });
+  private readonly stillScene = new THREE.Scene();
+  private readonly stillCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private readonly seaCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
+  private stillOn = false;
+  /** The ends of a sea course's finish line, in the world, and where each boat was last drawn. */
+  private seaFinish: [THREE.Vector3, THREE.Vector3] | null = null;
+  private boatAt = new Float32Array(0);
   /** The middle of the photo, on the line. */
   private readonly photoAt = new THREE.Vector3();
 
@@ -677,6 +691,7 @@ export class Stage {
     for (let i = 0; i < this.count; i++) this.halos.setMatrixAt(i, this.hidden);
     this.halos.instanceMatrix.needsUpdate = true;
     this.setPhoto(null);
+    this.stillOn = false;
     this.setYours(-1);
     this.follow = false;
     for (const ping of this.pings) {
@@ -798,6 +813,73 @@ export class Stage {
     this.photoAt.set(x, line.pos[1], z);
   }
 
+  /**
+   * Take the photo of a regatta's finish as it is drawn now: from straight over the finish line,
+   * the line up the middle of the picture, framed on the winner and the boat behind it, a ring
+   * round each. False where there is no sea finish to take it at.
+   */
+  snapSea(first: number, second: number): boolean {
+    const line = this.seaFinish;
+    if (!line || !this.fleet || first * 3 + 2 >= this.boatAt.length || second * 3 + 2 >= this.boatAt.length) return false;
+    const along = new THREE.Vector3().subVectors(line[1], line[0]).setY(0).normalize();
+    const at = (b: number): THREE.Vector3 => new THREE.Vector3(this.boatAt[b * 3], line[0].y, this.boatAt[b * 3 + 2]);
+    const a = at(first);
+    const b = at(second);
+    const middle = a.clone().add(b).multiplyScalar(0.5);
+    // Centred on the line, level with the two of them along it.
+    const centre = line[0].clone().addScaledVector(along, middle.clone().sub(line[0]).dot(along));
+    const across = new THREE.Vector3(along.z, 0, -along.x);
+    const spanAlong = Math.abs(a.clone().sub(b).dot(along)) / 2 + 1.4;
+    const spanAcross = Math.max(Math.abs(a.clone().sub(centre).dot(across)), Math.abs(b.clone().sub(centre).dot(across))) + 1.4;
+    const tall = Math.max(TUNING.photoSeaLeast, spanAlong, (spanAcross * 9) / 16);
+    const cam = this.seaCamera;
+    cam.left = (-tall * 16) / 9;
+    cam.right = (tall * 16) / 9;
+    cam.top = tall;
+    cam.bottom = -tall;
+    cam.updateProjectionMatrix();
+    cam.position.set(centre.x, centre.y + 12, centre.z);
+    cam.up.copy(along);
+    cam.lookAt(centre);
+    [first, second].forEach((boat, k) => {
+      const ring = this.rings[k];
+      ring.position.set(this.boatAt[boat * 3], line[0].y + 0.35, this.boatAt[boat * 3 + 2]);
+      ring.scale.setScalar(TUNING.photoSeaRing);
+      ring.visible = true;
+    });
+    this.cut.constant = 1e6;
+    this.light(centre, 0);
+    const ringed = this.marks?.next.visible ?? false;
+    if (this.marks) this.marks.next.visible = false;
+    this.renderer.setRenderTarget(this.still);
+    this.renderer.render(this.scene, cam);
+    this.renderer.setRenderTarget(null);
+    if (this.marks) this.marks.next.visible = ringed;
+    for (const ring of this.rings) {
+      ring.visible = false;
+      ring.scale.setScalar(1);
+    }
+    return true;
+  }
+
+  /** How far a boat, where it was last drawn, is from a sea course's finish line; Infinity where there is none. */
+  fromFinish(boat: number): number {
+    const line = this.seaFinish;
+    if (!line || boat < 0 || boat * 3 + 2 >= this.boatAt.length) return Infinity;
+    const [a, b] = line;
+    const lx = b.x - a.x;
+    const lz = b.z - a.z;
+    const px = this.boatAt[boat * 3] - a.x;
+    const pz = this.boatAt[boat * 3 + 2] - a.z;
+    const t = Math.max(0, Math.min(1, (px * lx + pz * lz) / (lx * lx + lz * lz)));
+    return Math.hypot(px - lx * t, pz - lz * t);
+  }
+
+  /** Show the regatta's photo, taken by `snapSea`, in the photo's frame, or take it down. */
+  showSeaPhoto(on: boolean): void {
+    this.stillOn = on;
+  }
+
   /** Show each gate's bar while it is down. */
   setGates(open: boolean[]): void {
     this.gates.forEach((bar, i) => {
@@ -838,6 +920,11 @@ export class Stage {
     this.sea = new SeaSurface(box.min.x, box.max.x, box.min.z, box.max.z, box.max.y, this.sunFrom.lengthSq() > 0 ? this.sunFrom : new THREE.Vector3(6, 14, -4));
     this.scene.add(this.sea.mesh);
     this.marks = new SeaMarks(this.scene, data, this.track.samples[0].pos, this.track.samples[0].pos[1] + TUNING.lakeDepth);
+    const finish = data.pieces.find((p) => p.kind === 'finish');
+    const [sx, sy, sz] = this.track.samples[0].pos;
+    if (finish && finish.kind === 'finish') this.seaFinish = [new THREE.Vector3(sx + finish.from[0], sy + TUNING.lakeDepth, sz + finish.from[1]), new THREE.Vector3(sx + finish.to[0], sy + TUNING.lakeDepth, sz + finish.to[1])];
+    this.stillScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: this.still.texture })));
+    this.seaCamera.layers.enable(1);
     this.weather = new SeaWeather(this.scene, this.track.samples[0].pos[1] + TUNING.lakeDepth, (box.min.x + box.max.x) / 2);
     this.creatures = new SeaCreatures(this.scene, this.track.samples[0].pos[1] + TUNING.lakeDepth);
     if (this.posts) this.posts.visible = false;
@@ -908,6 +995,7 @@ export class Stage {
     this.wakes?.tick(dt);
     const level = this.track.samples[0].pos[1] + TUNING.lakeDepth;
     const d = this.dummy;
+    if (this.boatAt.length !== n * 3) this.boatAt = new Float32Array(n * 3);
     for (let r = 0; r < n; r++) {
       const i = r * 7;
       // A raft carried to a checkpoint was put there, not floated: do not draw it flying.
@@ -919,6 +1007,9 @@ export class Stage {
       d.quaternion.slerpQuaternions(this.qa, this.qb, a);
       d.updateMatrix();
       const heading = 2 * Math.atan2(d.quaternion.y, d.quaternion.w);
+      this.boatAt[r * 3] = d.position.x;
+      this.boatAt[r * 3 + 1] = d.position.y;
+      this.boatAt[r * 3 + 2] = d.position.z;
       if (this.fleet) this.fleet.set(r, d.matrix, heading, blowing, dt, this.sea ? this.seaHeight : null, this.knocked && r < this.knocked.length ? this.knocked[r] / 255 : 0);
       if (this.wakes) {
         const back = TUNING.boatHalf[2] * 0.9;
@@ -1739,6 +1830,15 @@ export class Stage {
       this.renderer.setScissor(r.left, bottom, r.width, r.height);
       this.renderer.setViewport(r.left, bottom, r.width, r.height);
       this.renderer.render(this.scene, this.photoCamera);
+      this.renderer.setScissorTest(false);
+      this.renderer.setViewport(0, 0, this.width, this.height);
+    } else if (this.stillOn) {
+      const r = this.photoRect();
+      const bottom = this.height - r.top - r.height;
+      this.renderer.setScissorTest(true);
+      this.renderer.setScissor(r.left, bottom, r.width, r.height);
+      this.renderer.setViewport(r.left, bottom, r.width, r.height);
+      this.renderer.render(this.stillScene, this.stillCamera);
       this.renderer.setScissorTest(false);
       this.renderer.setViewport(0, 0, this.width, this.height);
     }
