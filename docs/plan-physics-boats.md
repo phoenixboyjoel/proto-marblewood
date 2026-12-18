@@ -74,7 +74,7 @@ is natural to model. But it is not assumed here.
    cosmetic tilt for a floating boat, and runs the sea's clock from the simulation's, so the
    wave drawn is the wave the boat is on. A boat's wake, the dock and the photo read the same
    pose. Check: screenshots in software here; feel at 60 fps on Joel's PC.
-3. **Hazards as forces.** Each kept in its rules, but acting through the body:
+3. **Hazards as forces.** Done 2026-12-18 (RESULTS, "Boats afloat, step 3"): blows, lay-overs, the crest. Lightning lays a boat over rather than knocking it with a blow. Each kept in its rules, but acting through the body:
    - cannons and the whale as impulses at a point (a boat rocks and is shoved);
    - the wave event as a real crest in the height the boats sit on, as well as its carry;
    - the squall heels a boat over with a gust force, and the capsize state takes it from

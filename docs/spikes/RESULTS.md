@@ -6578,6 +6578,60 @@ the start, a boat stood at −0.076 on a wave of −0.078. Seen in software at 1
 runs afloat with no errors, and looks from the race camera much as it did flat. How it moves
 at 60 frames a second is for Joel's PC.
 
+## Boats afloat, step 3: the hazards act on the hull (2026-12-18)
+
+Behind `float`, as before. Held flat, nothing changes.
+
+- **A blow.** What the weather or a creature adds to a boat's push in a step is also an impulse
+  on the hull, 0.05 over its centre of mass (`shoveAt`). This covers a cannon's blast, the
+  kraken's throw, the whale's throw and wash, and the serpent's shove. The boat is shoved at
+  once and rocks; the push goes on in the water, as it did.
+- **A lay-over.** A capsize and a lightning strike lay the boat over to leeward, about its own
+  length, to the angle each was drawn at (100° and 80°). The keel is off until the state ends,
+  then rights it. The side is chosen as the boat goes over: worked from the wind as it was,
+  a boat lying on its side when the wind swung was thrown onto its back. Nothing is drawn on
+  top of it any more.
+- **The big wave's crest is water.** The boats ride it at each point under the hull, as they
+  ride the waves (`crestHeight` in `weather.ts`). It has the drawn crest's own shape: put
+  through the mesh's own transform in three.js, its 2,585 points stood where the function
+  says, in five directions. The crest's height was eased in the renderer; it is now eased in
+  the simulation and drawn from it (`Sky.wave[4]`), so the boats ride what is drawn.
+
+**What each does to a boat afloat**, four races at 12 on each course where it could be called:
+
+| Event | Boats laid past 45° | Deepest lean | Flipped |
+|---|---|---|---|
+| cannons | 0 to 25% | 44 to 61° | none |
+| whale | 0 to 10% | 42 to 51° | none |
+| serpent | 0 to 8% | 35 to 66° | none |
+| kraken | 4 to 17% | 51 to 68° | none |
+| the wave | 8 to 48% | 61 to 80° (pitched up its face) | none |
+| squall | 23 to 48% | 108° (laid at 101°, as asked) | only those it capsized |
+
+**What each costs the front and the back**, ten races at 12 on the bay, held flat → afloat:
+
+| Event | Front quarter lost | Back half lost | Order kept (without: 0.42 flat, 0.41 afloat) |
+|---|---|---|---|
+| cannons | 0.70 → 0.39 s | 0.38 → 0.43 s | 0.40 → 0.37 |
+| the wave | −0.16 → −0.08 s | −0.59 → −0.69 s | 0.23 → 0.33 |
+| squall | 1.39 → 1.41 s | 0.91 → 0.74 s | 0.04 → −0.07 |
+| kraken | 2.09 → 1.97 s | 1.02 → 0.99 s | 0.23 → 0.30 |
+| whale | 0.75 → 1.54 s | 0.87 → 0.79 s | 0.04 → 0.10 |
+| serpent | 0.62 → 0.60 s | 0.88 → 1.13 s | 0.11 → 0.10 |
+
+Every boat finished every race, flat and afloat. At 300 on the bay afloat, with a stand-in
+crowd calling events (two races: fog twice; fog, the wave and cannons), every boat finished
+and none sank. The 99th-percentile step was 6.3 and 6.6 ms, and 5 and 12 boats flipped and
+were righted.
+
+**Flagged.**
+- **Cannons now cost the front less than the back** (0.39 s against 0.43). Held flat, the
+  front lost twice what the back did. A blow now moves a boat with the pushed water at once,
+  where the push used to drag at it, and a boat shoved along its course loses little.
+- **The whale now costs the front twice as much** as it did.
+- **A capsized boat comes up in about 0.3 s**; the drawn capsize took 1.2 s. This is for
+  step 5, with how hard a blow rocks a boat.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
