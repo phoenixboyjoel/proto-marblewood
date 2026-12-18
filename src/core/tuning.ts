@@ -514,6 +514,8 @@ export const TUNING = {
     shot: 1.6,
     shotUp: 0.75,
   },
+  /** A rock at least this wide (its radius) is drawn as an island: a beach, a green mound, palms. Drawn only. */
+  islandFrom: 4,
   /** A boat over a reef sails at this share of its speed. */
   reefDrag: 0.5,
   /** How long a boat is aground on a sandbar, and then how long it may cross bars without grounding again. */

@@ -17,6 +17,45 @@ const INK = 0x2a2522;
 
 const lit = (color: number, roughness = 0.45): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ color, roughness, flatShading: true });
 
+/**
+ * An island, as a toy: a beach of sand the size of the rock the boats steer round, a green mound
+ * on it, a stone outcrop, and two palms. Flat paint, no grain (Joel's defaults). `seed` turns it,
+ * so two islands are not the same way round.
+ */
+function island(radius: number, seed: number): THREE.Group {
+  const group = new THREE.Group();
+  const beach = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.96, radius, 0.35, 28), lit(0xe6cf9c, 0.95));
+  beach.position.y = 0.12;
+  group.add(beach);
+  const mound = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.72, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), lit(0x6fa64a, 0.8));
+  mound.scale.y = 0.32;
+  mound.position.y = 0.25;
+  group.add(mound);
+  const stone = new THREE.Mesh(new THREE.IcosahedronGeometry(radius * 0.3, 0), lit(0x8d8a84, 0.9));
+  stone.scale.y = 0.8;
+  stone.position.set(radius * 0.35, radius * 0.2, -radius * 0.2);
+  group.add(stone);
+  for (const [x, z, lean, tall] of [[-0.25, 0.15, 0.25, 1], [0.05, 0.4, -0.2, 0.8]]) {
+    const palm = new THREE.Group();
+    const height = radius * 0.6 * tall;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, height, 7), lit(0x9a6b3f, 0.9));
+    trunk.position.y = height / 2;
+    palm.add(trunk);
+    for (let k = 0; k < 5; k++) {
+      const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.35, radius * 0.38, 4), lit(0x3f8f3a, 0.8));
+      leaf.position.y = height;
+      leaf.rotation.set(Math.PI / 2 - 0.5, (k / 5) * Math.PI * 2, 0, 'YXZ');
+      leaf.translateY(radius * 0.19);
+      palm.add(leaf);
+    }
+    palm.position.set(x * radius, radius * 0.18, z * radius);
+    palm.rotation.z = lean;
+    group.add(palm);
+  }
+  group.rotation.y = seed;
+  return group;
+}
+
 /** A toy float: a fat drum with a band round it and a round top. */
 function float(radius: number, body: number, band: number): THREE.Group {
   const g = new THREE.Group();
@@ -110,6 +149,8 @@ export class SeaMarks {
           put(f, end[0], end[1], true);
         }
         line(piece.from, piece.to, finish ? INK : YELLOW);
+      } else if (piece.kind === 'rock' && piece.radius >= TUNING.islandFrom) {
+        put(island(piece.radius, piece.at[0] * 7.1 + piece.at[1] * 3.3), piece.at[0], piece.at[1], false, level - 0.1);
       } else if (piece.kind === 'rock') {
         const geometry = new THREE.IcosahedronGeometry(piece.radius, 1);
         const at = geometry.attributes.position;
