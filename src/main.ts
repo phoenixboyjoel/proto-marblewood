@@ -145,6 +145,8 @@ const track = course ? buildCourseData(course) : scenario === 'regatta' ? regatt
 const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scenario !== 'regatta', look, params.get('shadows') !== '0', params.get('light') !== '0', params.get('playroom') !== '0', params.get('grain') !== '0');
 // ?drawtime=1 has each frame timed with the graphics card made to finish it: `stats().draw`. For measuring only.
 stage.timed = params.get('drawtime') === '1';
+// A regatta is sailed on open water with waves. ?waves=0 is the flat water there was before.
+if (scenario === 'regatta' && params.get('waves') !== '0') stage.openSea();
 stage.tempo = pace;
 // ?shots=0 keeps the camera with the leaders all race, as it was before the showpieces had shots of their own.
 stage.features = params.get('shots') !== '0';

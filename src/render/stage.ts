@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Fleet } from './boats.ts';
+import { SeaSurface } from './sea.ts';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EFFECT } from '../core/cards.ts';
 import { PAINTED, fieldLooks, woodLook, type MarbleLook } from '../core/looks.ts';
@@ -213,6 +214,7 @@ export class Stage {
   private readonly waitedAt = new Set<Shot>();
   private readonly dummy = new THREE.Object3D();
   private readonly qa = new THREE.Quaternion();
+  private readonly lifted = new THREE.Vector3();
   private readonly qb = new THREE.Quaternion();
   private readonly tint = new THREE.Color();
   private readonly gates: THREE.Mesh[] = [];
@@ -222,6 +224,10 @@ export class Stage {
   /** A regatta's boats, drawn as the toy sailboat (`boats.ts`), in place of the rafts' boxes. */
   private fleet: Fleet | null = null;
   private fleetAt = 0;
+  /** The track's water as drawn, and in a regatta the open sea drawn in its place. */
+  private readonly pools: THREE.Mesh[] = [];
+  private sea: SeaSurface | null = null;
+  private readonly seaHeight = (x: number, z: number): number => this.sea!.height(x, z);
   /** A see-through shell round each marble that has a card effect on it. */
   private readonly halos: THREE.InstancedMesh;
   /**
@@ -378,7 +384,11 @@ export class Stage {
     }
 
     // Water: a moving surface over each wet stretch, and the spray marbles throw up in it.
-    for (const surface of track.water) this.scene.add(waterSurface(surface));
+    for (const surface of track.water) {
+      const mesh = waterSurface(surface);
+      this.pools.push(mesh);
+      this.scene.add(mesh);
+    }
     this.wasWet = new Uint8Array(count);
     this.wakeDue = new Float32Array(count);
     this.spray = track.water.length > 0 ? new Spray() : null;
@@ -789,6 +799,22 @@ export class Stage {
   }
 
   /**
+   * Draw the track's water as open sea with waves (`sea.ts`), for a regatta. Its bounds are the
+   * water's own; the boats bob on it, and each marble with its boat.
+   */
+  openSea(): void {
+    if (this.sea || this.pools.length === 0) return;
+    const box = new THREE.Box3();
+    for (const pool of this.pools) {
+      pool.geometry.computeBoundingBox();
+      box.union(pool.geometry.boundingBox!);
+      pool.visible = false;
+    }
+    this.sea = new SeaSurface(box.min.x, box.max.x, box.min.z, box.max.z, box.max.y, this.sunFrom.lengthSq() > 0 ? this.sunFrom : new THREE.Vector3(6, 14, -4));
+    this.scene.add(this.sea.mesh);
+  }
+
+  /**
    * Pose the rafts `alpha` of the way from the previous tick to the latest one. In a regatta
    * (`sails`) they are boats, and `wind` is the way it is going, in degrees from +Z towards +X.
    */
@@ -818,7 +844,7 @@ export class Stage {
       this.qb.set(curr[i + 3], curr[i + 4], curr[i + 5], curr[i + 6]);
       d.quaternion.slerpQuaternions(this.qa, this.qb, a);
       d.updateMatrix();
-      if (this.fleet) this.fleet.set(r, d.matrix, 2 * Math.atan2(d.quaternion.y, d.quaternion.w), blowing, dt);
+      if (this.fleet) this.fleet.set(r, d.matrix, 2 * Math.atan2(d.quaternion.y, d.quaternion.w), blowing, dt, this.sea ? this.seaHeight : null);
       else this.rafts?.setMatrixAt(r, d.matrix);
     }
     if (this.fleet) this.fleet.done();
@@ -864,6 +890,8 @@ export class Stage {
       const jumped = Math.hypot(currP[p] - prevP[p], currP[p + 1] - prevP[p + 1], currP[p + 2] - prevP[p + 2]) > TUNING.moverJump;
       const a = jumped ? 1 : alpha;
       d.position.set(prevP[p] + (currP[p] - prevP[p]) * a, prevP[p + 1] + (currP[p + 1] - prevP[p + 1]) * a, prevP[p + 2] + (currP[p + 2] - prevP[p + 2]) * a);
+      // A marble riding a boat on the waves goes up and down with it.
+      if (this.fleet && this.sea && i < this.fleet.count) d.position.add(this.lifted.fromArray(this.fleet.lift, p));
       const under = this.spray && i < this.wet.length ? this.wet[i] : 0;
       if (under > 0 && this.spray && !jumped) {
         water.wet++;
@@ -1049,6 +1077,7 @@ export class Stage {
     }
     // The water and its spray keep the race's time, not the wall's.
     waterTick(dt * this.tempo);
+    this.sea?.tick(dt * this.tempo);
     this.spray?.update(dt * this.tempo);
     this.present();
   }

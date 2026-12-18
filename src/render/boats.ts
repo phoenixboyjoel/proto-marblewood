@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { TUNING } from '../core/tuning.ts';
 
 /**
  * A regatta's fleet, drawn as the toy sailboat `public/models/boat.glb` (made by
@@ -15,6 +16,8 @@ const PAINT = [0xd8432f, 0x2f6fd8, 0xf2b630, 0x2f9e5a, 0xef7d2a, 0x8a4fc2, 0x1ea
 
 /** How far forward of the boat's middle its mast stands: `MAST_Z` in the script. */
 const MAST_Z = 0.27;
+/** Where the marble's middle sits over the boat's, as the worker puts it (`boatHalf[1] + marbleRadius`). */
+const SEAT_Y = TUNING.boatHalf[1] + TUNING.marbleRadius;
 /** The most a boom is let out, and how close to the wind a sail fills. */
 const BOOM_MOST = (85 * Math.PI) / 180;
 const LUFF = (40 * Math.PI) / 180;
@@ -32,10 +35,21 @@ export class Fleet {
   private readonly at = new THREE.Matrix4();
   private readonly lean = new THREE.Quaternion();
   private readonly up = new THREE.Vector3(0, 1, 0);
+  private readonly tilt = new THREE.Matrix4();
+  private readonly roll = new THREE.Matrix4();
+  private readonly floated = new THREE.Matrix4();
+  private readonly seat = new THREE.Vector3();
+  private readonly seatWas = new THREE.Vector3();
+  /** How far each boat's seat has been moved by the waves, xyz per boat, for the marble riding it. */
+  readonly lift: Float32Array;
   /** How full each boat's sail is, -1 to 1, read by the sail's shader. */
   private filled: THREE.InstancedBufferAttribute | null = null;
 
+  readonly count: number;
+
   constructor(scene: THREE.Scene, count: number, ready: () => void) {
+    this.count = count;
+    this.lift = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
       this.boom.push(0);
       this.full.push(0);
@@ -79,12 +93,36 @@ export class Fleet {
   }
 
   /**
-   * Pose boat `i` by its hull's matrix, with the wind going `wind` radians from +Z towards +X.
+   * Pose boat `i` by its hull's matrix as the simulation has it, flat, with the wind going `wind`
+   * radians from +Z towards +X, on the waves of `sea` if there is one.
    * The sail eases towards where it should be rather than snapping, so a tack swings the boom
    * across instead of teleporting it.
    */
-  set(i: number, hull: THREE.Matrix4, heading: number, wind: number, dt: number): void {
+  set(i: number, flat: THREE.Matrix4, heading: number, wind: number, dt: number, sea: ((x: number, z: number) => number) | null): void {
     if (!this.hull || !this.trim || !this.sail) return;
+    let hull = flat;
+    if (sea) {
+      // Ride the waves: four points of the hull read the surface, and the boat heaves by their
+      // mean, pitches by bow against stern and rolls by side against side. Drawn only.
+      const x = flat.elements[12];
+      const z = flat.elements[14];
+      const fx = Math.sin(heading);
+      const fz = Math.cos(heading);
+      const [along, across] = TUNING.seaFeel;
+      const bow = sea(x + fx * along, z + fz * along);
+      const stern = sea(x - fx * along, z - fz * along);
+      const starboard = sea(x + fz * across, z - fx * across);
+      const port = sea(x - fz * across, z + fx * across);
+      this.tilt.makeRotationX(-Math.atan2(bow - stern, 2 * along));
+      this.roll.makeRotationZ(Math.atan2(starboard - port, 2 * across));
+      this.tilt.multiply(this.roll).setPosition(0, (bow + stern + starboard + port) / 4, 0);
+      hull = this.floated.multiplyMatrices(flat, this.tilt);
+      this.seat.set(0, SEAT_Y, 0).applyMatrix4(hull);
+      this.seatWas.set(0, SEAT_Y, 0).applyMatrix4(flat);
+      this.lift[i * 3] = this.seat.x - this.seatWas.x;
+      this.lift[i * 3 + 1] = this.seat.y - this.seatWas.y;
+      this.lift[i * 3 + 2] = this.seat.z - this.seatWas.z;
+    }
     this.hull.setMatrixAt(i, hull);
     this.trim.setMatrixAt(i, hull);
     // Where the wind comes from, from the bow: 0 is head to wind, positive from starboard.

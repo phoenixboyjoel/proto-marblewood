@@ -353,6 +353,22 @@ export const TUNING = {
   boatCarrySeconds: 15,
   boatCarry: 3,
   /**
+   * The waves on a regatta's water (`src/core/waves.ts`): each the way it travels (degrees from +Z
+   * towards +X), its length and its height from trough to crest, in units, and how sharp its crest
+   * is (0 round, 1 a cusp, shared out over all of them). A toy sea: a boat is 1 long, and the
+   * longest wave is three boats. Drawn only: the boats are held flat in the simulation.
+   */
+  seaWaves: [
+    [10, 3.1, 0.09],
+    [-25, 1.9, 0.06],
+    [40, 1.3, 0.035],
+    [-60, 0.83, 0.022],
+    [75, 0.57, 0.014],
+  ] as [number, number, number][],
+  seaSteep: 0.55,
+  /** How far apart a boat's hull reads the waves, along it and across it, to pitch and roll by them. */
+  seaFeel: [0.45, 0.2] as [number, number],
+  /**
    * A whirlpool: how far out from its edge, in its own radii, its water draws boats in and how fast
    * at its edge; how fast a boat goes round in it; how fast it is thrown out when it lets go.
    */
