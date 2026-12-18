@@ -1,5 +1,5 @@
 import { parse, type ChatLine } from './chat.ts';
-import { EVENTS, PASSING, type EventName } from './events.ts';
+import { EVENTS, PASSING, RARE, type EventName } from './events.ts';
 import { Lobby, type Entrant, type LobbySnapshot } from './lobby.ts';
 import { PRNG } from './rng.ts';
 import { STAGE_VIEWS, type DeckMessage, type Phase, type StageReport, type StageState, type StageView, type ToStage } from './room.ts';
@@ -163,9 +163,9 @@ export class Channel {
     return this.phase === 'race' && this.report !== null && this.report.round === this.round && !this.report.over ? this.report.callable : [];
   }
 
-  /** What a vote may offer: what can be called now and will still be there to call when the vote closes. */
+  /** What a vote may offer: what can be called now and will still be there to call when the vote closes, and nothing rare. */
   private votable(now: number): EventName[] {
-    return this.callable(now).filter((name) => !PASSING.includes(name));
+    return this.callable(now).filter((name) => !PASSING.includes(name) && !RARE.includes(name));
   }
 
   /** Luck for one thing in this race: the same room on the same race draws the same. */
@@ -222,7 +222,10 @@ export class Channel {
       if (can.length === 0) return [];
       hype.fired = true;
       const luck = this.luck('hype');
-      return [{ type: 'hype', ...hype.shown() }, this.call(can[Math.floor(luck.next() * can.length) % can.length], now)];
+      // A full meter calls a rare set piece when the Stage says one can be called: that is what keeps them rare.
+      const rare = can.filter((name) => RARE.includes(name));
+      const from = rare.length > 0 ? rare : can;
+      return [{ type: 'hype', ...hype.shown() }, this.call(from[Math.floor(luck.next() * from.length) % from.length], now)];
     }
     return this.openVote(now, false);
   }
