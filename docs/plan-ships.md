@@ -267,6 +267,16 @@ chain. How they look at speed, what they cost to draw, and how they sound are fo
   UI motion apply to every race, not only ships.
 - **Done when** Joel has watched a full round of each course on his PC and in OBS.
 
+**Step 8, as far as it goes here (2026-12-18).** Done:
+- two courses, `isles` and `ocean`, raced at 12 and 300 and with each set piece;
+- islands drawn as islands;
+- every sea course on the front page, each card a chart;
+- the final leg called on marble courses;
+- two faults in steering round rocks fixed.
+
+Left for Joel's PC: the downloaded assets, and watching a full round of each course there and in
+OBS.
+
 ## 4. What cannot be checked from the build machine
 
 - Frame rate and the sea's cost: the build machine draws in software. Every `?drawtime=1` figure
@@ -277,6 +287,9 @@ chain. How they look at speed, what they cost to draw, and how they sound are fo
 - The set pieces at speed and their cost to draw (`window.game.call('kraken')` and the rest; the
   hurricane only once the leader is 45% round), whether each one's own shot is well placed, and
   how their sounds sit under a voice.
+- The two new courses watched end to end (`?scenario=regatta&sea=isles`, `&sea=ocean`), the
+  islands and the rapids among them, and ocean's 300 at the Stage's pace.
+- The assets of `asset_sources.md`, downloaded and wired in where they beat the scripted ones.
 - Whether the cannons read: from the race camera, near a small field, the batteries at the
   water's edge are mostly out of the picture, and only the balls and the splashes show.
 - Whether viewers want a ship race at all. That is for a stream.

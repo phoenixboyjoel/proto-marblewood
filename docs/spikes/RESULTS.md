@@ -6167,6 +6167,93 @@ race camera.
 Each was seen in software here, from 12 boats on the bay, with `window.game.call(NAME)`. How
 they look at speed, what they cost to draw, and how they sound are for Joel's PC.
 
+## Two more sea courses, and the finishing pass: Step 8 (2026-12-18)
+
+**Two courses, written as data** (`src/core/sea-courses.ts`, working ids, names `TODO(joel)`):
+- **isles**: two islands across the lake halfway up the run, with a strait between them as wide
+  as the bay's gate. Then a beat down the west side through a scatter of rocks, a reach past a
+  whirlpool, and a beat home.
+- **ocean**: a bigger water for 300 (88 by 150 against the bay's 60 by 92). A run up across a
+  reef to a wide gate, then a beat down the east side in rapids: a current running the boats'
+  way at 1.4, with rocks standing in it. Then a reach past a whirlpool, and a beat home.
+
+**They found two faults in the steering round rocks**, which no recorded course had. Neither
+moves a recorded result:
+- **The chart of the way round the rocks never finished on a lake longer than 64.** It compared
+  a double against the float32 it stored, with a tolerance finer than a float32's spacing there.
+  A Stage on such a course would have hung its worker.
+- **A boat steered by the chart all the way went about 400 to 700 times a race**, against 45 to
+  64 elsewhere. The chart gives sixteen ways, and on a beat the one it gave flicked from one side
+  of the wind to the other. Now a boat uses the chart only while a rock stands across its line to
+  the mark, and only where the way round can be sailed. Otherwise it beats as on any course and
+  steers off a rock close ahead.
+
+**isles was first laid out with a second run up and a beat back through the islands.** At 12 the
+first was home in 114 s, with 39 s of dead air at its longest. Cut to the shoals' pattern, it is
+62 s.
+
+**12 boats, ten races each, in the simulation's seconds:**
+
+| Course | First home | Last | Tacks | Stuck | Held leads | Order at half | Longest dead air | With a crowd |
+|---|---|---|---|---|---|---|---|---|
+| bay | 50.4 | 55.9 | 45 | 0.1 | 3.1 | 0.3 | 15.3 s | |
+| shoals | 83.5 | 98.4 | 64 | 1.2 | 4.8 | 0.2 | 16.9 s | |
+| isles | 62.2 | 68.7 | 45 | 0 | 4.0 | 0.3 | 19.1 s | 13.9 s |
+| ocean | 94.3 | 103.8 | 53 | 0.5 | 4.2 | 0.2 | 34.5 s | 18.3 s |
+
+"With a crowd" is `--events`, the stand-in crowd calling the weather. Every boat finished every
+race. **ocean is long for a dozen**: a little over a minute and a half at the Stage's pace, with
+half a minute of silence on its long legs unless the crowd fills it. It is the course for a big
+fleet, and the bay and isles are the ones for twelve.
+
+**300 boats, four races each.** All 300 home in every race.
+
+| Course | First | Last | Stuck | Order at half | Longest dead air |
+|---|---|---|---|---|---|
+| bay (recorded) | 53.4 | 146.5 | 179 | 0.2 | |
+| shoals (recorded) | 89.8 | 200.8 | 204 | 0.4 | |
+| isles | 63.8 | 153.8 | 153 | 0.3 | 16.2 s |
+| ocean | 94.1 | 189.1 | 174 | 0.1 | 16.7 s |
+
+"Stuck" is boats that gained nothing for ten seconds at some point: the queues at the marks, as
+on every course at 300.
+
+**Each set piece on them, at 12, ten races each.** The hurricane was called at half way, the rest
+at a third. The finish kept the order at the call: on isles, 0.19 without an event; on ocean, 0.27.
+
+| Course | Piece | cost | back | kept | took |
+|---|---|---|---|---|---|
+| isles | kraken | 1.5 | 0.3 | 0.04 | 9.0 held |
+| isles | whale | 1.0 | 0.3 | 0.04 | 4.3 thrown |
+| isles | serpent | 0.8 | 1.2 | -0.03 | 4.5 thrown |
+| isles | sirens | 0.7 | 1.3 | 0.09 | 10.6 lured |
+| isles | hurricane | 1.0 | 2.0 | 0.19 | |
+| ocean | kraken | 2.1 | 0.5 | 0.13 | 9.0 held |
+| ocean | whale | 0.6 | 0.1 | 0.20 | 2.2 thrown |
+| ocean | serpent | 1.1 | 1.3 | 0.04 | 10.5 thrown |
+| ocean | sirens | -0.3 | -0.4 | 0.35 | 10.4 lured |
+| ocean | hurricane | -4.6 | -5.4 | 0.38 | |
+
+Every boat finished every race. On ocean the hurricane is a following wind for most of its turn,
+and everyone gains alike.
+
+**The finishing pass:**
+- **An island is drawn as one** (`island` in `src/render/marks.ts`). A rock of radius
+  `islandFrom` (4) or more is a beach, a green mound with a stone on it, and two palms, in flat
+  paint.
+- **Every sea course is on the front page, each card a chart of its water**: the marks, the line
+  sailed through them, and what lies in the water, from the course's own data. They were the same
+  blue pill five times.
+- **The caller calls the final leg on a marble course too**, at `finalShare` (0.85) of the way
+  round, from a new `share` in the tick. On wide with 12 it came 7 s before the first was home.
+  The sound, the podium, the tower's motion and the dip between race and lobby were already the
+  same for every race.
+- **A marble race keeps the start it has, with no count and gun.** Its field is a heap let go at
+  tick 0, partly in the air: held for a count, it would hang there.
+
+Not done here: the assets in `research_notes/Ships/asset_sources.md` (Poly Haven, Sketchfab and
+the Kenney kits) are downloaded on Joel's PC. This machine's network does not reach those sites.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
