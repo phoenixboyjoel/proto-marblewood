@@ -598,6 +598,8 @@ export const TUNING = {
    * the last three and fires the gun. The simulation does not run meanwhile, so it is the same race.
    */
   startHoldSeconds: 4,
+  /** Between a race and the lobby the picture comes up out of the page's colour over this long. */
+  dipSeconds: 0.7,
   /**
    * The podium (src/ui/podium.ts): the first marble home is called out for winnerSeconds, and
    * when the race is over the first three stand until the next one. The hype meter, once it has

@@ -495,6 +495,8 @@ const callFor = (call: Call): string => {
 const countdown = countCard();
 ui.top.append(countdown.el);
 let counted = 0;
+/** Whether the last frame drew a race (or the lobby), for the dip between them. */
+let shownRace = false;
 if (menu) (chat ? ui.top : ui.corner).append(results);
 let resultsFor = '';
 const showResults = (podium: number[], watched: TickMessage['watched']): void => {
@@ -529,6 +531,12 @@ const frame = (now: number): void => {
 
   if (!board.el.hidden && now > boardUntil) board.el.hidden = true;
   if (photoUntil > 0 && now > photoUntil) hidePhoto();
+  // Between a race and the lobby the camera cuts from one place to another: the picture comes up
+  // out of the page's colour there, so the cut reads as a change of scene and not a reload.
+  if ((last !== null) !== shownRace) {
+    shownRace = last !== null;
+    if (chat) canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: TUNING.dipSeconds * 1000, easing: 'ease-out' });
+  }
   if (last) {
     // Played on by as long as has gone by: a tick in a tick's time. It starts `behind` the newest.
     // Come up with the newest, it waits there, and is that much further behind from then on:
