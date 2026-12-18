@@ -518,7 +518,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   with nothing to click
   (`?scenario=wide|machines|water|climb|river|stunt|rush|regatta|funnel|sprint|bowl|pileup|jam|loop-tube|loop-open|skip`,
   `?n=300`, `?seed=TEXT`, `?engine=compat|simd|deterministic`, `?hud=0`, `?cards=1` for bots
-  playing cards, `?events=1` for a stand-in crowd calling events, `?photo=1` to show the photo of the finish (and its slowed replay, `replay` in `tuning.ts`; at sea a still taken over the line, `snapSea`)
+  playing cards, `?events=1` for a stand-in crowd calling events, `?finish=1` to show a close finish's photo, its slowed replay and the nearer final-leg camera, which are off by default (Joel, 2026-12-18) and which a host turns on from the Deck (`finish` in `room.ts`, kept by the channel as the view is), `?photo=1` to show the photo of the finish (and its slowed replay, `replay` in `tuning.ts`; at sea a still taken over the line, `snapSea`)
   however wide the win, `?format=heats|endurance|relay` for a format
   on its own course, `?catchup=2` to try the steady push for the back of the field, `?wood=0.5` for that share of
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,

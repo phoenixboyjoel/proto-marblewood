@@ -6256,6 +6256,13 @@ the Kenney kits) are downloaded on Joel's PC. This machine's network does not re
 
 ## What step 5 left: the photo at sea, the replay, the final leg (2026-12-18)
 
+**Since made a setting, off by default** (Joel, 2026-12-18: "This should be settings, this
+shouldn't be the default"). The photo of a close finish, its slowed replay and the nearer camera
+on the final leg are shown only on a Stage with `?finish=1` (or `?photo=1`), or once a host has
+ticked "Show a close finish" on the Deck. The channel keeps that choice, writes it down, and
+tells a Stage that arrives later, as it does the view (rule 44). The caller still calls the final
+leg; only the camera stays where it was. What follows was measured with them on.
+
 - **A regatta has its photo of the finish** (`snapSea` in `src/render/stage.ts`, `judgeSeaPhoto`
   in `src/main.ts`). Boats are drawn by the fleet as they are now, so the photo cannot be drawn
   later from where they were, as the marbles' is. Instead:

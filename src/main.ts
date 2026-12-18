@@ -34,6 +34,7 @@ import { loadLook, loadView, saveView, swatch } from './yours.ts';
  * ?size=1920x1080 draws at that many pixels whatever the window's size
  * ?wood=0.5 makes that share of the field wood, which floats  ?events=1 for a stand-in crowd
  * ?photo=1 shows the photo of the finish however wide the win.
+ * ?finish=1 shows a close finish's photo and slowed replay, and the nearer final-leg camera, which are off by default.
  * ?course=NAME races courses/NAME.json, a course saved from the editor (edit.html): as the file
  * is now on the dev server, and as it was when built in a build.
  * ?menu=1 is how the front page sends a visitor here: a way back, and the first three home with
@@ -120,6 +121,12 @@ const gravityTimes = Math.max(0.25, Math.min(9, Number(params.get('gravity') ?? 
 const pace = Math.sqrt(gravityTimes);
 const tickMs = 1000 / (TUNING.simHz * pace);
 const alwaysPhoto = params.get('photo') === '1';
+/**
+ * A close finish's photo, its slowed replay and the nearer camera on the final leg: off unless
+ * the address says `?finish=1` (or `?photo=1`), or a host turns it on from the Deck (Joel,
+ * 2026-12-18: a setting, not the default).
+ */
+let closeFinish = alwaysPhoto || params.get('finish') === '1';
 const menu = params.get('menu') === '1';
 const uiScale = Math.max(0.5, Math.min(2, Number(params.get('ui') ?? 1) || 1));
 const towerSide = params.get('tower') === 'left' ? 'left' : params.get('tower') === 'off' ? 'off' : 'right';
@@ -419,7 +426,7 @@ const onMessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage
   }
   if (msg.type === 'standings') showStandings(msg);
   if (msg.type === 'split') showSplit(msg);
-  if (msg.type === 'photo') showPhoto(msg);
+  if (msg.type === 'photo' && closeFinish) showPhoto(msg);
   if (msg.type !== 'tick') return;
   const now = performance.now();
   // Late: the picture had caught the newest up, and was waiting for this one when it came.
@@ -680,7 +687,7 @@ const frame = (now: number): void => {
       countdown.set(left <= 3 ? left : 0);
     }
     stage.draw(from.positions, from.rotations, to.positions, to.rotations, alpha, replaying ? to.leaders : last.leaders, dt);
-    if (scenario === 'regatta' && !replaying) judgeSeaPhoto(to);
+    if (scenario === 'regatta' && !replaying && closeFinish) judgeSeaPhoto(to);
     showPodium(last, now);
     // Three home is a result; fewer when there are fewer to come home.
     if (menu && last.podium.length >= Math.min(3, scenario === 'rush' ? field / TUNING.raftCrew : field)) showResults(last.podium, last.watched);
@@ -726,7 +733,7 @@ const frame = (now: number): void => {
     fogged = last.event?.name === 'fog';
     for (const call of caller.hear(last, clockTicks / (TUNING.simHz * pace))) {
       sound.play(call);
-      if (call.kind === 'final') stage.finale = true;
+      if (call.kind === 'final' && closeFinish) stage.finale = true;
       const text = callFor(call);
       if (text) line.say(text, now);
     }
@@ -786,6 +793,10 @@ if (chat) {
       worker?.postMessage(said);
     },
     view: (to) => choose(to, false),
+    finish: (on) => {
+      closeFinish = on;
+      if (!on) stage.finale = false;
+    },
     goto: (query) => {
       // The same Stage on another course: everything in the address but which course.
       const next = new URLSearchParams(location.search);

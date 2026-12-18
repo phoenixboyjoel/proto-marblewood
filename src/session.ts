@@ -67,6 +67,8 @@ interface Hooks {
   goto: (query: string) => void;
   /** Take the picture this way from now on: the host asked. */
   view: (view: StageView) => void;
+  /** The host turned the close finish on or off. */
+  finish: (on: boolean) => void;
   health: () => StageState['health'];
 }
 
@@ -367,6 +369,8 @@ export class Session {
         this.hooks.goto(msg.query);
       } else if (msg.type === 'view') {
         this.hooks.view(msg.view);
+      } else if (msg.type === 'finish') {
+        this.hooks.finish(msg.on);
       } else if (msg.type === 'source') {
         // A real chat: nothing made up here is said, and there is no box to say it in.
         this.standIn = !msg.twitch;

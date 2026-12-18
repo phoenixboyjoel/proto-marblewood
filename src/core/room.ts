@@ -55,6 +55,8 @@ export type DeckMessage =
   | { type: 'course'; query: string }
   /** How the Stage's picture is to be taken. Asked for again, the free view goes back to the leaders. */
   | { type: 'view'; view: StageView }
+  /** Whether a close finish gets the photo, the slowed replay and the nearer camera on the final leg. Off until a host turns it on. */
+  | { type: 'finish'; on: boolean }
   /** Join the room to a Twitch channel's chat, or leave it. Only a room on a server can: the answer to joining is a TwitchLink. */
   | { type: 'twitch'; connect: boolean };
 
@@ -108,6 +110,8 @@ export interface StageState {
   hype: HypeShown | null;
   /** How the host last asked for the Stage's picture to be taken; null when they have not, and the Stage is as its own address and keys have it. Absent from a room older than this. */
   view?: StageView | null;
+  /** Whether the host has turned the close finish on (`finish`); null when they have not said, and the Stage is as its own address has it. Absent from a room older than this. */
+  finish?: boolean | null;
   health: {
     fps: number;
     stepP95: number;
@@ -178,6 +182,8 @@ export type ToStage =
   | { type: 'course'; query: string }
   /** Take the picture this way from now on: the host asked. */
   | { type: 'view'; view: StageView }
+  /** Show a close finish with the photo, the slowed replay and the nearer final-leg camera, or not: the host asked. */
+  | { type: 'finish'; on: boolean }
   /** Where the chat is coming from. With a real one the Stage keeps its stand-in quiet: what it sent would not be read. */
   | { type: 'source'; twitch: boolean };
 
