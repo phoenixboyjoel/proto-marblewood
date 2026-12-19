@@ -44,12 +44,21 @@ export class CardBots {
  * A stand-in for the crowd: whenever the signboard is free it calls an event at random from
  * those allowed. Events the track has nothing for are passed over.
  */
+/** What a stand-in crowd needs of a race: a marble race and a regatta both have it. */
+export interface Callable {
+  readonly event: unknown;
+  readonly finishOrder: readonly number[];
+  readonly count: number;
+  readonly tick: number;
+  callEvent(name: EventName): boolean;
+}
+
 export class EventBots {
   private readonly rng: PRNG;
-  private readonly race: Race;
+  private readonly race: Callable;
   private readonly allowed: readonly EventName[];
 
-  constructor(race: Race, seed: string | number, allowed: readonly EventName[] = EVENTS) {
+  constructor(race: Callable, seed: string | number, allowed: readonly EventName[] = EVENTS) {
     this.race = race;
     this.rng = new PRNG(`${seed}-events`);
     this.allowed = allowed;

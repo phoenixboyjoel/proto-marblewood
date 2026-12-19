@@ -1,6 +1,9 @@
 import { DEALT } from './core/cards.ts';
 import { buildCourseData, courseProblems, type CourseData } from './core/course-data.ts';
 import { SCENARIOS, buildScenario, type ScenarioName } from './core/scenarios.ts';
+import { regattaLake } from './core/regatta.ts';
+import { SEA_COURSES, SEA_NAMES, type SeaCourseName } from './core/sea-courses.ts';
+import type { SeaCourseData } from './core/sea.ts';
 import { hashStringToSeed, makeRandomSeedString } from './core/rng.ts';
 import { TUNING } from './core/tuning.ts';
 import { ENGINES, type EngineName } from './core/world.ts';
@@ -10,9 +13,14 @@ import { Stage } from './render/stage.ts';
 import { Session } from './session.ts';
 import { cell, linkButton, photoFrame, signboard, splitBoard } from './ui/boards.ts';
 import { dot, dress, el, places, setScale, typeFaces } from './ui/dom.ts';
-import { podium, type PodiumRow } from './ui/podium.ts';
+import { PODIUM_LAND_SECONDS, podium, type PodiumRow } from './ui/podium.ts';
 import { strip } from './ui/strip.ts';
 import { titleCard } from './ui/title.ts';
+import { Sound } from './sound.ts';
+import type { EventName } from './core/events.ts';
+import { countCard } from './ui/count.ts';
+import { callLine } from './ui/call.ts';
+import { Caller, type Call } from './caller.ts';
 import { tower, type TowerRow } from './ui/tower.ts';
 import { VIEWS, viewRow, type View } from './ui/views.ts';
 import type { ArmMessage, CallMessage, PhotoMessage, ReadyMessage, RoundMessage, SplitMessage, StandingRow, StandingsMessage, StartMessage, TickMessage } from './sim/worker.ts';
@@ -27,6 +35,7 @@ import { loadLook, loadView, saveView, swatch } from './yours.ts';
  * ?size=1920x1080 draws at that many pixels whatever the window's size
  * ?wood=0.5 makes that share of the field wood, which floats  ?events=1 for a stand-in crowd
  * ?photo=1 shows the photo of the finish however wide the win.
+ * ?finish=1 shows a close finish's photo and slowed replay, and the nearer final-leg camera, which are off by default.
  * ?course=NAME races courses/NAME.json, a course saved from the editor (edit.html): as the file
  * is now on the dev server, and as it was when built in a build.
  * ?menu=1 is how the front page sends a visitor here: a way back, and the first three home with
@@ -87,6 +96,9 @@ const scenario: ScenarioName =
           !course && (SCENARIOS as string[]).includes(params.get('scenario') ?? '')
           ? (params.get('scenario') as ScenarioName)
           : 'wide';
+// ?sea=NAME sails a regatta on that sea course (src/core/sea-courses.ts); the lake if none.
+const seaAsked = params.get('sea') ?? '';
+const sea: SeaCourseName = (SEA_NAMES as string[]).includes(seaAsked) ? (seaAsked as SeaCourseName) : 'lake';
 const wanted = Math.max(1, Math.min(1000, Number(params.get('n') ?? 300) || 300));
 // A raft race draws whole crews, and a relay whole teams: the count is rounded down to fit.
 const whole = scenario === 'rush' ? TUNING.raftCrew : format === 'relay' ? TUNING.relayLegs : 1;
@@ -110,6 +122,12 @@ const gravityTimes = Math.max(0.25, Math.min(9, Number(params.get('gravity') ?? 
 const pace = Math.sqrt(gravityTimes);
 const tickMs = 1000 / (TUNING.simHz * pace);
 const alwaysPhoto = params.get('photo') === '1';
+/**
+ * A close finish's photo, its slowed replay and the nearer camera on the final leg: off unless
+ * the address says `?finish=1` (or `?photo=1`), or a host turns it on from the Deck (Joel,
+ * 2026-12-18: a setting, not the default).
+ */
+let closeFinish = alwaysPhoto || params.get('finish') === '1';
 const menu = params.get('menu') === '1';
 const uiScale = Math.max(0.5, Math.min(2, Number(params.get('ui') ?? 1) || 1));
 const towerSide = params.get('tower') === 'left' ? 'left' : params.get('tower') === 'off' ? 'off' : 'right';
@@ -118,7 +136,7 @@ const towerSide = params.get('tower') === 'left' ? 'left' : params.get('tower') 
 // open, ?chatters=N how many made-up viewers there are.
 // ?room=CODE has the Stage wait for a host: a Deck (?deck=1) on the same room, in this browser.
 const room = cleanRoom(params.get('room') ?? '') || null;
-const chat = (params.get('chat') === 'fake' || room !== null) && !format && scenario !== 'rush' && scenario !== 'regatta';
+const chat = (params.get('chat') === 'fake' || room !== null) && !format && scenario !== 'rush';
 // The race is a wooden playset. ?look=kit shows the Kenney kit as it comes, which the wood was made from.
 const look = params.get('look') === 'kit' ? 'kit' : 'wood';
 // Where the way back goes: the front page, in the look this race is in.
@@ -131,7 +149,7 @@ hud.hidden = !showHud;
 // The readout has the top left corner, and what the Stage puts there starts under it.
 document.documentElement.classList.toggle('mw-readout', showHud);
 
-const track = course ? buildCourseData(course) : buildScenario(scenario);
+const track = course ? buildCourseData(course) : scenario === 'regatta' ? regattaLake(SEA_COURSES[sea]) : buildScenario(scenario);
 // A raft race and a regatta seat nobody: their finishers are rafts and boats, not marbles.
 // ?shadows=0 draws the race without shadows, as it was before there were any. ?light=0 lights it
 // as it was before the warmer sun and the tone curve. ?playroom=0 stands it on the one green sheet
@@ -140,9 +158,19 @@ const track = course ? buildCourseData(course) : buildScenario(scenario);
 const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scenario !== 'regatta', look, params.get('shadows') !== '0', params.get('light') !== '0', params.get('playroom') !== '0', params.get('grain') !== '0');
 // ?drawtime=1 has each frame timed with the graphics card made to finish it: `stats().draw`. For measuring only.
 stage.timed = params.get('drawtime') === '1';
+// ?float=1 floats a regatta's boats: free bodies on the waves the Stage draws (docs/plan-physics-boats.md).
+const afloat = scenario === 'regatta' && params.get('float') === '1';
+// A regatta is sailed on open water with waves. ?waves=0 is the flat water there was before.
+// ?swell=N: the waves N times as high as the course's own, in the simulation and as drawn.
+const swell = params.get('swell') !== null ? Math.max(0, Number(params.get('swell')) || 0) * ((SEA_COURSES[sea] as SeaCourseData).swell ?? 1) : undefined;
+if (scenario === 'regatta' && params.get('waves') !== '0') stage.openSea(SEA_COURSES[sea], swell);
+// The flyover is flown over the sea alone, while the start is held for it.
+const flyover = scenario === 'regatta' && params.get('waves') !== '0' && params.get('flyover') !== '0';
+stage.flyover = flyover;
 stage.tempo = pace;
 // ?shots=0 keeps the camera with the leaders all race, as it was before the showpieces had shots of their own.
 stage.features = params.get('shots') !== '0';
+stage.cameraPieces = params.get('pieces') !== '0';
 // ?sides=0 keeps the race camera on the one side it used to stand, whatever is in its way.
 stage.sides = params.get('sides') !== '0';
 // ?shots=fixed has each showpiece's shot stand where it was worked out to and go up whatever is in front of it, as it did.
@@ -193,6 +221,13 @@ let field = count;
  * twenty times a second.
  */
 const recent: TickMessage[] = [];
+/**
+ * The ticks of the last few seconds, for the slowed replay of a close finish, and the replay:
+ * the tick it is at (a fraction), the tick it ends at, and when it starts. Not playing: `at` < 0.
+ */
+const history: TickMessage[] = [];
+const replay = { at: -1, from: -1, end: -1, startsAt: 0 };
+const replayKeep = (): number => Math.ceil((TUNING.replay.before + TUNING.photoShowSeconds + 2) * TUNING.simHz * pace);
 let arrived = 0;
 /** The tick being drawn, as a number that runs on between ticks, and when it was last moved on. Under 0 before a race's first frame. */
 let playing = -1;
@@ -237,13 +272,14 @@ const showSplit = (msg: SplitMessage): void => {
 };
 
 // The tower: the first ten, and the visitor's own marble under them when it is not one of them.
-// What a gap is counted in, marble widths, is not said on it: that word is TODO(joel).
+// What a race's gap is counted in, marble widths, is not said on it: that word is TODO(joel). A
+// regatta's is in seconds, and says so.
 const towerBox = tower(TUNING.towerRows);
 const showStandings = (msg: StandingsMessage): void => {
   standing = msg;
   const row = (r: StandingRow): TowerRow => {
     const worn = stage.lookOf(r.marble);
-    const gap = r.home ? `${r.seconds.toFixed(1)} s` : r.place === 1 ? '' : `+${r.behind.toFixed(r.behind < 10 ? 1 : 0)}`;
+    const gap = r.home ? `${r.seconds.toFixed(1)} s` : r.place === 1 ? '' : msg.inSeconds ? `+${r.behind.toFixed(1)} s` : `+${r.behind.toFixed(r.behind < 10 ? 1 : 0)}`;
     return { place: r.place, swatch: worn ? swatch(worn) : stage.colourOf(r.marble), name: called(r.entrant), gap, home: r.home, you: r.marble === yours };
   };
   const rows = msg.rows.map(row);
@@ -259,8 +295,11 @@ const stand = podium();
 let stood: 'none' | 'winner' | 'all' = 'none';
 let standUntil = 0;
 let standShows = '';
+/** Whether the second and third have landed on the podium this race, each with a note. */
+let landed = false;
 const hidePodium = (): void => {
   stand.hide();
+  landed = false;
   stood = 'none';
   standShows = '';
 };
@@ -276,7 +315,7 @@ const showPodium = (tick: TickMessage, now: number): void => {
     return;
   }
   // A raft and a format's entrant have no marble of their own to show, and no time on the tower.
-  const plain = format !== null || scenario === 'rush' || scenario === 'regatta';
+  const plain = format !== null || scenario === 'rush';
   const rows: PodiumRow[] = tick.podium.slice(0, stood === 'all' ? 3 : 1).map((who, k) => {
     const worn = plain ? null : stage.lookOf(who);
     const row = plain ? undefined : standing?.rows.find((r) => r.marble === who && r.home);
@@ -291,6 +330,10 @@ const showPodium = (tick: TickMessage, now: number): void => {
   if (shows === standShows) return;
   standShows = shows;
   stand.set(rows);
+  if (rows.length > 1 && !landed) {
+    landed = true;
+    PODIUM_LAND_SECONDS.slice(0, rows.length - 1).forEach((at, k) => setTimeout(() => sound.stinger('place', 2 - k), at * 1000));
+  }
 };
 
 const photoBox = photoFrame();
@@ -304,9 +347,67 @@ const showPhoto = (msg: PhotoMessage): void => {
   photoBox.caption.textContent = `PHOTO   ${called(msg.entrants[0])} beat ${called(msg.entrants[1])} by ${msg.seconds.toFixed(3)} s   ${msg.widths.toFixed(1)} widths`;
   photoBox.el.hidden = false;
   photoUntil = performance.now() + TUNING.photoShowSeconds * 1000;
+  // Sent as the second crosses, so the newest tick is the second's; the winner's is the margin before it.
+  if (last) planReplay(last.tick - Math.round(msg.seconds * TUNING.simHz * pace), last.tick);
+};
+/**
+ * A regatta's photo (`snapSea`): taken as the winner is drawn crossing, against whichever boat is
+ * then first of those still racing, and shown when that boat is home second within
+ * photoSeaSeconds. `taken` is the tick it was taken at, -1 before, and `done` once it is decided.
+ */
+const seaPhoto = { taken: -1, first: -1, second: -1, done: false };
+const judgeSeaPhoto = (to: TickMessage): void => {
+  if (seaPhoto.done) return;
+  if (to.podium.length === 0) {
+    // Taken again each frame the leader is near the line, so the one kept is the last before it crosses.
+    const [first, second] = to.leaders;
+    if (first !== undefined && second !== undefined && stage.fromFinish(first) < TUNING.photoSeaNear && stage.snapSea(first, second)) {
+      seaPhoto.taken = to.tick;
+      seaPhoto.first = first;
+      seaPhoto.second = second;
+    }
+    return;
+  }
+  if (seaPhoto.first !== to.podium[0]) {
+    // Someone else won from out of the picture: the photo is taken at the line, late, against whoever is behind.
+    const second = to.podium[1] ?? to.leaders[0] ?? -1;
+    if (second < 0 || !stage.snapSea(to.podium[0], second)) {
+      seaPhoto.done = true;
+      return;
+    }
+    seaPhoto.taken = to.tick;
+    seaPhoto.first = to.podium[0];
+    seaPhoto.second = second;
+  }
+  if (to.podium.length < 2 || !to.podiumTicks) return;
+  seaPhoto.done = true;
+  // By the ticks they were home on: the drawn ticks jump after a stall, and taking the photo is one.
+  const seconds = (to.podiumTicks[1] - to.podiumTicks[0]) / (TUNING.simHz * pace);
+  if (to.podium[1] !== seaPhoto.second || !(alwaysPhoto || seconds < TUNING.photoSeaSeconds)) return;
+  stage.showSeaPhoto(true);
+  placePhoto();
+  photoBox.caption.textContent = `PHOTO   ${called(seaPhoto.first)} beat ${called(seaPhoto.second)} by ${seconds.toFixed(2)} s`;
+  photoBox.el.hidden = false;
+  photoUntil = performance.now() + TUNING.photoShowSeconds * 1000;
+  planReplay(to.podiumTicks[0], to.podiumTicks[1]);
+};
+/** The replay of a finish between the ticks the winner and the second were home on, once the photo is up. */
+const planReplay = (winner: number, second: number): void => {
+  const rate = TUNING.simHz * pace;
+  replay.from = Math.round(winner - TUNING.replay.before * rate);
+  replay.end = Math.round(second + TUNING.replay.after * rate);
+  replay.at = -1;
+  replay.startsAt = performance.now() + TUNING.replay.wait * 1000;
+};
+const endReplay = (): void => {
+  if (replay.at >= 0 && photoUntil > 0) photoUntil = Math.max(photoUntil, performance.now() + TUNING.replay.wait * 2000);
+  replay.at = -1;
+  replay.from = -1;
+  replaySign.set('', false);
 };
 const hidePhoto = (): void => {
   stage.setPhoto(null);
+  stage.showSeaPhoto(false);
   photoBox.el.hidden = true;
   photoUntil = 0;
 };
@@ -323,27 +424,35 @@ const onMessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage
     // A new round: paint each marble as the entrant it now is, and say which round it is.
     stage.paint(msg.entrants, msg.total);
     roundLabel = msg.label;
+    stage.finale = false;
+    endReplay();
     board.el.hidden = true;
     hidePhoto();
     hideStandings();
   }
   if (msg.type === 'standings') showStandings(msg);
   if (msg.type === 'split') showSplit(msg);
-  if (msg.type === 'photo') showPhoto(msg);
+  if (msg.type === 'photo' && closeFinish) showPhoto(msg);
   if (msg.type !== 'tick') return;
   const now = performance.now();
   // Late: the picture had caught the newest up, and was waiting for this one when it came.
   if (playing >= 0 && playing + (now - playedAt) / tickMs >= arrived) lateTicks++;
   recent.push(msg);
   if (recent.length > TUNING.play.most + 2) recent.shift();
+  history.push(msg);
+  // Kept while a replay is due or playing: the ticks it plays must still be here when it does.
+  if (history.length > replayKeep() && replay.from < 0) history.shift();
   arrived++;
   last = msg;
   ticksSeen++;
   stepTimes.push(msg.stepMs);
   if (stepTimes.length > 600) stepTimes.shift();
 };
-/** How big the field is, for the title plate. A working word: TODO(joel). */
-const fieldOf = (n: number): string => (n === 1 ? '1 marble' : `${n} marbles`);
+/** How big the field is, for the title plate: a regatta's is boats. Working words: TODO(joel). */
+const fieldOf = (n: number): string => {
+  const one = scenario === 'regatta' ? 'boat' : 'marble';
+  return n === 1 ? `1 ${one}` : `${n} ${one}s`;
+};
 /**
  * Run a race of `n` marbles on a new simulation. Whatever race was being run is dropped. `watch`
  * is the visitor's own marble, or -1, and with a chat `worn` is the look it joined in.
@@ -356,6 +465,14 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   last = null;
   hideStandings();
   hidePodium();
+  counted = 0;
+  countdown.set(0);
+  caller = new Caller(finishMark);
+  Object.assign(seaPhoto, { taken: -1, first: -1, second: -1, done: false });
+  history.length = 0;
+  endReplay();
+  stage.finale = false;
+  line.clear();
   recent.length = 0;
   arrived = 0;
   playing = -1;
@@ -370,7 +487,7 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   title.show(course ? course.name : scenario, chat ? `${fieldOf(n)}   ${DEALT.map((card) => `!${card}`).join('   ')}` : fieldOf(n));
   worker = new Worker(new URL('./sim/worker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = onMessage;
-  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, shakeAll, pace, events, format, photo: alwaysPhoto, watch };
+  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, shakeAll, pace, events, format, photo: alwaysPhoto, watch, sea, float: afloat, waves: params.get('waves') !== '0', swell, push: params.get('sailing') === 'push', hold: scenario === 'regatta' ? TUNING.startHoldSeconds + (flyover ? TUNING.flyover.seconds : 0) : 0 };
   worker.postMessage(start);
 };
 /** Drop the race that was run, and everything on the page that was about it. */
@@ -382,6 +499,8 @@ const end = (): void => {
   hidePodium();
   stripBox.el.hidden = true;
   title.hide();
+  line.clear();
+  countdown.set(0);
   board.el.hidden = true;
   hidePhoto();
   results.hidden = true;
@@ -389,64 +508,8 @@ const end = (): void => {
   you.hidden = true;
 };
 
-// A rolling-noise bed whose loudness follows the field's speed, to prove audio reaches OBS.
-const audio = new AudioContext();
-const noise = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
-const data = noise.getChannelData(0);
-for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-const source = audio.createBufferSource();
-source.buffer = noise;
-source.loop = true;
-const filter = audio.createBiquadFilter();
-filter.type = 'bandpass';
-filter.frequency.value = 420;
-const gain = audio.createGain();
-gain.gain.value = 0;
-source.connect(filter).connect(gain).connect(audio.destination);
-source.start();
-window.addEventListener('pointerdown', () => void audio.resume());
-
-// Water: a hiss that rises with how much of the field is in it, and a slap as marbles go in.
-// Made from the same noise as the rolling; recorded sound is TODO: generate.
-const stream = audio.createBufferSource();
-stream.buffer = noise;
-stream.loop = true;
-stream.playbackRate.value = 1.31;
-const streamFilter = audio.createBiquadFilter();
-streamFilter.type = 'bandpass';
-streamFilter.frequency.value = 1500;
-streamFilter.Q.value = 0.6;
-const streamGain = audio.createGain();
-streamGain.gain.value = 0;
-// A slow swell in its pitch, so it burbles and does not hiss like a tap.
-const swell = audio.createOscillator();
-swell.frequency.value = 0.6;
-const swellDepth = audio.createGain();
-swellDepth.gain.value = 420;
-swell.connect(swellDepth).connect(streamFilter.frequency);
-swell.start();
-stream.connect(streamFilter).connect(streamGain).connect(audio.destination);
-stream.start();
-let splashAt = 0;
-const splashSound = (strength: number): void => {
-  // A pack going in is one sound, not three hundred.
-  if (audio.state !== 'running' || audio.currentTime < splashAt) return;
-  splashAt = audio.currentTime + 0.07;
-  const burst = audio.createBufferSource();
-  burst.buffer = noise;
-  burst.playbackRate.value = 0.7 + Math.random() * 0.6;
-  const tone = audio.createBiquadFilter();
-  tone.type = 'bandpass';
-  tone.frequency.value = 900 + Math.random() * 900;
-  tone.Q.value = 0.8;
-  const level = audio.createGain();
-  const now = audio.currentTime;
-  level.gain.setValueAtTime(0.0001, now);
-  level.gain.exponentialRampToValueAtTime(Math.min(0.3, 0.05 + 0.25 * strength), now + 0.012);
-  level.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
-  burst.connect(tone).connect(level).connect(audio.destination);
-  burst.start(now, Math.random() * 1.5, 0.32);
-};
+// What the Stage sounds like (`src/sound.ts`).
+const sound = new Sound(params);
 
 const pct = (values: number[], p: number): number => {
   if (values.length === 0) return 0;
@@ -457,17 +520,9 @@ const pct = (values: number[], p: number): number => {
 // The signboard: an event is announced here before it does anything. The words are the working
 // ids; what a viewer should read is TODO(joel).
 const sign = signboard();
+// Up while the picture is the replay of a finish. The word is a working label: TODO(joel).
+const replaySign = signboard();
 let signed = '';
-const chime = (): void => {
-  const tone = audio.createOscillator();
-  const level = audio.createGain();
-  tone.frequency.value = 660;
-  level.gain.setValueAtTime(0.2, audio.currentTime);
-  level.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.35);
-  tone.connect(level).connect(audio.destination);
-  tone.start();
-  tone.stop(audio.currentTime + 0.4);
-};
 
 // For a visitor from the front page: a way back, and once three are home, how their own marble
 // did and a way to race again. The words are working labels (TODO(joel)).
@@ -517,8 +572,30 @@ if (yours >= 0 || chat) ui.left.append(you);
 if (menu) ui.left.append(views.el);
 if (towerSide !== 'off') ui[towerSide].append(towerBox.el);
 ui[towerSide === 'left' ? 'right' : 'left'].append(board.el);
-ui.top.append(sign.el, stand.el);
+// The caller's line, under the signboard. The words are working labels: TODO(joel).
+const line = callLine(TUNING.caller.lineSeconds, TUNING.caller.lineLeastSeconds);
+ui.top.append(sign.el, replaySign.el, line.el, stand.el);
 ui.corner.append(title.el);
+// The count before a held start: the last three seconds, a pip each, and the gun.
+// The race's moments as the caller hears them (`src/caller.ts`): a sound for each, and a line for some.
+// At sea the finish is the last of the course's marks; elsewhere there is no final leg to call.
+const finishMark = scenario === 'regatta' ? SEA_COURSES[sea].pieces.filter((p) => p.kind === 'buoy' || p.kind === 'gate' || p.kind === 'finish').length - 1 : -1;
+let caller = new Caller(finishMark);
+/** The line for a call, or nothing. A leader is named only where a marble is its own entrant. */
+const callFor = (call: Call): string => {
+  if (call.kind === 'lead') return format === null && scenario !== 'rush' ? `LEAD   ${called(call.who)}` : '';
+  if (call.kind === 'final') return 'FINAL LEG';
+  if (call.kind === 'whirl') return call.holding ? 'WHIRLPOOL' : 'WHIRLPOOL LETS GO';
+  if (call.kind === 'aground') return call.boats === 1 ? 'AGROUND' : `${call.boats} AGROUND`;
+  return '';
+};
+const countdown = countCard();
+ui.top.append(countdown.el);
+let counted = 0;
+/** Whether fog was on the signboard last frame, so its horn sounds once as it is called. */
+let fogged = false;
+/** Whether the last frame drew a race (or the lobby), for the dip between them. */
+let shownRace = false;
 if (menu) (chat ? ui.top : ui.corner).append(results);
 let resultsFor = '';
 const showResults = (podium: number[], watched: TickMessage['watched']): void => {
@@ -552,7 +629,14 @@ const frame = (now: number): void => {
   lastFrame = now;
 
   if (!board.el.hidden && now > boardUntil) board.el.hidden = true;
-  if (photoUntil > 0 && now > photoUntil) hidePhoto();
+  // The photo stays up while its replay plays, and a little after.
+  if (photoUntil > 0 && now > photoUntil && replay.from < 0) hidePhoto();
+  // Between a race and the lobby the camera cuts from one place to another: the picture comes up
+  // out of the page's colour there, so the cut reads as a change of scene and not a reload.
+  if ((last !== null) !== shownRace) {
+    shownRace = last !== null;
+    if (chat) canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: TUNING.dipSeconds * 1000, easing: 'ease-out' });
+  }
   if (last) {
     // Played on by as long as has gone by: a tick in a tick's time. It starts `behind` the newest.
     // Come up with the newest, it waits there, and is that much further behind from then on:
@@ -565,23 +649,58 @@ const frame = (now: number): void => {
     const oldest = arrived - (recent.length - 1);
     const along = Math.max(0, playing - oldest);
     const k = Math.max(0, Math.min(recent.length - 2, Math.floor(along)));
-    const from = recent[k];
-    const to = recent[Math.min(recent.length - 1, k + 1)];
-    const alpha = Math.max(0, Math.min(1, along - k));
+    let from = recent[k];
+    let to = recent[Math.min(recent.length - 1, k + 1)];
+    let alpha = Math.max(0, Math.min(1, along - k));
+    // The slowed replay of a close finish: the picture plays the kept ticks over again, slowly.
+    if (replay.from >= 0 && replay.at < 0 && now >= replay.startsAt) {
+      replay.at = Math.max(replay.from, history[0]?.tick ?? replay.from);
+      replaySign.set('REPLAY', false);
+      stage.cutNow();
+    }
+    if (replay.at >= 0) {
+      replay.at += (dt * 1000 * TUNING.replay.speed) / tickMs;
+      const first = history[0]?.tick ?? 0;
+      const j = Math.floor(replay.at) - first;
+      if (replay.at >= replay.end || j < 0 || j + 1 >= history.length) {
+        endReplay();
+        stage.cutNow();
+      } else {
+        from = history[j];
+        to = history[j + 1];
+        alpha = replay.at - Math.floor(replay.at);
+      }
+    }
+    const replaying = replay.at >= 0;
     stage.setGates(last.gateOpen);
     stage.setMovers(from.movers, to.movers, alpha);
-    stage.setRafts(from.rafts, to.rafts, alpha, scenario === 'regatta' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta');
+    // Afloat, the sea is drawn at the simulation's clock, and the boats as it lies them once it runs.
+    stage.seaClock = to.seaTime !== undefined && from.seaTime !== undefined ? from.seaTime + (to.seaTime - from.seaTime) * alpha : null;
+    stage.afloat = afloat && to.tick > 0;
+    stage.home = to.podium;
+    stage.setRafts(from.rafts, to.rafts, alpha, scenario === 'regatta' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta', last.wind);
+    stage.setWhirls(last.whirls);
+    stage.setWind(last.wind, last.gusts);
+    stage.setNextMark(last.nextMark);
     stage.setEffects(last.effects);
     stage.setWet(last.wet);
     const showing = last.event ? `${last.event.name}${last.event.running ? '' : ' ...'}` : '';
     if (!last.over) clockTicks = last.tick;
     stripBox.set({ course: course ? course.name : scenario, racing: field - last.finished, home: last.finished, seconds: clockTicks / (TUNING.simHz * pace), round: roundLabel });
     if (showing !== signed) {
-      if (last.event && !signed.startsWith(last.event.name)) chime();
+      if (last.event && !signed.startsWith(last.event.name)) sound.chime();
       signed = showing;
       sign.set(showing, last.event !== null && !last.event.running);
     }
-    stage.draw(from.positions, from.rotations, to.positions, to.rotations, alpha, last.leaders, dt);
+    const left = last.countdown && last.countdown > 0 ? Math.ceil(last.countdown) : 0;
+    if (left !== counted) {
+      if (left > 0 && left <= 3) sound.pip(left === 1);
+      if (left === 0 && counted > 0) sound.gun();
+      counted = left;
+      countdown.set(left <= 3 ? left : 0);
+    }
+    stage.draw(from.positions, from.rotations, to.positions, to.rotations, alpha, replaying ? to.leaders : last.leaders, dt);
+    if (scenario === 'regatta' && !replaying && closeFinish) judgeSeaPhoto(to);
     showPodium(last, now);
     // Three home is a result; fewer when there are fewer to come home.
     if (menu && last.podium.length >= Math.min(3, scenario === 'rush' ? field / TUNING.raftCrew : field)) showResults(last.podium, last.watched);
@@ -599,15 +718,45 @@ const frame = (now: number): void => {
     let moved = 0;
     for (let i = 0; i < field * 3; i += 3) moved += Math.hypot(to.positions[i] - from.positions[i], to.positions[i + 1] - from.positions[i + 1], to.positions[i + 2] - from.positions[i + 2]);
     const speed = (moved / field) * TUNING.simHz * pace;
-    gain.gain.setTargetAtTime(Math.min(0.25, speed * 0.03), audio.currentTime, 0.1);
-    streamGain.gain.setTargetAtTime(stage.water.wet > 0 ? Math.min(0.16, 0.02 + 0.2 * Math.sqrt(stage.water.wet / field)) : 0, audio.currentTime, 0.25);
+    const atSea = scenario === 'regatta';
+    // A gust is its x, its z and its strength: the wind is as strong as the gusts on the water.
+    let gusts = 0;
+    for (let g = 2; g < last.gusts.length; g += 3) gusts += Math.abs(last.gusts[g]) / (last.gusts.length / 3);
+    stage.setSky(last.sky);
+    stage.setKnocked(last.knocked);
+    // The weather's sounds: rain while the storm or the squall acts, the wind gone in the calm, and each strike and shot.
+    const sky = last.sky;
+    const calmed = sky?.calm && sky.calm[3] > 0;
+    sound.frame(dt, { rolling: speed, wet: stage.water.wet / field, sea: atSea, fleet: field, wind: calmed ? 0 : Math.min(1, gusts + (sky?.storm && sky.storm[3] > 0 ? 0.6 : 0) + (sky?.rare.hurricane && sky.rare.hurricane[3] > 0 ? 0.8 : 0) + (sky?.squall && sky.squall[3] > 0 ? 0.6 : 0)), whirl: last.whirls.includes(1), rain: !!(sky?.storm && sky.storm[3] > 0) || !!(sky?.squall && sky.squall[3] > 0) });
+    const weathered = stage.weatherHeard();
+    if (weathered.strikes > 0) sound.thunder();
+    if (weathered.fired > 0) sound.cannon();
+    if (weathered.shots > 0) sound.splash(0.9);
+    const creatures = stage.creaturesHeard();
+    if (creatures) {
+      if (creatures.kraken > 0) sound.krakenRise();
+      if (creatures.krakenLet > 0) sound.krakenLet();
+      if (creatures.spout > 0) sound.spout();
+      if (creatures.breach > 0) sound.whaleCall();
+      if (creatures.serpent > 0) sound.hiss();
+      if (creatures.sirens > 0) sound.sirenSong();
+      if (creatures.hurricane > 0) sound.howl();
+    }
+    if (last.event?.name === 'fog' && !last.event.running && !fogged) sound.foghorn();
+    fogged = last.event?.name === 'fog';
+    for (const call of caller.hear(last, clockTicks / (TUNING.simHz * pace))) {
+      sound.play(call);
+      if (call.kind === 'final' && closeFinish) stage.finale = true;
+      const text = callFor(call);
+      if (text) line.say(text, now);
+    }
+    line.frame(now);
     // Louder for a faster entry and for more marbles going in together.
-    if (stage.water.splashes > 0) splashSound(Math.min(1, stage.water.hardest / 8 + stage.water.splashes / 40));
+    if (stage.water.splashes > 0) sound.splash(Math.min(1, stage.water.hardest / 8 + stage.water.splashes / 40));
   } else if (chat) {
     // No race on: the lobby is open, and the camera goes round the course.
     stage.idle(dt);
-    gain.gain.setTargetAtTime(0, audio.currentTime, 0.2);
-    streamGain.gain.setTargetAtTime(0, audio.currentTime, 0.2);
+    sound.frame(dt, null);
   }
   session?.frame(last, standing);
 
@@ -620,7 +769,7 @@ const frame = (now: number): void => {
       `render ${fps.toFixed(0)} fps  worst frame ${Math.max(...frameTimes).toFixed(0)} ms  late ticks ${lateTicks}/${ticksSeen}`,
       `finished ${last.finished}  resets ${last.resets}  skipped ${last.skippers}  nudges ${last.nudges}  t ${(last.tick / (TUNING.simHz * pace)).toFixed(1)} s${cards ? `  cards played ${last.cardsFired}` : ''}`,
       `gpu ${stage.gpu.name}`,
-      `audio ${audio.state}${audio.state === 'suspended' ? ' (click the page for sound)' : ''}`,
+      `audio ${sound.state}${sound.state === 'suspended' ? ' (click the page for sound)' : ''}`,
       ...(last.wind === null ? [] : [`wind going ${last.wind} degrees (0 is up the lake); resets are boats bearing away, nudges are tacks`]),
     ].join('\n');
   }
@@ -657,6 +806,10 @@ if (chat) {
       worker?.postMessage(said);
     },
     view: (to) => choose(to, false),
+    finish: (on) => {
+      closeFinish = on;
+      if (!on) stage.finale = false;
+    },
     goto: (query) => {
       // The same Stage on another course: everything in the address but which course.
       const next = new URLSearchParams(location.search);
@@ -677,7 +830,7 @@ if (chat) {
       gpu: stage.gpu.name,
       software: stage.gpu.software,
       contextLost: stage.contextLost,
-      audio: audio.state,
+      audio: sound.state,
     }),
   });
 } else {
@@ -690,6 +843,11 @@ Object.assign(window, {
   game: {
     scenario,
     count,
+    // Call a crowd event, as a vote or a host would: for trying one by hand.
+    call: (name: EventName) => {
+      const said: CallMessage = { type: 'call', name };
+      worker?.postMessage(said);
+    },
     seed,
     engine,
     stats: () => ({
@@ -704,6 +862,7 @@ Object.assign(window, {
       resets: last?.resets ?? 0,
       split: board.el.hidden ? null : board.el.textContent,
       photo: photoBox.el.hidden ? null : photoBox.caption.textContent,
+      replay: replay.at >= 0,
       gpu: stage.gpu,
       // Which showpiece's own shot is up, or null while the camera is with the race.
       shot: stage.shotName,
@@ -717,7 +876,9 @@ Object.assign(window, {
       draw: stage.drawTimes.length > 0 ? { p50: pct(stage.drawTimes, 0.5), p95: pct(stage.drawTimes, 0.95), max: Math.max(...stage.drawTimes), frames: stage.drawTimes.length } : null,
       // The same by the graphics card's own clock, where the browser has one.
       card: stage.cardTimes.length > 0 ? { p50: pct(stage.cardTimes, 0.5), p95: pct(stage.cardTimes, 0.95), max: Math.max(...stage.cardTimes), frames: stage.cardTimes.length } : null,
-      audio: audio.state,
+      audio: sound.state,
+      // How loud the Stage is as it leaves, in dB of full scale: its mean and its peak, now.
+      sound: sound.level(),
       ui: dressed ? 'wood' : 'plain',
     }),
   },

@@ -1,0 +1,306 @@
+# Marblewood: ships
+
+Written 2026-12-18 on Joel's direction: Twitch integration waits; the work goes into quality and
+fun, and the next push is ships, with obstacles at sea. It extends `design.md` and
+`plan-tracks-water-powerups.md`; where they disagree, this is newer. Nothing here is built yet.
+
+**The research behind it** is in `research_notes/Ships/` (six notes, each with its sources and a
+"not verified" list). Every note was gathered from search results: most pages could not be
+opened from the build machine, and the search budget ran out on three of them. Read a claim
+there as "a source says", not as checked.
+
+| Note | What it covers |
+|---|---|
+| `stream_ship_games.md` | Chat ship games, duck derbies, how SailGP and the America's Cup made sailing watchable |
+| `hazard_design.md` | Each of the 17 obstacles, game by game and in myth; principles; a table of what each does to a self-sailing boat |
+| `sailing_sim.md` | Wind shadow, gusts, current fields, boat AI, courses, and ten sim changes in order with their checks |
+| `water_rendering.md` | A shared wave function, sea shading without render targets, wakes, weather, costs |
+| `models_and_assets.md` | Licences (Kenney, KayKit, Quaternius, AI tools) and how to make the boats and creatures |
+| `feel_and_polish.md` | Juice for a game nobody steers, the round as a ceremony, audio, suspense and how to measure it |
+| `asset_sources.md` | Poly Haven and Sketchfab assets to download on Joel's PC, with links and licences |
+
+**The line that still holds** (rule 2): we take mechanics and principles. No course, name, art,
+UI or sound is taken from any game named in the notes.
+
+## 1. What the research says, in short
+
+1. **Nobody runs a chat ship race.** Every chat ship game found is a battle (ChatterShips,
+   ViewerSea, Sea Raiders, Plunder!), and none publishes an audience. The nearest races are two
+   small duck racers. The space is open; that it is wanted is not shown.
+2. **People back a named racer, not the boat.** Charity duck derbies sell one adopted duck per
+   person by the tens of thousands, and one gives a prize to the last duck. So the viewer's
+   marble rides its boat, visibly, and the name is the hook, as in the marble race.
+3. **Sailing became watchable when the race was drawn on the water.** SailGP and the America's
+   Cup draw ladder lines across the course, the boundaries, distances and an animated wind field
+   over the live picture, and credit them with casual viewers' understanding. Boats spread across
+   open water where marbles follow a track, so a ship race needs this more than a marble race.
+4. **Big sea hazards warn in several ways before they strike, and everything that grabs lets
+   go.** A kraken darkens the water and its music starts first; a giant squid is marked by gulls;
+   rogue waves are shown on the map. Ours cannot be dodged, so the warning is for suspense: it
+   shows where and roughly when, so a viewer looks for their own boat (rules 8 and 11 already).
+   Every holding hazard has a release (rules 7, 9 and 13 already).
+5. **What mixes a field hits the front or helps the back; an even penalty changes nothing.**
+   Our own measurements say so (rule 26), and so do Mario Kart's lightning and Pirates!' storms.
+   Hazards that move a boat make stories; ones that only cost time do not.
+6. **Wind shadow is the best new mechanic.** A boat's wind shadow reaches several lengths
+   downwind. Running before the wind, the boats behind take the leaders' wind and close up;
+   beating, the leaders shadow the rest and spread. A catch-up the viewer can see, not a
+   hidden rubber band.
+7. **The Regatta is less of a race than RESULTS.md says.** Its report reads the leader every
+   tenth of a second by straight-line distance to the next buoy, and two boats on opposite tacks
+   swap that without either gaining. Measured today on 200 boats, five races: 16 to 25 lead
+   changes as reported; **3 to 6 when a new leader must hold for two seconds; 3 to 5 by progress
+   along the leg**. That is about where the dry courses are. Fixing this is the first job.
+8. **Audio is the biggest gap in looking finished**, and procedural sea sound in Web Audio is
+   proven. Music must be ours (Twitch mutes matched audio in VODs), with an off switch.
+9. **Suspense keeps viewers watching but does not bring new ones** (a Twitch study of CS:GO
+   streams), and it can be measured: how much belief about the winner is expected to move.
+10. **No free source matches our look for the creatures.** Kenney's Pirate and Watercraft kits
+    are CC0 and match the playset, but are plain. No CC0 kraken, serpent, mermaid or white whale
+    in a toy style was found. Quaternius has a licence of its own since August 2026 that forbids
+    passing the files on: keep the rule of no new Quaternius downloads.
+
+## 2. Decisions
+
+**Joel took every default on 2026-12-18** ("go with the defaults"): ships beside the marble
+courses, each viewer's marble rides its boat, a toy sea in a tray in the playroom, boats painted
+flat with no grain, no music until there is a track we own. The choices are kept below as asked.
+
+1. **Is the ship race a new kind of race beside the marble courses, or does the game become
+   ships?** Default: beside them. The marble courses, lobby, vote and UI stay; a ship race is a
+   course that is sea, run by the same channel, lobby and podium.
+2. **Does each viewer's marble sail its boat?** Default: yes. The marble sits in a cup in the
+   boat, in its own look, and `!play` and `!marble` work unchanged. Crews of several marbles
+   (Raft Rush) stay a team format.
+3. **What is the sea?** This sets the whole look. Default: (a).
+   - (a) **A toy sea in the playroom**: a big shallow tray or paddling pool on the rug, glossy
+     painted-looking water with chunky waves sized to the boats, wooden toy boats, toy creatures.
+     A hurricane and a tsunami are a toy storm, which is funnier and keeps rule 28's room.
+   - (b) **Bathwater**: clear, with caustics on a tiled or wooden floor below.
+   - (c) **Open sea to the horizon**: the boats stay toys, the sea and sky are real-ish. The
+     biggest drama for storms, and the furthest from the playset.
+4. **Grain on boats.** Rule 30 says nothing that moves is grained. Default: boats are painted
+   wood, flat, like a painted toy, and the rule stands.
+5. **Player-facing names** for the mode, the hazards, the boats and any announcer lines:
+   `TODO(joel)`, as always.
+6. **Music.** It has to be ours. Default: none until a composer or a cleared track is found; the
+   sound bed and stingers carry the race meanwhile.
+7. **Assets.** Default, on Joel's word (2026-12-18): the boats and creatures are made by Blender
+   script here (`bpy` installs from PyPI, so they can be built and rendered on the build machine),
+   and the Poly Haven and Sketchfab list in `asset_sources.md` is downloaded on Joel's PC and
+   wired in later. Also wanted from his PC: Kenney Pirate Kit, Watercraft Kit and Nature Kit.
+
+## 3. The plan, in order
+
+Each step ends in something that can be watched and measured, is raced by the bots at 12 and at
+300 before it is kept (rule 34, twenty races where counts are small, rule 42), and is costed
+with `?drawtime=1` on and off when it changes the drawing (rule 27). Every number is in
+`tuning.ts`. The ship work goes in new files where it can (`src/core/sea*.ts`,
+`src/render/sea*.ts`), so it merges cleanly with what is on Joel's PC and not yet on GitHub.
+
+### Step 1. Measure the Regatta honestly
+
+- `tools/regatta-report.ts`: lead changes by progress along the leg, held two seconds; the order
+  at the quarter points as `npm run story` does; the share of the back half that reach the front
+  quarter; boats stuck; first to nine in ten and to last. Re-record Step H's numbers.
+- **Done when** the report shows both measures and RESULTS.md says which the old figures were.
+
+### Step 2. The sea as a simulation: current, gusts, shadow, a course as data
+
+- Speed over the water plus a current field, set in the one place `step()` sets a boat's speed
+  (`src/core/sea.ts`). A zero field gives Step H's results exactly.
+- A wind strength field: gusts and lulls that drift downwind and show on the water.
+- Wind shadow, capped so the middle of 300 is never stopped (rule 13).
+- A sea course written as data, like rule 6: marks, gates, rocks, zones (current, shallows,
+  whirlpool) from a list of pieces in `src/core/sea-pieces.ts`, with an entry for each kind. The
+  builder checks rule 12 (no gap narrower than a boat is long).
+- Steering round static obstacles by a distance field per mark; each boat's first tack side and
+  escape drawn from its seed; a boat stuck several seconds is carried, and any carry is a course
+  bug.
+- The last leg is never a beat in any wind the vote can give; a wind vote is not offered once
+  the leader is on the last leg.
+- Character by how a boat sails (tacks often or seldom, hunts gusts), not by how fast it is.
+- **Done when** lead changes by the honest measure are clearly above Step 1's, the tail from
+  first to last is under Step H's, nobody is unfinished, and step p99 stays well under budget at
+  300.
+
+### Step 3. The look of the sea and the boats (the first big step in quality)
+
+- One wave function in `src/core/waves.ts`, 4 to 8 Gerstner waves, used by the simulation and
+  copied into the sea's shader. The sea: a displaced grid, fresnel, a sky gradient, a sun glint,
+  depth colour from the floor, crest foam; no reflection render targets (`Water.js` and
+  `Water2.js` draw the scene again) and no `PMREMGenerator.fromScene` (rule 18).
+- Boats pitch, roll and bob from four samples of the same waves, drawn only; the physics stays
+  flat, so recorded results stand.
+- New boats made by Blender script (extending `tools/make-models.py`): a lofted hull with real
+  bevels, a cup for the marble, a sail with full, slack and backed shapes blended by the wind,
+  a few hull and sail shapes, painted per boat, one instanced draw.
+- Wakes for the whole fleet in about two draws (trail ribbons and a wake quad per boat), foam
+  rings at hulls, bow spray.
+- **Readable sailing:** the wind drawn on the water, ladder lines across the course, the marks
+  and the next mark of the leaders; the tower ranked by progress along the course.
+- The race camera, the high view and the follow view for a fleet on open water; the photo of the
+  finish at the line.
+- **Done when** a screenshot reads as a finished game to someone who has not seen it, and
+  `?drawtime=1` shows the sea's cost on Joel's PC.
+
+**Step 3 so far (2026-12-18).** Done: the boat (`tools/make-boats.py`, `public/models/boat.glb`),
+drawn per boat with its sail set by the wind (`src/render/boats.ts`); the waves
+(`src/core/waves.ts`) and the sea drawn from them (`src/render/sea.ts`), with the boats and their
+marbles riding them; the marks as floats, posts and rocks, and the whirlpool turning while it holds
+(`src/render/marks.ts`); wakes (`src/render/wakes.ts`); the wind and its gusts on the water. Not
+yet: ladder lines and each leader's next mark; the cameras for open water (the race camera trails
+fast boats at the top of the picture); the photo at the line; a sail's backed and slack shapes and
+a second hull; seating chat's marbles in the boats (a regatta has no lobby yet); and what all of it
+costs on Joel's PC (`?drawtime=1`, with `?waves=0` beside it).
+
+### Step 4. Hazards built into the course, and the first sea course
+
+- Rocks, reefs (slow, not stop), sandbars (ground for a fixed time, then float off), rapids (a
+  current down a channel), and the whirlpool as a hold: it draws boats in and round until a share
+  of the fleet is in, then throws them out together down a run (rules 9, 10 and 26).
+- Every hazard in three beats: the tell, the act, and something that stays.
+- One original course that uses them, laid out where a pack is (rule 10: what needs a pack goes
+  where there is one).
+- **Done when** the course passes the bounds at 12 and 300, each hazard's effect on order is in
+  the report, and no boat is unfinished or carried.
+
+**Step 4 done (2026-12-18).** Reefs, sandbars and the current on a course, the whirlpool kept to
+its own leg, and `shoals`, raced at 12 and 300 with nobody unfinished or carried; each hazard's
+effect is in RESULTS.md. Rapids are a current in a narrow channel and need no piece of their own.
+Not done: the tell for a sandbar (a boat cannot see one coming; it is drawn, which is the tell for
+a viewer) and a sound for each (Step 5).
+
+### Step 5. A whole round that feels finished: ceremony and sound
+
+- The round as a ceremony: lobby with boats arriving at a dock, a flyover of the course, a
+  countdown and a start gun, the race, the final leg, the finish and its photo, a slowed replay
+  when the margin is close, the podium, results, and a designed way back to the lobby.
+- Sound for every state: a procedural sea bed, wind, hull and sail sounds following the fleet,
+  one-shots and stingers for each hazard, crowd swells on lead changes and close finishes, from
+  CC0 sources with a provenance file. Music off until it is ours (decision 6), with a switch.
+- An announcer strip, one line at a time, calling lead changes, climbs, a hazard about to act
+  and the final leg; lines are `TODO(joel)`.
+- UI motion: rows slide, numbers tick, cards ease in.
+- Suspense, surprise and dead air added to `npm run story`, and to the regatta report.
+- **Done when** a round with the screen covered still says what is happening, and one watched
+  end to end has no frame that reads as a reload.
+
+**Step 5 done (2026-12-18), but for what is listed here.** Done:
+- the sound (`src/sound.ts`): beds, one-shots and stingers made in Web Audio, a music bus with a
+  switch, and the level in `stats().sound`;
+- the held start, with its count and gun;
+- the caller and its line (`src/caller.ts`, `src/ui/call.ts`);
+- the tower's rows sliding, the podium's entrance and landings, and the dip between race and lobby;
+- suspense, dead air and moments in `npm run regatta`.
+
+Not done:
+- a crowd in the sound (a procedural crowd sounded like wind on paper: it wants CC0 recordings,
+  chosen by ear on Joel's PC).
+
+Done since, on 2026-12-18 (RESULTS, "What step 5 left"):
+- the regatta's own photo of the finish;
+- a slowed replay of a close finish, for marbles and boats;
+- a lobby at sea: boats come in to a dock as viewers join (`src/render/dock.ts`);
+- a flyover of each sea course while its start is held (`flown` in `stage.ts`);
+- the camera coming in on the final leg;
+- the strip's numbers ticking;
+- suspense, dead air and calls in `npm run story`.
+
+How it sounds is unheard; that is for Joel's PC and OBS.
+
+### Step 6. Weather and the crowd's hazards
+
+- Storm cells (strong wind inside, rain, noisy steering), lightning inside a storm (a struck boat
+  stalls; at most three flashes a second, WCAG 2.3.1, the limit in `tuning.ts`), fog (a boat
+  steers to a mark it cannot yet see), doldrums (wind to nothing, current only), a big wave that
+  starts behind the fleet and carries the back forward, shore cannons that land on a marked spot
+  where the pack will be and push boats aside.
+- Through the existing events and vote (`events.ts`): announced before they act, never naming a
+  boat, `PASSING` for anything callable only for a moment.
+- Capsizing as an event: no sail, drifting, drawn rolled over, then righted, like a raft's spill.
+- **Done when** each is raced with and without it, moves places by the measures of Step 5, and
+  hits the front at least as hard as the back.
+
+**Step 6 done (2026-12-18), but for** the hurricane (Step 7's finale) and capsizing as an event
+of its own. Storm with lightning, fog, calm, cannons and the big wave are crowd events at sea
+(`src/core/weather.ts`), drawn by `src/render/weather.ts`, heard in `src/sound.ts`, and raced
+with `npm run regatta -- --event NAME` and `--events`. A boat struck by lightning is drawn
+knocked down and righted, which is the capsize's look. What they do, from
+`docs/spikes/RESULTS.md`:
+- each falls on the front at least as hard as on the back, and the wave on the back;
+- **none mixes the field by itself.** At 12 boats the fleet is ten units long, so a cell
+  covers all of it, and at 300 it is strung out round the course. Either way the cost is close to
+  even. The lake's storm and the bay's calm are the only ones that moved the order past chance;
+- what they do is fill the race: a crowd calling them took the lake's longest silence from 27 s
+  to 17 s.
+The mixing at sea stays the hold's (rule 13). How the weather looks at speed, and what it costs
+to draw, are for Joel's PC.
+
+**Capsizing done (2026-12-18)**, as the crowd event `squall`. A line of wind and rain runs back
+from just ahead of the leader to the middle of the fleet. Each boat it passes goes over with an
+even chance; a capsized boat has no sail for 4 s, drifts downwind and with the current, is drawn
+on its side, and is righted. It costs the front quarter more than the back half on every course
+(at 12: 2.0 against 1.2 s on the lake, 1.7 against 0.5 s on shoals; at 300, 1.7 against 0.0 s). It
+moved the order on all three, down to a finish that kept nothing of the order at the call on
+shoals, and it is still not a hold. Every boat finished. Numbers in `docs/spikes/RESULTS.md`.
+
+### Step 7. Rare set pieces
+
+- The kraken (tentacles rise in a marked patch, hold who they catch a fixed time, toss them on
+  together), the white whale (surfaces in the leaders' line, a solid moment and a wake), sirens
+  (boats in a band steer toward rocks for a set time, then resume), a sea serpent crossing the
+  course, and a hurricane as a finale (the wind turning round a centre).
+- At most one rare one a race, allowed by conditions (open water, no other event live), not
+  only by odds.
+- Creatures by Blender script: tentacles and serpent bent in the vertex shader with no rig, the
+  whale's tail on a short bone chain. A mermaid or siren as a carved figure on the rocks.
+- **Done when** each is raced like the cards (rule 8), at 12 and 300, and seen from its own
+  shot (rule 29).
+
+**Step 7 done (2026-12-18).** All five are in (`src/core/creatures.ts`, `src/render/creatures.ts`,
+`tools/make-creatures.py`):
+- each was raced like the weather, at 12 boats over twenty races on three courses and at 300 on
+  the bay;
+- each has its own shot while it acts.
+
+The kraken is the one that mixes, as a hold. The rest cost the front a second or two at 12,
+more at 300, and fill the race. The creatures have no bones: the kraken's arms sway as wholes,
+and a tentacle bent in the vertex shader is still to do, as is the whale's tail on a bone
+chain. How they look at speed, what they cost to draw, and how they sound are for Joel's PC.
+
+### Step 8. Courses and the finishing pass
+
+- Two more original sea courses, each built round its set pieces, raced at 12 and 300.
+- The downloaded assets from `asset_sources.md` and the Kenney kits wired in where they beat the
+  scripted ones, each with its licence and provenance.
+- A pass over the marble courses with what Steps 3 and 5 made: the sound, the ceremony and the
+  UI motion apply to every race, not only ships.
+- **Done when** Joel has watched a full round of each course on his PC and in OBS.
+
+**Step 8, as far as it goes here (2026-12-18).** Done:
+- two courses, `isles` and `ocean`, raced at 12 and 300 and with each set piece;
+- islands drawn as islands;
+- every sea course on the front page, each card a chart;
+- the final leg called on marble courses;
+- two faults in steering round rocks fixed.
+
+Left for Joel's PC: the downloaded assets, and watching a full round of each course there and in
+OBS.
+
+## 4. What cannot be checked from the build machine
+
+- Frame rate and the sea's cost: the build machine draws in software. Every `?drawtime=1` figure
+  that counts is from Joel's PC.
+- OBS, sound reaching OBS, and a stream's compression of the sea and the rain.
+- The weather at speed: the storm's rain (420 streaks), five layers of fog, the wave's crest,
+  and what each costs to draw (`?drawtime=1` with `window.game.call('storm')` and the rest).
+- The set pieces at speed and their cost to draw (`window.game.call('kraken')` and the rest; the
+  hurricane only once the leader is 45% round), whether each one's own shot is well placed, and
+  how their sounds sit under a voice.
+- The two new courses watched end to end (`?scenario=regatta&sea=isles`, `&sea=ocean`), the
+  islands and the rapids among them, and ocean's 300 at the Stage's pace.
+- The assets of `asset_sources.md`, downloaded and wired in where they beat the scripted ones.
+- Whether the cannons read: from the race camera, near a small field, the batteries at the
+  water's edge are mostly out of the picture, and only the balls and the splashes show.
+- Whether viewers want a ship race at all. That is for a stream.

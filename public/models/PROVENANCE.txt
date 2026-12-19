@@ -14,3 +14,25 @@ The texture embedded in each file is the colormap of the Kenney Marble Kit 2.0
 (kenney.nl), which is CC0.
 
 These files are not registered in the studio's asset library.
+
+boat.glb
+
+Made on 2026-12-18 for the Marblewood prototype by the Blender script
+tools/make-boats.py in the project's repository, run with Blender 5.3's bpy
+module from PyPI. The script is the source; no .blend file is kept.
+
+AI involvement: generated. The script was written by an AI assistant (Claude,
+in Claude Code) at the studio head's request. No human has modelled or
+reworked the shape. It is a stand-in for a prototype.
+
+It has no texture: its colours are vertex colours, the hull's left white for
+the Stage to paint each boat, with ambient occlusion baked in by Cycles.
+
+Not registered in the studio's asset library.
+
+creatures.glb
+  The sea's rare set pieces as painted wooden toys: the kraken's arm (drawn eight times and
+  swayed by the Stage), the white whale, the serpent's head and one hump of its body, and a
+  carved siren sitting on a rock. Made by tools/make-creatures.py in the project's repository,
+  run with Blender 5.3's bpy from PyPI, with ambient occlusion baked into the vertex colours by
+  Cycles. No game's creature is the model for any of them. Ours; no third-party content.

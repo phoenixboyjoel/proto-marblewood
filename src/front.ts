@@ -2,6 +2,10 @@ import { loadLook, swatch } from './yours.ts';
 import { buildCourseData, type CourseData } from './core/course-data.ts';
 import { COURSES } from './core/courses.ts';
 import { buildScenario, type ScenarioName } from './core/scenarios.ts';
+import { regattaLake } from './core/regatta.ts';
+import { SEA_COURSES, SEA_NAMES } from './core/sea-courses.ts';
+import type { SeaCourseData, SeaKind } from './core/sea.ts';
+import { TUNING } from './core/tuning.ts';
 import type { Track } from './core/track.ts';
 
 /**
@@ -40,6 +44,8 @@ interface Entry {
   query: string;
   note: string;
   track: () => Track;
+  /** A sea course, drawn as a chart of its water rather than as a track. */
+  sea?: SeaCourseData;
 }
 
 /** What a piece is called on a card. A kind that is not here is not worth a word: a ramp, a marker. */
@@ -80,14 +86,27 @@ const builtIn = (id: string): Entry => ({ id, query: `scenario=${id}${wet(COURSE
 const saved = Object.entries(SAVED).map(([id, course]): Entry & { wet: boolean } => ({ id, query: `course=${id}${wet(course) ? FLOATING : ''}`, note: features(course), track: () => buildCourseData(course), wet: wet(course) }));
 const other = (id: string, query: string, note: string, scenario: ScenarioName): Entry => ({ id, query, note, track: () => buildScenario(scenario) });
 
+/** What a sea piece is called on a card. Working words, TODO(joel). */
+const SEA_WORDS: Partial<Record<SeaKind | 'island', string>> = { island: 'islands', rock: 'rocks', whirlpool: 'whirlpool', reef: 'reef', current: 'current', sandbar: 'sandbar' };
+function seaFeatures(data: SeaCourseData): string {
+  const words = new Set<string>();
+  for (const piece of data.pieces) {
+    const kind = piece.kind === 'rock' && piece.radius >= TUNING.islandFrom ? 'island' : piece.kind;
+    const word = SEA_WORDS[kind];
+    if (word) words.add(word);
+  }
+  return words.size > 0 ? [...words].join(', ') : 'boats under sail';
+}
+
 const ROWS: { title: string; entries: Entry[] }[] = [
   { title: 'Tracks', entries: [...['wide', 'climb', 'stunt', 'machines'].map(builtIn), ...saved.filter((s) => !s.wet)] },
   { title: 'Water slides', entries: [...['river', 'water'].map(builtIn), ...saved.filter((s) => s.wet)] },
+  // Every sea course, the lake first as the regatta it was. What each is called is TODO(joel).
+  { title: 'At sea', entries: SEA_NAMES.map((name) => ({ id: name === 'lake' ? 'regatta' : name, query: name === 'lake' ? 'scenario=regatta' : `scenario=regatta&sea=${name}`, note: seaFeatures(SEA_COURSES[name]), track: () => regattaLake(SEA_COURSES[name]), sea: SEA_COURSES[name] })) },
   {
     title: 'Other races',
     entries: [
       other('rush', 'scenario=rush', 'rafts of six', 'rush'),
-      other('regatta', 'scenario=regatta', 'boats under sail', 'regatta'),
       other('heats', 'format=heats', 'two heats and a final', 'wide'),
       other('endurance', 'format=endurance', 'the last marble in the funnel wins', 'funnel'),
       other('relay', 'format=relay', 'teams of four', 'sprint'),
@@ -162,6 +181,103 @@ function sketch(canvas: HTMLCanvasElement, track: Track): void {
   g.fill();
 }
 
+/**
+ * A sea course from above, as a chart: the water, the line sailed from the start through each
+ * mark, the marks, and what lies in the water. Up the lake runs along the card.
+ */
+function chart(canvas: HTMLCanvasElement, data: SeaCourseData): void {
+  const ratio = Math.min(2, window.devicePixelRatio || 1);
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  canvas.width = width * ratio;
+  canvas.height = height * ratio;
+  const g = canvas.getContext('2d');
+  if (!g) return;
+  const pad = 10;
+  const scale = Math.min((width - pad * 2) / data.length, (height - pad * 2) / (2 * data.half));
+  const ox = (width - data.length * scale) / 2;
+  const oy = (height - 2 * data.half * scale) / 2;
+  // Along the lake (z) is across the card; across the lake (x, + to the right looking up it) is down it.
+  const at = (p: readonly number[]): [number, number] => [ox + p[1] * scale, oy + (data.half + p[0]) * scale];
+  const circle = (p: readonly number[], r: number, fill: string, stroke?: string): void => {
+    g.beginPath();
+    g.arc(...at(p), r, 0, Math.PI * 2);
+    g.fillStyle = fill;
+    g.fill();
+    if (stroke) {
+      g.strokeStyle = stroke;
+      g.lineWidth = 1.5;
+      g.stroke();
+    }
+  };
+  g.scale(ratio, ratio);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.fillStyle = '#3aa0dc';
+  g.strokeStyle = colours.wall;
+  g.lineWidth = 3;
+  g.beginPath();
+  g.roundRect(ox, oy, data.length * scale, 2 * data.half * scale, 6);
+  g.fill();
+  g.stroke();
+  // What lies in the water, under the line.
+  for (const piece of data.pieces) {
+    if (piece.kind === 'current') {
+      g.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+      g.lineWidth = piece.half * 2 * scale;
+      g.beginPath();
+      g.moveTo(...at(piece.from));
+      g.lineTo(...at(piece.to));
+      g.stroke();
+    } else if (piece.kind === 'reef') circle(piece.at, piece.radius * scale, '#7fd0e6');
+    else if (piece.kind === 'sandbar') {
+      g.strokeStyle = '#e6cf9c';
+      g.lineWidth = Math.max(2, piece.half * 2 * scale);
+      g.beginPath();
+      g.moveTo(...at(piece.from));
+      g.lineTo(...at(piece.to));
+      g.stroke();
+    } else if (piece.kind === 'whirlpool') {
+      g.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      g.lineWidth = 1.2;
+      for (let k = 1; k <= 3; k++) {
+        g.beginPath();
+        g.arc(...at(piece.at), (piece.radius * scale * k) / 3, k, k + Math.PI * 1.5);
+        g.stroke();
+      }
+    }
+  }
+  // The line sailed: from the middle of the start through the middle of each mark.
+  const marks = data.pieces.filter((p) => p.kind === 'buoy' || p.kind === 'gate' || p.kind === 'finish');
+  g.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  g.lineWidth = 1.5;
+  g.setLineDash([3, 4]);
+  g.beginPath();
+  g.moveTo(...at([0, 10]));
+  for (const m of marks) g.lineTo(...at(m.kind === 'buoy' ? m.at : [(m.from[0] + m.to[0]) / 2, (m.from[1] + m.to[1]) / 2]));
+  g.stroke();
+  g.setLineDash([]);
+  for (const piece of data.pieces) {
+    if (piece.kind === 'rock' && piece.radius >= TUNING.islandFrom) {
+      circle(piece.at, piece.radius * scale, '#e6cf9c');
+      circle(piece.at, piece.radius * 0.7 * scale, '#6fa64a');
+    } else if (piece.kind === 'rock') circle(piece.at, Math.max(2, piece.radius * scale), '#8d8a84');
+    else if (piece.kind === 'buoy') circle(piece.at, 3.5, '#d8412f', '#fff');
+    else if (piece.kind === 'gate' || piece.kind === 'finish') {
+      const ink = piece.kind === 'finish' ? '#3a2a12' : '#f2c230';
+      g.strokeStyle = ink;
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(...at(piece.from));
+      g.lineTo(...at(piece.to));
+      g.stroke();
+      circle(piece.from, 3, ink, '#fff');
+      circle(piece.to, 3, ink, '#fff');
+    }
+  }
+  circle([0, 10], 4, '#3a2a12');
+}
+
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] => {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
@@ -207,7 +323,8 @@ const next = (): void => {
   const job = sketches.shift();
   if (!job) return;
   try {
-    sketch(job[0], job[1].track());
+    if (job[1].sea) chart(job[0], job[1].sea);
+    else sketch(job[0], job[1].track());
   } catch (error) {
     // A card without its picture still races.
     console.warn(`No sketch of ${job[1].id}:`, error);

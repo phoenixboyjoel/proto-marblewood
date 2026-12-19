@@ -73,6 +73,55 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 13. **Anything that sails itself needs a way out of a dead stop** (`src/core/regatta.ts`). A boat
     cannot drive into the wind, so one pressed against a buoy or a wall with the wind ahead stays
     there for good. Boats steer round a buoy close ahead and bear away when they have stopped.
+    They bear away to the side with open water: away from the buoy alone, one boat bore into a
+    wall every two and a half seconds for a whole race.
+    **A sea course is data** (`src/core/sea.ts`, `src/core/sea-courses.ts`), checked by `buildSea`
+    for rule 12 and for every whirlpool letting go, and raced with `npm run regatta -- --sea NAME`.
+    **What mixes a regatta is a hold, as on a marble course**: gusts, wind shadow and a boat's
+    own character left the order settled. A whirlpool that forms after the leaders are by,
+    holds those that reach it and lets them all go on a share of the fleet did it (order at
+    halfway 0.59 on the lake, 0.23 on `bay`). **A boat is not carried out of a queue**: at 300
+    the queues at the marks clear by themselves, and a carry is a boat seen to jump. **A crowded buoy
+    is rounded wider** (`reach` in `regatta.ts`, `boatReachCrowd`): the pack round it is rounding it,
+    and aimed at the buoy alone, 300 boxed in those that had already rounded it. A dozen never
+    crowd one enough to change anything.
+    **The crowd's weather at sea is `src/core/weather.ts`**: storm, fog, calm, cannons, the
+    wave and the squall, events like a marble race's (rule 11), drawn by `src/render/weather.ts` from
+    `Weather.sky` and simulating nothing there. Each acts where the leaders will be and goes with
+    them: left lying on the course, the back sailed through it as much as the front. **None mixes
+    the fleet by itself**, at 12 or 300; what each does is fill the race (the lake's longest
+    silence 27 s to 17 s with a crowd calling them). **The squall is the capsize**: a line run
+    back from the leader to the middle of the fleet puts boats over at random (`over`), no sail
+    and drifting until they are righted. It costs the front and spares the back, and is still
+    not a hold. Raced with `npm run regatta -- --event NAME`
+    beside the same seed without it, or `--events` for a stand-in crowd.
+    **The rare set pieces are `src/core/creatures.ts`**: kraken, whale, serpent, sirens,
+    hurricane. One a race, only in the stretch each is for, never offered by a vote: a full meter
+    calls one (`RARE` in `events.ts`). Each acts on the leaders by where they are predicted to be
+    (`ahead`), not by the straight lines between the marks, which a boat rounding a mark wide is
+    units from. The kraken is a hold and mixes; the rest do not. Each has its own shot while it
+    acts (`?pieces=0` keeps the race camera). The toys are made by `tools/make-creatures.py`.
+    **A boat steers by the chart round rocks only while a rock is in its way** (`rockBetween`):
+    steered by it all the way, a beat went about 400 to 700 times a race. A rock of radius
+    `islandFrom` or more is drawn as an island.
+    **A regatta's lobby is a dock** (`src/render/dock.ts`): each viewer in the lobby has a berth,
+    and a newcomer's boat sails in to it; the camera follows the newest, else sweeps the taken
+    berths. It is drawn from the lobby the Session holds and decides nothing about it (rule 19).
+    **Boats collide, and a hit turns a boat** (`spin` in `regatta.ts`, `boatKnock*` in
+    `tuning.ts`). The helm sets each boat's spin every step, so a share of what a hit gave it is
+    carried on and dies away. Only a hit counts: in a pack every boat leans on its neighbours,
+    and that spin turned boats into the wind. **A boat is stopped when it makes no way forward
+    through the water**, not when it is still: one pushed backwards bow to bow by another was
+    never stopped by its speed. It rounds a buoy on the side it can sail, and goes about before
+    a rock, never onto a side a rock blocks. How the boats feel as bodies is measured by
+    `npm run regatta -- --feel`: every result recorded before these changes (2026-12-18) was
+    raced without them.
+    **A leg that ends at a line ends anywhere on it** (`made`): measured to the line's middle, a
+    boat crossing near an end read seven units short. The tower says how far behind in seconds at
+    the leader's pace. **A boat home glides on to a berth** in rows across the lake past the
+    finish, the first in the middle of the front row; left on the line, the boats home were a heap
+    the rest sailed through. Once all are home the camera looks at the first three there. **Fog is
+    laid low and thin, and called once a race**: drawn high and thick, it hid the race.
 14. **A format is a class in `src/core/formats.ts` that owns its races.** It says which entrant
     each marble on the track is, and the page and the report ask it and nothing else. A race is
     over by `Race.over()`, not when the last straggler is home; a raft race and a regatta end
@@ -458,6 +507,17 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     and a Stage is as its own address has it; once asked, the host's word is over the address.
     `stats().view` says which view is on.
 
+45. **What the Stage sounds like is made, not recorded** (`src/sound.ts`, levels in `sound` in
+    `tuning.ts`): noise and oscillators in Web Audio, so there is no file to license and nothing
+    for Twitch to match in a VOD. Beds follow the race; a moment has a one-shot; the stingers
+    are music, and are on a bus of their own that a streamer can turn off (`?music=0`). A
+    recording goes in only CC0, with its source and licence written down, as for a model.
+    **A race's moments are the caller's** (`src/caller.ts`): it reads the ticks for a new leader
+    that has held the lead, the final leg, a hazard acting, the first three home, and the sound
+    and the line under the signboard both act on what it calls. It decides nothing about the
+    race, and `npm run regatta` runs the same caller to measure dead air. Its words are working
+    labels, `TODO(joel)`. Nothing here has been heard on the build machine: a change to the
+    sound is listened to on Joel's PC and in OBS before it is called done.
 ## Commands
 
 - `npm run dev` serves the front page on http://localhost:5192: a list of courses, and a click
@@ -467,13 +527,13 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   with nothing to click
   (`?scenario=wide|machines|water|climb|river|stunt|rush|regatta|funnel|sprint|bowl|pileup|jam|loop-tube|loop-open|skip`,
   `?n=300`, `?seed=TEXT`, `?engine=compat|simd|deterministic`, `?hud=0`, `?cards=1` for bots
-  playing cards, `?events=1` for a stand-in crowd calling events, `?photo=1` to show the photo of the finish
+  playing cards, `?events=1` for a stand-in crowd calling events, `?finish=1` to show a close finish's photo, its slowed replay and the nearer final-leg camera, which are off by default (Joel, 2026-12-18) and which a host turns on from the Deck (`finish` in `room.ts`, kept by the channel as the view is), `?photo=1` to show the photo of the finish (and its slowed replay, `replay` in `tuning.ts`; at sea a still taken over the line, `snapSea`)
   however wide the win, `?format=heats|endurance|relay` for a format
   on its own course, `?catchup=2` to try the steady push for the back of the field, `?wood=0.5` for that share of
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
   `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have,
   `?chat=fake` for a lobby filled from a stand-in chat, race after race, whose viewers also vote, cheer and play their cards (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?ui=1.2` to draw what the Stage puts over the race that much bigger, `?tower=left|off` for the list of the first ten down the left or not at all, `?look=kit` for
-  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?shots=fixed` for shots that go up without looking (rule 36), `?sides=0` to keep the race camera on the one side it used to stand, `?near=0` to have it stand as far from a small field as from a full one (rule 38), `?cutaway=0` to have it draw whatever stands close in front of it (rule 39), `?steep=0` to let it stand low beside a small field (rule 38), `?helix=0` to keep it out of the middle of a helix (rule 43), `?camera=auto|follow|high|free` for the view (rule 44; the keys 1 to 4 choose it too), `?through=0` for no discs where a small field's marbles are hidden (rule 41), `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?gravity=1` for the pace the simulation was made at, before the Stage played it as twice the gravity (rule 32), `?drawtime=1` to
+  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?shots=fixed` for shots that go up without looking (rule 36), `?sides=0` to keep the race camera on the one side it used to stand, `?near=0` to have it stand as far from a small field as from a full one (rule 38), `?cutaway=0` to have it draw whatever stands close in front of it (rule 39), `?steep=0` to let it stand low beside a small field (rule 38), `?helix=0` to keep it out of the middle of a helix (rule 43), `?camera=auto|follow|high|free` for the view (rule 44; the keys 1 to 4 choose it too), `?through=0` for no discs where a small field's marbles are hidden (rule 41), `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?gravity=1` for the pace the simulation was made at, before the Stage played it as twice the gravity (rule 32), `?sound=0` for silence, `?volume=0.5` for half as loud and `?music=0` for no stingers (rule 45), `?pieces=0` for no shot of a sea set piece, `?flyover=0` for no flyover of a sea course while its start is held, `?sea=NAME` for a regatta on a sea course from `src/core/sea-courses.ts` (lake, bay, shoals, isles, ocean) and `?waves=0` for the flat lake, `?swell=2` for waves twice the course's own height, `?float=1` for a regatta's boats afloat, free bodies on the waves it draws (`docs/plan-physics-boats.md`; off by default and tacking kept, Joel's choice 2026-12-19), `?sailing=push` for toys pushed by the wind that never tack, `?drawtime=1` to
   time each frame's drawing and `?size=1920x1080` to draw at that many pixels whatever the
   window's size: see Debugging)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`
@@ -515,7 +575,12 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   catch-up current (`--catchup 0` turns it off). Writes `docs/spikes/rafts-latest-HOW.json`
 - `npm run regatta -- --boats 200` the Regatta: boats sail themselves round buoys in a wind that
   swings. Step time, when boats get home, lead changes. `--calm` holds the wind steady,
-  `--hull pointed` gives the boats bows. Writes `docs/spikes/regatta-latest.json`
+  `--hull pointed` gives the boats bows. `--float` floats them: free bodies held up by the water and pushed by forces (`docs/plan-physics-boats.md`), with `--flat` for no waves and `--swell 2` for waves twice the course's own height. `--push` has toys pushed by the wind, slowest into it and never stopped by it, in place of the polar's tacking. `--sea NAME` races a sea course; `--event NAME` calls one
+  sea event a third of the way round and sets each race beside the same seed without it (what it
+  cost the front and the back, how much of the order it kept); `--events` has a stand-in crowd
+  call them. `--feel` measures the boats as bodies: bumps, what a bump does to a boat, piles,
+  jams, how fast a boat gathers way and how tightly it turns (`Feel` in `src/core/regatta.ts`).
+  `window.game.call(NAME)` calls one on the Stage. Writes `docs/spikes/regatta-latest.json`
 - `npm run formats -- heats|endurance|relay` runs a format as a session: heats into a final on
   the wide course, the last marble circling a funnel, teams of four on the sprint course. Writes
   `docs/spikes/format-NAME.json`
@@ -525,8 +590,8 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 - `npm run story -- --scenario NAME --races 5` (or `--course NAME`) what one marble's race is like:
   at the moments the leader is a quarter, half, three quarters and nine tenths of the way round,
   how close the field's order is to the finish, how many places a marble still moves, the share
-  of the back half that reach the front quarter, and where the winner was; and how close the
-  finish is. `--events tailwind` has a stand-in crowd call that event; `--catchup N` tries the
+  of the back half that reach the front quarter, and where the winner was; how close the
+  finish is; and suspense, dead air and calls a minute, as `npm run regatta` has them. `--events tailwind` has a stand-in crowd call that event; `--catchup N` tries the
   steady push for the back (and on `npm run race` too). `npm run race -- --shake all` races with
   the shake as it was before rule 31; the report's `nudges` are the shakes that sent a marble up
   and `shoves` the ones that did not. Writes

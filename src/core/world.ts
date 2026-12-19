@@ -6,6 +6,7 @@ import { PRNG } from './rng.ts';
 import { seatAt, seatPlace } from './stands.ts';
 import { pastLine, type Mover, type MoverKind, type PadKind, type Sample, type Track } from './track.ts';
 import { TUNING } from './tuning.ts';
+import { isSeaEvent } from './weather.ts';
 import { add, dist, scale, type V3 } from './vec.ts';
 import { submerged, waterPush, type Material } from './water.ts';
 
@@ -790,6 +791,8 @@ export class Race {
    */
   canCall(name: EventName): boolean {
     if (this.event || this.tick < this.eventsAllowedFrom) return false;
+    // The weather is a regatta's (`weather.ts`).
+    if (isSeaEvent(name)) return false;
     if (name === 'openGate' && this.gateToOpen() < 0) return false;
     if (name === 'flood' && this.track.water.length === 0) return false;
     if (name === 'fans' && this.track.fans.length === 0) return false;
