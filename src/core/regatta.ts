@@ -93,7 +93,8 @@ function turn(q: { x: number; y: number; z: number; w: number }, x: number, y: n
  * - for a sample of bumps, each boat in it: `shove`, how much its velocity changed in the step
  *   it was hit (units a second); `slowed`, its speed half a second later over its speed before;
  *   `turned`, how far the bump turned it in that half second beyond where its helm turned it
- *   (degrees);
+ *   (degrees); `slid`, how far it went sideways of the way it was heading when hit, in that
+ *   half second (units);
  * - `pile`: the most boats touching one another in one group at once;
  * - `jammed`: boat-seconds spent touching another boat while stalled; `jamLongest`, the longest
  *   one boat was so, in seconds;
@@ -106,6 +107,7 @@ export interface Feel {
   shove: number[];
   slowed: number[];
   turned: number[];
+  slid: number[];
   pile: number;
   jammed: number;
   jamLongest: number;
@@ -363,7 +365,7 @@ export class Regatta {
   private readonly vxWas: Float64Array;
   private readonly vzWas: Float64Array;
   private readonly jamFor: Int32Array;
-  private readonly after: { i: number; tick: number; knocked: number; speed: number }[] = [];
+  private readonly after: { i: number; tick: number; knocked: number; speed: number; x: number; z: number; heading: number }[] = [];
 
   constructor(R: Rapier, track: Track, options: RegattaOptions) {
     this.track = track;
@@ -411,7 +413,7 @@ export class Regatta {
 
     this.poses = new Float32Array(this.count * 7);
     this.breeze = new Float64Array(this.count).fill(1);
-    this.feel = options.feel ? { bumps: 0, shove: [], slowed: [], turned: [], pile: 0, jammed: 0, jamLongest: 0, gain: [], radius: [] } : null;
+    this.feel = options.feel ? { bumps: 0, shove: [], slowed: [], turned: [], slid: [], pile: 0, jammed: 0, jamLongest: 0, gain: [], radius: [] } : null;
     this.events = options.feel ? new R.EventQueue(true) : null;
     this.helm = new Float64Array(this.count);
     this.knocked = new Float64Array(this.count);
@@ -859,7 +861,9 @@ export class Regatta {
       for (const i of [a, b]) {
         const v = this.bodies[i].linvel();
         feel.shove.push(Math.hypot(v.x - this.vxWas[i], v.z - this.vzWas[i]));
-        this.after.push({ i, tick: this.tick, knocked: this.knocked[i], speed: this.speedWas[i] });
+        const t = this.bodies[i].translation();
+        const r = this.bodies[i].rotation();
+        this.after.push({ i, tick: this.tick, knocked: this.knocked[i], speed: this.speedWas[i], x: t.x, z: t.z, heading: this.floating ? headingOf(r) : 2 * Math.atan2(r.y, r.w) });
       }
     });
   }
@@ -903,6 +907,8 @@ export class Regatta {
       const v = this.bodies[bump.i].linvel();
       if (bump.speed > 0.5) feel.slowed.push(Math.hypot(v.x, v.z) / bump.speed);
       feel.turned.push((Math.abs(this.knocked[bump.i] - bump.knocked) * 180) / Math.PI);
+      const t = this.bodies[bump.i].translation();
+      feel.slid.push(Math.abs((t.x - bump.x) * Math.cos(bump.heading) - (t.z - bump.z) * Math.sin(bump.heading)));
     }
     if (this.tick % TUNING.feelEvery === 0 && this.touching.size > 0) {
       // The touching boats in groups, by joining each pair: the biggest group is the pile.

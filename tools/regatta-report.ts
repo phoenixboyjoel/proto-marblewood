@@ -330,6 +330,8 @@ for (let run = 0; run < seeds; run++) {
       slowed: or(at(feel.slowed, 0.5), r2),
       turned: or(at(feel.turned, 0.5), r1),
       turned90: or(at(feel.turned, 0.9), r1),
+      slid: or(at(feel.slid, 0.5), r2),
+      slid90: or(at(feel.slid, 0.9), r2),
       pile: feel.pile,
       jammed: r1(feel.jammed),
       jamLongest: r1(feel.jamLongest),
