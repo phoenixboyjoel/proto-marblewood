@@ -146,7 +146,7 @@ export class SeaWeather {
     this.calm = flat(1, softDisc(new THREE.Color(0xe8f4f6), 0.3, 0.25), 0.1);
     this.squall = flat(1, softDisc(new THREE.Color(0x1a2230), 0.4, 1), 0.13);
     for (let k = 0; k < FOG_LAYERS; k++) {
-      const layer = flat(1, softDisc(new THREE.Color(0xf2f2ee), 0.55, 1), 0.3 + k * 0.45);
+      const layer = flat(1, softDisc(new THREE.Color(0xf2f2ee), 0.55, 1), TUNING.weather.fogLook.lift + k * TUNING.weather.fogLook.step);
       layer.rotation.z = k * 1.7;
       this.fog.push(layer);
     }
@@ -288,7 +288,8 @@ export class SeaWeather {
     set(this.calm, sky?.calm ?? null, 0.55, 0.25);
     this.fog.forEach((layer, k) => {
       const f = sky?.fog ?? null;
-      set(layer, f ? [f[0] + Math.sin(this.time * 0.2 + k) * 1.5, f[1] + Math.cos(this.time * 0.17 + k * 2) * 1.5, f[2] * (1 - k * 0.08), 1] : null, f ? f[3] * (0.62 - k * 0.07) : 0, 0);
+      const look = TUNING.weather.fogLook;
+      set(layer, f ? [f[0] + Math.sin(this.time * 0.2 + k) * 1.5, f[1] + Math.cos(this.time * 0.17 + k * 2) * 1.5, f[2] * (1 - k * 0.08), 1] : null, f ? f[3] * look.opacity * (1 - k * look.thin) : 0, 0);
     });
     // The squall: an ellipse of dark water lying across the course, darker once it acts.
     const squall = sky?.squall ?? null;

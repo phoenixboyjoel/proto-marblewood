@@ -499,6 +499,15 @@ export const TUNING = {
     fogLead: 2,
     fogDrift: 45,
     fogWanderRate: 0.8,
+    /**
+     * How the fog is drawn: layers of mist from `lift` over the water, `step` apart, each `opacity`
+     * thick and the higher ones thinner by `thin` a layer. Drawn up to twice a boat's height, at 0.62
+     * a layer, it was a white-out the race was lost in; laid low and thin, the water is fogged, the
+     * hulls sit in it and the marbles and sails stand clear.
+     */
+    fogLook: { lift: 0.04, step: 0.07, opacity: 0.3, thin: 0.12 },
+    /** Fog is called once a race at most: twice, it hid the boats for most of a short race. */
+    fogOnce: true,
     calmSeconds: 12,
     calmRadius: 11,
     calmLead: 2,

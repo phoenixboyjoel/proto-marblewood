@@ -192,6 +192,7 @@ export class Weather {
 
   /** Whether a sea event could be called now: none is up or cooling down, and the race is on. */
   canCall(name: EventName, tick: number, racing: boolean, share = 0.5): boolean {
+    if (name === 'fog' && W.fogOnce && this.eventLog.some((e) => e.name === 'fog')) return false;
     return isSeaEvent(name) && racing && this.event === null && tick >= this.allowedFrom && (!isRare(name) || this.creatures.canCall(name, share));
   }
 
