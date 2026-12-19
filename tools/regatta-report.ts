@@ -55,7 +55,7 @@ import { beliefMoves } from './suspense.ts';
 import { EventBots } from '../src/core/bots.ts';
 import { SEA_EVENTS, WEATHER_EVENTS, isSeaEvent } from '../src/core/weather.ts';
 import { Regatta, regattaLake } from '../src/core/regatta.ts';
-import { buildSea } from '../src/core/sea.ts';
+import { buildSea, type SeaCourseData } from '../src/core/sea.ts';
 import { SEA_COURSES, SEA_NAMES, type SeaCourseName } from '../src/core/sea-courses.ts';
 import { TUNING } from '../src/core/tuning.ts';
 import { loadRapier } from '../src/core/world.ts';
@@ -80,6 +80,9 @@ const floating = process.argv.includes('--float');
 const flatWater = process.argv.includes('--flat');
 // Toys pushed by the wind, not sailing by the polar (docs/plan-physics-boats.md, step 4).
 const pushed = process.argv.includes('--push');
+// --swell N: the waves N times as high as the course's own.
+const swellAt = process.argv.indexOf('--swell');
+const swellBy = swellAt > 0 ? Number(process.argv[swellAt + 1]) : 1;
 if (!SEA_NAMES.includes(seaName as SeaCourseName)) throw new Error(`no sea course ${seaName}: ${SEA_NAMES.join(', ')}`);
 const sea = SEA_COURSES[seaName as SeaCourseName];
 const HZ = TUNING.simHz;
@@ -141,7 +144,7 @@ console.log(`regatta on ${seaName}: ${boats} boats, ${hull} hulls, lake ${2 * se
  * along the course each boat was each second.
  */
 function without(run: number): { order: number[]; made: Float64Array[]; at: number[] } {
-  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea, float: floating, waves: !flatWater, sailing: pushed ? 'push' : 'tack' });
+  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea, float: floating, waves: !flatWater, swell: swellBy * ((sea as SeaCourseData).swell ?? 1), sailing: pushed ? 'push' : 'tack' });
   const made: Float64Array[] = [];
   let at: number[] = [];
   for (let t = 0; t < cap * HZ && race.finishOrder.length < boats; t++) {
@@ -165,7 +168,7 @@ const at = (xs: number[], p: number): number | null => {
 const or = (n: number | null, f: (n: number) => number): number | null => (n === null ? null : f(n));
 for (let run = 0; run < seeds; run++) {
   const plain = eventName ? without(run) : null;
-  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea, feel: measureFeel, float: floating, waves: !flatWater, sailing: pushed ? 'push' : 'tack' });
+  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea, feel: measureFeel, float: floating, waves: !flatWater, swell: swellBy * ((sea as SeaCourseData).swell ?? 1), sailing: pushed ? 'push' : 'tack' });
   const bots = crowd ? new EventBots(race, `regatta-${run}`, WEATHER_EVENTS) : null;
   /** The order when the event was called, or null until it is, and how far behind it each boat is after it. */
   let calledOrder: number[] | null = null;

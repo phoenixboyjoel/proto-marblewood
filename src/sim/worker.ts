@@ -59,6 +59,8 @@ export interface StartMessage {
   push?: boolean;
   /** Afloat, whether the waves lift and push the boats: off where the Stage draws flat water (`?waves=0`). */
   waves?: boolean;
+  /** The waves this many times as high as the course's own: `?swell=`. */
+  swell?: number;
   /** A marble to report the place of in every tick: the viewer's own. -1 for none. A race only, not a format. */
   watch: number;
 }
@@ -313,7 +315,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
     // The ticks the race waits at its start: each is sent as the race stands, and none is stepped.
     const hold = Math.round(((msg.hold ?? 0) * 1000) / tickMs);
     // Afloat, the waves run through the hold, and the boats start on them where the hold left them.
-    const sim = new Regatta(R, regattaLake(sea), { count: msg.count, seed: msg.seed, sea, float: msg.float ?? false, waves: msg.waves !== false, sailing: msg.push ? 'push' : 'tack', waveFrom: hold / TUNING.simHz });
+    const sim = new Regatta(R, regattaLake(sea), { count: msg.count, seed: msg.seed, sea, float: msg.float ?? false, waves: msg.waves !== false, swell: msg.swell, sailing: msg.push ? 'push' : 'tack', waveFrom: hold / TUNING.simHz });
     // The crowd's weather: called from outside (a vote, the meter, a host), or by a stand-in crowd.
     call = (name) => void sim.callEvent(name);
     const crowd = msg.events ? new EventBots(sim, msg.seed, WEATHER_EVENTS) : null;

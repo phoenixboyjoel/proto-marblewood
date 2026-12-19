@@ -1007,7 +1007,7 @@ export class Stage {
    * Draw the track's water as open sea with waves (`sea.ts`), for a regatta. Its bounds are the
    * water's own; the boats bob on it, and each marble with its boat.
    */
-  openSea(data: SeaCourseData): void {
+  openSea(data: SeaCourseData, swell = data.swell ?? 1): void {
     if (this.sea || this.pools.length === 0) return;
     const box = new THREE.Box3();
     for (const pool of this.pools) {
@@ -1015,7 +1015,7 @@ export class Stage {
       box.union(pool.geometry.boundingBox!);
       pool.visible = false;
     }
-    this.sea = new SeaSurface(box.min.x, box.max.x, box.min.z, box.max.z, box.max.y, this.sunFrom.lengthSq() > 0 ? this.sunFrom : new THREE.Vector3(6, 14, -4));
+    this.sea = new SeaSurface(box.min.x, box.max.x, box.min.z, box.max.z, box.max.y, this.sunFrom.lengthSq() > 0 ? this.sunFrom : new THREE.Vector3(6, 14, -4), swell);
     this.scene.add(this.sea.mesh);
     this.marks = new SeaMarks(this.scene, data, this.track.samples[0].pos, this.track.samples[0].pos[1] + TUNING.lakeDepth);
     const finish = data.pieces.find((p) => p.kind === 'finish');

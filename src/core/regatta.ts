@@ -63,6 +63,8 @@ export interface RegattaOptions {
   float?: boolean;
   /** With floating boats, whether the sea's waves (`waves.ts`) lift and push them. On unless said. */
   waves?: boolean;
+  /** The waves this many times as high as `seaWaves`, in place of the course's own `swell`. */
+  swell?: number;
   /** Afloat, the waves' clock at the first step, in seconds: the Stage's sea has been running through the hold. */
   waveFrom?: number;
   /**
@@ -375,7 +377,7 @@ export class Regatta {
     this.swinging = options.swings ?? true;
     this.floating = options.float ?? false;
     this.push = options.sailing === 'push';
-    this.waves = this.floating && options.waves !== false ? seaWaves() : [];
+    this.waves = this.floating && options.waves !== false ? seaWaves(options.swell ?? data.swell ?? 1) : [];
     this.waveFrom = options.waveFrom ?? 0;
     this.goal = new Float64Array(this.count);
     this.spinTo = new Float64Array(this.count);

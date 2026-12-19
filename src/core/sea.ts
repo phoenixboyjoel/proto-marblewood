@@ -78,6 +78,8 @@ export interface SeaCourseData {
   character?: boolean;
   /** A boat that has gained nothing for `boatCarrySeconds` is carried on a little; each is a course bug. */
   carry?: boolean;
+  /** How high its waves are, times `seaWaves`: 1 unless said. Afloat, the boats ride them. */
+  swell?: number;
   pieces: SeaPiece[];
 }
 

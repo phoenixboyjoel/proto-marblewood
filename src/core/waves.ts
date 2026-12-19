@@ -19,10 +19,11 @@ export interface Wave {
   q: number;
 }
 
-/** The waves, from `seaWaves` in tuning.ts. Deep water: a wave of length L goes at √(gL/2π). */
-export function seaWaves(): Wave[] {
+/** The waves, from `seaWaves` in tuning.ts, each `swell` times as high. Deep water: a wave of length L goes at √(gL/2π). */
+export function seaWaves(swell = 1): Wave[] {
   const list = TUNING.seaWaves;
-  return list.map(([deg, length, height]) => {
+  return list.map(([deg, length, tall]) => {
+    const height = tall * swell;
     const rad = (deg * Math.PI) / 180;
     const k = (2 * Math.PI) / length;
     const a = height / 2;

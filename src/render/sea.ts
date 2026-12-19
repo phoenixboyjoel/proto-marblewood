@@ -21,8 +21,8 @@ export class SeaSurface {
   private readonly waves: Wave[];
   private readonly time = { value: 0 };
 
-  constructor(minX: number, maxX: number, minZ: number, maxZ: number, level: number, sunFrom: THREE.Vector3) {
-    this.waves = seaWaves();
+  constructor(minX: number, maxX: number, minZ: number, maxZ: number, level: number, sunFrom: THREE.Vector3, swell = 1) {
+    this.waves = seaWaves(swell);
     const w = maxX - minX;
     const l = maxZ - minZ;
     const geometry = new THREE.PlaneGeometry(w, l, Math.ceil(w * PER_UNIT), Math.ceil(l * PER_UNIT));

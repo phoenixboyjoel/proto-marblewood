@@ -3,6 +3,7 @@ import { buildCourseData, courseProblems, type CourseData } from './core/course-
 import { SCENARIOS, buildScenario, type ScenarioName } from './core/scenarios.ts';
 import { regattaLake } from './core/regatta.ts';
 import { SEA_COURSES, SEA_NAMES, type SeaCourseName } from './core/sea-courses.ts';
+import type { SeaCourseData } from './core/sea.ts';
 import { hashStringToSeed, makeRandomSeedString } from './core/rng.ts';
 import { TUNING } from './core/tuning.ts';
 import { ENGINES, type EngineName } from './core/world.ts';
@@ -160,7 +161,9 @@ stage.timed = params.get('drawtime') === '1';
 // ?float=1 floats a regatta's boats: free bodies on the waves the Stage draws (docs/plan-physics-boats.md).
 const afloat = scenario === 'regatta' && params.get('float') === '1';
 // A regatta is sailed on open water with waves. ?waves=0 is the flat water there was before.
-if (scenario === 'regatta' && params.get('waves') !== '0') stage.openSea(SEA_COURSES[sea]);
+// ?swell=N: the waves N times as high as the course's own, in the simulation and as drawn.
+const swell = params.get('swell') !== null ? Math.max(0, Number(params.get('swell')) || 0) * ((SEA_COURSES[sea] as SeaCourseData).swell ?? 1) : undefined;
+if (scenario === 'regatta' && params.get('waves') !== '0') stage.openSea(SEA_COURSES[sea], swell);
 // The flyover is flown over the sea alone, while the start is held for it.
 const flyover = scenario === 'regatta' && params.get('waves') !== '0' && params.get('flyover') !== '0';
 stage.flyover = flyover;
@@ -484,7 +487,7 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   title.show(course ? course.name : scenario, chat ? `${fieldOf(n)}   ${DEALT.map((card) => `!${card}`).join('   ')}` : fieldOf(n));
   worker = new Worker(new URL('./sim/worker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = onMessage;
-  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, shakeAll, pace, events, format, photo: alwaysPhoto, watch, sea, float: afloat, waves: params.get('waves') !== '0', push: params.get('sailing') === 'push', hold: scenario === 'regatta' ? TUNING.startHoldSeconds + (flyover ? TUNING.flyover.seconds : 0) : 0 };
+  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, shakeAll, pace, events, format, photo: alwaysPhoto, watch, sea, float: afloat, waves: params.get('waves') !== '0', swell, push: params.get('sailing') === 'push', hold: scenario === 'regatta' ? TUNING.startHoldSeconds + (flyover ? TUNING.flyover.seconds : 0) : 0 };
   worker.postMessage(start);
 };
 /** Drop the race that was run, and everything on the page that was about it. */
