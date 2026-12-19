@@ -6777,6 +6777,34 @@ A video of one regatta (bay, 12 boats afloat) showed four faults.
    72% of the worst race to the first boat home. Now none has two; it is up 14% of a race on
    average and 40% at most.
 
+## Afloat: the swell, and the tower held (2026-12-19)
+
+**Swell.** Afloat, every sea course had the same waves. A course now says how high its own are
+(`swell` in `sea-courses.ts`, times the waves in `tuning.ts`), and `?swell=N` / `--swell N`
+multiply that to try. Twelve boats, 20 races each, `--float`; 300, three races each:
+
+| course, swell | lean, 99th % | first | last | 300: last | 300: stuck a race | 300: boats over a race (righted by the rule) |
+|---|---|---|---|---|---|---|
+| lake ×1 | 12.4° | 59.3 | 64.4 | 118.2 | 173 | 0 |
+| lake ×0.6 | 10.4° | 59.2 | 63.3 | 118.3 | 157 | 0 |
+| ocean ×1 | 13.1° | 96.7 | 104.7 | 161.5 | 166 | 22 (8) |
+| ocean ×2 | 23.8° | 98.1 | 106.3 | | | |
+| ocean ×2.5 | 27.7° | 98.9 | 106.9 | 155.8 | 112 | 32 (8) |
+| ocean ×3 | 31.1° | 99.0 | 106.2 | 154.6 | 98 | 44 (11) |
+
+No boat of twelve went over at any height, and every boat came home. Bigger waves break up the
+jams of 300 at the marks (stuck and escapes down by a third at ×2.5) and put more boats over in
+them. The lake is now ×0.6 and the ocean ×2.5; bay, shoals and isles stay ×1. On video the ocean at
+×3 reads as rough water, with boats pitching and every one still easy to pick out. Held flat
+(without `float`) nothing changes: the waves are only a floating boat's.
+
+**The tower held.** Two boats side by side swapped places on every count of the tower. With 12
+on bay, its first ten rows moved 400 times a minute, and 111 of those moves swapped straight back
+within two seconds. Now a boat is shown past another only once it is half a boat's length further round
+(`towerHold`): 186 moves a minute, 15 swapped back, the rows 0.64 places from the true order on
+average, and never a boat shown behind one two units ahead of it. The race, the caller and the
+order the Stage follows are as they were.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

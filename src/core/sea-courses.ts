@@ -11,6 +11,8 @@ export const SEA_COURSES = {
    */
   lake: {
     name: 'lake',
+    // Afloat, a sheltered lake's waves are lower than the sea's (`swell`).
+    swell: 0.6,
     half: 30,
     length: 92,
     wind: 180,
@@ -111,6 +113,8 @@ export const SEA_COURSES = {
    */
   ocean: {
     name: 'ocean',
+    // Afloat, the open ocean's waves are two and a half times the bay's (`swell`).
+    swell: 2.5,
     half: 44,
     length: 150,
     wind: 0,
