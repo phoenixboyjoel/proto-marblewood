@@ -249,6 +249,9 @@ export class Regatta {
   readonly mark: number[] = [];
   readonly finishedTick: number[] = [];
   readonly finishOrder: number[] = [];
+  /** A boat home: where it crossed (world x, z, its heading and its height over the water) and its berth (x, z, heading). */
+  private readonly homeFrom: number[][] = [];
+  private readonly homeTo: number[][] = [];
   /** The way the wind is going, as an angle from +Z towards +X, and every time it swung. */
   wind: number;
   readonly swings: { tick: number; to: number }[] = [];
@@ -813,11 +816,15 @@ export class Regatta {
       if (this.mark[i] < this.sea.marks.length) continue;
       this.finishedTick[i] = this.tick;
       this.finishOrder.push(i);
-      // Off the water at the last mark, so the boats behind have room to reach it.
+      // Off the water at the last mark, so the boats behind have room to reach it, and on to a berth.
       this.bodies[i].setEnabled(false);
+      const y = t.y - this.water - (this.floating && this.waves.length > 0 ? waveHeight(this.waves, t.x, t.z, this.seaTime()) : 0);
+      this.homeFrom[i] = [t.x, t.z, headingOf(this.bodies[i].rotation()), y];
+      this.homeTo[i] = this.berth(this.finishOrder.length - 1);
     }
     this.letGo();
     this.read();
+    this.berthed();
     if (this.floating) this.rideNow();
     if (data.carry) this.carry();
   }
@@ -1406,6 +1413,53 @@ export class Regatta {
   /** Afloat, the waves' clock now, in seconds: what the Stage draws its sea at. */
   seaTime(): number {
     return this.waveFrom + this.tick / TUNING.simHz;
+  }
+
+  /** The berth of the k-th boat home, in the world: x, z and the heading it lies at. */
+  private berth(k: number): number[] {
+    const B = TUNING.boatBerth;
+    const last = this.sea.marks.length - 1;
+    const mk = this.sea.marks[last];
+    const mid = this.middle(mk.a, mk.b);
+    const [fx, fz] = this.legFrom[last];
+    // Past the finish, the way the fleet crosses it, in rows straight across the lake: every
+    // course runs up or down the lake, and rows at the last leg's slant ran into the walls.
+    const nz = mid[1] - fz >= 0 ? 1 : -1;
+    const { half, length } = this.sea.data;
+    // A row's berths, nearest the finish's middle first, as many as fit between the walls.
+    const reach = half - B.margin;
+    const xs: number[] = [];
+    for (let j = -Math.ceil((2 * reach) / B.across); j <= Math.ceil((2 * reach) / B.across); j++) {
+      const x = mid[0] + j * B.across;
+      if (Math.abs(x) <= reach) xs.push(x);
+    }
+    xs.sort((p, q) => Math.abs(p - mid[0]) - Math.abs(q - mid[0]) || p - q);
+    const perRow = Math.max(1, xs.length);
+    // The rows close up where the water past the line is short of room for the whole fleet.
+    const room = Math.max(0, nz > 0 ? length - B.margin - mid[1] : mid[1] - B.margin);
+    const rows = Math.ceil(this.count / perRow);
+    const from = Math.min(B.from, room / 2);
+    const back = rows > 1 ? Math.min(B.back, (room - from) / (rows - 1)) : B.back;
+    const x = xs[k % perRow] ?? mid[0];
+    const z = mid[1] + nz * (from + Math.floor(k / perRow) * back);
+    // Turned round in its berth, to face back over the course the race came from.
+    return [x + this.origin[0], z + this.origin[1], nz > 0 ? Math.PI : 0];
+  }
+
+  /** Each boat home where its glide to its berth has brought it, riding the water there. */
+  private berthed(): void {
+    const glide = TUNING.boatBerth.seconds * TUNING.simHz;
+    for (const i of this.finishOrder) {
+      const [x0, z0, h0, y] = this.homeFrom[i];
+      const [x1, z1, h1] = this.homeTo[i];
+      const p = Math.min(1, (this.tick - this.finishedTick[i]) / glide);
+      const e = p * p * (3 - 2 * p);
+      const x = x0 + (x1 - x0) * e;
+      const z = z0 + (z1 - z0) * e;
+      const h = h0 + wrap(h1 - h0) * e;
+      const sea = this.floating && this.waves.length > 0 ? waveHeight(this.waves, x, z, this.seaTime()) : 0;
+      this.poses.set([x, this.water + sea + y, z, 0, Math.sin(h / 2), 0, Math.cos(h / 2)], i * 7);
+    }
   }
 
   private read(): void {

@@ -322,6 +322,8 @@ export class Stage {
   private dockNewest = -1;
   /** The ends of a sea course's finish line, in the world, and where each boat was last drawn. */
   private seaFinish: [THREE.Vector3, THREE.Vector3] | null = null;
+  /** At sea, the first three home, from the race: where the camera goes once nobody is left racing. */
+  home: number[] = [];
   /**
    * The flyover at sea: a path from the start line through each mark in the order it is sailed,
    * flown while the start is held, before the race opens on the whole course. Off with
@@ -1331,6 +1333,23 @@ export class Stage {
         shot = this.direct(n < 0 ? -1 : places[Math.floor(n / 4)], n < 0 ? -1 : places[Math.floor((n * 3) / 4)], seconds, dt, own ? [this.yours] : leaders);
         if (!shot) this.keepInSight(own ? [this.yours] : group, seconds, dt);
       } else this.shot = null;
+    } else if (this.seaFinish && this.home.length > 0 && this.home[0] * 3 + 2 < this.boatAt.length) {
+      // Nobody left racing at sea: go and look at the first home in their berths past the line,
+      // from over the course and low in the picture, under the podium that stands at its top.
+      const at = new THREE.Vector3();
+      for (const b of this.home) at.add(new THREE.Vector3(this.boatAt[b * 3], this.seaFinish[0].y, this.boatAt[b * 3 + 2]));
+      at.divideScalar(this.home.length);
+      const line = this.seaFinish[0].clone().add(this.seaFinish[1]).multiplyScalar(0.5);
+      const past = new THREE.Vector3(at.x - line.x, 0, at.z - line.z);
+      if (past.lengthSq() < 1e-4) past.set(0, 0, 1);
+      past.normalize();
+      const B = TUNING.berthView;
+      const k = 1 - Math.exp(-dt * 1.5);
+      this.look.lerp(at.clone().addScaledVector(past, B.beyond), k);
+      this.clip *= 1 - k;
+      this.lift = 0;
+      this.chase.lerp(at.clone().addScaledVector(past, -B.back).setY(at.y + B.up), k);
+      this.shot = null;
     } else if (this.standView) {
       // Nobody left racing: go and look at the stands.
       const k = 1 - Math.exp(-dt * 1.5);

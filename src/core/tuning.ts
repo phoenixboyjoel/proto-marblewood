@@ -364,6 +364,15 @@ export const TUNING = {
   pushUpwind: 0.45,
   /** A buoy's radius, how near a boat must pass to have rounded it, and the room each boat has on the start line. */
   boatBuoy: 0.5,
+  /**
+   * Where a boat goes once it is home: rows of berths past the finish, across the lake, the first
+   * home in the middle of the front row. Left where it crossed, every boat home stood on the line
+   * and those behind sailed through them in a heap at the buoy. `from` past the line, `across`
+   * between berths, `back` between rows, `margin` from the walls, and the `seconds` the glide takes.
+   */
+  boatBerth: { from: 3, across: 1.3, back: 1.8, margin: 1.5, seconds: 3 },
+  /** Where the Stage's camera stands once every boat is home: `back` from the first three's berths over the course, `up` over them, looking `beyond` them. */
+  berthView: { back: 9, up: 8, beyond: 2.5 },
   boatReach: 3,
   boatSpacing: 1.3,
   /** A boat slower than this for this long has stopped; it bears away for this long to get going. */

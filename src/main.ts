@@ -671,6 +671,7 @@ const frame = (now: number): void => {
     // Afloat, the sea is drawn at the simulation's clock, and the boats as it lies them once it runs.
     stage.seaClock = to.seaTime !== undefined && from.seaTime !== undefined ? from.seaTime + (to.seaTime - from.seaTime) * alpha : null;
     stage.afloat = afloat && to.tick > 0;
+    stage.home = to.podium;
     stage.setRafts(from.rafts, to.rafts, alpha, scenario === 'regatta' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta', last.wind);
     stage.setWhirls(last.whirls);
     stage.setWind(last.wind, last.gusts);
