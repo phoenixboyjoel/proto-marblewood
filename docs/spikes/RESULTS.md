@@ -6829,6 +6829,16 @@ Everyone home on every course. Boats over in the floating jams are about the sam
 18 a race, ocean 32 to 36). Twelve boats never crowd a buoy enough to widen it: 20 races on bay,
 held flat and afloat, are identical to the boat.
 
+**Tried and not kept: bearing away towards the mark.** At 300 on bay, a few boats stopped in the
+pack at the gate as the wind swung, bore away down the lake (to the side away from the nearest
+buoy, there being as much open water either way), were carried by the boats that had rounded to
+buoy 1, and came back for the gate twenty seconds later. With as much water either way, bearing
+away to the side nearer the mark instead brought the last boat home sooner on four courses of
+seven (isles 139.7 to 129.9, shoals 137.4 to 129.9) and later on the ocean (139.2 to 150.8), and
+on nearly every course more boats stopped more often: escapes on bay afloat 674 to 961 a race,
+jammed boat-seconds 1695 to 2534. A boat that bears away towards its mark from a pack sails back
+into the pack. Twelve were all but unchanged.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
