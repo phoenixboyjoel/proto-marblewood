@@ -374,16 +374,18 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           // The tower, as a race's: every boat by how far along the course it has come (rule 13's
           // honest measure), those home first. How far behind is said in seconds, at the pace the
           // leader has kept: in marble widths, a boat a second back read "+27" beside times in seconds.
-          const standing = sim.standings();
+          const standing = sim.shownStandings();
           const first = standing[0];
           const lead = sim.made(first);
           const leaderTicks = sim.finishedTick[first] >= 0 ? sim.finishedTick[first] : sim.tick;
           const pace = leaderTicks > 0 ? lead / (leaderTicks / perSecond) : 0;
           const row = (boat: number, k: number): StandingRow => {
             const home = sim.finishedTick[boat] >= 0;
-            return { marble: boat, entrant: boat, place: k + 1, home, seconds: home ? sim.finishedTick[boat] / perSecond : 0, behind: home || pace <= 0 ? 0 : (lead - sim.made(boat)) / pace };
+            return { marble: boat, entrant: boat, place: k + 1, home, seconds: home ? sim.finishedTick[boat] / perSecond : 0, behind: home || pace <= 0 ? 0 : Math.max(0, (lead - sim.made(boat)) / pace) };
           };
+          // Held, a boat shown behind another can be a little ahead of it: its gap is never shown less than the row above's.
           const rows = standing.slice(0, TUNING.towerRows).map(row);
+          for (let k = 1; k < rows.length; k++) if (!rows[k].home) rows[k].behind = Math.max(rows[k].behind, rows[k - 1].home ? 0 : rows[k - 1].behind);
           const at = standing.indexOf(msg.watch);
           if (at >= TUNING.towerRows) rows.push(row(msg.watch, at));
           const all = Uint16Array.from(standing);

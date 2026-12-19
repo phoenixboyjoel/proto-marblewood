@@ -1190,12 +1190,43 @@ export class Regatta {
     return { x, z };
   }
 
+  /** The order the tower was last shown (`shownStandings`). */
+  private shown: number[] = [];
+
   standings(): number[] {
     const sailing = [];
     for (let i = 0; i < this.count; i++) if (this.finishedTick[i] < 0) sailing.push(i);
     const made = new Map(sailing.map((i) => [i, this.made(i)] as const));
     sailing.sort((a, b) => (made.get(b) ?? 0) - (made.get(a) ?? 0));
     return [...this.finishOrder, ...sailing];
+  }
+
+  /**
+   * The standings as the tower shows them: a boat goes past the one ahead of it only once it has
+   * `towerHold` more of the course, as a sailor calls a boat ahead once it is clear of the other's
+   * bow. Two boats side by side swapped on every count, 400 rows moved a minute in a dozen and a
+   * quarter of them swapped straight back.
+   */
+  shownStandings(): number[] {
+    const sailing = this.shown.filter((b) => this.finishedTick[b] < 0);
+    if (sailing.length === 0) {
+      this.shown = this.standings();
+      return this.shown;
+    }
+    const made = new Map(sailing.map((b) => [b, this.made(b)] as const));
+    const hold = TUNING.towerHold;
+    for (let pass = 0; pass < sailing.length; pass++) {
+      let moved = false;
+      for (let j = sailing.length - 1; j > 0; j--) {
+        if ((made.get(sailing[j]) ?? 0) - (made.get(sailing[j - 1]) ?? 0) > hold) {
+          [sailing[j - 1], sailing[j]] = [sailing[j], sailing[j - 1]];
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    this.shown = [...this.finishOrder, ...sailing];
+    return this.shown;
   }
 
   free(): void {

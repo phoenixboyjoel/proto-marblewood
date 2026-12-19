@@ -894,6 +894,8 @@ export const TUNING = {
    */
   towerRows: 10,
   towerEveryTicks: 15,
+  /** A regatta's tower shows a boat past another once it is this much further round the course: half a boat's length. */
+  towerHold: 0.5,
   titleCardSeconds: 5,
   /**
    * A regatta is held on its start line this long, in real seconds, while the Stage counts down
