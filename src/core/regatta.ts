@@ -535,7 +535,16 @@ export class Regatta {
     const lx = to[0] - fx;
     const lz = to[1] - fz;
     const length = Math.hypot(lx, lz);
-    const along = ((this.poses[i * 7] - this.origin[0] - fx) * lx + (this.poses[i * 7 + 2] - this.origin[1] - fz) * lz) / length;
+    const x = this.poses[i * 7] - this.origin[0];
+    const z = this.poses[i * 7 + 2] - this.origin[1];
+    if (mk.kind !== 'buoy') {
+      // A leg that ends at a line ends anywhere on it: what is left is how far the boat is from the
+      // line, scaled so the leg still runs from 0 at its start to its length. Measured to the line's
+      // middle, a boat crossing near one end of the bay's finish was 7 units short as it crossed.
+      const left = toSegment(x, z, mk.a, mk.b) * (length / Math.max(1e-6, toSegment(fx, fz, mk.a, mk.b)));
+      return this.legAt[m] + Math.max(0, Math.min(length, length - left));
+    }
+    const along = ((x - fx) * lx + (z - fz) * lz) / length;
     return this.legAt[m] + Math.max(0, Math.min(length, along));
   }
 
@@ -1406,4 +1415,13 @@ export class Regatta {
       this.poses.set([t.x, t.y, t.z, r.x, r.y, r.z, r.w], i * 7);
     }
   }
+}
+
+/** How far the point (x, z) is from the segment a to b. */
+function toSegment(x: number, z: number, a: XZ, b: XZ): number {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const l2 = dx * dx + dz * dz;
+  const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)) : 0;
+  return Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz);
 }

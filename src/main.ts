@@ -269,13 +269,14 @@ const showSplit = (msg: SplitMessage): void => {
 };
 
 // The tower: the first ten, and the visitor's own marble under them when it is not one of them.
-// What a gap is counted in, marble widths, is not said on it: that word is TODO(joel).
+// What a race's gap is counted in, marble widths, is not said on it: that word is TODO(joel). A
+// regatta's is in seconds, and says so.
 const towerBox = tower(TUNING.towerRows);
 const showStandings = (msg: StandingsMessage): void => {
   standing = msg;
   const row = (r: StandingRow): TowerRow => {
     const worn = stage.lookOf(r.marble);
-    const gap = r.home ? `${r.seconds.toFixed(1)} s` : r.place === 1 ? '' : `+${r.behind.toFixed(r.behind < 10 ? 1 : 0)}`;
+    const gap = r.home ? `${r.seconds.toFixed(1)} s` : r.place === 1 ? '' : msg.inSeconds ? `+${r.behind.toFixed(1)} s` : `+${r.behind.toFixed(r.behind < 10 ? 1 : 0)}`;
     return { place: r.place, swatch: worn ? swatch(worn) : stage.colourOf(r.marble), name: called(r.entrant), gap, home: r.home, you: r.marble === yours };
   };
   const rows = msg.rows.map(row);

@@ -121,7 +121,7 @@ export interface StandingRow {
   home: boolean;
   /** When it came home, in seconds from the start. 0 until it has. */
   seconds: number;
-  /** How far it has still to go beyond what the leader has, in marble widths: behind the leader, and once the leader is home, from the line. */
+  /** How far it has still to go beyond what the leader has, in marble widths (in a regatta, in seconds at the leader's pace): behind the leader, and once the leader is home, from the line. */
   behind: number;
 }
 
@@ -135,6 +135,8 @@ export interface StandingsMessage {
   order: Uint16Array;
   /** The first towerRows, and after them the watched marble where it is not among them. */
   rows: StandingRow[];
+  /** A regatta's rows say how far behind in seconds; a race's, in marble widths. */
+  inSeconds?: boolean;
 }
 
 export interface ReadyMessage {
@@ -368,18 +370,22 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           const done = sim.made(sim.standings()[0]);
           ahead = sim.finishOrder.length > 0 ? 0 : done > 1 ? Math.min(999, ((sim.courseLength - done) / done) * (sim.tick / perSecond)) : 999;
           // The tower, as a race's: every boat by how far along the course it has come (rule 13's
-          // honest measure), those home first. How far behind is said in marble widths, as a race's is.
+          // honest measure), those home first. How far behind is said in seconds, at the pace the
+          // leader has kept: in marble widths, a boat a second back read "+27" beside times in seconds.
           const standing = sim.standings();
-          const lead = sim.made(standing[0]);
+          const first = standing[0];
+          const lead = sim.made(first);
+          const leaderTicks = sim.finishedTick[first] >= 0 ? sim.finishedTick[first] : sim.tick;
+          const pace = leaderTicks > 0 ? lead / (leaderTicks / perSecond) : 0;
           const row = (boat: number, k: number): StandingRow => {
             const home = sim.finishedTick[boat] >= 0;
-            return { marble: boat, entrant: boat, place: k + 1, home, seconds: home ? sim.finishedTick[boat] / perSecond : 0, behind: home ? 0 : (lead - sim.made(boat)) / (TUNING.marbleRadius * 2) };
+            return { marble: boat, entrant: boat, place: k + 1, home, seconds: home ? sim.finishedTick[boat] / perSecond : 0, behind: home || pace <= 0 ? 0 : (lead - sim.made(boat)) / pace };
           };
           const rows = standing.slice(0, TUNING.towerRows).map(row);
           const at = standing.indexOf(msg.watch);
           if (at >= TUNING.towerRows) rows.push(row(msg.watch, at));
           const all = Uint16Array.from(standing);
-          const stands: StandingsMessage = { type: 'standings', order: all, rows };
+          const stands: StandingsMessage = { type: 'standings', order: all, rows, inSeconds: true };
           ctx.postMessage(stands, [all.buffer]);
         }
         const rafts = sim.poses.slice();
