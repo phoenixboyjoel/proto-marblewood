@@ -6805,6 +6805,30 @@ within two seconds. Now a boat is shown past another only once it is half a boat
 average, and never a boat shown behind one two units ahead of it. The race, the caller and the
 order the Stage follows are as they were.
 
+## A crowded buoy is rounded wider (2026-12-19)
+
+At 300, every boat aimed at the middle of the buoy, came within `boatReach` (3) of it to have
+rounded it, and pressed in on it. Those that had rounded it were boxed in the middle by those
+that had not: on bay afloat, the worst jams were 8 s at buoy 1 by the west wall, and the jam
+seconds there and at the buoy after it were most of the race's. Now the radius a buoy is rounded
+at grows with the boats round it: the buoy's radius and `boatReachCrowd` (0.5) times the
+square root of the boats within the pack's edge and a boat's length, never less than 3. A pack
+of a hundred is rounded at 5.5, about where its edge is. Three races each, 300 boats:
+
+| course | last home | jammed, boat-seconds | stuck | escapes | order at halfway |
+|---|---|---|---|---|---|
+| bay afloat | 123.9 → 102.5 | 3761 → 1695 | 236 → 85 | 1495 → 674 | 0.36 → 0.29 |
+| bay | 128.2 → 112.7 | 2423 → 1312 | 214 → 135 | 952 → 545 | 0.29 → 0.28 |
+| isles afloat | 136.4 → 121.0 | 3276 → 1969 | 181 → 134 | 1173 → 747 | 0.26 → 0.30 |
+| isles | 150.3 → 139.7 | 2619 → 1417 | 198 → 145 | 1054 → 627 | 0.40 → 0.34 |
+| shoals afloat | 152.8 → 137.4 | 4557 → 2778 | 229 → 155 | 1634 → 972 | 0.33 → 0.28 |
+| ocean afloat | 155.8 → 139.2 | 2219 → 1562 | 112 → 56 | 693 → 512 | 0.05 → 0.03 |
+| lake afloat | 118.3 → 109.8 | 2451 → 1596 | 157 → 66 | 850 → 529 | 0.54 → 0.57 |
+
+Everyone home on every course. Boats over in the floating jams are about the same (bay 17 to
+18 a race, ocean 32 to 36). Twelve boats never crowd a buoy enough to widen it: 20 races on bay,
+held flat and afloat, are identical to the boat.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

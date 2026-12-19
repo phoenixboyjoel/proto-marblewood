@@ -801,6 +801,7 @@ export class Regatta {
       this.spin[i] = this.held[i] >= 0 || this.aground[i] > 0 ? 0 : Math.max(-TUNING.boatKnockMost, Math.min(TUNING.boatKnockMost, this.spin[i] + kick * TUNING.boatKnockShare));
     }
     if (this.feel) this.measure(this.feel);
+    this.crowdReach();
     for (let i = 0; i < this.count; i++) {
       if (this.finishedTick[i] >= 0) continue;
       const t = this.bodies[i].translation();
@@ -812,7 +813,7 @@ export class Regatta {
         this.clearOf[i] = this.tick + Math.round((TUNING.sandbarSeconds + TUNING.sandbarClear) * TUNING.simHz);
         this.groundings++;
       }
-      const passed = mk.kind === 'buoy' ? Math.hypot(mk.a[0] - here[0], mk.a[1] - here[1]) <= TUNING.boatReach : crosses([this.prevX[i] - ox, this.prevZ[i] - oz], here, mk.a, mk.b);
+      const passed = mk.kind === 'buoy' ? Math.hypot(mk.a[0] - here[0], mk.a[1] - here[1]) <= this.reach[this.mark[i]] : crosses([this.prevX[i] - ox, this.prevZ[i] - oz], here, mk.a, mk.b);
       this.prevX[i] = t.x;
       this.prevZ[i] = t.z;
       if (!passed) continue;
@@ -1188,6 +1189,33 @@ export class Regatta {
       left -= go;
     }
     return { x, z };
+  }
+
+  /**
+   * How near each mark a boat must come to have rounded it (`boatReach`), wider by `boatReachCrowd`
+   * for the square root of the boats crowded round it: a pack round a buoy is rounding it, and
+   * the boats at its edge sail on round the outside. Aiming at the buoy alone, 300 pressed in on
+   * it, and those that had rounded it were boxed in the middle by those that had not.
+   */
+  private reach: number[] = [];
+
+  private crowdReach(): void {
+    const marks = this.sea.marks;
+    if (this.reach.length !== marks.length) this.reach = marks.map(() => TUNING.boatReach);
+    if (TUNING.boatReachCrowd <= 0) return;
+    const [ox, oz] = this.origin;
+    const near = marks.map(() => 0);
+    for (let i = 0; i < this.count; i++) {
+      if (this.finishedTick[i] >= 0) continue;
+      const t = this.bodies[i].translation();
+      // A boat on its way to a buoy, or just round it, counts for that buoy when it is within the pack's edge and a boat's length.
+      for (const m of [this.mark[i], this.mark[i] - 1]) {
+        const mk = marks[m];
+        if (!mk || mk.kind !== 'buoy') continue;
+        if (Math.hypot(mk.a[0] - (t.x - ox), mk.a[1] - (t.z - oz)) <= this.reach[m] + 2 * TUNING.boatHalf[2]) near[m]++;
+      }
+    }
+    for (let m = 0; m < marks.length; m++) this.reach[m] = Math.max(TUNING.boatReach, TUNING.boatBuoy + TUNING.boatReachCrowd * Math.sqrt(near[m]));
   }
 
   /** The order the tower was last shown (`shownStandings`). */

@@ -81,7 +81,10 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     own character left the order settled. A whirlpool that forms after the leaders are by,
     holds those that reach it and lets them all go on a share of the fleet did it (order at
     halfway 0.59 on the lake, 0.23 on `bay`). **A boat is not carried out of a queue**: at 300
-    the queues at the marks clear by themselves, and a carry is a boat seen to jump.
+    the queues at the marks clear by themselves, and a carry is a boat seen to jump. **A crowded buoy
+    is rounded wider** (`reach` in `regatta.ts`, `boatReachCrowd`): the pack round it is rounding it,
+    and aimed at the buoy alone, 300 boxed in those that had already rounded it. A dozen never
+    crowd one enough to change anything.
     **The crowd's weather at sea is `src/core/weather.ts`**: storm, fog, calm, cannons, the
     wave and the squall, events like a marble race's (rule 11), drawn by `src/render/weather.ts` from
     `Weather.sky` and simulating nothing there. Each acts where the leaders will be and goes with

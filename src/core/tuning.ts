@@ -374,6 +374,8 @@ export const TUNING = {
   /** Where the Stage's camera stands once every boat is home: `back` from the first three's berths over the course, `up` over them, looking `beyond` them. */
   berthView: { back: 9, up: 8, beyond: 2.5 },
   boatReach: 3,
+  /** How much wider than `boatReach` a crowded buoy is rounded: this times the square root of the boats round it (`reach` in regatta.ts). */
+  boatReachCrowd: 0.5,
   boatSpacing: 1.3,
   /** A boat slower than this for this long has stopped; it bears away for this long to get going. */
   boatStalled: 0.8,
