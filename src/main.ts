@@ -445,8 +445,11 @@ const onMessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage
   stepTimes.push(msg.stepMs);
   if (stepTimes.length > 600) stepTimes.shift();
 };
-/** How big the field is, for the title plate. A working word: TODO(joel). */
-const fieldOf = (n: number): string => (n === 1 ? '1 marble' : `${n} marbles`);
+/** How big the field is, for the title plate: a regatta's is boats. Working words: TODO(joel). */
+const fieldOf = (n: number): string => {
+  const one = scenario === 'regatta' ? 'boat' : 'marble';
+  return n === 1 ? `1 ${one}` : `${n} ${one}s`;
+};
 /**
  * Run a race of `n` marbles on a new simulation. Whatever race was being run is dropped. `watch`
  * is the visitor's own marble, or -1, and with a chat `worn` is the look it joined in.
