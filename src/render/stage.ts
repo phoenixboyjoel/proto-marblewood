@@ -322,6 +322,8 @@ export class Stage {
   private dockNewest = -1;
   /** The ends of a sea course's finish line, in the world, and where each boat was last drawn. */
   private seaFinish: [THREE.Vector3, THREE.Vector3] | null = null;
+  /** Where a sea course ends: the middle of its finish line, or its last buoy (the lake's). The boats home berth past it. */
+  private seaEnd: THREE.Vector3 | null = null;
   /** At sea, the first three home, from the race: where the camera goes once nobody is left racing. */
   home: number[] = [];
   /**
@@ -1021,6 +1023,9 @@ export class Stage {
     const finish = data.pieces.find((p) => p.kind === 'finish');
     const [sx, sy, sz] = this.track.samples[0].pos;
     if (finish && finish.kind === 'finish') this.seaFinish = [new THREE.Vector3(sx + finish.from[0], sy + TUNING.lakeDepth, sz + finish.from[1]), new THREE.Vector3(sx + finish.to[0], sy + TUNING.lakeDepth, sz + finish.to[1])];
+    const last = data.pieces.filter((p) => p.kind !== 'whirlpool').at(-1);
+    if (this.seaFinish) this.seaEnd = this.seaFinish[0].clone().add(this.seaFinish[1]).multiplyScalar(0.5);
+    else if (last && last.kind === 'buoy') this.seaEnd = new THREE.Vector3(sx + last.at[0], sy + TUNING.lakeDepth, sz + last.at[1]);
     this.stillScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: this.still.texture })));
     this.seaCamera.layers.enable(1);
     this.weather = new SeaWeather(this.scene, this.track.samples[0].pos[1] + TUNING.lakeDepth, (box.min.x + box.max.x) / 2);
@@ -1333,13 +1338,13 @@ export class Stage {
         shot = this.direct(n < 0 ? -1 : places[Math.floor(n / 4)], n < 0 ? -1 : places[Math.floor((n * 3) / 4)], seconds, dt, own ? [this.yours] : leaders);
         if (!shot) this.keepInSight(own ? [this.yours] : group, seconds, dt);
       } else this.shot = null;
-    } else if (this.seaFinish && this.home.length > 0 && this.home[0] * 3 + 2 < this.boatAt.length) {
+    } else if (this.seaEnd && this.home.length > 0 && this.home[0] * 3 + 2 < this.boatAt.length) {
       // Nobody left racing at sea: go and look at the first home in their berths past the line,
       // from over the course and low in the picture, under the podium that stands at its top.
       const at = new THREE.Vector3();
-      for (const b of this.home) at.add(new THREE.Vector3(this.boatAt[b * 3], this.seaFinish[0].y, this.boatAt[b * 3 + 2]));
+      for (const b of this.home) at.add(new THREE.Vector3(this.boatAt[b * 3], this.seaEnd.y, this.boatAt[b * 3 + 2]));
       at.divideScalar(this.home.length);
-      const line = this.seaFinish[0].clone().add(this.seaFinish[1]).multiplyScalar(0.5);
+      const line = this.seaEnd;
       const past = new THREE.Vector3(at.x - line.x, 0, at.z - line.z);
       if (past.lengthSq() < 1e-4) past.set(0, 0, 1);
       past.normalize();
