@@ -113,6 +113,12 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     a rock, never onto a side a rock blocks. How the boats feel as bodies is measured by
     `npm run regatta -- --feel`: every result recorded before these changes (2026-12-18) was
     raced without them.
+    **A leg that ends at a line ends anywhere on it** (`made`): measured to the line's middle, a
+    boat crossing near an end read seven units short. The tower says how far behind in seconds at
+    the leader's pace. **A boat home glides on to a berth** in rows across the lake past the
+    finish, the first in the middle of the front row; left on the line, the boats home were a heap
+    the rest sailed through. Once all are home the camera looks at the first three there. **Fog is
+    laid low and thin, and called once a race**: drawn high and thick, it hid the race.
 14. **A format is a class in `src/core/formats.ts` that owns its races.** It says which entrant
     each marble on the track is, and the page and the report ask it and nothing else. A race is
     over by `Race.over()`, not when the last straggler is home; a raft race and a regatta end

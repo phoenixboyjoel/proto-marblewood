@@ -6745,6 +6745,38 @@ ocean it is the same or more open.
 What they cannot say is how it looks and feels at 60 fps on Joel's PC (`?float=1`), so the
 default stays held flat until he has seen it.
 
+## What the sample race showed, fixed (2026-12-19)
+
+A video of one regatta (bay, 12 boats afloat) showed four faults.
+
+1. **The tower's gaps near the finish.** Boats a second behind read "+27" to "+47". Two causes:
+   - the gap was in marble widths, beside times in seconds;
+   - a leg was measured to the middle of the line it ends at, so a boat crossing near one end of
+     the bay's 24-unit finish read 7 units short.
+
+   Now a leg that ends at a line is measured to the line. The tower says seconds at the leader's
+   pace. Checked against when each boat really finished (4 races), it is out by 0.3 s at the
+   median and 1.2 s at the 90th percentile. With the middle-of-the-line measure it was out by
+   2.1 s at the 90th percentile. The races themselves are unchanged: first, last, tacks and
+   escapes are identical over 20 races on bay, isles and shoals. Lead changes counted from the
+   standings fall a little (bay 25.4 to 23.8), because there is less false churn at the lines.
+2. **The heap at the finish.** A boat home was switched off where it crossed. Every boat home
+   stood on the line, the rest sailed through them, and the podium covered the heap. Now a boat
+   home glides on over 3 s to a berth past the finish:
+   - rows run straight across the lake, the first home in the middle of the front row;
+   - each boat is turned to face back over the course;
+   - 300 fit on every sea course, no two closer than a boat.
+
+   Once all are home, the camera looks at the first three from over the course, clear of the
+   podium. This is drawing only: 20 bay races are identical.
+3. **"12 marbles"** on the title plate of a regatta now reads boats. It is a working word,
+   TODO(joel).
+4. **Fog.** It was drawn up to three times a boat's height at 0.62 a layer: a white-out. Now it
+   lies low and thin, the hulls sit in it, and the marbles and sails stand clear. It is called
+   once a race. With the stand-in crowd calling, 3 bay races in 20 had two fogs, and fog was up
+   72% of the worst race to the first boat home. Now none has two; it is up 14% of a race on
+   average and 40% at most.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and
