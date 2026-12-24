@@ -49,3 +49,11 @@ After Joel's "fix those three next", from commit c4a4753, ocean course, 12 boats
 enough that the catch fills the picture, running through the throw with the boats thrown; the
 whale solid, the boats going round it; the serpent. Three races of the same seed, one creature
 each. 1280x720, 30 fps, rendered offline frame by frame; the page's sound.
+
+## regatta-ocean-opening-cannons.mp4 (2026-12-24)
+
+After Joel's "fix those two as well", from commit 7cabdf6, ocean course, 12 boats afloat
+(`seed=oc1`): the opening going round the fleet on the line, the countdown and the start (0:00 to
+0:15), then a volley of cannons, the gun's shot and back to the boats, with the smoke and splashes
+near the camera thinned away (0:15 on). 1280x720, 30 fps, rendered offline frame by frame; the
+page's sound.
