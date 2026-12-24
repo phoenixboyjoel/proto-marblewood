@@ -44,6 +44,8 @@ export class Layout {
   readonly widths: [number, { half: number }][] = [];
   /** Each rule may change the walls at a distance. Applied in the order the pieces were laid. */
   readonly walls: ((d: number, w: Required<WideShape>) => void)[] = [];
+  /** Rules applied after every one of `walls`: an opening cut through whatever walls stand round it (a balcony's `over`). */
+  readonly cuts: ((d: number, w: Required<WideShape>) => void)[] = [];
   readonly pegs: Peg[] = [];
   readonly extra: Mesh[] = [];
   readonly gates: GateDef[] = [];
@@ -161,6 +163,7 @@ export class Layout {
     const shape = (d: number): Required<WideShape> => {
       const w = { half: halfAt(d), wallL: TUNING.wallHeight, wallR: TUNING.wallHeight, reachL: 0, reachR: 0, dish: 0 };
       for (const rule of this.walls) rule(d, w);
+      for (const rule of this.cuts) rule(d, w);
       return w;
     };
     // A course with no dished floor keeps the six-point section it has always had.
@@ -429,9 +432,12 @@ export const cascade =
  * upper deck's wall on that side is low (`wall` high); a marble that goes over it lands on the
  * lower deck, further on. The lower deck's wall on that side reaches up to the deck above so
  * nothing falls between them. The low wall runs between `open[0]` and `open[1]` along each deck.
+ * With `over`, the low wall is cut through whatever walls stand round the balcony, such as the
+ * banks of the water it runs in, which would otherwise be laid over it; and it rises to those
+ * walls at its ends, not to the usual height.
  */
 export const balcony =
-  (o: { run: number; drop: number; degrees: number; radius: number; turnDrop: number; wall?: number; open?: [number, number]; turnWall?: number }): Piece =>
+  (o: { run: number; drop: number; degrees: number; radius: number; turnDrop: number; wall?: number; open?: [number, number]; turnWall?: number; over?: boolean }): Piece =>
   (l) => {
     const c = l.c;
     const deckA = l.begin('deckA');
@@ -461,7 +467,7 @@ export const balcony =
     // The space between the two floors, which the lower deck's wall leans across.
     const gap = Math.round((2 * o.radius - 2 * l.half) * 1000) / 1000;
     if (gap < 0) l.warnings.push(`Balcony decks overlap by ${-gap}: the hairpin radius is less than the floor's half-width`);
-    const base = TUNING.wallHeight;
+    const usual = TUNING.wallHeight;
     // `turnWall`: the wall round the outside of the hairpin, where it is taller than the usual. A
     // marble running free comes down the upper deck at ten units a second, where a crowd queues,
     // and goes up the usual wall and over it. A turn towards +side has its outside on the left.
@@ -473,10 +479,11 @@ export const balcony =
         else w.wallR = tall;
       });
     }
-    l.walls.push((d, w) => {
+    (o.over ? l.cuts : l.walls).push((d, w) => {
       const a = lowA(d);
       const b = lowB(d);
       if (a <= 0 && b <= 0) return;
+      const base = o.over ? (o.degrees > 0 ? w.wallR : w.wallL) : usual;
       const height = a > 0 ? base + (wall - base) * a : base + (dropToB(d) + wall - base) * b;
       // A hairpin towards +side puts the lower deck on the right of the upper one, and the upper
       // on the right of the lower.
