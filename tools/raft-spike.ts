@@ -150,7 +150,10 @@ for (let run = 0; run < seeds; run++) {
         const later = (tick: number) => orders[Math.min(orders.length - 1, tick - 1 + 4 * HZ)] ?? orders[orders.length - 1];
         const moved = hits.map((h) => later(h.tick).indexOf(h.hull) - (orders[h.tick - 1] ?? orders[0]).indexOf(h.hull));
         const flown = sim.flights.filter((f) => !f.geyser && hits.some((h) => h.hull === f.hull && f.left >= h.tick && f.left - h.tick < HZ));
-        return { cannonHits: hits.length, cannonDirect: hits.filter((h) => h.direct).length, cannonFlown: flown.length, cannonLost: moved.filter((m) => m > 0).length, cannonGained: moved.filter((m) => m < 0).length, cannonMoved: moved.length ? r2(moved.reduce((a, b) => a + b, 0) / moved.length) : 0, cannonPlaces: hits.map((h, k) => `${(orders[h.tick - 1] ?? orders[0]).indexOf(h.hull) + 1}>${(orders[h.tick - 1] ?? orders[0]).indexOf(h.hull) + 1 + moved[k]}`).join(' ') };
+        // Those a shot threw onto the course further on (a lower stretch), by the same measure as the geyser's.
+        const far = flown.filter((f) => !f.back && f.to - f.from >= 6);
+        const farPlaces = far.map((f) => `${(orders[f.left - 1] ?? orders[0]).indexOf(f.hull) + 1}>${sim.finishOrder.indexOf(f.hull) + 1}`).join(' ');
+        return { cannonSkipped: far.length, cannonSkipPlaces: farPlaces, winnerCannonSkipped: sim.finishOrder[0] !== undefined && far.some((f) => f.hull === sim.finishOrder[0]) ? 1 : 0, cannonHits: hits.length, cannonDirect: hits.filter((h) => h.direct).length, cannonFlown: flown.length, cannonLost: moved.filter((m) => m > 0).length, cannonGained: moved.filter((m) => m < 0).length, cannonMoved: moved.length ? r2(moved.reduce((a, b) => a + b, 0) / moved.length) : 0, cannonPlaces: hits.map((h, k) => `${(orders[h.tick - 1] ?? orders[0]).indexOf(h.hull) + 1}>${(orders[h.tick - 1] ?? orders[0]).indexOf(h.hull) + 1 + moved[k]}`).join(' ') };
       };
       const jet = sim.flights.filter((f) => f.geyser);
       const skip = 6;

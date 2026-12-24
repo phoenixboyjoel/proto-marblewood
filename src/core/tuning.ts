@@ -383,9 +383,11 @@ export const TUNING = {
      * a hull is in it towards that speed at `grip`, as the geyser's column does. A ball that lands
      * on a boat gives it its own momentum, where it hits. A gun is drawn `size` times life: the
      * sea's `cannonSize` is for its high view, and from the river's low camera a gun that big
-     * filled a third of the picture as it went by.
+     * filled a third of the picture as it went by. `ball`, `up` and `out` are 40% of what they
+     * were first (0.6, 9, 6), Joel's choice (2026-12-24): at full strength nearly every boat was
+     * hit and the first half of a race barely mattered to who won.
      */
-    cannons: { at: [0.3, 0.75], before: 4, clear: 1, off: 1.6, lift: 0.9, every: 1.2, size: 1, ball: 0.6, radius: 2.2, up: 9, out: 6, seconds: 0.35, grip: 10 },
+    cannons: { at: [0.3, 0.75], before: 4, clear: 1, off: 1.6, lift: 0.9, every: 1.2, size: 1, ball: 0.24, radius: 2.2, up: 3.6, out: 2.4, seconds: 0.35, grip: 10 },
     /**
      * The kraken in the second long bend (`riverKraken`, `seize` in rafts.ts): `at` of the way
      * round it. It is announced as the first boat comes within `ahead`, rises `rise` seconds

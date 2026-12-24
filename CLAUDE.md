@@ -103,7 +103,11 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     it its momentum. In 20 races of 12 a shot caught about 35 boats a race and threw 8 to 20 of
     them clear of the water; all finished. Raced beside the same seeds without them, the finishing
     order kept 0.03 of its order (0.86 at a hundredth the strength), and nearly every boat is hit,
-    so it is a mix, not a slot's advantage.
+    so it is a mix, not a slot's advantage. **They are at 40% of that** (Joel, 2026-12-24: at
+    full strength the first half of a race barely mattered). In 20 races on the Stage's build at
+    full strength a shot threw a boat onto the course further on 10 times, and 3 of them won; at
+    40%, none: a shot still catches about 45 boats a race and knocks them about, but throws none
+    clear. `npm run rafts -- --stream` counts both kinds of fling (`cannonSkipped`, `skipped`).
     `--no-cannons`, `--no-kraken`, `--no-geysers`.
     **The geyser's throw is the physics's, never aimed** (Joel, 2026-12-24: flung off the track
     and landing lower down on it, "not scripted"). The run to the line is a balcony laid `over`
