@@ -621,6 +621,8 @@ export const TUNING = {
     whaleSeconds: 4,
     whaleShove: 40,
     whaleDive: 1.5,
+    /** Where along it (head forward) it is solid, and how wide: the drawn whale's outline. */
+    whalePosts: [[1.9, 0.85], [0.7, 0.9], [-0.6, 0.85], [-2.5, 1.1]] as [number, number][],
     /** The serpent: how fast it swims, how long its body is, how far it reaches, and how it sways. */
     serpentLead: 2,
     serpentSpeed: 5,

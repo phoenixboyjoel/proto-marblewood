@@ -344,9 +344,11 @@ export class Creatures {
   /** What a boat steers round while it is there: the whale's back, as three discs, and the serpent's head. */
   solid(name: RareName | null, acting: boolean, tick: number): { x: number; z: number; radius: number }[] {
     if (!acting) return [];
-    if (name === 'whale' && this.whale && this.whale.surfaced >= 0 && tick - this.whale.surfaced < ticks(C.whaleSeconds)) {
+    // The whale is solid as drawn, flukes and head too, and until it is half down: as three posts
+    // a body's width apart, a boat sailed in under the flukes, which stand wider than its body.
+    if (name === 'whale' && this.whale && this.whale.surfaced >= 0 && tick - this.whale.surfaced < ticks(C.whaleSeconds + C.whaleDive * 0.5)) {
       const w = this.whale;
-      return [-1, 0, 1].map((k) => ({ x: w.x + Math.sin(w.dir) * k * C.whaleLength * 0.6, z: w.z + Math.cos(w.dir) * k * C.whaleLength * 0.6, radius: C.whaleWidth }));
+      return C.whalePosts.map(([along, radius]) => ({ x: w.x + Math.sin(w.dir) * along, z: w.z + Math.cos(w.dir) * along, radius }));
     }
     return [];
   }

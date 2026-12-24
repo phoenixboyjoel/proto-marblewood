@@ -312,6 +312,10 @@ export class Regatta {
   private readonly bodies: RigidBody[] = [];
   /** The point on each mark a boat aims at, in world terms, and the solid things it steers round. */
   private readonly obstacles: { x: number; z: number; radius: number }[] = [];
+  /** What of a creature is solid this step, as colliders (`creatureSolids`). */
+  private readonly R: Rapier;
+  private creatureBody: InstanceType<Rapier['Collider']>[] = [];
+  private creatureKey = '';
   private readonly charts: (Chart | null)[] = [];
   private readonly origin: [number, number];
   private readonly side: number[] = [];
@@ -370,6 +374,7 @@ export class Regatta {
   private readonly after: { i: number; tick: number; knocked: number; speed: number; x: number; z: number; heading: number }[] = [];
 
   constructor(R: Rapier, track: Track, options: RegattaOptions) {
+    this.R = R;
     this.track = track;
     this.count = options.count;
     this.sea = buildSea(options.sea ?? SEA_COURSES.lake);
@@ -778,6 +783,7 @@ export class Regatta {
       body.setLinvel({ x: wx + fx * push + fz * slip + cx, y: 0, z: wz + fz * push - fx * slip + cz }, true);
     }
     this.before();
+    this.creatureSolids();
     if (this.floating) this.shove();
     for (let k = 0; k < TUNING.substeps; k++) {
       if (this.floating) this.float(k);
@@ -1458,6 +1464,22 @@ export class Regatta {
       body.applyImpulseAtPoint({ x: dx, y: 0, z: dz }, { x: t.x + ox, y: t.y + oy, z: t.z + oz }, true);
       this.ride.shoves++;
     }
+  }
+
+  /**
+   * A creature that lies on the water is as solid as a rock while it does: the whale's back is
+   * three posts along it. It was only a push, and a boat afloat sailing at it kept going and was
+   * drawn inside its body. The posts go up when it surfaces and come down when it dives.
+   */
+  private creatureSolids(): void {
+    const parts = this.weather.event ? this.weather.solid(this.tick) : [];
+    const key = parts.map((p) => `${p.x},${p.z},${p.radius}`).join(';');
+    if (key === this.creatureKey) return;
+    this.creatureKey = key;
+    for (const c of this.creatureBody) this.world.removeCollider(c, false);
+    this.creatureBody = parts.map((p) =>
+      this.world.createCollider(this.R.ColliderDesc.cylinder(1, p.radius).setTranslation(p.x, this.water, p.z).setFriction(0.05).setRestitution(0.3)),
+    );
   }
 
   /** Sample how the floating boats ride (`ride`). */
