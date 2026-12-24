@@ -41,3 +41,11 @@ camera behind the boats, the fixed creatures (the kraken holding through the cat
 the cannons, the whirlpool, the podium, and Rubik for the type. As before, the kraken and the
 cannons are called by hand, and the last seconds are the whale from a second race of the same seed,
 since a race has one rare creature. 1280x720, 30 fps, rendered offline frame by frame.
+
+## regatta-ocean-creatures-v3.mp4 (2026-12-24)
+
+After Joel's "fix those three next", from commit c4a4753, ocean course, 12 boats afloat
+(`seed=oc1`): the race camera holding most of the fleet, left of the tower; the kraken's shot near
+enough that the catch fills the picture, running through the throw with the boats thrown; the
+whale solid, the boats going round it; the serpent. Three races of the same seed, one creature
+each. 1280x720, 30 fps, rendered offline frame by frame; the page's sound.
