@@ -166,7 +166,12 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     (`geyser` in `sea.ts`, `erupt` in `regatta.ts`). Its throw is worth what comes after it:
     before a hold it is undone, so one meant to change a finish goes after the last hold, on the
     line the boats were seen to sail, which is not the line on the chart. Each geyser's first
-    eruption of a race has its own shot. `?geysers=0`, `--no-geysers`.
+    eruption of a race has its own shot, three quarters from the side, up until every boat it
+    tossed is down. **A boat thrown is tossed**: up and over, rolling, and down with a splash
+    (`geyserToss`), drawn from the race's own count of throws and changing nothing in it; slid on
+    along the water, nobody could see who was hit. Seen from behind, the boats tossed went away
+    from the camera. The column is churned water (`churn` in `src/render/geysers.ts`): a smooth,
+    pale tube read as glass. `?geysers=0`, `--no-geysers`.
 14. **A format is a class in `src/core/formats.ts` that owns its races.** It says which entrant
     each marble on the track is, and the page and the report ask it and nothing else. A race is
     over by `Race.over()`, not when the last straggler is home; a raft race and a regatta end

@@ -205,6 +205,8 @@ export interface TickMessage {
   sky?: Sky;
   /** In a regatta, how far over each boat struck by lightning or capsized is drawn, 0 upright to 255 as far as a capsize. */
   knocked?: Uint8Array;
+  /** In a regatta, how many times a geyser has thrown each boat this race: the Stage tosses a boat when its count goes up. */
+  geysered?: Uint8Array;
   /**
    * The first three home, best first: marbles in a race, rafts in a raft race, boats in a
    * regatta, and in a format the entrants standing first once the whole session is over.
@@ -431,6 +433,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           ...(sim.floating ? { seaTime: held > 0 ? (hold - held) / TUNING.simHz : sim.seaTime() } : {}),
           sky: sim.weather.sky(sim.tick),
           knocked,
+          geysered: sim.geysered.slice(),
           podium: sim.finishOrder.slice(0, 3),
           podiumTicks: sim.finishOrder.slice(0, 3).map((boat) => sim.finishedTick[boat]),
           watched: null,

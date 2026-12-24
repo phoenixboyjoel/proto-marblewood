@@ -759,11 +759,18 @@ export const TUNING = {
    */
   geyser: { reach: 5, warn: 1.5, due: 0.6, throw: 10, show: 1.6, rest: 3 },
   /**
-   * How a geyser is drawn (`src/render/geysers.ts`): the vent's rock ring, the column's foot, top
-   * and height, a bubble and a drop of spray; and its shot, `shotBack` off on the race camera's
-   * side, `shotUp` over the water, looking `shotLook` up the column.
+   * A boat a geyser throws is tossed (`setGeysered` in stage.ts): up `high` over the water and
+   * down again over `seconds`, rolling `turns` times, with a splash as hard as a marble going in
+   * at `splash`. Drawn only: where it comes down is where the race has it.
    */
-  geyserLook: { vent: 0.7, foot: 0.75, top: 1.3, height: 7, bubble: 0.12, drop: 0.13, shotBack: 11, shotUp: 3.2, shotLook: 2.2 },
+  geyserToss: { seconds: 1.3, high: 3.2, turns: 1, splash: 7 },
+  /**
+   * How a geyser is drawn (`src/render/geysers.ts`): the vent's rock ring, the column's foot, top
+   * and height, a bubble and a drop of spray; and its shot, `shotBack` off, `shotSide` of that to
+   * the side of the way the boats are going, `shotUp` over the water, looking `shotLook` up the
+   * column and `shotAhead` on the way they go.
+   */
+  geyserLook: { vent: 0.7, foot: 0.75, top: 1.3, height: 7, bubble: 0.12, drop: 0.13, shotBack: 9, shotUp: 2.6, shotLook: 2, shotSide: 0.95, shotAhead: 3 },
   regattaSwing: 45,
   /**
    * When a race is over: this long after the first marble home, or at the cap, whichever comes

@@ -132,10 +132,11 @@ export class Fleet {
    * The sail eases towards where it should be rather than snapping, so a tack swings the boom
    * across instead of teleporting it.
    */
-  set(i: number, flat: THREE.Matrix4, heading: number, wind: number, dt: number, sea: ((x: number, z: number) => number) | null, knock = 0): void {
+  set(i: number, flat: THREE.Matrix4, heading: number, wind: number, dt: number, sea: ((x: number, z: number) => number) | null, knock = 0, up = 0, spin = 0): void {
     if (!this.hull || !this.trim || !this.sail) return;
     let hull = flat;
-    if (sea || knock > 0) {
+    // `up` and `spin`: tossed by a geyser, this far over the water and this far through a roll.
+    if (sea || knock > 0 || up > 0) {
       // Ride the waves: four points of the hull read the surface, and the boat heaves by their
       // mean, pitches by bow against stern and rolls by side against side. Drawn only.
       const x = flat.elements[12];
@@ -150,8 +151,8 @@ export class Fleet {
       const port = height(x - fz * across, z + fx * across);
       this.tilt.makeRotationX(-Math.atan2(bow - stern, 2 * along));
       // Knocked down by lightning or capsized: over on its side, mast and marble with it (`knockRoll`, `capsizeRoll`).
-      this.roll.makeRotationZ(Math.atan2(starboard - port, 2 * across) + knock * KNOCK_ROLL);
-      this.tilt.multiply(this.roll).setPosition(0, (bow + stern + starboard + port) / 4, 0);
+      this.roll.makeRotationZ(Math.atan2(starboard - port, 2 * across) + knock * KNOCK_ROLL + spin);
+      this.tilt.multiply(this.roll).setPosition(0, (bow + stern + starboard + port) / 4 + up, 0);
       hull = this.floated.multiplyMatrices(flat, this.tilt);
       this.seat.set(0, SEAT_Y, 0).applyMatrix4(hull);
       this.seatWas.set(0, SEAT_Y, 0).applyMatrix4(flat);

@@ -467,3 +467,13 @@ OBS.
 - Whether the cannons read at speed and through a stream's compression. On the build machine's
   frames they do now (2026-12-24, below); the smoke's cost to draw is for `?drawtime=1`.
 - Whether viewers want a ship race at all. That is for a stream.
+
+**Boats tossed by a geyser (2026-12-24, Joel: "Toss boats in the air").** In the geysers' clip
+the boats a geyser threw slid on beside the column, and nobody could tell who was hit; the
+column was a smooth, pale tube that read as glass. Now the race's own count of each boat's
+throws goes to the Stage with the tick, and a boat whose count goes up is tossed: 3.2 over the
+water and down over 1.3 s, rolling once, with a splash where the race has it land. It is drawn
+only, so every result recorded with the geysers stands. The geyser's shot stands three quarters
+from the side, 9 off: from behind, the boats tossed went away from the camera and were small by
+the time they came down. It stays up until every boat tossed is down. The column is churned
+water: lumps rushing up it, white where they stand out and at its top, ragged at its edges.
