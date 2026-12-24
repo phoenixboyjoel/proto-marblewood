@@ -534,9 +534,12 @@ export const TUNING = {
    * over its floor, `aside` across it; looking `lookAhead` of the way from their middle to the
    * water `ahead` of the first of them, so the next bend and the drop are in the picture. It
    * comes after them at `follow`. From straight over them, as the marbles' steep places stood,
-   * the drop and the banks were flat and the next bend out of the picture.
+   * the drop and the banks were flat and the next bend out of the picture; from low and close
+   * behind them (back 5, up 2.8, tried next) it was a corridor, oppressive, and made the course
+   * look smaller than it is. Between the two, the pack and the next bend or two are in the
+   * picture, with the room past the course, as the other games show theirs.
    */
-  riverChase: { back: 5, spread: 0.35, most: 8.5, up: 2.8, aside: 0, ahead: 9, lookAhead: 0.45, follow: 4 },
+  riverChase: { back: 10, spread: 0.4, most: 15, up: 7, aside: 0, ahead: 16, lookAhead: 0.5, follow: 3 },
   /**
    * The race camera at sea (`seaChase` in stage.ts): behind the leaders by `back` units and `apart`
    * of how far apart those it goes with are, to `most`, and over them by `up` of that; the way it
