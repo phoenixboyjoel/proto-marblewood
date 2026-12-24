@@ -123,3 +123,12 @@ The boat track with its four obstacles, a whole race of twelve boats from a stan
 long bend, the whirlpool in the pool, the kraken in the second long bend, and a geyser on the run
 to the line. Then the finish and the winner's shot (commits 758bbc1 to b5fee24 on
 `claude/practical-ride-32vnus`).
+
+## boat-track-river-camera-water.mp4
+
+The boat track with its new race camera and water: a whole race of twelve boats from a stand-in
+chat, seed `st1`, at 1280x720 from software rendering. The camera stands low behind the boats on
+the river's own line, looking down it to the next bend, from the first frame of the race. The water has the
+sea's look, with foam at the banks, the drop and the rocks. The four obstacles, the finish and
+the winner's shot are as in boat-track-river-obstacles.mp4 (commits 827671c to 913a04b on
+`claude/practical-ride-32vnus`).
