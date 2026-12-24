@@ -79,3 +79,12 @@ podium. In this race's most strung-out stretch (about 1:14 to 1:26 of the clip),
 clear and the rest are spread over several seconds. There the camera holds the first three, named,
 rather than all eleven as specks. 1280x720, 30 fps, rendered offline frame by frame, with the
 page's sound.
+
+`regatta-ocean-geyser-toss.mp4` (2026-12-24): the geysers toss the boats they throw. Ocean, 12
+boats afloat, seed `oc1`. 0:00 to 0:04, the first geyser: two boats go up and over, rolling,
+and come down further on with a splash. The column is churned water now, not a glass tube.
+0:04 to 0:11, cannons called: the battery fires its volley, the balls trailing smoke. 0:11 to
+0:19, the last geyser, between the last buoy and the finish: it catches the front of the pack
+and throws several boats at once, then the finish and the winner's shot. The toss is drawn from
+the race's own count of throws, so the race and its results are as they were. 1280x720, 30 fps,
+rendered offline frame by frame; the page's sound.
