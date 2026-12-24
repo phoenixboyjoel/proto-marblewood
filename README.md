@@ -165,3 +165,13 @@ Rapier build), lobby cut. HazelRook70 is in 12th when the geyser throws it at 0:
 down on the lower deck at 0:42.0, taking 1st, and holds it to win in 47.6 s. Nothing aimed the
 throw: the seed was chosen, the flight is the physics's. Plain names over the boats; the geyser's
 shot follows the boats it throws and goes back to the race camera for the finish.
+
+## boat-track-river-fling-winner.mp4
+
+The boat river, 12 boats from a stand-in chat (race `river19-r1`, the Stage's build), lobby cut,
+cannons at 40%. MistyComet, 8th, is thrown by the geyser at 0:41.7, falls over the edge of the upper
+deck and touches the lower deck's water at 0:43.1 (put upright where it landed), is 1st from
+0:43.2 and wins in 48.0 s. The shot follows it from the column to the water and goes back to the
+race camera, which has it crossing the line. Made after the tower, podium and camera were made to
+name a boat by the marble aboard it: in the clips before this one (`boat-track-river-*`) the
+tower and podium could name another boat than the one in the picture.
