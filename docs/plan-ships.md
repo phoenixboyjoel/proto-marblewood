@@ -355,6 +355,21 @@ floats; near the finish the camera holds the posts too; and the winner has a sho
 it crosses, near and from ahead (`winnerShot`, four seconds), under the podium's name and time.
 How it won ("from 8th at the whirlpool") would need words, which are Joel's: `TODO(joel)`.
 
+Then, from the same note. **The winner's shot** first went with the winner, and the winner goes
+on into the berths past the line: four seconds in, the camera stood among the boats there. Put
+past the end post, the post's float filled the picture and the winner left it. It now stands
+still, 3.5 behind where the winner crossed and 2.5 towards the middle of the line, and turns
+with it: the winner goes on under the banner with those chasing it coming in behind. The winner
+had no name in it, since names went only on boats still racing; the first three home now keep
+theirs, with their places. **The whirlpool** was drawn with arms that turned faster nearer its
+middle, by the race's clock over the distance from it, so they wound tighter every second; by
+the time the leaders came to it, 50 seconds in, they were finer than a dot of the picture and
+read as thin white rings. Each spiral now turns as a whole, over a dark hollow shaded lighter on
+its far side, with a ring of churned water round its edge, and while it holds boats the race
+camera holds the whole of it (and for three seconds after it lets them go). **Where they are
+going**: a column of light stands over the mark the leader is sailing for, as well as the ring
+on the water.
+
 **Geysers (2026-12-24).** Joel's list of obstacles from 2026-12-18 left geysers out by mistake;
 they are in now, as a piece of a sea course (`geyser` in `src/core/sea.ts`, `erupt` in
 `regatta.ts`, `geyser` in `tuning.ts`). The nearest earlier idea was the Blaster of

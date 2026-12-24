@@ -129,6 +129,8 @@ export class SeaMarks {
   /** A ring round the mark the leader is sailing for, pulsing. */
   /** The ring round the mark the leader is sailing for: left out of the photo of the finish. */
   readonly next: THREE.Mesh;
+  /** A column of light standing over that mark, so where the boats are going is seen from across the course. */
+  readonly beacon: THREE.Mesh;
   private nextAt = -1;
 
   constructor(scene: THREE.Scene, data: SeaCourseData, origin: readonly number[], level: number) {
@@ -163,6 +165,46 @@ export class SeaMarks {
     this.next.renderOrder = 1;
     this.next.visible = false;
     scene.add(this.next);
+    const L = TUNING.nextBeacon;
+    const column = new THREE.CylinderGeometry(L.wide, L.wide * 1.6, L.tall, 24, 1, true);
+    column.translate(0, L.tall / 2, 0);
+    this.beacon = new THREE.Mesh(column, new THREE.ShaderMaterial({
+      uniforms: { uTime: this.time, uColour: { value: new THREE.Color(0xfff1b8) } },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        varying vec3 vView;
+        void main() {
+          vUv = uv;
+          vec4 at = modelViewMatrix * vec4(position, 1.0);
+          vNormal = normalize(normalMatrix * normal);
+          vView = normalize(-at.xyz);
+          gl_Position = projectionMatrix * at;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform vec3 uColour;
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        varying vec3 vView;
+        void main() {
+          // Brightest at its foot and its middle seen face on, fading upwards and to its edges.
+          float face = pow(abs(dot(vNormal, vView)), 1.5);
+          float rise = fract(vUv.y * 3.0 - uTime * 0.6);
+          float bands = 0.75 + 0.25 * smoothstep(0.0, 0.2, rise) * smoothstep(0.6, 0.3, rise);
+          float alpha = face * bands * pow(1.0 - vUv.y, 1.4) * ${L.bright.toFixed(2)};
+          gl_FragColor = vec4(uColour, alpha);
+          #include <colorspace_fragment>
+        }
+      `,
+    }));
+    this.beacon.renderOrder = 1;
+    this.beacon.visible = false;
+    scene.add(this.beacon);
     for (const piece of data.pieces) {
       if (piece.kind === 'buoy') put(float(r, RED, WHITE), piece.at[0], piece.at[1], true);
       else if (piece.kind === 'gate' || piece.kind === 'finish') {
@@ -326,12 +368,22 @@ export class SeaMarks {
         void main() {
           float d = length(vAt) / uRadius;
           float a = atan(vAt.y, vAt.x);
-          // Arms wound tighter towards the middle, turning faster there.
-          float arms = sin(a * 3.0 + log(d + 0.02) * 7.0 + uTime * 3.0 / (0.3 + d));
-          float foam = smoothstep(0.55, 0.95, arms) * smoothstep(1.0, 0.6, d) * smoothstep(0.05, 0.25, d);
-          float dark = smoothstep(0.45, 0.0, d);
-          vec3 colour = mix(vec3(0.02, 0.18, 0.35), vec3(0.92, 0.97, 1.0), foam);
-          float alpha = max(foam * 0.85, dark * 0.75) * smoothstep(1.0, 0.75, d);
+          // Each spiral turns as a whole: a turn that went faster nearer the middle wound the arms
+          // tighter every second of the race, until they were finer than a dot and read as rings.
+          float outer = sin(a * 3.0 + log(d + 0.03) * 5.0 + uTime * 2.2);
+          float inner = sin(a * 2.0 + log(d + 0.03) * 3.5 + uTime * 4.5);
+          float arms = mix(inner, outer, smoothstep(0.25, 0.6, d));
+          float foam = smoothstep(0.35, 0.85, arms) * smoothstep(1.0, 0.7, d) * smoothstep(0.12, 0.3, d);
+          // Foam broken up a little, so the arms are water and not paint.
+          foam *= 0.8 + 0.2 * sin(vAt.x * 2.3 + uTime * 1.3) * sin(vAt.y * 2.9 - uTime * 1.1);
+          // A white ring of churned water round its edge.
+          float rim = smoothstep(0.12, 0.0, abs(d - 0.86)) * (0.6 + 0.4 * sin(a * 9.0 - uTime * 2.2));
+          // The dip: dark to the middle, lit on its far side and shaded on its near one, as a hollow in the water is.
+          float deep = smoothstep(0.75, 0.0, d);
+          float side = 0.5 + 0.5 * (vAt.y / max(length(vAt), 1e-3));
+          vec3 hollow = mix(vec3(0.0, 0.07, 0.16), vec3(0.06, 0.3, 0.45), side * smoothstep(0.0, 0.6, d));
+          vec3 colour = mix(hollow, vec3(0.94, 0.98, 1.0), max(foam, rim));
+          float alpha = max(max(foam * 0.9, rim * 0.85), deep * 0.9) * smoothstep(1.0, 0.92, d);
           gl_FragColor = vec4(colour, alpha * uShown);
           #include <colorspace_fragment>
         }
@@ -366,7 +418,11 @@ export class SeaMarks {
     for (const b of this.bobbing) b.thing.position.y = b.y + (height ? height(b.x, b.z) : 0);
     const at = this.leaderMark;
     this.next.visible = at !== null;
+    this.beacon.visible = at !== null;
     if (at) {
+      const wide = this.sizes[this.nextAt] ?? 1;
+      this.beacon.position.set(at.x, at.y + (height ? height(at.x, at.z) : 0), at.z);
+      this.beacon.scale.set(Math.sqrt(wide), 1, Math.sqrt(wide));
       // A gate or the finish is wider than a buoy: the ring is drawn round its middle, larger, and
       // pulses by as much as a buoy's does.
       const pulse = 1 + (0.12 * Math.sin(this.time.value * 4)) / (this.sizes[this.nextAt] ?? 1);

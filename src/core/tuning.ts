@@ -475,7 +475,7 @@ export const TUNING = {
     fitEvery: 0.25, fitStep: 0.5, fitMost: 14, fitBetter: 1,
     views: [[0, 0.45], [0, 0.8], [0.5, 0.6], [0.9, 0.6], [0.9, 0.9], [1.3, 0.7]] as [number, number][],
     inside: 0.88, top: 0.8, towerFrom: 0.32, towerBelow: -0.15,
-    outRate: 1.5, inRate: 0.5, swingRate: 0.6, finishNear: 22,
+    outRate: 1.5, inRate: 0.5, swingRate: 0.6, finishNear: 22, poolNear: 26, poolKeep: 3, poolEdge: 0.8,
   },
   /** How far apart the ladder lines are drawn across the wind, from the leader's next mark. */
   seaLadder: 6,
@@ -1000,6 +1000,8 @@ export const TUNING = {
    * line and `up` over the water, looking at the winner `look` over the water.
    */
   winnerShot: { seconds: 4, back: 3.5, aside: 2.5, up: 1.1, look: 0.4 },
+  /** The column of light over the mark the leader is sailing for (`SeaMarks`): radius at its top, height, and how bright at its foot. */
+  nextBeacon: { wide: 0.5, tall: 10, bright: 0.95 },
   /** The finish's chequered banner between its posts (`banner` in marks.ts): how tall, and how high its middle is over a float's top. */
   finishBanner: { tall: 0.32, up: 2.0 },
   /** How far in from its ends a boat aims at a line (a gate, the finish): see `regatta.ts`. */

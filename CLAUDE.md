@@ -123,8 +123,15 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     it held three or four of a strung-out twelve; allowed to stand back as far as held them all,
     they were specks. `stats().inView` counts the boats racing that are in the picture. It
     stands a little to the side away from the tower (`aside`), so the boats are clear of it.
-    Near the finish it holds the finish's posts as well, and the winner has a shot of its own as
-    it crosses (`winnerShot`).
+    Near the finish it holds the finish's posts as well, and while a whirlpool holds boats it
+    holds the whole pool (`seaHeldToo`). **The winner has a shot of its own as it crosses**
+    (`winnerShot`), standing still a little behind where it crossed, towards the middle of the
+    line: made to go with it, it went on into the berths and stood among the boats; stood past
+    the end post, the post filled the picture. The first three home keep their names and places
+    over them while the rest race (`frame` in `session.ts`): the winner lost its name as it
+    crossed. **The mark the leader sails for has a column of light over it** (`nextBeacon`), and
+    **a whirlpool is a dark hollow with foam arms turning as a whole**: arms that turned faster
+    nearer the middle wound tighter every second of the race and read as fine white rings.
     **The opening at sea goes round the fleet on the line** (`flyoverRound`; `?flyover=course` for
     the flight over the course): flown over the course, the first six seconds were empty water.
     **Cannon smoke and splashes thin away near the camera** (`clearNear`, `clearFar`): low

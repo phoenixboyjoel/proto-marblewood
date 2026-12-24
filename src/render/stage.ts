@@ -378,6 +378,8 @@ export class Stage {
   private dockNewest = -1;
   /** The ends of a sea course's finish line, in the world, and where each boat was last drawn. */
   private seaFinish: [THREE.Vector3, THREE.Vector3] | null = null;
+  /** Each whirlpool as drawn, with its state from the tick and when that last changed (page seconds): the race camera holds one while it holds boats. */
+  private seaPools: { at: THREE.Vector3; radius: number; state: number; since: number }[] = [];
   /** Where a sea course ends: the middle of its finish line, or its last buoy (the lake's). The boats home berth past it. */
   private seaEnd: THREE.Vector3 | null = null;
   /** At sea, the first three home, from the race: where the camera goes once nobody is left racing. */
@@ -1008,11 +1010,15 @@ export class Stage {
     this.cut.constant = 1e6;
     this.light(centre, 0);
     const ringed = this.marks?.next.visible ?? false;
-    if (this.marks) this.marks.next.visible = false;
+    const lit = this.marks?.beacon.visible ?? false;
+    if (this.marks) this.marks.next.visible = this.marks.beacon.visible = false;
     this.renderer.setRenderTarget(this.still);
     this.renderer.render(this.scene, cam);
     this.renderer.setRenderTarget(null);
-    if (this.marks) this.marks.next.visible = ringed;
+    if (this.marks) {
+      this.marks.next.visible = ringed;
+      this.marks.beacon.visible = lit;
+    }
     for (const ring of this.rings) {
       ring.visible = false;
       ring.scale.setScalar(1);
@@ -1087,6 +1093,8 @@ export class Stage {
     const finish = data.pieces.find((p) => p.kind === 'finish');
     const [sx, sy, sz] = this.track.samples[0].pos;
     if (finish && finish.kind === 'finish') this.seaFinish = [new THREE.Vector3(sx + finish.from[0], sy + TUNING.lakeDepth, sz + finish.from[1]), new THREE.Vector3(sx + finish.to[0], sy + TUNING.lakeDepth, sz + finish.to[1])];
+    this.seaPools = [];
+    for (const p of data.pieces) if (p.kind === 'whirlpool') this.seaPools.push({ at: new THREE.Vector3(sx + p.at[0], sy + TUNING.lakeDepth, sz + p.at[1]), radius: p.radius * TUNING.whirlDrawReach, state: 0, since: 0 });
     const last = data.pieces.filter((p) => p.kind !== 'whirlpool').at(-1);
     if (this.seaFinish) this.seaEnd = this.seaFinish[0].clone().add(this.seaFinish[1]).multiplyScalar(0.5);
     else if (last && last.kind === 'buoy') this.seaEnd = new THREE.Vector3(sx + last.at[0], sy + TUNING.lakeDepth, sz + last.at[1]);
@@ -1177,6 +1185,10 @@ export class Stage {
   /** Each whirlpool's state, from the tick: 0 calm, 1 holding, 2 let go. */
   setWhirls(state: number[]): void {
     this.marks?.setWhirls(state);
+    for (const [k, pool] of this.seaPools.entries()) {
+      if (state[k] !== pool.state) pool.since = performance.now() / 1000;
+      pool.state = state[k] ?? 0;
+    }
   }
 
   /** Each geyser's state from the tick, in pairs (`Regatta.ventStates`). */
@@ -1894,6 +1906,24 @@ export class Stage {
    * along the top. Tried with a camera of its own, as it would stand, so what counts is what the
    * picture shows. Allowed to stand back as far as held them all, strung out they were specks.
    */
+  /**
+   * What the race camera at sea holds with the leaders: a whirlpool's edge, four points round it,
+   * while it holds boats and for `poolKeep` after it lets them go, once the first is within
+   * `poolNear` of it; else the finish's posts once the first is within `finishNear`; else nothing.
+   */
+  private seaHeldToo(x: number, z: number): THREE.Vector3[] {
+    const C = TUNING.seaChase;
+    const now = performance.now() / 1000;
+    for (const pool of this.seaPools) {
+      const live = pool.state === 1 || (pool.state === 2 && now - pool.since < C.poolKeep);
+      if (!live || Math.hypot(x - pool.at.x, z - pool.at.z) > C.poolNear) continue;
+      const r = pool.radius * C.poolEdge;
+      return [[r, 0], [-r, 0], [0, r], [0, -r]].map(([dx, dz]) => pool.at.clone().add(new THREE.Vector3(dx, 0, dz)));
+    }
+    if (this.seaFinish && this.seaEnd && Math.hypot(x - this.seaEnd.x, z - this.seaEnd.z) < C.finishNear) return this.seaFinish;
+    return [];
+  }
+
   private seaFit(leaders: readonly number[], at: Float32Array, withPosts = true): { back: number; swing: number; up: number; held: number } {
     const C = TUNING.seaChase;
     const probe = this.probe;
@@ -1911,10 +1941,12 @@ export class Stage {
       const boats = leaders.slice(0, k);
       this.seaMiddle(boats, at, mid);
       // Near the finish its posts are held too, and the middle moved to take them in: the line is what the race is now about.
-      const posts = withPosts && this.seaFinish && Math.hypot(at[leaders[0] * 3] - (this.seaEnd?.x ?? 0), at[leaders[0] * 3 + 2] - (this.seaEnd?.z ?? 0)) < C.finishNear ? this.seaFinish : [];
+      const posts = withPosts ? this.seaHeldToo(at[leaders[0] * 3], at[leaders[0] * 3 + 2]) : [];
       if (posts.length > 0) {
         const n = boats.length;
-        mid.multiplyScalar(n).add(posts[0]).add(posts[1]).multiplyScalar(1 / (n + 2));
+        mid.multiplyScalar(n);
+        for (const q of posts) mid.add(q);
+        mid.multiplyScalar(1 / (n + posts.length));
       }
       for (const [swing, up] of C.views) {
         for (let back = C.back; back <= C.fitMost + 1e-6; back += C.fitStep) {
@@ -1945,7 +1977,7 @@ export class Stage {
     }
     this.seaAside.copy(aside);
     // Where holding the posts leaves out more than half the leaders, the boats alone.
-    if (withPosts && this.seaFinish && (!found || found.held < Math.ceil(leaders.length / 2))) {
+    if (withPosts && this.seaHeldToo(at[leaders[0] * 3], at[leaders[0] * 3 + 2]).length > 0 && (!found || found.held < Math.ceil(leaders.length / 2))) {
       const plain = this.seaFit(leaders, at, false);
       if (!found || plain.held > found.held) return plain;
     }
