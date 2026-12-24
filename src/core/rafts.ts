@@ -1,7 +1,7 @@
 import { buildCourse, finishLine, lanes, pegField, ramp, startPad, sweeper, wet } from './pieces.ts';
 import { PRNG } from './rng.ts';
 import { inBox, type Sample, type Track } from './track.ts';
-import { riverWhirl, type RiverWhirl } from './river.ts';
+import { riverGeyser, riverWhirl, type RiverGeyser, type RiverWhirl } from './river.ts';
 import { TUNING } from './tuning.ts';
 import { quatAxis, quatBasis, quatMul, type V3 } from './vec.ts';
 import { newWorld, trimeshCollider, type Rapier } from './world.ts';
@@ -135,6 +135,8 @@ export interface RaftOptions {
   drag?: number;
   /** The course's whirlpool turns (`riverWhirl`): it holds the boats that reach it and lets them all go together. */
   whirl?: boolean;
+  /** The course's geyser goes off (`riverGeyser`): it throws the boats over it on down the river. */
+  geyser?: boolean;
 }
 
 export class RaftRun {
@@ -184,6 +186,11 @@ export class RaftRun {
   /** The whirlpool, if there is one: where, when it formed, when the first boat went in, how many it holds, when it let go (-1 until each). */
   private readonly whirlAt: RiverWhirl | null;
   readonly whirl = { formed: -1, first: -1, taken: 0, let: -1 };
+  private readonly geyserAt: RiverGeyser | null;
+  /** The geyser: the tick it began to bubble and the tick it erupted (-1 until each), and the hulls it has thrown this time. */
+  readonly vent = { warned: -1, erupted: -1, thrown: new Set<number>() };
+  /** How many times the geyser has thrown each hull, for the Stage to toss it. */
+  readonly geysered: Uint8Array;
   /** Which hulls the whirlpool holds now. */
   private readonly inWhirl: boolean[] = [];
   /** Kept home: where each hull crossed the line and the berth it glides to, xyz then xyzw each. */
@@ -201,6 +208,8 @@ export class RaftRun {
     this.keepHome = options.keepHome ?? false;
     this.drag = TUNING.raftDrag * (options.drag ?? 1);
     this.whirlAt = options.whirl ? riverWhirl(track) : null;
+    this.geyserAt = options.geyser ? riverGeyser(track) : null;
+    this.geysered = new Uint8Array(options.count);
     if (options.bends) {
       // How sharply the track turns here, over a window either side, and which way: the fast
       // water stands out towards the bend's outside, by as much as the bend is sharp.
@@ -365,6 +374,7 @@ export class RaftRun {
       for (let i = 0; i < this.count; i++) lead = Math.min(lead, this.remaining[i]);
     }
     if (this.whirlAt) this.turnWhirl();
+    if (this.geyserAt) this.erupt();
     for (let i = 0; i < this.count; i++) {
       if (this.backAt[i] >= 0 && this.tick >= this.backAt[i]) this.relaunch(i);
       if (this.finishedTick[i] >= 0 || this.gone[i] || this.backAt[i] >= 0) continue;
@@ -574,6 +584,67 @@ export class RaftRun {
         body.applyImpulse({ x: (tan[0] * W.throw + (out[0] / n) * W.throw * 0.3) * m, y: 0, z: (tan[2] * W.throw + (out[1] / n) * W.throw * 0.3) * m }, true);
       }
     }
+  }
+
+  /**
+   * The geyser: quiet until a boat is due over it as the warning ends (going as it is), then
+   * bubbling, then erupting, when every boat over it is thrown on down the river, then resting
+   * before a boat can set it off again. As at sea (`erupt` in regatta.ts, `geyser` in tuning).
+   */
+  private erupt(): void {
+    const C = TUNING.geyser;
+    const G = TUNING.boatTrack.geyser;
+    const g = this.geyserAt!;
+    const v = this.vent;
+    if (v.erupted >= 0 && this.tick - v.erupted >= (C.rest + C.show) * TUNING.simHz) {
+      v.warned = -1;
+      v.erupted = -1;
+    }
+    if (v.erupted >= 0 && this.tick - v.erupted >= C.show * TUNING.simHz) return;
+    const afloat = (i: number): boolean => this.finishedTick[i] < 0 && !this.gone[i] && this.backAt[i] < 0;
+    if (v.warned < 0) {
+      for (let i = 0; i < this.count; i++) {
+        if (!afloat(i)) continue;
+        const t = this.bodies[i].translation();
+        const u = this.bodies[i].linvel();
+        const x = t.x - g.at[0];
+        const z = t.z - g.at[2];
+        if (Math.hypot(x, z) > G.radius + C.reach) continue;
+        const speed2 = u.x * u.x + u.z * u.z;
+        const s = speed2 > 1e-6 ? Math.min(C.warn, Math.max(0, -(x * u.x + z * u.z) / speed2)) : 0;
+        if (s >= C.warn * C.due && Math.hypot(x + u.x * s, z + u.z * s) < G.radius) {
+          v.warned = this.tick;
+          v.thrown.clear();
+          break;
+        }
+      }
+      return;
+    }
+    if (this.tick - v.warned < C.warn * TUNING.simHz) return;
+    if (v.erupted < 0) v.erupted = this.tick;
+    const tan = this.sampleAt(this.track.length - g.distance).tan;
+    for (let i = 0; i < this.count; i++) {
+      if (!afloat(i) || v.thrown.has(i)) continue;
+      const body = this.bodies[i];
+      const t = body.translation();
+      if (Math.hypot(t.x - g.at[0], t.z - g.at[2]) >= G.radius) continue;
+      const m = body.mass();
+      body.applyImpulse({ x: tan[0] * G.throw * m, y: 0, z: tan[2] * G.throw * m }, true);
+      v.thrown.add(i);
+      this.geysered[i] = Math.min(255, this.geysered[i] + 1);
+    }
+  }
+
+  /** The geyser for the Stage, as a regatta's are (`ventStates`): its state and how far through it, or nothing. */
+  ventStates(): number[] {
+    if (!this.geyserAt) return [];
+    const C = TUNING.geyser;
+    const v = this.vent;
+    const s = (this.tick - (v.erupted >= 0 ? v.erupted : v.warned)) / TUNING.simHz;
+    if (v.warned < 0) return [0, 0];
+    if (v.erupted < 0) return [1, Math.min(1, s / C.warn)];
+    if (s < C.show) return [2, s / C.show];
+    return [3, Math.min(1, (s - C.show) / C.rest)];
   }
 
   /** The whirlpool for the Stage: 0 calm, 1 turning, 2 let go; empty where there is none. */

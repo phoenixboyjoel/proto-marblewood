@@ -12,6 +12,8 @@ const DROPS = 70;
 
 interface Vent {
   x: number;
+  /** The water's height there. */
+  y: number;
   z: number;
   radius: number;
   rim: THREE.Mesh;
@@ -84,15 +86,19 @@ export class SeaGeysers {
   private readonly dummy = new THREE.Object3D();
   private readonly level: number;
 
-  constructor(scene: THREE.Scene, data: SeaCourseData, origin: readonly number[], level: number) {
+  /**
+   * A sea course's geysers, on the lake's level; or, given `places`, geysers where those say,
+   * each on the water at its own height (the river's, which runs downhill).
+   */
+  constructor(scene: THREE.Scene, data: SeaCourseData | null, origin: readonly number[], level: number, places: { x: number; y: number; z: number; radius: number }[] = []) {
     this.level = level;
     const [ox, , oz] = origin;
     const L = TUNING.geyserLook;
     let n = 0;
-    for (const piece of data.pieces) {
-      if (piece.kind !== 'geyser') continue;
-      const x = ox + piece.at[0];
-      const z = oz + piece.at[1];
+    const pieces = data ? data.pieces.flatMap((p) => (p.kind === 'geyser' ? [{ x: ox + p.at[0], y: level, z: oz + p.at[1], radius: p.radius }] : [])) : places;
+    for (const piece of pieces) {
+      const { x, z } = piece;
+      level = piece.y;
       const rim = new THREE.Mesh(new THREE.TorusGeometry(L.vent, L.vent * 0.35, 6, 14), new THREE.MeshStandardMaterial({ color: 0x6d6258, roughness: 0.9, flatShading: true }));
       rim.rotation.x = -Math.PI / 2;
       rim.castShadow = true;
@@ -124,7 +130,7 @@ export class SeaGeysers {
         scene.add(thing);
       }
       column.visible = false;
-      this.vents.push({ x, z, radius: piece.radius, rim, reach, foam, column, drops, seeds });
+      this.vents.push({ x, y: level, z, radius: piece.radius, rim, reach, foam, column, drops, seeds });
       n++;
     }
   }
@@ -133,7 +139,7 @@ export class SeaGeysers {
   focus(): { k: number; at: THREE.Vector3; radius: number; phase: number } | null {
     for (const [k, v] of this.vents.entries()) {
       const phase = this.state[k * 2] ?? 0;
-      if (phase === 1 || phase === 2) return { k, at: new THREE.Vector3(v.x, this.level, v.z), radius: v.radius, phase };
+      if (phase === 1 || phase === 2) return { k, at: new THREE.Vector3(v.x, v.y, v.z), radius: v.radius, phase };
     }
     return null;
   }
@@ -150,7 +156,7 @@ export class SeaGeysers {
     for (const [k, v] of this.vents.entries()) {
       const phase = this.state[k * 2] ?? 0;
       const p = this.state[k * 2 + 1] ?? 0;
-      const y = this.level + (height ? height(v.x, v.z) : 0);
+      const y = v.y + (height ? height(v.x, v.z) : 0);
       v.rim.position.y = y + 0.05;
       v.reach.position.y = y + 0.06;
       v.foam.position.y = y + 0.04;

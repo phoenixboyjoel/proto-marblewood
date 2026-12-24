@@ -5,7 +5,7 @@ import { Fleet } from './boats.ts';
 import { SeaSurface } from './sea.ts';
 import { SeaWeather } from './weather.ts';
 import { SeaMarks, swirlMaterial } from './marks.ts';
-import { riverWhirl } from '../core/river.ts';
+import { riverGeyser, riverWhirl } from '../core/river.ts';
 import { SeaCreatures } from './creatures.ts';
 import { Dock } from './dock.ts';
 import { Wakes } from './wakes.ts';
@@ -1227,6 +1227,18 @@ export class Stage {
 
   /** Each geyser's state from the tick, in pairs (`Regatta.ventStates`). */
   setVents(state: number[]): void {
+    // On the river: its geyser, and the splashes its tossed boats land with, made the first time
+    // the race says there is one.
+    if (!this.sea && !this.geysers && state.length > 0) {
+      const g = riverGeyser(this.track);
+      if (g) {
+        const lift = TUNING.raftWater;
+        this.geysers = new SeaGeysers(this.scene, null, [0, 0, 0], 0, [{ x: g.at[0] + g.up[0] * lift, y: g.at[1] + g.up[1] * lift, z: g.at[2] + g.up[2] * lift, radius: TUNING.boatTrack.geyser.radius }]);
+        this.splashes = new Spray();
+        this.splashes.resize(this.height > 1 ? this.height : 720, this.camera.fov);
+        this.scene.add(this.splashes.points);
+      }
+    }
     this.geysers?.setVents(state);
   }
 
@@ -1301,7 +1313,7 @@ export class Stage {
         spin = (r % 2 ? 1 : -1) * T.turns * Math.PI * 2 * since * since * (3 - 2 * since);
       } else if (since >= 1) {
         this.tossAt[r] = -1;
-        this.splashes?.splash(d.position.x, level + 0.05, d.position.z, 0, 0, T.splash);
+        this.splashes?.splash(d.position.x, (this.sea ? level : d.position.y) + 0.05, d.position.z, 0, 0, T.splash);
       }
       // Afloat, the water has already lifted and tipped the boat; only a knock-down is added.
       if (this.fleet) this.fleet.set(r, d.matrix, heading, wind === null ? heading + TUNING.boatTrack.breeze : blowing, dt, this.sea && !this.afloat ? this.seaHeight : null, this.knocked && r < this.knocked.length ? this.knocked[r] / 255 : 0, up, spin);

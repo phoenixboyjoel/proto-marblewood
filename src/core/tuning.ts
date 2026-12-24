@@ -332,6 +332,12 @@ export const TUNING = {
      * since the first, and then lets them all go together, thrown on downstream at `throw`.
      */
     whirl: { at: 8, ahead: 12, reach: 4.6, radius: 1.8, draw: 4, spin: 2.6, grip: 6, share: 0.75, most: 12, throw: 3 },
+    /**
+     * The geyser on the run to the line (`riverGeyser`, `erupt` in rafts.ts): `at` units into it,
+     * `across` from the middle, of `radius`. It warns, erupts and rests as a sea geyser does
+     * (`geyser`), and a boat over it as it erupts is thrown on down the river at `throw`.
+     */
+    geyser: { at: 4, across: 0, radius: 2, throw: 4 },
   },
   /**
    * Floating boats (`float` in regatta.ts, docs/plan-physics-boats.md): each boat is a body free to
