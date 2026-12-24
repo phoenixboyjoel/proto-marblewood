@@ -245,10 +245,12 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
   // How many at the front the camera goes with: a share of the field, within bounds.
   const front = Math.max(TUNING.leadersLeast, Math.min(TUNING.leadersMost, Math.round(msg.count * TUNING.leadersShare)));
   const R = await loadRapier(msg.engine);
-  if (msg.scenario === 'rush') {
-    // A raft race: the rafts are simulated, and each marble is drawn on its seat.
-    const crew = TUNING.raftCrew;
-    const sim = new RaftRun(R, buildScenario('rush'), { count: Math.max(1, Math.floor(msg.count / crew)), seed: msg.seed, rush: true });
+  if (msg.scenario === 'rush' || msg.scenario === 'stream') {
+    // A raft race: the rafts are simulated, and each marble is drawn on its seat. On the boat
+    // track a boat is a raft with one aboard, the toy boat's hull, and stays afloat once home.
+    const boats = msg.scenario === 'stream';
+    const crew = boats ? 1 : TUNING.raftCrew;
+    const sim = new RaftRun(R, buildScenario(msg.scenario), { count: Math.max(1, Math.floor(msg.count / crew)), seed: msg.seed, rush: true, ...(boats ? { half: TUNING.boatHalf, crew: 1, keepHome: true, bends: true, drag: TUNING.boatTrack.drag } : {}) });
     const marbles = sim.count * crew;
     const started: ReadyMessage = { type: 'ready', wood: new Array<boolean>(marbles).fill(false) };
     ctx.postMessage(started);
@@ -273,10 +275,30 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
             rotations.set([q.x, q.y, q.z, q.w], marble * 4);
           });
         }
-        // The camera follows the crews of the two leading rafts still on the water.
+        // The camera follows the crews of the two leading rafts still on the water; on the boat
+        // track, the leaders as a race's camera has them.
         const afloat = [];
         for (let r = 0; r < sim.count; r++) if (sim.finishedTick[r] < 0) afloat.push(r);
         afloat.sort((a, b) => sim.remaining[a] - sim.remaining[b]);
+        if (boats && sim.tick % TUNING.towerEveryTicks === 0) {
+          // The tower, as a regatta's: the boats home in order, then the rest by how far they
+          // have to go, behind by seconds at the pace the leader has kept.
+          const standing = [...sim.finishOrder, ...afloat];
+          const first = standing[0];
+          const done = (b: number): number => sim.track.length - sim.remaining[b];
+          const leaderTicks = sim.finishedTick[first] >= 0 ? sim.finishedTick[first] : sim.tick;
+          const pace = leaderTicks > 0 ? done(first) / (leaderTicks / perSecond) : 0;
+          const row = (boat: number, k: number): StandingRow => {
+            const home = sim.finishedTick[boat] >= 0;
+            return { marble: boat, entrant: boat, place: k + 1, home, seconds: home ? sim.finishedTick[boat] / perSecond : 0, behind: home || pace <= 0 ? 0 : Math.max(0, (done(first) - done(boat)) / pace) };
+          };
+          const rows = standing.slice(0, TUNING.towerRows).map(row);
+          const at = standing.indexOf(msg.watch);
+          if (at >= TUNING.towerRows) rows.push(row(msg.watch, at));
+          const all = Uint16Array.from(standing);
+          const stands: StandingsMessage = { type: 'standings', order: all, rows, inSeconds: true };
+          ctx.postMessage(stands, [all.buffer]);
+        }
         const rafts = sim.poses.slice();
         const out: TickMessage = {
           type: 'tick',
@@ -284,7 +306,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           stepMs,
           positions,
           rotations,
-          leaders: afloat.slice(0, 2).flatMap((r) => sim.crews[r]).slice(0, 8),
+          leaders: boats ? afloat.slice(0, front) : afloat.slice(0, 2).flatMap((r) => sim.crews[r]).slice(0, 8),
           finished: sim.finishOrder.length * crew,
           resets: sim.spills,
           nudges: sim.portages,
@@ -305,6 +327,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           gusts: [],
           nextMark: -1,
           podium: sim.finishOrder.slice(0, 3),
+          podiumTicks: sim.finishOrder.slice(0, 3).map((r) => sim.finishedTick[r]),
           watched: null,
           over: sim.ended(),
         };

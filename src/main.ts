@@ -155,7 +155,7 @@ const track = course ? buildCourseData(course) : scenario === 'regatta' ? regatt
 // as it was before the warmer sun and the tone curve. ?playroom=0 stands it on the one green sheet
 // there was before there was a room (?room is taken: it is the channel's room). ?grain=0 leaves the
 // wood as flat paint.
-const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scenario !== 'regatta', look, params.get('shadows') !== '0', params.get('light') !== '0', params.get('playroom') !== '0', params.get('grain') !== '0');
+const stage = new Stage(canvas, track, count, seed, scenario !== 'rush' && scenario !== 'stream' && scenario !== 'regatta', look, params.get('shadows') !== '0', params.get('light') !== '0', params.get('playroom') !== '0', params.get('grain') !== '0');
 // ?drawtime=1 has each frame timed with the graphics card made to finish it: `stats().draw`. For measuring only.
 stage.timed = params.get('drawtime') === '1';
 // ?float=1 floats a regatta's boats: free bodies on the waves the Stage draws (docs/plan-physics-boats.md).
@@ -192,7 +192,7 @@ stage.seeThrough = params.get('through') !== '0';
 // by the seed, wearing the look they chose on the Your marble page and marked so they can find it.
 // A race only: a format's entrants change places from round to round, and rafts and boats are not marbles.
 // With a chat, theirs is the marble they joined with, if they did: it is set as each race begins.
-let yours = menu && !chat && !format && scenario !== 'rush' && scenario !== 'regatta' ? hashStringToSeed(`${seed}-yours`) % count : -1;
+let yours = menu && !chat && !format && scenario !== 'rush' && scenario !== 'stream' && scenario !== 'regatta' ? hashStringToSeed(`${seed}-yours`) % count : -1;
 let myLook = loadLook();
 let session: Session | null = null;
 /** What an entrant is called: its viewer's name where there is a chat, and its number where there is none. */
@@ -453,7 +453,7 @@ const onMessage = (event: MessageEvent<TickMessage | ReadyMessage | RoundMessage
 };
 /** How big the field is, for the title plate: a regatta's is boats. Working words: TODO(joel). */
 const fieldOf = (n: number): string => {
-  const one = scenario === 'regatta' ? 'boat' : 'marble';
+  const one = scenario === 'regatta' || scenario === 'stream' ? 'boat' : 'marble';
   return n === 1 ? `1 ${one}` : `${n} ${one}s`;
 };
 /**
@@ -681,7 +681,7 @@ const frame = (now: number): void => {
     stage.seaClock = to.seaTime !== undefined && from.seaTime !== undefined ? from.seaTime + (to.seaTime - from.seaTime) * alpha : null;
     stage.afloat = afloat && to.tick > 0;
     stage.home = to.podium;
-    stage.setRafts(from.rafts, to.rafts, alpha, scenario === 'regatta' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta', last.wind);
+    stage.setRafts(from.rafts, to.rafts, alpha, scenario === 'regatta' || scenario === 'stream' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta' || scenario === 'stream', last.wind);
     stage.setWhirls(last.whirls);
     stage.setVents(last.vents ?? []);
     stage.setWind(last.wind, last.gusts);

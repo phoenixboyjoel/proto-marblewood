@@ -1224,6 +1224,8 @@ export class Stage {
   /**
    * Pose the rafts `alpha` of the way from the previous tick to the latest one. In a regatta
    * (`sails`) they are boats, and `wind` is the way it is going, in degrees from +Z towards +X.
+   * With no wind (the boat track, where the current carries them), each sail is drawn filled by
+   * a breeze from over its quarter.
    */
   setRafts(prev: Float32Array, curr: Float32Array, alpha: number, half: readonly number[], sails: boolean, wind: number | null = null): void {
     const n = curr.length / 7;
@@ -1277,7 +1279,7 @@ export class Stage {
         this.splashes?.splash(d.position.x, level + 0.05, d.position.z, 0, 0, T.splash);
       }
       // Afloat, the water has already lifted and tipped the boat; only a knock-down is added.
-      if (this.fleet) this.fleet.set(r, d.matrix, heading, blowing, dt, this.sea && !this.afloat ? this.seaHeight : null, this.knocked && r < this.knocked.length ? this.knocked[r] / 255 : 0, up, spin);
+      if (this.fleet) this.fleet.set(r, d.matrix, heading, wind === null ? heading + TUNING.boatTrack.breeze : blowing, dt, this.sea && !this.afloat ? this.seaHeight : null, this.knocked && r < this.knocked.length ? this.knocked[r] / 255 : 0, up, spin);
       this.boatAt[r * 3 + 1] += up;
       if (this.wakes) {
         const back = TUNING.boatHalf[2] * 0.9;

@@ -1,4 +1,4 @@
-import { buildCourse, finishLine, pegField, ramp, startPad, sweeper, wet } from './pieces.ts';
+import { buildCourse, finishLine, lanes, pegField, ramp, startPad, sweeper, wet } from './pieces.ts';
 import { PRNG } from './rng.ts';
 import { inBox, type Sample, type Track } from './track.ts';
 import { TUNING } from './tuning.ts';
@@ -52,6 +52,44 @@ export function raftRushCourse(): Track {
   );
 }
 
+/**
+ * The boat track: a wide river of running water with banks, raced by the toy boats, one viewer to
+ * a boat, carried by the current and knocking into each other and the banks (Joel, 2026-12-24:
+ * "a wide ish track but a path for them to follow"). Calm water to start on, a run, a wide bend,
+ * a pinch, rapids, a drop into a wide pool, an island that splits the river and joins it again,
+ * a bend the other way, and the line. Every gap is wider than a boat is long (rule 12). Working
+ * id only; the player-facing name is TODO(joel).
+ */
+export function boatTrackCourse(): Track {
+  const T = TUNING.boatTrack;
+  const water = { depth: TUNING.raftWater, flow: T.flow, wall: T.bank };
+  return withRocks(
+    buildCourse('stream', [0, 24, 0], [
+      wet(
+        water,
+        startPad({ run: 18, drop: 0.6, half: T.half, wall: T.bank, columns: 1, layers: 1 }),
+        ramp({ name: 'run', run: 14, drop: 1.2 }),
+        sweeper({ degrees: 150, radius: 10, drop: 1.6 }),
+        ramp({ name: 'pinch', run: 10, drop: 1, half: T.pinch, ease: 5 }),
+        // Rocks across the whole river, so no line through the rapids is clear of them. The first
+        // row leaves the middle open: the pinch brings the field down the middle, and a rock
+        // there pinned boats against it.
+        pegField({ name: 'rapids', run: 18, drop: 1.8, first: 4, rowGap: 3.2, count: 5, half: T.half, ease: 3, rows: [[-0.95, 0.95], [-1.9, 0, 1.9]] }),
+        ramp({ name: 'lip', run: 3, drop: 0.2 }),
+        ramp({ name: 'drop', run: 3, drop: 1.6 }),
+        // The pool below the drop, with a few boulders standing in it.
+        pegField({ name: 'pool', run: 14, drop: 0.3, half: T.pool, ease: 4, first: 5, rowGap: 4, count: 2, rows: [[-1.6, 1.4], [0]] }),
+        lanes({ run: 16, drop: 1.2, half: T.half, ease: 4, dividers: [0.8], inset: 2 }),
+        sweeper({ degrees: -150, radius: 10, drop: 1.6 }),
+        ramp({ name: 'out', run: 10, drop: 0.8 }),
+        finishLine({ run: 8, drop: 0.5 }),
+      ),
+      // The harbour: the boats home glide on into it, to berths in rows (`berth`), and lie there while the rest come in.
+      wet({ depth: TUNING.raftWater, flow: T.harbourFlow, wall: T.bank }, ramp({ name: 'harbour', run: T.harbour, drop: 0.05, half: T.pool, ease: 3 })),
+    ]),
+  );
+}
+
 /** The channel for the spike: calm water to start on, a run, rapids, a run-out. Not a course. */
 export function raftChannel(rocks: number[][]): Track {
   const water = { depth: TUNING.raftWater, flow: TUNING.raftFlow, wall: TUNING.outsideWallHeight };
@@ -84,6 +122,16 @@ export interface RaftOptions {
    * channel is put back at one. Off, as in the spike, all three are only counted.
    */
   rush?: boolean;
+  /** Half the hull's width, height and length. Default raftHalf; a boat on a track is boatHalf. */
+  half?: readonly number[];
+  /** Marbles a hull carries. Default raftCrew; a boat carries one. */
+  crew?: number;
+  /** A hull home glides on to a berth in the harbour past the line, in place of being taken out at it. */
+  keepHome?: boolean;
+  /** The current's fastest water swings to the outside of each bend (`boatTrack.thalweg`), as a river's does. Off, it runs fastest down the middle everywhere. */
+  bends?: boolean;
+  /** How hard the water drags a hull towards its own speed, as a share of raftDrag. Default 1. */
+  drag?: number;
 }
 
 export class RaftRun {
@@ -126,16 +174,47 @@ export class RaftRun {
   private readonly keel: number;
   /** How far the four points the water acts at stand from the middle of the hull, across and along. */
   private readonly reach: [number, number];
+  private readonly half: readonly number[];
+  readonly crew: number;
+  private readonly keepHome: boolean;
+  private readonly drag: number;
+  /** Kept home: where each hull crossed the line and the berth it glides to, xyz then xyzw each. */
+  private readonly homeFrom: number[][] = [];
+  private readonly homeTo: number[][] = [];
+  /** With `bends`: where across the track the fastest water runs at each sample, from its middle towards +side. */
+  private readonly fastLine = new Map<Sample, number>();
 
   constructor(R: Rapier, track: Track, options: RaftOptions) {
     this.track = track;
     this.count = options.count;
     this.keel = options.keel ?? TUNING.raftKeel;
+    this.half = options.half ?? TUNING.raftHalf;
+    this.crew = options.crew ?? TUNING.raftCrew;
+    this.keepHome = options.keepHome ?? false;
+    this.drag = TUNING.raftDrag * (options.drag ?? 1);
+    if (options.bends) {
+      // How sharply the track turns here, over a window either side, and which way: the fast
+      // water stands out towards the bend's outside, by as much as the bend is sharp.
+      const W = TUNING.boatTrack.thalweg;
+      const w = Math.max(1, Math.round(W.window / TUNING.sampleSpacing));
+      const all = track.samples;
+      all.forEach((s, k) => {
+        const a = all[Math.max(0, k - w)];
+        const b = all[Math.min(all.length - 1, k + w)];
+        if (a.seg !== s.seg || b.seg !== s.seg) return void this.fastLine.set(s, 0);
+        const span = Math.max(1e-6, (Math.min(all.length - 1, k + w) - Math.max(0, k - w)) * TUNING.sampleSpacing);
+        // The change of direction towards +side, per unit run: a bend's curvature, signed.
+        const turning = ((b.tan[0] - a.tan[0]) * s.side[0] + (b.tan[1] - a.tan[1]) * s.side[1] + (b.tan[2] - a.tan[2]) * s.side[2]) / span;
+        this.fastLine.set(s, -Math.max(-1, Math.min(1, turning * W.radius)) * W.share * s.half);
+      });
+    }
     this.rush = options.rush ?? false;
     this.catchUp = this.rush ? (options.catchUp ?? TUNING.raftCatchUp) : 0;
     const round = options.hull === 'round';
     const friction = options.friction ?? TUNING.raftFriction;
-    this.reach = round ? [TUNING.raftRound * 0.6, TUNING.raftRound * 0.6] : [TUNING.raftHalf[0] * 0.85, TUNING.raftHalf[2] * 0.85];
+    // A boat narrower than a raft is lifted as if it were a raft's width, or it went over in
+    // every crowd (`boatTrack.stance`): the water's push on a narrow hull rights it too little.
+    this.reach = round ? [TUNING.raftRound * 0.6, TUNING.raftRound * 0.6] : [Math.max(this.half[0], options.half ? TUNING.boatTrack.stance : 0) * 0.85, this.half[2] * 0.85];
     this.world = newWorld(R, TUNING.substeps);
     trimeshCollider(R, this.world, track.collider, true);
     for (const peg of track.pegs) {
@@ -150,21 +229,22 @@ export class RaftRun {
     this.poses = new Float32Array(this.count * 7);
     const rng = new PRNG(options.seed);
     this.rng = rng;
-    const [hx, hy, hz] = TUNING.raftHalf;
-    const columns = Math.max(1, Math.floor((2 * 2.6 - 0.4) / (2 * hx + 0.2)));
+    const [hx, hy, hz] = this.half;
+    // As many abreast as fit across the starting water, half a hull's width apart.
+    const columns = Math.max(1, Math.floor((2 * track.samples[0].half - 0.4) / (2 * hx + Math.max(0.2, hx))));
     const first = track.samples[0].remaining;
     // The starting water ends at the course's second mark; the front row sits two units short of it.
     const front = (Object.values(track.marks).sort((a, b) => a - b)[1] ?? 26) - 2;
     // Crews: every marble dealt to a raft at random. Its own stream, so it moves nothing else.
     const deal = new PRNG(`${options.seed}-crews`);
-    const marbles = Array.from({ length: this.count * TUNING.raftCrew }, (_, k) => k);
+    const marbles = Array.from({ length: this.count * this.crew }, (_, k) => k);
     for (let k = marbles.length - 1; k > 0; k--) {
       const j = Math.floor(deal.next() * (k + 1));
       [marbles[k], marbles[j]] = [marbles[j], marbles[k]];
     }
-    for (let k = 0; k < TUNING.raftCrew; k++) {
-      const rows = Math.ceil(TUNING.raftCrew / 2);
-      this.seats.push([(k % 2 === 0 ? -1 : 1) * hx * 0.45, hy + TUNING.marbleRadius, (Math.floor(k / 2) - (rows - 1) / 2) * ((2 * hz * 0.7) / Math.max(1, rows - 1))]);
+    for (let k = 0; k < this.crew; k++) {
+      const rows = Math.ceil(this.crew / 2);
+      this.seats.push([this.crew === 1 ? 0 : (k % 2 === 0 ? -1 : 1) * hx * 0.45, hy + TUNING.marbleRadius, (Math.floor(k / 2) - (rows - 1) / 2) * ((2 * hz * 0.7) / Math.max(1, rows - 1))]);
     }
     for (let i = 0; i < this.count; i++) {
       const row = Math.floor(i / columns);
@@ -173,7 +253,7 @@ export class RaftRun {
       // is at its full depth a unit in, and no row may start further back than that.
       const distance = Math.max(1.5, front - row * (2 * hz + 0.5));
       const s = this.sampleAt(first - distance);
-      const across = (col - (columns - 1) / 2) * (2 * hx + 0.2) + (rng.next() - 0.5) * 0.06;
+      const across = (col - (columns - 1) / 2) * (2 * hx + Math.max(0.2, hx)) + (rng.next() - 0.5) * 0.06;
       const lift = s.depth + hy + 0.05;
       const p: V3 = [s.pos[0] + s.side[0] * across + s.nrm[0] * lift, s.pos[1] + s.side[1] * across + s.nrm[1] * lift, s.pos[2] + s.side[2] * across + s.nrm[2] * lift];
       const q = quatMul(quatBasis(s.side, s.nrm, s.tan), quatAxis([0, 1, 0], (rng.next() - 0.5) * 0.3));
@@ -185,10 +265,10 @@ export class RaftRun {
           .setCcdEnabled(true)
           .setCanSleep(false),
       );
-      // Density is set so both hulls weigh the same, and the same lift floats either.
+      // Density is set so every hull weighs what a raft does, and the same lift floats any of them.
       const hull = round
         ? R.ColliderDesc.cylinder(hy, TUNING.raftRound).setDensity((TUNING.raftDensity * 4 * hx * hz) / (Math.PI * TUNING.raftRound * TUNING.raftRound))
-        : R.ColliderDesc.cuboid(hx, hy, hz).setDensity(TUNING.raftDensity);
+        : R.ColliderDesc.cuboid(hx, hy, hz).setDensity((TUNING.raftDensity * TUNING.raftHalf[0] * TUNING.raftHalf[1] * TUNING.raftHalf[2]) / (hx * hy * hz));
       this.world.createCollider(hull.setFriction(friction).setFrictionCombineRule(R.CoefficientCombineRule.Min).setRestitution(0.2), body);
       this.bodies.push(body);
       this.remaining.push(s.remaining);
@@ -199,7 +279,7 @@ export class RaftRun {
       this.gone.push(false);
       this.backAt.push(-1);
       this.backTo.push(0);
-      this.crews.push(marbles.slice(i * TUNING.raftCrew, (i + 1) * TUNING.raftCrew));
+      this.crews.push(marbles.slice(i * this.crew, (i + 1) * this.crew));
     }
     this.read();
   }
@@ -247,7 +327,7 @@ export class RaftRun {
 
   private relaunch(i: number): void {
     const s = this.sampleAt(this.track.length - this.backTo[i]);
-    const hy = TUNING.raftHalf[1];
+    const hy = this.half[1];
     const across = (this.rng.next() - 0.5) * 2 * Math.max(0, s.half - 1.2);
     const lift = s.depth + hy + 0.05;
     const body = this.bodies[i];
@@ -266,7 +346,7 @@ export class RaftRun {
 
   step(): void {
     const dt = 1 / TUNING.simHz;
-    const hy = TUNING.raftHalf[1];
+    const hy = this.half[1];
     const [rx, rz] = this.reach;
     // The leader, for the catch-up current. Once a raft is home the leader is at the line.
     let lead = 0;
@@ -303,10 +383,10 @@ export class RaftRun {
         // Speed of this corner, and of the water there.
         const vp: V3 = [v.x + w.y * r[2] - w.z * r[1], v.y + w.z * r[0] - w.x * r[2], v.z + w.x * r[1] - w.y * r[0]];
         const lateral = (p[0] - s.pos[0]) * s.side[0] + (p[1] - s.pos[1]) * s.side[1] + (p[2] - s.pos[2]) * s.side[2];
-        const edge = Math.min(1, Math.abs(lateral) / Math.max(0.1, s.half));
+        const edge = Math.min(1, Math.abs(lateral - (this.fastLine.get(s) ?? 0)) / Math.max(0.1, s.half));
         const current = s.flow * hurry * (1 - TUNING.waterEdgeSlow * edge * edge);
         const wet = Math.min(1, under / TUNING.raftDraft);
-        const drag = TUNING.raftDrag * wet * dt;
+        const drag = this.drag * wet * dt;
         const lift = TUNING.raftLift * under * dt;
         // The water's speed past this corner. A keel resists the sideways part of it harder.
         const slip: V3 = [s.tan[0] * current - vp[0], s.tan[1] * current - vp[1], s.tan[2] * current - vp[2]];
@@ -330,8 +410,15 @@ export class RaftRun {
         this.finishedTick[i] = this.tick;
         this.finishOrder.push(i);
         this.remaining[i] = 0;
-        // Out of the water at the line, so it is not in the way of the rafts behind.
+        // Out of the water at the line, so it is not in the way of the rafts behind; or, kept,
+        // glided on to a berth in the harbour, in rows, as a regatta's boats are: left to float,
+        // the boats home heaped at the harbour's end wall.
         body.setEnabled(false);
+        if (this.keepHome) {
+          const r = body.rotation();
+          this.homeFrom[i] = [t.x, t.y, t.z, r.x, r.y, r.z, r.w];
+          this.homeTo[i] = this.berth(this.finishOrder.length - 1, centre);
+        }
         continue;
       }
       if (centre[1] < this.track.killY) {
@@ -373,6 +460,33 @@ export class RaftRun {
     this.read();
   }
 
+  /**
+   * The berth of the k-th hull home, xyz then xyzw: rows across the harbour past the line, the
+   * first in the middle of the front row, turned to face back up the river. The rows close up
+   * where the harbour is short of room for them all. `crossed` is where the hull crossed, for
+   * the height it floats at.
+   */
+  private berth(k: number, crossed: V3): number[] {
+    const B = TUNING.boatBerth;
+    const from = this.track.marks.harbour ?? this.track.length - 8;
+    const s0 = this.nearest(crossed) ?? this.sampleAt(this.track.length - from);
+    const float = (crossed[0] - s0.pos[0]) * s0.nrm[0] + (crossed[1] - s0.pos[1]) * s0.nrm[1] + (crossed[2] - s0.pos[2]) * s0.nrm[2];
+    const mid = this.sampleAt(this.track.length - Math.min(this.track.length - B.margin, from + B.from));
+    const reach = mid.half - B.margin;
+    const xs: number[] = [];
+    for (let j = -Math.floor(reach / B.across); j <= Math.floor(reach / B.across); j++) xs.push(j * B.across);
+    xs.sort((p, q) => Math.abs(p) - Math.abs(q) || p - q);
+    const perRow = Math.max(1, xs.length);
+    const rows = Math.ceil(this.count / perRow);
+    const room = Math.max(0, this.track.length - B.margin - from - B.from);
+    const back = rows > 1 ? Math.min(B.back, room / (rows - 1)) : B.back;
+    const s = this.sampleAt(this.track.length - (from + B.from + Math.floor(k / perRow) * back));
+    const across = xs[k % perRow] ?? 0;
+    const p: V3 = [0, 1, 2].map((a) => s.pos[a] + s.side[a] * across + s.nrm[a] * float) as V3;
+    const q = quatBasis([-s.side[0], -s.side[1], -s.side[2]], s.nrm, [-s.tan[0], -s.tan[1], -s.tan[2]]);
+    return [...p, ...q];
+  }
+
   /** How long each raft still on the water has gone without headway, in seconds. */
   stalls(): number[] {
     return this.stalled.filter((_, i) => this.finishedTick[i] < 0 && !this.gone[i] && this.backAt[i] < 0).map((ticks) => ticks / TUNING.simHz);
@@ -405,7 +519,21 @@ export class RaftRun {
   }
 
   private read(): void {
+    const glide = TUNING.boatBerth.seconds * TUNING.simHz;
     for (let i = 0; i < this.count; i++) {
+      const a = this.homeFrom[i];
+      const b = this.homeTo[i];
+      if (a && b) {
+        // Home and kept: on its glide to its berth, easing in and out of it.
+        const u = Math.min(1, (this.tick - this.finishedTick[i]) / glide);
+        const e = u * u * (3 - 2 * u);
+        const dot = a[3] * b[3] + a[4] * b[4] + a[5] * b[5] + a[6] * b[6];
+        const sign = dot < 0 ? -1 : 1;
+        const q = [3, 4, 5, 6].map((c) => a[c] + (sign * b[c] - a[c]) * e);
+        const n = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+        this.poses.set([a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e, q[0] / n, q[1] / n, q[2] / n, q[3] / n], i * 7);
+        continue;
+      }
       const t = this.bodies[i].translation();
       const r = this.bodies[i].rotation();
       this.poses.set([t.x, t.y, t.z, r.x, r.y, r.z, r.w], i * 7);

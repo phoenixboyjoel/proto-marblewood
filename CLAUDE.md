@@ -70,6 +70,15 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     0.05, all forty every time. Rafts are raced by `RaftRun`, beside `Race`; the `rush` scenario
     is theirs and marbles cannot race it.
 
+    **The boat track is a river raced by boats on the current** (`boatTrackCourse` and `RaftRun`
+    in `src/core/rafts.ts`, `?scenario=stream`, `docs/plan-boat-track.md`; Joel, 2026-12-24: "a
+    wide ish track but a path for them to follow", "collisions and all"). A boat is a raft with
+    the toy boat's hull and one aboard; nothing steers it. **The water drags it a quarter as hard
+    as a raft, and runs fastest out towards a bend's outside** (`boatTrack.drag`, `thalweg`): at
+    a raft's drag, down the middle, a boat was a cork and one starting slot won eleven races in
+    twelve. It is lifted across a raft's width (`stance`), or it went over in every crowd. A boat
+    home glides to a berth in the harbour past the line. Measured with `npm run rafts -- --stream`.
+
 13. **Anything that sails itself needs a way out of a dead stop** (`src/core/regatta.ts`). A boat
     cannot drive into the wind, so one pressed against a buoy or a wall with the wind ahead stays
     there for good. Boats steer round a buoy close ahead and bear away when they have stopped.
@@ -581,7 +590,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   `?room=CODE` in its address, in the same browser (`src/deck.ts`). With `?marble=1` it is the Your marble page, where a visitor picks
   a look that is kept in their browser (`src/marble.ts`, `src/yours.ts`). The same address with a scenario, a course or a format is the Stage,
   with nothing to click
-  (`?scenario=wide|machines|water|climb|river|stunt|rush|regatta|funnel|sprint|bowl|pileup|jam|loop-tube|loop-open|skip`,
+  (`?scenario=wide|machines|water|climb|river|stunt|rush|stream|regatta|funnel|sprint|bowl|pileup|jam|loop-tube|loop-open|skip`,
   `?n=300`, `?seed=TEXT`, `?engine=compat|simd|deterministic`, `?hud=0`, `?cards=1` for bots
   playing cards, `?events=1` for a stand-in crowd calling events, `?finish=1` to show a close finish's photo, its slowed replay and the nearer final-leg camera, which are off by default (Joel, 2026-12-18) and which a host turns on from the Deck (`finish` in `room.ts`, kept by the channel as the view is), `?photo=1` to show the photo of the finish (and its slowed replay, `replay` in `tuning.ts`; at sea a still taken over the line, `snapSea`)
   however wide the win, `?format=heats|endurance|relay` for a format
@@ -627,7 +636,8 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   with `-cards` on the end when cards are played
 - `npm run rafts -- --rocks wide|mid|tight|none` the raft spike: 40 rafts down a channel with
   rocks, how many get home, stall, or go over. `--friction 0.3 --keel 1` is the hull that jams.
-  `--rush` races Raft Rush instead: 50 rafts of six on the raft course, with spills and the
+  `--stream` races the boat track (12 boats, one aboard each; `--drag`, `--nobends` to try the
+  others). `--rush` races Raft Rush instead: 50 rafts of six on the raft course, with spills and the
   catch-up current (`--catchup 0` turns it off). Writes `docs/spikes/rafts-latest-HOW.json`
 - `npm run regatta -- --boats 200` the Regatta: boats sail themselves round buoys in a wind that
   swings. Step time, when boats get home, lead changes. `--calm` holds the wind steady,

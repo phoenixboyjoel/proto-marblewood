@@ -294,6 +294,38 @@ export const TUNING = {
    */
   raftCatchUp: 0.75,
   /**
+   * The boat track (`boatTrackCourse` in rafts.ts): the river's usual `half` width, narrowed to
+   * `pinch` before the rapids and widened to `pool` below the drop; its current, `flow`, a
+   * second; its `bank`, the walls' height; and the half-width across which the water lifts a
+   * boat, its `stance`, wider than the hull (rafts.ts). Past the line, a `harbour` that long,
+   * whose current is `harbourFlow`, for the boats home to float on into. Its sails are drawn
+   * filled by a breeze `breeze` radians off its stern (stage.ts), and move nothing.
+   */
+  boatTrack: {
+    half: 3.2,
+    pinch: 2.2,
+    pool: 4.6,
+    flow: 3.5,
+    bank: 1.1,
+    stance: 0.5,
+    harbour: 12,
+    harbourFlow: 0.6,
+    breeze: 0.5,
+    /**
+     * How hard the water drags a boat towards its own speed, as a share of `raftDrag`. At the
+     * raft's own, a boat was a cork at the current's speed: whoever led early led to the line,
+     * the same starting place winning eleven races in twelve. At a quarter, a drop and a bend
+     * carry a boat on and a knock costs it: twelve races were won from nine starting places.
+     */
+    drag: 0.25,
+    /**
+     * Where the fastest water runs: out towards a bend's outside, `share` of the half-width at
+     * most, reached in a bend of `radius` or tighter, its sharpness read over `window` units
+     * either side. Down the middle, the middle of the front row led from start to line.
+     */
+    thalweg: { share: 0.6, radius: 10, window: 4 },
+  },
+  /**
    * Floating boats (`float` in regatta.ts, docs/plan-physics-boats.md): each boat is a body free to
    * heave, pitch and roll, held up by the water at `points` under its hull. A point carries a
    * quarter of the boat's weight when it is `hy` under the surface (half the hull's depth) and
