@@ -57,3 +57,12 @@ After Joel's "fix those two as well", from commit 7cabdf6, ocean course, 12 boat
 0:15), then a volley of cannons, the gun's shot and back to the boats, with the smoke and splashes
 near the camera thinned away (0:15 on). 1280x720, 30 fps, rendered offline frame by frame; the
 page's sound.
+
+## regatta-ocean-geysers.mp4 (2026-12-24)
+
+The geysers, from commit ca5d3d9, ocean course, 12 boats afloat (`seed=oc1`), one race. First
+the geyser on the run down from the gate: it bubbles as the boats come up, erupts under the
+leaders and throws them on, in its own shot (0:00 to 0:06). Then the one on the last leg, between
+the last buoy and the finish: the fleet comes round the buoy, the geyser bubbles, and the column
+goes up in the front of the pack. Watch the tower change as it does (0:07 on). 1280x720, 30 fps,
+rendered offline frame by frame; the page's sound. The geysers have none of their own yet.
