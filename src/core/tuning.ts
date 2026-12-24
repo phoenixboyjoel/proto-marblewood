@@ -372,7 +372,7 @@ export const TUNING = {
    */
   boatBerth: { from: 3, across: 1.3, back: 1.8, margin: 1.5, seconds: 3 },
   /** Where the Stage's camera stands once every boat is home: `back` from the first three's berths over the course, `up` over them, looking `beyond` them. */
-  berthView: { back: 9, up: 8, beyond: 2.5 },
+  berthView: { back: 6, up: 7, beyond: 2.5 },
   boatReach: 3,
   /** How much wider than `boatReach` a crowded buoy is rounded: this times the square root of the boats round it (`reach` in regatta.ts). */
   boatReachCrowd: 0.5,
@@ -1002,11 +1002,11 @@ export const TUNING = {
   /** A regatta's tower shows a boat past another once it is this much further round the course: half a boat's length. */
   towerHold: 0.5,
   /**
-   * The winner's shot at sea (`stage.ts`): for `seconds` after the first boat is home, standing
-   * `back` behind where it crossed, on the side it came from, `aside` towards the middle of the
-   * line and `up` over the water, looking at the winner `look` over the water.
+   * The winner's shot at sea (`stage.ts`): held for `seconds` from the first boat home crossing,
+   * going with it (eased at `follow` a second) from `back` behind it along the way it crossed,
+   * `aside` towards the middle of the line and `up` over the water, looking `look` over it.
    */
-  winnerShot: { seconds: 4, back: 3.5, aside: 2.5, up: 1.1, look: 0.4 },
+  winnerShot: { seconds: 7, back: 4.2, aside: 2.2, up: 3.2, look: 0.3, follow: 4 },
   /** The column of light over the mark the leader is sailing for (`SeaMarks`): radius at its top, height, and how bright at its foot. */
   nextBeacon: { wide: 0.5, tall: 10, bright: 0.95 },
   /** The finish's chequered banner between its posts (`banner` in marks.ts): how tall, and how high its middle is over a float's top. */

@@ -131,6 +131,8 @@ export class SeaMarks {
   readonly next: THREE.Mesh;
   /** A column of light standing over that mark, so where the boats are going is seen from across the course. */
   readonly beacon: THREE.Mesh;
+  /** The finish's chequered banner, if the course has a finish line: left out of the winner's shot. */
+  banner: THREE.Mesh | null = null;
   private nextAt = -1;
 
   constructor(scene: THREE.Scene, data: SeaCourseData, origin: readonly number[], level: number) {
@@ -221,6 +223,7 @@ export class SeaMarks {
         if (finish) {
           const length = Math.hypot(piece.to[0] - piece.from[0], piece.to[1] - piece.from[1]);
           const strip = banner(length);
+          this.banner = strip;
           strip.rotation.y = -Math.atan2(piece.to[1] - piece.from[1], piece.to[0] - piece.from[0]);
           put(strip, (piece.from[0] + piece.to[0]) / 2, (piece.from[1] + piece.to[1]) / 2, false, level + r * 1.2 + TUNING.finishBanner.up);
         }

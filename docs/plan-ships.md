@@ -477,3 +477,15 @@ only, so every result recorded with the geysers stands. The geyser's shot stands
 from the side, 9 off: from behind, the boats tossed went away from the camera and were small by
 the time they came down. It stays up until every boat tossed is down. The column is churned
 water: lumps rushing up it, white where they stand out and at its top, ragged at its edges.
+
+**Staying on the winner (2026-12-24, Joel: "Stay on the winner").** The winner's shot stood
+still while the winner glided on to its berth, so it was close for about a second; then the
+camera pulled back to the berths, and the finish banner lay across the row of boats. The shot
+now goes with the winner for seven seconds (`winnerShot.seconds`, one value to tune), 4.2 behind
+it, 2.2 towards the middle of the line and 3.2 up, eased after it so its glide and the waves do
+not shake the picture; lower, a wave crest near the camera filled a corner of it. The banner
+is left out while the shot is up: the camera follows the winner under it, and it lay across the
+top of the picture. The view of
+the berths once all are home stands 6 back and 7 up, not 9 and 8: its sight line to the boats
+crossed the line at about 2.7 over the water, where the banner is, and now crosses it at about
+3.5, over the banner.

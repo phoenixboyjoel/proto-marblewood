@@ -124,10 +124,14 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     they were specks. `stats().inView` counts the boats racing that are in the picture. It
     stands a little to the side away from the tower (`aside`), so the boats are clear of it.
     Near the finish it holds the finish's posts as well, and while a whirlpool holds boats it
-    holds the whole pool (`seaHeldToo`). **The winner has a shot of its own as it crosses**
-    (`winnerShot`), standing still a little behind where it crossed, towards the middle of the
-    line: made to go with it, it went on into the berths and stood among the boats; stood past
-    the end post, the post filled the picture. The first three home keep their names and places
+    holds the whole pool (`seaHeldToo`). **The camera stays on the winner** (Joel, 2026-12-24):
+    from as it crosses, for `winnerShot.seconds`, it goes with it from behind and above, towards
+    the middle of the line, on under the banner and into its berth, with the banner left out
+    while it is up: the camera passed under it, and it lay across the top of the picture. Held still, the winner glided
+    out of a close shot in about a second; put ahead of it, the camera went into the berths among
+    the boats; stood past the end post, the post filled the picture. Once all are home the camera
+    looks over the banner at the berths (`berthView`): from further back its sight line crossed
+    the line at the banner's height, and the banner lay over the row of boats. The first three home keep their names and places
     over them while the rest race (`frame` in `session.ts`): the winner lost its name as it
     crossed. **The mark the leader sails for has a column of light over it** (`nextBeacon`), and
     **a whirlpool is a dark hollow with foam arms turning as a whole**: arms that turned faster
