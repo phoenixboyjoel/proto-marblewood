@@ -369,15 +369,19 @@ export const TUNING = {
      */
     geyserShot: { back: 4, aside: 14, up: 7, ahead: 2, look: 1, hold: 2.5 },
     /**
-     * The cannons on the inside bank of the first long bend (`riverBattery`, `fire` in rafts.ts):
-     * guns `at` those shares of the way round it, `off` beyond its edge and `lift` over its floor.
-     * They fire from when the first boat is `early` short of the bend until it leaves it, a shot
-     * every `every` seconds at the thickest knot of the leaders, where they will be after the
-     * sea's `cannonFlight`, landing with the sea's blast (`blastRadius`, `blastSpeed`). A gun is
-     * drawn `size` times life: the sea's `cannonSize` is for its high view, and from the river's
-     * low camera a gun that big filled a third of the picture as it went by.
+     * The cannons on the high bank of the run from the kraken's bend to the geyser (`riverBattery`,
+     * `fire` in rafts.ts): guns `at` those shares of the stretch from `before` short of the run to
+     * `clear` short of the geyser's column, `off` beyond the bank and `lift` over the floor. While
+     * a boat is on that stretch they fire, a shot every `every` seconds at the thickest knot of the
+     * boats on it, where they will be after the sea's `cannonFlight`. A shot is a ball of `ball`
+     * times a boat's mass on its arc; where it lands, the water is thrown up `up` and out `out`
+     * (units a second, at its middle, falling away to none at `radius`) for `seconds`, and drags whatever part of
+     * a hull is in it towards that speed at `grip`, as the geyser's column does. A ball that lands
+     * on a boat gives it its own momentum, where it hits. A gun is drawn `size` times life: the
+     * sea's `cannonSize` is for its high view, and from the river's low camera a gun that big
+     * filled a third of the picture as it went by.
      */
-    cannons: { at: [0.3, 0.7], off: 1.6, lift: 0.9, early: 4, every: 1.6, size: 1 },
+    cannons: { at: [0.3, 0.75], before: 4, clear: 1, off: 1.6, lift: 0.9, every: 1.2, size: 1, ball: 0.6, radius: 2.2, up: 9, out: 6, seconds: 0.35, grip: 10 },
     /**
      * The kraken in the second long bend (`riverKraken`, `seize` in rafts.ts): `at` of the way
      * round it. It is announced as the first boat comes within `ahead`, rises `rise` seconds

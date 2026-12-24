@@ -56,7 +56,7 @@ export function riverGeyser(track: Track): RiverGeyser | null {
   return { at: [s.pos[0] + s.side[0] * across, s.pos[1] + s.side[1] * across, s.pos[2] + s.side[2] * across], up: s.nrm, distance };
 }
 
-/** The battery on the inside bank of the river's first long bend: its guns, and the stretch it fires on, by how far along the course. */
+/** The river's battery: its guns, and the stretch it fires on, by how far along the course. */
 export interface RiverBattery {
   guns: V3[];
   from: number;
@@ -64,29 +64,32 @@ export interface RiverBattery {
 }
 
 /**
- * The boat track's cannons (`boatTrack.cannons`): two guns on the inside bank of the first long
- * bend, where the river is widest before the pool, firing on the leaders while the first of them
- * is in it. Null for a course without that bend.
+ * The boat track's cannons (`boatTrack.cannons`): two guns on the high bank of the straight run
+ * from the kraken's bend to the geyser, firing on whatever boats are on it. The kraken lets the
+ * whole field go together just before it, so they fire into a crowd, and nothing after them but
+ * the geyser undoes what they do. In the first long bend, as they stood at first, the kraken's
+ * hold gathered up everything they had done (Joel, 2026-12-24: "cannon does nothing on the
+ * track it feels"). Null for a course without that run.
  */
 export function riverBattery(track: Track): RiverBattery | null {
-  const from = track.marks.sweeper;
-  const to = track.marks.pinch;
-  if (from === undefined || to === undefined) return null;
+  const geyser = riverGeyser(track);
+  const out = track.marks.out;
+  const lower = track.marks.deckB;
+  if (!geyser || out === undefined || lower === undefined) return null;
   const C = TUNING.boatTrack.cannons;
   const at = (d: number) => track.samples[Math.max(0, Math.min(track.samples.length - 1, Math.round(d / TUNING.sampleSpacing)))];
-  const mid = (from + to) / 2;
-  const a = at(mid - 3).tan;
-  const b = at(mid + 3).tan;
-  const s = at(mid);
-  // The inside of the bend, the way the river turns: the boats run down its outside (the
-  // thalweg), and the race camera goes round out there, where a gun stood across the picture.
-  const out = Math.sign((b[0] - a[0]) * s.side[0] + (b[2] - a[2]) * s.side[2]) || 1;
+  const from = out - C.before;
+  const to = geyser.distance - TUNING.boatTrack.geyser.radius - C.clear;
+  // Away from the lower deck: the guns stand on the high bank, and fire across the run towards
+  // the low one, so what they knock aside is knocked towards the lower deck, as the geyser's is.
+  const beside = at(lower + Math.max(0, (track.marks.hairpin ?? lower) - geyser.distance)).pos;
   const guns = C.at.map((share): V3 => {
     const p = at(from + (to - from) * share);
-    const off = (p.half + C.off) * out;
+    const away = -(Math.sign((beside[0] - p.pos[0]) * p.side[0] + (beside[2] - p.pos[2]) * p.side[2]) || 1);
+    const off = (p.half + C.off) * away;
     return [p.pos[0] + p.side[0] * off, p.pos[1] + C.lift, p.pos[2] + p.side[2] * off];
   });
-  return { guns, from: from - C.early, to };
+  return { guns, from, to };
 }
 
 /** Where the river's kraken rises: the middle of its band, the way the river runs there, and how far along the course it is. */

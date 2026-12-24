@@ -226,7 +226,7 @@ export class RaftRun {
   readonly kraken = { announced: -1, rose: -1, first: -1, full: -1, let: -1, taken: 0 };
   private readonly seized: boolean[] = [];
   /** The cannons' shots: where each lands, the tick it was marked and the tick it lands; and how many were fired and how many boats they pushed. */
-  readonly volley = { shots: [] as { x: number; z: number; marked: number; lands: number }[], last: -1, fired: 0, pushed: 0 };
+  readonly volley = { shots: [] as { x: number; z: number; y: number; marked: number; lands: number; gun: number; struck: Set<number> }[], last: -1, fired: 0, pushed: 0, hits: [] as { hull: number; tick: number; direct: boolean }[] };
   /** The geyser: the tick it began to bubble and the tick it erupted (-1 until each), and the hulls it has thrown this time. */
   readonly vent = { warned: -1, erupted: -1, thrown: new Set<number>() };
   /** How many times the geyser's column has had hold of each hull. */
@@ -798,29 +798,36 @@ export class RaftRun {
   }
 
   /**
-   * The cannons: while the first boat is in the bend, a shot every `every` seconds at the
-   * thickest knot of the leaders where they will be when it lands, and a blast out from where it
-   * lands, as a sea shot's (`weather.ts`). They fill the bend; a blast mixes nothing by itself.
+   * The cannons: while a boat is on their stretch, a shot every `every` seconds at the thickest
+   * knot of the boats on it, where they will be when it lands. The gunners aim; the rest is the
+   * water's. A ball flies its arc, and where it lands the water is thrown up and out for a moment,
+   * dragging each part of a hull that is in it towards its own speed there, at nine points over
+   * the hull's underside, as the geyser's column does: a boat at the middle is thrown up, one at
+   * the edge is pushed aside and tipped. A ball that comes down on a boat gives it its momentum at
+   * the point it hits. Pushed out from where it landed at a set speed, as at first, a shot moved
+   * the boats a little sideways and nobody watching could feel it (Joel, 2026-12-24).
    */
   private fire(): void {
     const C = TUNING.boatTrack.cannons;
     const W = TUNING.weather;
+    const H = TUNING.simHz;
     const b = this.battery!;
     const racing: number[] = [];
     for (let i = 0; i < this.count; i++) if (this.finishedTick[i] < 0 && !this.gone[i] && this.backAt[i] < 0) racing.push(i);
-    racing.sort((p, q) => this.remaining[p] - this.remaining[q]);
-    const made = racing.length > 0 ? this.track.length - this.remaining[racing[0]] : 0;
-    if (racing.length > 0 && made >= b.from && made <= b.to && (this.volley.last < 0 || this.tick - this.volley.last >= Math.round(C.every * TUNING.simHz))) {
-      const front = racing.slice(0, Math.max(3, Math.ceil(racing.length * W.aimShare)));
-      const pos = (i: number) => this.bodies[i].translation();
-      let best = front[0];
+    const on = racing.filter((i) => {
+      const made = this.track.length - this.remaining[i];
+      return made >= b.from && made <= b.to;
+    });
+    const pos = (i: number) => this.bodies[i].translation();
+    if (on.length > 0 && (this.volley.last < 0 || this.tick - this.volley.last >= Math.round(C.every * H))) {
+      let best = on[0];
       let most = -1;
-      for (const i of front) {
+      for (const i of on) {
         const p = pos(i);
         let n = 0;
-        for (const j of racing) {
+        for (const j of on) {
           const q = pos(j);
-          if (Math.hypot(p.x - q.x, p.z - q.z) < W.blastRadius) n++;
+          if (Math.hypot(p.x - q.x, p.z - q.z) < C.radius * 1.5) n++;
         }
         if (n > most) {
           most = n;
@@ -829,27 +836,81 @@ export class RaftRun {
       }
       const p = pos(best);
       const v = this.bodies[best].linvel();
-      this.volley.shots.push({ x: p.x + v.x * W.cannonFlight, z: p.z + v.z * W.cannonFlight, marked: this.tick, lands: this.tick + Math.round(W.cannonFlight * TUNING.simHz) });
+      const x = p.x + v.x * W.cannonFlight;
+      const z = p.z + v.z * W.cannonFlight;
+      // The nearer gun fires.
+      let gun = 0;
+      for (let k = 1; k < b.guns.length; k++) if (Math.hypot(b.guns[k][0] - x, b.guns[k][2] - z) < Math.hypot(b.guns[gun][0] - x, b.guns[gun][2] - z)) gun = k;
+      this.volley.shots.push({ x, z, y: p.y, marked: this.tick, lands: this.tick + Math.round(W.cannonFlight * H), gun, struck: new Set() });
       this.volley.last = this.tick;
       this.volley.fired++;
     }
+    const dt = 1 / H;
+    const [hx, hy, hz] = this.half;
     for (const shot of this.volley.shots) {
-      if (shot.lands !== this.tick) continue;
+      const age = (this.tick - shot.lands) / H;
+      if (age < 0 || age >= C.seconds) continue;
+      const under = this.nearest([shot.x, shot.y, shot.z]);
+      const surface = under ? under.pos[1] + under.depth : shot.y;
+      // The ball's own momentum, on a boat it comes down on: its speed is its arc's as it lands.
+      if (age === 0) {
+        const g = b.guns[shot.gun];
+        const T = W.cannonFlight;
+        const vx = (shot.x - g[0]) / T;
+        const vz = (shot.z - g[2]) / T;
+        const vy = (surface - g[1]) / T + (TUNING.gravity * T) / 2;
+        for (const i of racing) {
+          const body = this.bodies[i];
+          const t = body.translation();
+          const q = body.rotation();
+          const local = turn({ x: -q.x, y: -q.y, z: -q.z, w: q.w }, [shot.x - t.x, surface - t.y, shot.z - t.z]);
+          if (Math.abs(local[0]) > hx || Math.abs(local[2]) > hz) continue;
+          const m = body.mass() * C.ball;
+          body.applyImpulseAtPoint({ x: vx * m, y: vy * m, z: vz * m }, { x: shot.x, y: t.y + hy, z: shot.z }, true);
+          shot.struck.add(i);
+          this.volley.hits.push({ hull: i, tick: this.tick, direct: true });
+        }
+      }
+      // The splash: thrown up and out, hardest at its middle and nothing at its rim, dying away.
+      const strength = 1 - age / C.seconds;
       for (const i of racing) {
         const body = this.bodies[i];
         const t = body.translation();
-        const dx = t.x - shot.x;
-        const dz = t.z - shot.z;
-        const d = Math.hypot(dx, dz);
-        if (d > W.blastRadius) continue;
-        const a = d > 0.05 ? Math.atan2(dx, dz) : (i * 2.39996) % (Math.PI * 2);
-        const strength = W.blastSpeed * (1 - (0.5 * d) / W.blastRadius) * body.mass();
-        body.applyImpulse({ x: Math.sin(a) * strength, y: 0, z: Math.cos(a) * strength }, true);
-        this.volley.pushed++;
+        if (Math.hypot(t.x - shot.x, t.z - shot.z) >= C.radius + Math.hypot(hx, hz)) continue;
+        const q = body.rotation();
+        const vel = body.linvel();
+        const w = body.angvel();
+        const m = body.mass() / 9;
+        let held = false;
+        for (const lx of [-hx, 0, hx]) {
+          for (const lz of [-hz, 0, hz]) {
+            const r = turn(q, [lx, -hy, lz]);
+            const at: V3 = [t.x + r[0], t.y + r[1], t.z + r[2]];
+            const ox = at[0] - shot.x;
+            const oz = at[2] - shot.z;
+            const out = Math.hypot(ox, oz);
+            if (out >= C.radius || at[1] < surface - 0.4 || at[1] > surface + 1) continue;
+            held = true;
+            const k = 1 - (out / C.radius) ** 2;
+            const ux = out > 1e-3 ? ox / out : 0;
+            const uz = out > 1e-3 ? oz / out : 0;
+            const vp: V3 = [vel.x + w.y * r[2] - w.z * r[1], vel.y + w.z * r[0] - w.x * r[2], vel.z + w.x * r[1] - w.y * r[0]];
+            const radial = vp[0] * ux + vp[2] * uz;
+            const f = C.grip * m * dt;
+            const pushOut = Math.max(0, C.out * strength * k - Math.max(0, radial)) * f;
+            const up = Math.max(0, C.up * strength * k - vp[1]) * f;
+            body.applyImpulseAtPoint({ x: ux * pushOut, y: up, z: uz * pushOut }, { x: at[0], y: at[1], z: at[2] }, true);
+          }
+        }
+        if (held && !shot.struck.has(i)) {
+          shot.struck.add(i);
+          this.volley.pushed++;
+          this.volley.hits.push({ hull: i, tick: this.tick, direct: false });
+        }
       }
     }
     // A landed shot is kept two seconds more, for its splash.
-    this.volley.shots = this.volley.shots.filter((s) => this.tick - s.lands < 2 * TUNING.simHz);
+    this.volley.shots = this.volley.shots.filter((s) => this.tick - s.lands < 2 * H);
   }
 
   /**

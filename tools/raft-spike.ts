@@ -143,6 +143,14 @@ for (let run = 0; run < seeds; run++) {
     // down on it further on by `skip` or more (the lower deck), anywhere else on it, or on no
     // water, and were put back where they left. And whether the winner had a skip.
     ...(stream ? (() => {
+      // The cannons: each boat a shot had hold of, its place then, four seconds on, and at the finish.
+      const cannonTable = () => {
+        const hits = sim.volley.hits;
+        const later = (tick: number) => orders[Math.min(orders.length - 1, tick - 1 + 4 * HZ)] ?? orders[orders.length - 1];
+        const moved = hits.map((h) => later(h.tick).indexOf(h.hull) - (orders[h.tick - 1] ?? orders[0]).indexOf(h.hull));
+        const flown = sim.flights.filter((f) => !f.geyser && hits.some((h) => h.hull === f.hull && f.left >= h.tick && f.left - h.tick < HZ));
+        return { cannonHits: hits.length, cannonDirect: hits.filter((h) => h.direct).length, cannonFlown: flown.length, cannonLost: moved.filter((m) => m > 0).length, cannonGained: moved.filter((m) => m < 0).length, cannonMoved: moved.length ? r2(moved.reduce((a, b) => a + b, 0) / moved.length) : 0, cannonPlaces: hits.map((h, k) => `${(orders[h.tick - 1] ?? orders[0]).indexOf(h.hull) + 1}>${(orders[h.tick - 1] ?? orders[0]).indexOf(h.hull) + 1 + moved[k]}`).join(' ') };
+      };
       const jet = sim.flights.filter((f) => f.geyser);
       const skip = 6;
       const skipped = jet.filter((f) => !f.back && f.to - f.from >= skip);
@@ -152,7 +160,7 @@ for (let run = 0; run < seeds; run++) {
       // The same for those that came down on the deck they left, or were put back.
       const rest = jet.filter((f) => !skipped.includes(f));
       const restPlaces = rest.map((f) => `${(orders[f.left - 1] ?? orders[0]).indexOf(f.hull) + 1}>${sim.finishOrder.indexOf(f.hull) + 1}`).join(' ');
-      return { flights: jet.length, skipped: skipped.length, skipPlaces: places, restPlaces, sameDeck: jet.filter((f) => !f.back && f.to - f.from < skip).length, putBack: jet.filter((f) => f.back).length, skippers: skipped.map((f) => f.hull).join(' '), winnerSkipped: winner !== undefined && skipped.some((f) => f.hull === winner) ? 1 : 0, otherFlights: sim.flights.filter((f) => !f.geyser).length };
+      return { flights: jet.length, skipped: skipped.length, skipPlaces: places, restPlaces, sameDeck: jet.filter((f) => !f.back && f.to - f.from < skip).length, putBack: jet.filter((f) => f.back).length, skippers: skipped.map((f) => f.hull).join(' '), winnerSkipped: winner !== undefined && skipped.some((f) => f.hull === winner) ? 1 : 0, otherFlights: sim.flights.filter((f) => !f.geyser).length, ...cannonTable() };
     })() : {}),
     ...(stream ? { halfToFinish: halfway && home.length === rafts ? r2(rankCorrelation(halfway, sim.finishOrder)) : null, leadChanges: changes, whirlHeld: sim.whirl.taken, thrown: sim.geysered.reduce((a, b) => a + b, 0), shots: sim.volley.fired, blasted: sim.volley.pushed, seized: sim.kraken.taken, krakenSeconds: sim.kraken.let >= 0 ? r1((sim.kraken.let - sim.kraken.first) / HZ) : null, whirlSeconds: sim.whirl.let >= 0 && sim.whirl.first >= 0 ? r1((sim.whirl.let - sim.whirl.first) / HZ) : null, winnerStarted: home.length ? startOrder.indexOf(sim.finishOrder[0]) : null, overAt: overAt.join(' ') } : {}),
     // Still on the water at the cap, having gone nowhere for at least the jam time.

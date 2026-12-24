@@ -91,12 +91,19 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     halfway was 0.09 of the finish, not 0.29. `--no-whirl` races without it.
     **The river's other obstacles stand where it is wide, each placed from the course alone in
     `river.ts`, and each drawn by the sea's renderer for it from what the race sends**: cannons on
-    the inside bank of the first long bend (`riverBattery`; on the outside bank the race camera
-    went round over the guns and one filled the picture), the kraken in the second
+    the high bank of the straight from the kraken's bend to the geyser (`riverBattery`), the kraken in the second
     (`riverKraken`, a hold, its arms drawn across the river's width), and a geyser on the run to
     the line (`riverGeyser`), after both holds so its throw stands, seen from behind and above
-    along the run (from the side, as at sea, a post stood across the shot). The cannons fill
-    the bend and mix nothing; the kraken gathers the whole field and holds it 4 to 5 s.
+    along the run (from the side, as at sea, a post stood across the shot). The kraken gathers the whole field and holds it 4 to 5 s.
+    **The cannons fire into the crowd the kraken lets go, and what a shot does is the water's**
+    (`fire` in rafts.ts; Joel, 2026-12-24: "cannon does nothing on the track it feels"). In the
+    first long bend, pushing boats out at a set speed, they moved nothing the kraken's hold did not
+    gather up again. Now where a ball lands the water is thrown up and out for a moment and drags
+    each part of a hull in it, as the geyser's column does, and a ball that lands on a boat gives
+    it its momentum. In 20 races of 12 a shot caught about 35 boats a race and threw 8 to 20 of
+    them clear of the water; all finished. Raced beside the same seeds without them, the finishing
+    order kept 0.03 of its order (0.86 at a hundredth the strength), and nearly every boat is hit,
+    so it is a mix, not a slot's advantage.
     `--no-cannons`, `--no-kraken`, `--no-geysers`.
     **The geyser's throw is the physics's, never aimed** (Joel, 2026-12-24: flung off the track
     and landing lower down on it, "not scripted"). The run to the line is a balcony laid `over`
