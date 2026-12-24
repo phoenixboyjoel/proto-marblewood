@@ -338,6 +338,8 @@ export const TUNING = {
      * (`geyser`), and a boat over it as it erupts is thrown on down the river at `throw`.
      */
     geyser: { at: 4, across: 0, radius: 2, throw: 4 },
+    /** The geyser's shot on the river: `back` behind it along the run, `aside` across, `up` over the water, looking `ahead` of it and `look` up. */
+    geyserShot: { back: 9, aside: 1.5, up: 5.5, ahead: 2, look: 2 },
   },
   /**
    * Floating boats (`float` in regatta.ts, docs/plan-physics-boats.md): each boat is a body free to

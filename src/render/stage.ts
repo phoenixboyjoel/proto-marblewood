@@ -1733,6 +1733,20 @@ export class Stage {
         this.ventFrom.y += C.shotUp;
         this.ventAt = vent.at.clone().addScaledVector(on, C.shotAhead);
         this.ventAt.y += C.shotLook;
+        const g = this.sea ? null : riverGeyser(this.track);
+        if (g) {
+          // On the river, from behind and above along the run, over the water: from the side, as
+          // at sea, it stood among the course's supports with a post across the picture.
+          const R = TUNING.boatTrack.geyserShot;
+          const k = Math.max(0, Math.min(this.track.samples.length - 1, Math.round(g.distance / TUNING.sampleSpacing)));
+          const s = this.track.samples[k];
+          const on = new THREE.Vector3(s.tan[0], 0, s.tan[2]).normalize();
+          const side = new THREE.Vector3(s.side[0], 0, s.side[2]).normalize();
+          this.ventFrom = vent.at.clone().addScaledVector(on, -R.back).addScaledVector(side, R.aside);
+          this.ventFrom.y += R.up;
+          this.ventAt = vent.at.clone().addScaledVector(on, R.ahead);
+          this.ventAt.y += R.look;
+        }
       }
       shot = { name: 'geyser', a: 0, b: 0, from: this.ventFrom, at: this.ventAt, places: [this.ventFrom] };
     } else if (this.ventFrom && !shot && this.view === 'race' && this.tossAt.some((t) => t >= 0)) {
