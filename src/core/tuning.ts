@@ -626,11 +626,23 @@ export const TUNING = {
     arms: 8,
     krakenSpan: 10,
     armHeight: 3.2,
+    /** How thick an arm is drawn, as a share of how tall it stands. */
+    armGirth: 0.6,
     whaleSize: 1,
     serpentSize: 1.4,
     sirenSize: 1.6,
     shot: 1.6,
     shotUp: 0.75,
+    /**
+     * How the creatures bend, drawn only (`bend` in src/render/creatures.ts). A kraken's arm
+     * curls along its length by `curl` radians over its height while it rises, `hold` while it
+     * holds (hooked over the band) and `toss` (backwards, a whip) as it lets go; it writhes from
+     * side to side by `writhe` of its height at the tip, a wave going up it `writheSpeed` radians
+     * a second. The whale's tail beats up and down by `beat` units at the flukes, `beatSpeed`
+     * radians a second, its flukes lifted by `flukeUp` while it lies there and by `fluke` as it dives. The serpent's humps rise and fall by
+     * `humpRise` of their height in a wave running back along it at `humpSpeed`.
+     */
+    bend: { curl: 1.2, hold: 3.2, toss: -1.6, writhe: 0.16, writheSpeed: 2.6, beat: 0.35, beatSpeed: 2.2, flukeUp: 0.55, fluke: 1.1, humpRise: 0.35, humpSpeed: 4 },
   },
   /**
    * The lobby at sea (`src/render/dock.ts`): a pier across the foot of the lake, `z` from the foot

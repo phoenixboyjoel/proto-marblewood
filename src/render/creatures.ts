@@ -4,6 +4,7 @@ import type { CreatureSky } from '../core/creatures.ts';
 import { TUNING } from '../core/tuning.ts';
 
 const L = TUNING.rareLook;
+const B = L.bend;
 /** The most humps the serpent is drawn with. */
 const COILS = 64;
 
@@ -20,6 +21,15 @@ export class SeaCreatures {
   private readonly water: number;
   private parts: Record<string, THREE.BufferGeometry> | null = null;
   private readonly paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, flatShading: true });
+  /** The clock the bends are drawn by, shared by every bent material and its shadow. */
+  private readonly clock = { value: 0 };
+  /** The whale's tail: how far it beats and how far the flukes are lifted (`bend` in tuning). */
+  private readonly beat = { value: 0 };
+  private readonly lift = { value: 0 };
+  /** Each arm's curl, writhe and phase (`aArm`), eased towards what its state asks. */
+  private armBend: THREE.InstancedBufferAttribute | null = null;
+  private readonly curl = new Float32Array(L.arms);
+  private readonly writhe = new Float32Array(L.arms);
   private arms: THREE.InstancedMesh | null = null;
   private whale: THREE.Mesh | null = null;
   private head: THREE.Mesh | null = null;
@@ -80,8 +90,21 @@ export class SeaCreatures {
         mesh.frustumCulled = false;
         this.group.add(mesh);
       };
-      if (parts.tentacle) solid((this.arms = new THREE.InstancedMesh(parts.tentacle, this.paint, L.arms)));
-      if (parts.whale) solid((this.whale = new THREE.Mesh(parts.whale, this.paint)));
+      if (parts.tentacle) {
+        const arm = parts.tentacle.clone();
+        this.armBend = new THREE.InstancedBufferAttribute(new Float32Array(L.arms * 3), 3);
+        this.armBend.setUsage(THREE.DynamicDrawUsage);
+        for (let a = 0; a < L.arms; a++) this.armBend.setZ(a, a * 2.3);
+        arm.setAttribute('aArm', this.armBend);
+        const [paint, depth] = bent(this.paint, ARM_HEAD, ARM_BEND, { uTime: this.clock });
+        solid((this.arms = new THREE.InstancedMesh(arm, paint, L.arms)));
+        this.arms.customDepthMaterial = depth;
+      }
+      if (parts.whale) {
+        const [paint, depth] = bent(this.paint, WHALE_HEAD, WHALE_BEND, { uTime: this.clock, uBeat: this.beat, uLift: this.lift });
+        solid((this.whale = new THREE.Mesh(parts.whale, paint)));
+        this.whale.customDepthMaterial = depth;
+      }
       if (parts.head) solid((this.head = new THREE.Mesh(parts.head, this.paint)));
       if (parts.coil) solid((this.coils = new THREE.InstancedMesh(parts.coil, this.paint, COILS)));
       if (parts.siren) solid((this.siren = new THREE.Mesh(parts.siren, this.paint)));
@@ -110,6 +133,7 @@ export class SeaCreatures {
 
   tick(dt: number, height: (x: number, z: number) => number): void {
     this.time += dt;
+    this.clock.value = this.time;
     const s = this.sky;
     this.kraken(s, dt, height);
     this.whaleDraw(s, dt, height);
@@ -160,15 +184,28 @@ export class SeaCreatures {
       const sway = Math.sin(this.time * 1.3 + a * 1.9) * 0.25;
       const tall = L.armHeight * (0.75 + 0.25 * Math.sin(a * 2.7)) * this.rise;
       this.dummy.position.set(x, this.water + height(x, z) - 0.3, z);
-      // Facing the band's middle line, leaning over it.
-      this.dummy.rotation.set(0, k[2] + (a % 2 === 0 ? Math.PI : 0), 0);
+      // Curling in across the course towards the band's middle, turned a little up or down the
+      // course in turn: curled along the course, as they were, the race camera behind the fleet
+      // looked along each hook and saw a straight horn.
+      const inward = across + (t < 0 ? 0 : Math.PI) + (a % 2 === 0 ? 0.55 : -0.55);
+      this.dummy.rotation.set(0, inward, 0);
       this.dummy.rotateX((a % 2 === 0 ? 1 : 1) * (0.25 + sway));
       this.dummy.rotateZ(Math.sin(this.time * 0.9 + a) * 0.15);
-      this.dummy.scale.set(tall * 0.9, tall, tall * 0.9);
+      this.dummy.scale.set(tall * L.armGirth, tall, tall * L.armGirth);
       this.dummy.updateMatrix();
       this.arms.setMatrixAt(a, this.dummy.matrix);
+      // Rising, an arm writhes and starts to curl; holding, it is hooked over the band; letting go,
+      // it whips back before it sinks. Each arm a little differently, so they do not move as one.
+      const own = 0.85 + 0.15 * Math.sin(a * 1.7);
+      const curl = (state === 1 ? B.hold : state === 2 ? B.toss : B.curl) * own;
+      const writhe = B.writhe * (state === 1 ? 0.6 : state === 2 ? 0.4 : 1.6);
+      const ease = Math.min(1, dt * (state === 2 ? 6 : 3));
+      this.curl[a] += (curl - this.curl[a]) * ease;
+      this.writhe[a] += (writhe - this.writhe[a]) * ease;
+      this.armBend?.setXY(a, this.curl[a], this.writhe[a]);
     }
     this.arms.instanceMatrix.needsUpdate = true;
+    if (this.armBend) this.armBend.needsUpdate = true;
   }
 
   private whaleDraw(s: CreatureSky | null, dt: number, height: (x: number, z: number) => number): void {
@@ -196,7 +233,11 @@ export class SeaCreatures {
     this.whale.position.set(w[0], this.water + height(w[0], w[1]) - 0.75 * scale + up * 0.55 * scale + Math.sin(this.time * 1.5) * 0.04, w[1]);
     this.whale.rotation.set(sink * 0.5 - (state === 1 ? (1 - w[4]) * 0.3 : 0), w[2], 0, 'YXZ');
     this.whale.scale.setScalar(scale);
-    void dt;
+    // Lying there, its flukes are up out of the water, beating slowly; diving, they come up higher
+    // as the head goes down.
+    const ease = Math.min(1, dt * 3);
+    this.beat.value += ((state === 1 ? B.beat : B.beat * 0.4) - this.beat.value) * ease;
+    this.lift.value += ((state === 2 ? B.fluke * Math.min(1, w[4] * 1.6) : B.flukeUp) - this.lift.value) * ease;
   }
 
   private serpent(s: CreatureSky | null, height: (x: number, z: number) => number): void {
@@ -209,10 +250,12 @@ export class SeaCreatures {
     this.coils.visible = swimming;
     if (!swimming || !s) return;
     const y = (x: number, z: number): number => this.water + height(x, z);
-    this.head.position.set(body[0], y(body[0], body[1]) + 0.1, body[1]);
+    // The head bobs and casts from side to side as it swims; the humps rise and fall in a wave
+    // that runs back along the body, so the body is seen to swim and not to slide.
+    this.head.position.set(body[0], y(body[0], body[1]) + 0.1 + Math.sin(this.time * B.humpSpeed) * 0.06 * L.serpentSize, body[1]);
     const hx = body[0] - body[2];
     const hz = body[1] - body[3];
-    this.head.rotation.set(0, Math.atan2(hx, hz), 0);
+    this.head.rotation.set(Math.sin(this.time * B.humpSpeed + 0.8) * 0.12, Math.atan2(hx, hz) + Math.sin(this.time * B.humpSpeed * 0.5) * 0.18, 0);
     this.head.scale.setScalar(L.serpentSize);
     let n = 0;
     // A hump at every other point of its trail, each along the way the body runs there.
@@ -222,9 +265,13 @@ export class SeaCreatures {
       const dx = body[k - 2] - body[k + 2];
       const dz = body[k - 1] - body[k + 3];
       const fade = 1 - n / (COILS * 0.6);
-      this.dummy.position.set(x, y(x, z) - 0.05, z);
-      this.dummy.rotation.set(0, Math.atan2(dx, dz), 0);
-      this.dummy.scale.setScalar(L.serpentSize * Math.max(0.45, Math.min(1, fade + 0.4)));
+      const wave = Math.sin(this.time * B.humpSpeed - n * 0.9);
+      const size = L.serpentSize * Math.max(0.45, Math.min(1, fade + 0.4));
+      this.dummy.position.set(x, y(x, z) - 0.05 + wave * 0.08 * size, z);
+      // Leaning into its own bend, as a swimming body rolls.
+      const bendAt = k + 7 < body.length ? Math.atan2(body[k] - body[k + 6], body[k + 1] - body[k + 7]) - Math.atan2(dx, dz) : 0;
+      this.dummy.rotation.set(0, Math.atan2(dx, dz), Math.max(-0.35, Math.min(0.35, Math.atan2(Math.sin(bendAt), Math.cos(bendAt)) * 1.5)), 'YXZ');
+      this.dummy.scale.set(size, size * (1 + B.humpRise * wave), size);
       this.dummy.updateMatrix();
       this.coils.setMatrixAt(n++, this.dummy.matrix);
     }
@@ -295,4 +342,60 @@ function wheelMaterial(): THREE.ShaderMaterial {
         #include <colorspace_fragment>
       }`,
   });
+}
+
+/** Declarations for an arm's bend: its own curl, writhe and phase. */
+const ARM_HEAD = `attribute vec3 aArm;\nuniform float uTime;\n`;
+/**
+ * An arm stands 1 high up its own y: it sways from side to side more towards its tip, a wave going
+ * up it, and curls towards its front (+z) by aArm.x radians over its height, as a bar bent round a
+ * circle, each ring turning with the bend. Positions only: the creatures are flat shaded, so their
+ * faces' slopes are worked out from where the points are drawn.
+ */
+const ARM_BEND = `
+  float hArm = max(transformed.y, 0.0);
+  transformed.x += aArm.y * hArm * hArm * sin(uTime * ${TUNING.rareLook.bend.writheSpeed.toFixed(3)} - hArm * 4.0 + aArm.z);
+  if (abs(aArm.x) > 0.001) {
+    // The curl grows towards the tip, as an arm's does: walk up the middle line in eight steps,
+    // turning by more at each, and put the point off it as it was off the straight arm.
+    float run = clamp(transformed.y, 0.0, 1.2);
+    float ds = run / 8.0;
+    vec2 mid = vec2(0.0);
+    float turn = 0.0;
+    for (int i = 0; i < 8; i++) {
+      float s = (float(i) + 0.5) * ds;
+      turn = aArm.x * (0.3 * s + 0.7 * s * s);
+      mid += vec2(cos(turn), sin(turn)) * ds;
+    }
+    turn = aArm.x * (0.3 * run + 0.7 * run * run);
+    vec2 off = vec2(-sin(turn), cos(turn)) * transformed.z;
+    transformed.y = mid.x + off.x + min(transformed.y, 0.0);
+    transformed.z = mid.y + off.y;
+  }
+`;
+const WHALE_HEAD = `uniform float uTime;\nuniform float uBeat;\nuniform float uLift;\n`;
+/** The whale lies along z, head forward: behind its middle the body flexes up and down, more towards the flukes. */
+const WHALE_BEND = `
+  float tail = smoothstep(-0.6, -3.0, transformed.z);
+  transformed.y += tail * tail * (uBeat * sin(uTime * ${TUNING.rareLook.bend.beatSpeed.toFixed(3)} + transformed.z * 1.3) + uLift);
+`;
+
+/**
+ * A creature's paint and its shadow's, both bent by `bend` after the point is read
+ * (`begin_vertex`). The shadow must be bent the same way, or a curled arm casts a straight one.
+ */
+function bent(base: THREE.MeshStandardMaterial, head: string, bend: string, uniforms: Record<string, { value: number }>): [THREE.MeshStandardMaterial, THREE.MeshDepthMaterial] {
+  const hook = (shader: THREE.WebGLProgramParametersWithUniforms): void => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `${head}#include <common>`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${bend}`);
+  };
+  // Programs are cached by the hook's source, which every creature shares: each bend is its own.
+  const key = (): string => bend;
+  const paint = base.clone();
+  paint.onBeforeCompile = hook;
+  paint.customProgramCacheKey = key;
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  depth.onBeforeCompile = hook;
+  depth.customProgramCacheKey = key;
+  return [paint, depth];
 }

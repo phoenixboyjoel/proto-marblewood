@@ -265,9 +265,19 @@ shoals, and it is still not a hold. Every boat finished. Numbers in `docs/spikes
 - each has its own shot while it acts.
 
 The kraken is the one that mixes, as a hold. The rest cost the front a second or two at 12,
-more at 300, and fill the race. The creatures have no bones: the kraken's arms sway as wholes,
-and a tentacle bent in the vertex shader is still to do, as is the whale's tail on a bone
-chain. How they look at speed, what they cost to draw, and how they sound are for Joel's PC.
+more at 300, and fill the race. How they look at speed, what they cost to draw, and how they
+sound are for Joel's PC.
+
+**The creatures move like creatures (2026-12-24).** Still no bones: each is bent in its vertex
+shader (`bent` in `src/render/creatures.ts`, numbers in `rareLook.bend`), and its shadow the same
+way. A kraken's arm curls more towards its tip than at its base, walked up its length in eight
+steps: a little while it rises and writhes, hooked over the band while it holds, whipped back as
+it lets go; each arm a little differently. The arms curl in across the course, not along it:
+along it, the race camera behind the fleet looked down each hook and saw a straight horn. The
+whale's flukes stand out of the water and beat while it lies there, and come up higher as it
+dives (lying where it was drawn, its tail was under the water). The serpent's humps rise and fall
+in a wave running back along it, each leaning into its bend, and its head bobs and casts. Drawn
+only: no race result moves.
 
 ### Step 8. Courses and the finishing pass
 

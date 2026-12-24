@@ -100,7 +100,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     calls one (`RARE` in `events.ts`). Each acts on the leaders by where they are predicted to be
     (`ahead`), not by the straight lines between the marks, which a boat rounding a mark wide is
     units from. The kraken is a hold and mixes; the rest do not. Each has its own shot while it
-    acts (`?pieces=0` keeps the race camera). The toys are made by `tools/make-creatures.py`.
+    acts (`?pieces=0` keeps the race camera). The toys are made by `tools/make-creatures.py`, and
+    bent in their vertex shaders, shadows too (`bent` in `src/render/creatures.ts`): a kraken's arm
+    curls in across the course, since one curled along it was a straight horn from the race camera.
     **A boat steers by the chart round rocks only while a rock is in its way** (`rockBetween`):
     steered by it all the way, a beat went about 400 to 700 times a race. A rock of radius
     `islandFrom` or more is drawn as an island.
