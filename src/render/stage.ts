@@ -294,6 +294,18 @@ export class Stage {
   private wasShot = false;
   /** How far apart the boats the sea's race camera goes with are, smoothed. */
   private seaApart = 0;
+  /**
+   * The race camera at sea frames as many of the leaders as it can (`seaFit`): how far back it
+   * stands for them and how far round it has swung from straight behind, both eased; which of
+   * the leaders it is holding, and the middle of them; and when it last worked that out.
+   */
+  private seaBack = 0;
+  private seaSwing = 0;
+  private seaUp = 0;
+  private seaHeld = 0;
+  private readonly seaMid = new THREE.Vector3();
+  private seaFitDue = 0;
+  private seaWant = { back: 0, swing: 0, up: 0, held: 0 };
   /** How far to the right of the leaders the sea's race camera and its sight stand (`place`). */
   private readonly seaAside = new THREE.Vector3();
   private posts: THREE.Object3D | null = null;
@@ -1267,6 +1279,7 @@ export class Stage {
 
   /** Draw a moment `alpha` of the way from the previous tick to the latest one. */
   draw(prevP: Float32Array, prevR: Float32Array, currP: Float32Array, currR: Float32Array, alpha: number, leaders: number[], dt: number): void {
+    this.countInView();
     const d = this.dummy;
     const water = this.water;
     water.wet = 0;
@@ -1374,6 +1387,30 @@ export class Stage {
       const middle = this.aim.set(x / weight, y / weight, z / weight);
       // With the viewer's own marble, if they asked: it is the middle, and nothing is apart from it.
       const own = this.follow && this.yours >= 0;
+      // At sea it holds as many of the leaders as fit, in their order, and looks at their middle:
+      // going by who was near the first, it held three or four of twelve once they were strung out.
+      if (this.sea && this.seaChase && !own && leaders.length > 0) {
+        this.seaFitDue -= dt;
+        if (this.seaFitDue <= 0 || this.seaBack === 0) {
+          this.seaFitDue = TUNING.seaChase.fitEvery;
+          this.seaWant = this.seaFit(leaders, currP);
+          if (this.seaBack === 0) {
+            this.seaBack = this.seaWant.back;
+            this.seaSwing = this.seaWant.swing;
+            this.seaUp = this.seaWant.up;
+          }
+        }
+        this.seaHeld = this.seaWant.held;
+        this.seaMiddle(leaders.slice(0, this.seaHeld), currP, this.seaMid);
+        middle.copy(this.seaMid);
+        group.length = 0;
+        group.push(...leaders.slice(0, this.seaHeld));
+        const C = TUNING.seaChase;
+        // Out faster than in, so one getting away is not lost first; round slowly, so it is not seen to swing.
+        this.seaBack += (this.seaWant.back - this.seaBack) * (1 - Math.exp(-dt * (this.seaWant.back > this.seaBack ? C.outRate : C.inRate)));
+        this.seaSwing += (this.seaWant.swing - this.seaSwing) * (1 - Math.exp(-dt * C.swingRate));
+        this.seaUp += (this.seaWant.up - this.seaUp) * (1 - Math.exp(-dt * C.swingRate));
+      }
       if (own) middle.copy(this.yoursAt);
       // How fast the leaders are going, smoothed: who the leaders are changes from tick to tick, and so does their middle.
       const moved = dt > 0 ? Math.min(25, middle.distanceTo(this.leadersAt) / dt / this.tempo) : 0;
@@ -1775,12 +1812,139 @@ export class Stage {
     // As far back as holds those it goes with, not by how fast they go: by the pack's rule it stood
     // a dozen units off and a boat was a speck.
     const C = TUNING.seaChase;
-    const back = Math.min(C.most, C.back + C.apart * this.seaApart);
+    const back = this.seaBack > 0 ? this.seaBack : Math.min(C.most, C.back + C.apart * this.seaApart);
+    return this.seaFrom(this.look, back, this.seaSwing, this.seaUp > 0 ? this.seaUp : C.up, out);
+  }
+
+  /** Which way, flat, the race camera at sea looks: the way the boats go, swung round by `swing` on the side away from the tower. */
+  private seaFacing(swing: number): [number, number] {
+    const turn = this.tower === 'left' ? -swing : swing;
+    const c = Math.cos(turn);
+    const n = Math.sin(turn);
+    // Swung so it stands further to the right of the boats (the tower's side), looking across to the left.
+    return [this.seaDir.x * c - this.seaDir.y * n, this.seaDir.x * n + this.seaDir.y * c];
+  }
+
+  /** Where the race camera at sea stands for a middle, a distance and a swing; sets `seaAside`, which its sight has too. */
+  private seaFrom(at: THREE.Vector3, back: number, swing: number, up: number, out: THREE.Vector3): THREE.Vector3 {
+    const C = TUNING.seaChase;
+    const [fx, fz] = this.seaFacing(swing);
     // Stood a little to the right of them, so they are left of the middle, clear of the tower.
     // Camera and sight both, so it looks the same way.
     const aside = this.tower === 'right' ? back * C.aside : this.tower === 'left' ? -back * C.aside : 0;
-    this.seaAside.set(-this.seaDir.y * aside, 0, this.seaDir.x * aside);
-    return out.set(this.look.x - this.seaDir.x * back, this.look.y + back * C.up, this.look.z - this.seaDir.y * back).add(this.seaAside);
+    this.seaAside.set(-fz * aside, 0, fx * aside);
+    return out.set(at.x - fx * back, at.y + back * up, at.z - fz * back).add(this.seaAside);
+  }
+
+  /** The middle of some boats at sea: halfway across what they cover, so the first and the last are as far from it. */
+  private seaMiddle(boats: readonly number[], at: Float32Array, out: THREE.Vector3): THREE.Vector3 {
+    let x0 = Infinity;
+    let x1 = -Infinity;
+    let z0 = Infinity;
+    let z1 = -Infinity;
+    let y = 0;
+    for (const i of boats) {
+      x0 = Math.min(x0, at[i * 3]);
+      x1 = Math.max(x1, at[i * 3]);
+      z0 = Math.min(z0, at[i * 3 + 2]);
+      z1 = Math.max(z1, at[i * 3 + 2]);
+      y += at[i * 3 + 1];
+    }
+    return out.set((x0 + x1) / 2, y / Math.max(1, boats.length), (z0 + z1) / 2);
+  }
+
+  /**
+   * How the race camera at sea holds the most of the leaders it can: the first k of them, for
+   * k from all down to one, at the least distance up to `fitMost`, trying each swing round from
+   * behind and each height, that has all k in the picture, clear of the tower and the strip
+   * along the top. Tried with a camera of its own, as it would stand, so what counts is what the
+   * picture shows. Allowed to stand back as far as held them all, strung out they were specks.
+   */
+  private seaFit(leaders: readonly number[], at: Float32Array, withPosts = true): { back: number; swing: number; up: number; held: number } {
+    const C = TUNING.seaChase;
+    const probe = this.probe;
+    probe.fov = this.camera.fov;
+    probe.aspect = this.camera.aspect;
+    probe.near = this.camera.near;
+    probe.far = this.camera.far;
+    probe.updateProjectionMatrix();
+    const mid = new THREE.Vector3();
+    const from = new THREE.Vector3();
+    const p = new THREE.Vector3();
+    const aside = this.seaAside.clone();
+    let found: { back: number; swing: number; up: number; held: number } | null = null;
+    for (let k = leaders.length; k >= 1 && !found; k--) {
+      const boats = leaders.slice(0, k);
+      this.seaMiddle(boats, at, mid);
+      // Near the finish its posts are held too, and the middle moved to take them in: the line is what the race is now about.
+      const posts = withPosts && this.seaFinish && Math.hypot(at[leaders[0] * 3] - (this.seaEnd?.x ?? 0), at[leaders[0] * 3 + 2] - (this.seaEnd?.z ?? 0)) < C.finishNear ? this.seaFinish : [];
+      if (posts.length > 0) {
+        const n = boats.length;
+        mid.multiplyScalar(n).add(posts[0]).add(posts[1]).multiplyScalar(1 / (n + 2));
+      }
+      for (const [swing, up] of C.views) {
+        for (let back = C.back; back <= C.fitMost + 1e-6; back += C.fitStep) {
+          this.seaFrom(mid, back, swing, up, from);
+          probe.position.copy(from);
+          probe.lookAt(p.copy(mid).add(this.seaAside));
+          probe.updateMatrixWorld();
+          let all = true;
+          for (let j = 0; j < boats.length + posts.length; j++) {
+            if (j < boats.length) p.set(at[boats[j] * 3], at[boats[j] * 3 + 1], at[boats[j] * 3 + 2]);
+            else p.copy(posts[j - boats.length]);
+            p.project(probe);
+            const x = this.tower === 'left' ? -p.x : p.x;
+            const inside = p.z < 1 && Math.abs(p.x) < C.inside && p.y > -C.inside && p.y < C.top;
+            const tower = this.tower !== 'off' && x > C.towerFrom && p.y > C.towerBelow;
+            if (!inside || tower) {
+              all = false;
+              break;
+            }
+          }
+          if (all) {
+            // Swung round or stood higher only for a good deal nearer: each is a camera seen to move.
+            if (!found || back < found.back - C.fitBetter) found = { back, swing, up, held: k };
+            break;
+          }
+        }
+      }
+    }
+    this.seaAside.copy(aside);
+    // Where holding the posts leaves out more than half the leaders, the boats alone.
+    if (withPosts && this.seaFinish && (!found || found.held < Math.ceil(leaders.length / 2))) {
+      const plain = this.seaFit(leaders, at, false);
+      if (!found || plain.held > found.held) return plain;
+    }
+    return found ?? { back: C.back, swing: 0, up: C.up, held: 1 };
+  }
+
+  /**
+   * How many boats still racing were in the last picture, and how many of those were clear of the
+   * tower (`stats().inView`): for measuring the race camera at sea, which held three or four of a
+   * strung-out twelve. A boat is in the picture when its middle is inside 95% of it.
+   */
+  readonly inView = { boats: 0, clear: 0, of: 0 };
+  private readonly viewAt = new THREE.Vector3();
+  private countInView(): void {
+    if (!this.fleet) return;
+    const home = new Set(this.home);
+    let boats = 0;
+    let clear = 0;
+    let of = 0;
+    for (let i = 0; i < this.fleet.count; i++) {
+      if (home.has(i)) continue;
+      of++;
+      const p = this.viewAt.fromArray(this.drawn, i * 3).project(this.camera);
+      if (p.z > 1 || Math.abs(p.x) > 0.95 || Math.abs(p.y) > 0.95) continue;
+      boats++;
+      // The tower stands right of the middle, from the top to a little over halfway down (or left).
+      const x = this.tower === 'left' ? -p.x : p.x;
+      if (this.tower !== 'off' && x > 0.34 && x < 0.6 && p.y > 0.15) continue;
+      clear++;
+    }
+    this.inView.boats = boats;
+    this.inView.clear = clear;
+    this.inView.of = of;
   }
 
   /** Where the race camera stands, for one of the places it may stand in. */

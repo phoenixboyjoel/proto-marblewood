@@ -404,7 +404,8 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           stepMs,
           positions,
           rotations,
-          leaders: order.slice(0, 8),
+          // The camera holds as many of these as fit (`seaFit` in stage.ts): all of a small fleet.
+          leaders: order.slice(0, sim.count <= TUNING.nameAllUpTo ? TUNING.nameAllUpTo : 8),
           finished: sim.finishOrder.length,
           resets: sim.escapes,
           nudges: sim.tacks,

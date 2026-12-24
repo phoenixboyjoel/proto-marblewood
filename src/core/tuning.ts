@@ -462,8 +462,21 @@ export const TUNING = {
    * `together` units from the first counts towards where it looks, then less, then not at all
    * (a small field's marbles, eight); and it stands and looks `aside` of its distance to the right,
    * or the left, so the boats are clear of the tower.
+   * It holds as many of the leaders as fit (`seaFit` in stage.ts), worked out every `fitEvery`
+   * seconds: the first k, at the least distance from `back` to `fitMost` in steps of `fitStep`,
+   * from one of `views` (a swing round from behind, in radians towards the tower's side, and a
+   * height, as `up`), taking a later one only `fitBetter` nearer, that has them all within
+   * `inside` of the picture's edges, under `top`, and clear of the tower (right of `towerFrom`
+   * and over `towerBelow`, in the picture's -1 to 1). It goes out at `outRate`, in at `inRate`,
+   * and round and up or down at `swingRate` a second.
    */
-  seaChase: { back: 5, apart: 0.5, most: 11, up: 0.45, turn: 2.5, easeOut: 1.2, follow: 6, together: [9, 15] as [number, number], aside: 0.14 },
+  seaChase: {
+    back: 5, apart: 0.5, most: 16, up: 0.45, turn: 2.5, easeOut: 1.2, follow: 6, together: [9, 15] as [number, number], aside: 0.14,
+    fitEvery: 0.25, fitStep: 0.5, fitMost: 14, fitBetter: 1,
+    views: [[0, 0.45], [0, 0.8], [0.5, 0.6], [0.9, 0.6], [0.9, 0.9], [1.3, 0.7]] as [number, number][],
+    inside: 0.88, top: 0.8, towerFrom: 0.32, towerBelow: -0.15,
+    outRate: 1.5, inRate: 0.5, swingRate: 0.6, finishNear: 22,
+  },
   /** How far apart the ladder lines are drawn across the wind, from the leader's next mark. */
   seaLadder: 6,
   /** How far apart a boat's hull reads the waves, along it and across it, to pitch and roll by them. */
