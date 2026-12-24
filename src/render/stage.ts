@@ -752,8 +752,10 @@ export class Stage {
 
   /** Which showpiece's shot is up: its name, or null while the camera is with the race. */
   get shotName(): string | null {
-    return this.flying ? 'flyover' : (this.shot?.name ?? null);
+    return this.flying ? 'flyover' : (this.shot?.name ?? this.framed);
   }
+  /** The shot put up this frame without a showpiece behind it (the winner's, a geyser's), or null. */
+  private framed: string | null = null;
 
   /** A marble's colour, for a readout beside the race. */
   colourOf(marble: number): string {
@@ -1720,6 +1722,7 @@ export class Stage {
     // A cut, both ways: the race camera has gone on with the leaders meanwhile, so it is where it
     // should be. At sea it eases back out of a shot instead: cut, the view turned a long way round
     // and the way the boats were going was lost.
+    this.framed = shot && shot !== this.shot ? shot.name : null;
     if (shot) {
       this.easeFrom.copy(shot.from);
       this.easeAt.copy(shot.at);
