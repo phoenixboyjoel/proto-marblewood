@@ -255,6 +255,8 @@ export class Stage {
   private ventAt = new THREE.Vector3();
   private ventOn = -1;
   private readonly ventsSeen = new Set<number>();
+  /** When the first boat home was first seen, on the page's clock, for the winner's shot; -1 before. */
+  private wonAt = -1;
   private weather: SeaWeather | null = null;
   /** The rare set pieces at sea (`creatures.ts`). */
   private creatures: SeaCreatures | null = null;
@@ -798,6 +800,7 @@ export class Stage {
     this.hiddenFor = 0;
     this.within = null;
     this.ventsSeen.clear();
+    this.wonAt = -1;
     this.ventFrom = null;
     this.ventOn = -1;
     this.helixOff = null;
@@ -1575,6 +1578,21 @@ export class Stage {
     // A geyser's first eruption of the race is seen from the side the race camera is on, through
     // its warning and its column: from the race camera it was a speck at the picture's edge. Each
     // has one: with 300, a geyser goes off every few seconds while the fleet goes by.
+    // The winner at sea, as it crosses: near, from ahead and to one side, for `winnerShot.seconds`,
+    // going with it as it glides on. Then the race camera, with the rest still racing.
+    if (!shot && this.sea && this.view === 'race' && this.cameraPieces && this.home.length > 0) {
+      const W = TUNING.winnerShot;
+      if (this.wonAt < 0) this.wonAt = wall;
+      const b = this.home[0];
+      if (wall - this.wonAt < W.seconds && b * 3 + 2 < this.drawn.length) {
+        const at = this.viewAt.fromArray(this.drawn, b * 3).clone();
+        const [fx, fz] = [this.seaDir.x, this.seaDir.y];
+        const side = this.tower === 'left' ? -1 : 1;
+        const from = at.clone().add(new THREE.Vector3(fx * W.ahead - fz * W.aside * side, W.up, fz * W.ahead + fx * W.aside * side));
+        const look = at.clone().add(new THREE.Vector3(fx * W.lead, W.look, fz * W.lead));
+        shot = { name: 'winner', a: 0, b: 0, from, at: look, places: [from] };
+      }
+    }
     const vent = !shot && this.view === 'race' && this.cameraPieces ? (this.geysers?.focus() ?? null) : null;
     if (vent && !this.ventsSeen.has(vent.k)) {
       if (!this.ventFrom || this.ventOn !== vent.k) {

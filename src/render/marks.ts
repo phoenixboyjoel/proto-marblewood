@@ -90,6 +90,32 @@ function post(colour: number, chequer: boolean): THREE.Group {
   return g;
 }
 
+/**
+ * The finish's banner: a chequered strip strung between the tops of its two posts, so the line
+ * reads from post to post over the waves. The floats between them sit in the water, and on the
+ * ocean's swell a crest hid them; from the race camera the line was a few dots and a flag.
+ */
+function banner(length: number): THREE.Mesh {
+  const B = TUNING.finishBanner;
+  const cells = Math.max(2, Math.round(length / B.tall));
+  const canvas = document.createElement('canvas');
+  canvas.width = cells * 8;
+  canvas.height = 16;
+  const ink = canvas.getContext('2d')!;
+  for (let c = 0; c < cells; c++) {
+    for (let r = 0; r < 2; r++) {
+      ink.fillStyle = (c + r) % 2 ? '#262626' : '#ffffff';
+      ink.fillRect(c * 8, r * 8, 8, 8);
+    }
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  map.magFilter = THREE.NearestFilter;
+  map.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(length, B.tall), new THREE.MeshStandardMaterial({ map, roughness: 0.8, side: THREE.DoubleSide }));
+  mesh.castShadow = true;
+  return mesh;
+}
+
 export class SeaMarks {
   private readonly bobbing: { thing: THREE.Object3D; x: number; z: number; y: number }[] = [];
   private readonly flags: THREE.Object3D[] = [];
@@ -150,6 +176,12 @@ export class SeaMarks {
           put(f, end[0], end[1], true);
         }
         line(piece.from, piece.to, finish ? INK : YELLOW);
+        if (finish) {
+          const length = Math.hypot(piece.to[0] - piece.from[0], piece.to[1] - piece.from[1]);
+          const strip = banner(length);
+          strip.rotation.y = -Math.atan2(piece.to[1] - piece.from[1], piece.to[0] - piece.from[0]);
+          put(strip, (piece.from[0] + piece.to[0]) / 2, (piece.from[1] + piece.to[1]) / 2, false, level + r * 1.2 + TUNING.finishBanner.up);
+        }
       } else if (piece.kind === 'rock' && piece.radius >= TUNING.islandFrom) {
         put(island(piece.radius, piece.at[0] * 7.1 + piece.at[1] * 3.3), piece.at[0], piece.at[1], false, level - 0.1);
       } else if (piece.kind === 'rock') {

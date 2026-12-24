@@ -326,6 +326,35 @@ at sea held three or four of twelve, since it went with the first and those with
 field's 5 to 8 units of it; at sea that is 9 to 15 units, it stands back to 11 for them, and it
 stands and looks a little to the right, so the boats are left of the middle, clear of the tower.
 
+**More boats in view, and a finish to read (2026-12-24, Joel: "Keep more boats in view", and
+"nick what they are doing best and do it for ours").** The race camera at sea went with the
+leaders within 15 units of the first, of the first eight, and once the fleet was strung out
+that was three or four boats of twelve. It now holds as many of the leaders as fit (`seaFit` in
+`stage.ts`): the first k, from all of a small fleet down, tried with a camera of its own at each
+distance up to 14 units and from six views (straight behind, higher, and swung round towards
+the side, up to near broadside), clear of the tower. `stats().inView` counts the boats racing
+in the picture; the ocean, 12 afloat, seed `oc1`, counted every fifth of a second before the
+first boat home:
+
+| | boats in view | strung out, at 35 s | 4 or fewer in view |
+|---|---|---|---|
+| before | 7.1 | 4.1 | 24% of the race |
+| allowed back to 16 units, from behind | 10.5 | 9.5 | 4% |
+| back to 12, with the views | 9.3 | 4.7 | 8% |
+| back to 14, with the views (kept) | 9.8 | 7.4 | 4% |
+
+At 16 units the boats were specks. At 14 they are small in the strung-out stretches, and the
+names over them in a race from chat are what make them followable: that is how the marble games
+with chat do it. The finish was the other thing to read. Boats coming at it from one side aimed
+a boat's length in from its end post, and piled up there for up to three seconds, some just
+outside the line, while the tower had them all but home: the winner shown first went to fourth
+and back. They aim `lineInset` (4) in now, and the jam is gone; on the ocean the last boat home
+comes 2.4 s sooner, and the bay, the lake and the isles are as they were or a second sooner at
+the back. The finish has a chequered banner from post to post, over the waves that hid its
+floats; near the finish the camera holds the posts too; and the winner has a shot of its own as
+it crosses, near and from ahead (`winnerShot`, four seconds), under the podium's name and time.
+How it won ("from 8th at the whirlpool") would need words, which are Joel's: `TODO(joel)`.
+
 **Geysers (2026-12-24).** Joel's list of obstacles from 2026-12-18 left geysers out by mistake;
 they are in now, as a piece of a sea course (`geyser` in `src/core/sea.ts`, `erupt` in
 `regatta.ts`, `geyser` in `tuning.ts`). The nearest earlier idea was the Blaster of

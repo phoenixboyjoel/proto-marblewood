@@ -660,8 +660,10 @@ export class Regatta {
       // In the hurricane the wind blows round its middle, so each boat has its own.
       const wind = this.weather.event ? (this.weather.windDir(this.tick, t.x, t.z) ?? this.wind) : this.wind;
       const mk = this.sea.marks[this.mark[i]];
-      // Aim at the buoy, or at the nearest point of a gate's line kept a boat's length in from its buoys.
-      const aim = nearestOn(mk.a, mk.b, [t.x - ox, t.z - oz], TUNING.boatBuoy + 2 * TUNING.boatHalf[2]);
+      // Aim at the buoy, or at the nearest point of a line kept `lineInset` in from its ends: aimed
+      // a boat's length in, a fleet coming at the finish from one side piled up round its end
+      // post, some just outside the line, for three seconds, while the tower had them all but home.
+      const aim = nearestOn(mk.a, mk.b, [t.x - ox, t.z - oz], mk.kind === 'buoy' ? 0 : Math.max(TUNING.boatBuoy + 2 * TUNING.boatHalf[2], TUNING.lineInset));
       let bearing = Math.atan2(aim[0] + ox - t.x, aim[1] + oz - t.z);
       const chart = this.charts[this.mark[i]];
       // The chart only where a rock stands between the boat and its mark. It steers by sixteen

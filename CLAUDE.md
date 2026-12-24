@@ -116,10 +116,15 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     catch fills the picture (`krakenFrame`), and goes with the boats it throws for a moment.
     **The race camera at sea stands low behind the leaders, along the way they are going**
     (`seaChase` in `stage.ts` and `tuning.ts`; `?seacam=0` for the old one), as near as holds
-    those it goes with, and eases back out of a shot rather than cutting. It goes with any of the
-    leaders within `together` of the first, not a small field's few: with those it held three or
-    four boats of twelve. It stands a little to the side away from the tower (`aside`), so the
-    boats are clear of it.
+    those it goes with, and eases back out of a shot rather than cutting. **It holds as many of
+    the leaders as fit** (`seaFit`): the first k, for k from the whole of a small fleet down,
+    tried with a camera of its own at each distance up to `fitMost` and from each of `views`
+    (swung round from behind, stood higher), clear of the tower. Going by who was near the first,
+    it held three or four of a strung-out twelve; allowed to stand back as far as held them all,
+    they were specks. `stats().inView` counts the boats racing that are in the picture. It
+    stands a little to the side away from the tower (`aside`), so the boats are clear of it.
+    Near the finish it holds the finish's posts as well, and the winner has a shot of its own as
+    it crosses (`winnerShot`).
     **The opening at sea goes round the fleet on the line** (`flyoverRound`; `?flyover=course` for
     the flight over the course): flown over the course, the first six seconds were empty water.
     **Cannon smoke and splashes thin away near the camera** (`clearNear`, `clearFar`): low
@@ -142,7 +147,10 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     `npm run regatta -- --feel`: every result recorded before these changes (2026-12-18) was
     raced without them.
     **A leg that ends at a line ends anywhere on it** (`made`): measured to the line's middle, a
-    boat crossing near an end read seven units short. The tower says how far behind in seconds at
+    boat crossing near an end read seven units short. **A boat aims at a line `lineInset` in from
+    its ends**: aimed a boat's length in, a fleet coming at the finish from one side piled up round
+    its end post for seconds, some just outside the line, with the tower calling them all but
+    home. The finish has a chequered banner between its posts, above the waves that hid its floats. The tower says how far behind in seconds at
     the leader's pace. **A boat home glides on to a berth** in rows across the lake past the
     finish, the first in the middle of the front row; left on the line, the boats home were a heap
     the rest sailed through. Once all are home the camera looks at the first three there. **Fog is
