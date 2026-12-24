@@ -315,6 +315,17 @@ how far apart those it goes with are, and keeps up with them closely (`seaChase`
 corner over them, from the steep places made for a floor between walls, and a boat was a speck
 with no horizon. It eases back out of a shot over 1.2 s. `?seacam=0` is the old camera.
 
+**Three more (2026-12-24, Joel: "Fix those three next").** The kraken's shot stood its span off
+and the catch was a third of the picture: it stands from `krakenFrame` (5.5) now, and once the
+kraken throws, it goes with the thrown boats for 1.8 s before easing back. A boat sailed into the
+whale: it was only a push, and its flukes stand wider than its body. It is now solid as drawn
+(four posts along it, flukes widest) while it lies there and half its dive. Ocean, 12 afloat,
+eight seeds before and after: first home 101.0 to 100.2 s, last 108.3 to 107.4, its cost to the
+front 0.9 to 1.75 s and the back's 0.36 to 0.35; all home. With 300, nothing moved. The race camera
+at sea held three or four of twelve, since it went with the first and those within a small
+field's 5 to 8 units of it; at sea that is 9 to 15 units, it stands back to 11 for them, and it
+stands and looks a little to the right, so the boats are left of the middle, clear of the tower.
+
 **The cannons show where a shot comes from (2026-12-24).** The batteries stood at the lake's walls,
 and from the race camera only the balls and the splashes showed: on the ocean a battery was 34
 units from where its balls landed. Now each battery is a gun on a raft, square across the course

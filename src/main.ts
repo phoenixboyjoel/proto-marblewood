@@ -172,6 +172,7 @@ stage.tempo = pace;
 stage.features = params.get('shots') !== '0';
 stage.cameraPieces = params.get('pieces') !== '0';
 stage.seaChase = params.get('seacam') !== '0';
+stage.tower = towerSide;
 // ?sides=0 keeps the race camera on the one side it used to stand, whatever is in its way.
 stage.sides = params.get('sides') !== '0';
 // ?shots=fixed has each showpiece's shot stand where it was worked out to and go up whatever is in front of it, as it did.

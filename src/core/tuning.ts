@@ -458,9 +458,12 @@ export const TUNING = {
    * The race camera at sea (`seaChase` in stage.ts): behind the leaders by `back` units and `apart`
    * of how far apart those it goes with are, to `most`, and over them by `up` of that; the way it
    * faces turns after theirs over `turn` seconds, so a tack does not swing it; it comes after them
-   * at `follow` a second, and eases back out of a shot over `easeOut` seconds.
+   * at `follow` a second, and eases back out of a shot over `easeOut` seconds. A boat up to
+   * `together` units from the first counts towards where it looks, then less, then not at all
+   * (a small field's marbles, eight); and it stands and looks `aside` of its distance to the right,
+   * or the left, so the boats are clear of the tower.
    */
-  seaChase: { back: 5, apart: 0.45, most: 9, up: 0.45, turn: 2.5, easeOut: 1.2, follow: 6 },
+  seaChase: { back: 5, apart: 0.5, most: 11, up: 0.45, turn: 2.5, easeOut: 1.2, follow: 6, together: [9, 15] as [number, number], aside: 0.14 },
   /** How far apart the ladder lines are drawn across the wind, from the leader's next mark. */
   seaLadder: 6,
   /** How far apart a boat's hull reads the waves, along it and across it, to pitch and roll by them. */
@@ -662,6 +665,11 @@ export const TUNING = {
   rareLook: {
     arms: 8,
     krakenSpan: 11,
+    /** How big a picture the kraken's shot takes: from its span off, the catch was a third of the picture wide. */
+    krakenFrame: 5.5,
+    /** Once it throws, its shot goes with the boats thrown, coming after them at `throwFollow`, for `throwSeconds`. */
+    throwFollow: 3,
+    throwSeconds: 1.8,
     armHeight: 4.6,
     /** How thick an arm is drawn, as a share of how tall it stands. */
     armGirth: 0.7,

@@ -110,10 +110,16 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     bent in their vertex shaders, shadows too (`bent` in `src/render/creatures.ts`): a kraken's arm
     curls in across the course, since one curled along it was a straight horn from the race camera.
     **The serpent's body is one tube built along its trail each frame**, its back always out of
-    the water: drawn as humps it read as loose strips.
+    the water: drawn as humps it read as loose strips. **The whale is solid as drawn while it
+    lies there** (`whalePosts`, colliders put up by `creatureSolids` in `regatta.ts`): only a
+    push, a boat afloat sailed in under its flukes. The kraken's shot stands near enough that the
+    catch fills the picture (`krakenFrame`), and goes with the boats it throws for a moment.
     **The race camera at sea stands low behind the leaders, along the way they are going**
     (`seaChase` in `stage.ts` and `tuning.ts`; `?seacam=0` for the old one), as near as holds
-    those it goes with, and eases back out of a shot rather than cutting. The steep places were for
+    those it goes with, and eases back out of a shot rather than cutting. It goes with any of the
+    leaders within `together` of the first, not a small field's few: with those it held three or
+    four boats of twelve. It stands a little to the side away from the tower (`aside`), so the
+    boats are clear of it. The steep places were for
     a floor between tall walls, which the sea has not got: from them the boats were small, seen
     from above, with no horizon. Low, a rock between it and the boats can stand in the way.
     **A boat steers by the chart round rocks only while a rock is in its way** (`rockBetween`):

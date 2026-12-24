@@ -262,6 +262,7 @@ export class Stage {
   /** Where the set piece's shot stands, chosen once when it goes up, and what it is looking at. */
   private pieceFrom: THREE.Vector3 | null = null;
   private readonly pieceFor = new THREE.Vector3();
+  private pieceThrown = 0;
   /** The set piece's shot: where it stands from what it looks at, kept while it travels with a creature that swims. */
   private readonly pieceOff = new THREE.Vector3();
   /** How long the set piece's shot has been up, and has had no boat near what it looks at; and which piece it gave up on. */
@@ -273,6 +274,8 @@ export class Stage {
    * `?seacam=0` for the old one, which stood at a corner over them and cut round behind).
    */
   seaChase = true;
+  /** Which side the tower of the first ten stands on (`?tower=`): the sea's race camera keeps the boats off it. */
+  tower: 'left' | 'right' | 'off' = 'right';
   /** Which way the leaders are going across the water, smoothed over a few seconds, for the sea's race camera. */
   private readonly seaDir = new THREE.Vector2(0, 1);
   private readonly seaLast = new THREE.Vector3();
@@ -284,6 +287,8 @@ export class Stage {
   private wasShot = false;
   /** How far apart the boats the sea's race camera goes with are, smoothed. */
   private seaApart = 0;
+  /** How far to the right of the leaders the sea's race camera and its sight stand (`place`). */
+  private readonly seaAside = new THREE.Vector3();
   private posts: THREE.Object3D | null = null;
   private wakes: Wakes | null = null;
   /** Where the race camera's boats were at its last look, and which way they are going, smoothed. */
@@ -1302,6 +1307,9 @@ export class Stage {
       const F = TUNING.cameraSmall;
       const few = this.small && this.active <= F.upTo;
       const first = leaders[0];
+      // At sea a boat a little way off still counts: behind them, low, the camera held three or four
+      // of twelve, the rest only somewhere behind it.
+      const together = this.sea && this.seaChase ? TUNING.seaChase.together : F.together;
       const group: number[] = [];
       let x = 0;
       let y = 0;
@@ -1309,7 +1317,7 @@ export class Stage {
       let weight = 0;
       for (const i of leaders) {
         const off = few ? Math.hypot(currP[i * 3] - currP[first * 3], currP[i * 3 + 1] - currP[first * 3 + 1], currP[i * 3 + 2] - currP[first * 3 + 2]) : 0;
-        const w = Math.max(0, Math.min(1, (F.together[1] - off) / (F.together[1] - F.together[0])));
+        const w = Math.max(0, Math.min(1, (together[1] - off) / (together[1] - together[0])));
         if (w >= 0.5) group.push(i);
         x += currP[i * 3] * w;
         y += currP[i * 3 + 1] * w;
@@ -1426,8 +1434,8 @@ export class Stage {
         // From the side the race camera is on, so the boats go the same way across the picture.
         const off = new THREE.Vector3(this.chase.x - piece.at.x, 0, this.chase.z - piece.at.z);
         if (off.lengthSq() < 1e-4) off.set(0, 0, 1);
-        this.pieceOff.copy(off.normalize().multiplyScalar(piece.size * TUNING.rareLook.shot));
-        this.pieceOff.y = piece.size * TUNING.rareLook.shotUp;
+        this.pieceOff.copy(off.normalize().multiplyScalar(piece.frame * TUNING.rareLook.shot));
+        this.pieceOff.y = piece.frame * TUNING.rareLook.shotUp;
         this.pieceFor.copy(piece.at);
         this.pieceFrom = new THREE.Vector3();
         this.pieceUp = 0;
@@ -1435,7 +1443,10 @@ export class Stage {
       }
       // It travels with a creature that swims, at the same offset, smoothly: placed afresh each
       // time the serpent had swum a shot's width, it jumped once a second.
-      this.pieceFor.lerp(piece.at, 1 - Math.exp(-dt * TUNING.rareLook.shotFollow));
+      // Once the kraken throws them it goes with the boats thrown, for a moment: held on the arms,
+      // the throw was boats going small in the distance.
+      this.pieceThrown = piece.throwing ? this.pieceThrown + dt : 0;
+      this.pieceFor.lerp(piece.throwing ? this.leadersAt : piece.at, 1 - Math.exp(-dt * (piece.throwing ? TUNING.rareLook.throwFollow : TUNING.rareLook.shotFollow)));
       this.pieceFrom.copy(this.pieceFor).add(this.pieceOff);
       this.pieceUp += dt;
       // And comes down once no boat has been near what it looks at for a moment.
@@ -1444,7 +1455,8 @@ export class Stage {
         if (Math.hypot(this.boatAt[r * 3] - piece.at.x, this.boatAt[r * 3 + 2] - piece.at.z) < piece.size * TUNING.rareLook.shotNear) near = true;
       }
       this.pieceEmpty = near ? 0 : this.pieceEmpty + dt;
-      if (this.pieceUp > TUNING.rareLook.shotLeast && this.pieceEmpty > TUNING.rareLook.shotEmpty) {
+      const over = piece.throwing ? this.pieceThrown > TUNING.rareLook.throwSeconds : this.pieceEmpty > TUNING.rareLook.shotEmpty;
+      if (this.pieceUp > TUNING.rareLook.shotLeast && over) {
         this.pieceDone = piece.name;
         this.pieceFrom = null;
       } else shot = { name: 'set piece', a: 0, b: 0, from: this.pieceFrom, at: this.pieceFor, places: [this.pieceFrom] };
@@ -1497,6 +1509,7 @@ export class Stage {
     }
     this.camera.position.copy(shot ? shot.from : this.chase);
     this.sight.copy(shot ? shot.at : this.look);
+    if (!shot && this.sea && this.seaChase && !this.within) this.sight.add(this.seaAside);
     if (!shot && this.ease > 0) {
       const e = this.ease * this.ease * (3 - 2 * this.ease);
       this.camera.position.lerp(this.easeFrom, e);
@@ -1692,7 +1705,11 @@ export class Stage {
     // a dozen units off and a boat was a speck.
     const C = TUNING.seaChase;
     const back = Math.min(C.most, C.back + C.apart * this.seaApart);
-    return out.set(this.look.x - this.seaDir.x * back, this.look.y + back * C.up, this.look.z - this.seaDir.y * back);
+    // Stood a little to the right of them, so they are left of the middle, clear of the tower.
+    // Camera and sight both, so it looks the same way.
+    const aside = this.tower === 'right' ? back * C.aside : this.tower === 'left' ? -back * C.aside : 0;
+    this.seaAside.set(-this.seaDir.y * aside, 0, this.seaDir.x * aside);
+    return out.set(this.look.x - this.seaDir.x * back, this.look.y + back * C.up, this.look.z - this.seaDir.y * back).add(this.seaAside);
   }
 
   /** Where the race camera stands, for one of the places it may stand in. */

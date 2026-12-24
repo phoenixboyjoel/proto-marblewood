@@ -150,20 +150,23 @@ export class SeaCreatures {
     this.sky = sky ?? null;
   }
 
-  /** Where a set piece is acting and how big it is, for its own shot; null when none is. */
-  focus(): { name: string; at: THREE.Vector3; size: number } | null {
+  /**
+   * Where a set piece is acting, how far round it a boat is near it (`size`), and how big a
+   * picture its shot wants (`frame`); null when none is.
+   */
+  focus(): { name: string; at: THREE.Vector3; size: number; frame: number; throwing?: boolean } | null {
     const s = this.sky;
     if (!s) return null;
     const y = this.water;
     // The kraken's through the catch and the throw: cut away as it let go, the throw was missed.
-    if (s.kraken && s.kraken[3] >= 1) return { name: 'kraken', at: new THREE.Vector3(s.kraken[0], y + 0.8, s.kraken[1]), size: L.krakenSpan };
-    if (s.whale && s.whale[3] === 1) return { name: 'whale', at: new THREE.Vector3(s.whale[0], y + 0.4, s.whale[1]), size: 6 };
+    if (s.kraken && s.kraken[3] >= 1) return { name: 'kraken', at: new THREE.Vector3(s.kraken[0], y + 0.8, s.kraken[1]), size: L.krakenSpan, frame: L.krakenFrame, throwing: s.kraken[3] === 2 };
+    if (s.whale && s.whale[3] === 1) return { name: 'whale', at: new THREE.Vector3(s.whale[0], y + 0.4, s.whale[1]), size: 6, frame: 6 };
     if (s.serpent.length >= 4) {
       // Its body's middle, where it is among the boats, not its head, which reaches the far wall first.
       const m = Math.floor(s.serpent.length / 4) * 2;
-      return { name: 'serpent', at: new THREE.Vector3(s.serpent[m], y + 0.3, s.serpent[m + 1]), size: 7 };
+      return { name: 'serpent', at: new THREE.Vector3(s.serpent[m], y + 0.3, s.serpent[m + 1]), size: 7, frame: 7 };
     }
-    if (s.sirens && s.sirens[2] === 1) return { name: 'sirens', at: new THREE.Vector3(s.sirens[0], y + 0.8, s.sirens[1]), size: 6 };
+    if (s.sirens && s.sirens[2] === 1) return { name: 'sirens', at: new THREE.Vector3(s.sirens[0], y + 0.8, s.sirens[1]), size: 6, frame: 6 };
     return null;
   }
 
