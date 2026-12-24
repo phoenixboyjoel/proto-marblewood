@@ -572,7 +572,9 @@ export class RaftRun {
         } else if (this.leftAt[i] >= 0) this.down(i, s);
       }
       if (!s) continue;
-      this.remaining[i] = s.remaining;
+      // In the air it counts where it left the water until it comes down: read from whatever it
+      // was over, a boat thrown across the low bank was briefly far ahead and then back again.
+      if (!this.putBack || wet) this.remaining[i] = s.remaining;
       // Over: the raft's own up no longer points out of the water.
       const up = turn(body.rotation(), [0, 1, 0]);
       const upright = up[0] * s.nrm[0] + up[1] * s.nrm[1] + up[2] * s.nrm[2];
