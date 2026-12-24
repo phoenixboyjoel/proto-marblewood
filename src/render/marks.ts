@@ -350,48 +350,8 @@ export class SeaMarks {
     });
   }
 
-  /** A whirlpool's water, turning: spiral arms of foam and a dark middle, faded by `uShown`. */
   private swirl(radius: number): THREE.ShaderMaterial {
-    return new THREE.ShaderMaterial({
-      uniforms: { uTime: this.time, uShown: { value: 0 }, uRadius: { value: radius } },
-      transparent: true,
-      depthWrite: false,
-      vertexShader: /* glsl */ `
-        varying vec2 vAt;
-        void main() {
-          vAt = position.xy;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform float uTime;
-        uniform float uShown;
-        uniform float uRadius;
-        varying vec2 vAt;
-        void main() {
-          float d = length(vAt) / uRadius;
-          float a = atan(vAt.y, vAt.x);
-          // Each spiral turns as a whole: a turn that went faster nearer the middle wound the arms
-          // tighter every second of the race, until they were finer than a dot and read as rings.
-          float outer = sin(a * 3.0 + log(d + 0.03) * 5.0 + uTime * 2.2);
-          float inner = sin(a * 2.0 + log(d + 0.03) * 3.5 + uTime * 4.5);
-          float arms = mix(inner, outer, smoothstep(0.25, 0.6, d));
-          float foam = smoothstep(0.35, 0.85, arms) * smoothstep(1.0, 0.7, d) * smoothstep(0.12, 0.3, d);
-          // Foam broken up a little, so the arms are water and not paint.
-          foam *= 0.8 + 0.2 * sin(vAt.x * 2.3 + uTime * 1.3) * sin(vAt.y * 2.9 - uTime * 1.1);
-          // A white ring of churned water round its edge.
-          float rim = smoothstep(0.12, 0.0, abs(d - 0.86)) * (0.6 + 0.4 * sin(a * 9.0 - uTime * 2.2));
-          // The dip: dark to the middle, lit on its far side and shaded on its near one, as a hollow in the water is.
-          float deep = smoothstep(0.75, 0.0, d);
-          float side = 0.5 + 0.5 * (vAt.y / max(length(vAt), 1e-3));
-          vec3 hollow = mix(vec3(0.0, 0.07, 0.16), vec3(0.06, 0.3, 0.45), side * smoothstep(0.0, 0.6, d));
-          vec3 colour = mix(hollow, vec3(0.94, 0.98, 1.0), max(foam, rim));
-          float alpha = max(max(foam * 0.9, rim * 0.85), deep * 0.9) * smoothstep(1.0, 0.92, d);
-          gl_FragColor = vec4(colour, alpha * uShown);
-          #include <colorspace_fragment>
-        }
-      `,
-    });
+    return swirlMaterial(this.time, radius);
   }
 
   /** Each whirlpool's state from the tick: 0 calm, 1 holding, 2 let go. */
@@ -442,3 +402,47 @@ export class SeaMarks {
     }
   }
 }
+
+/** A whirlpool's water, turning: spiral arms of foam and a dark middle, faded by `uShown`. At sea and on the river. */
+export function swirlMaterial(time: { value: number }, radius: number): THREE.ShaderMaterial {
+    return new THREE.ShaderMaterial({
+      uniforms: { uTime: time, uShown: { value: 0 }, uRadius: { value: radius } },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: /* glsl */ `
+        varying vec2 vAt;
+        void main() {
+          vAt = position.xy;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uShown;
+        uniform float uRadius;
+        varying vec2 vAt;
+        void main() {
+          float d = length(vAt) / uRadius;
+          float a = atan(vAt.y, vAt.x);
+          // Each spiral turns as a whole: a turn that went faster nearer the middle wound the arms
+          // tighter every second of the race, until they were finer than a dot and read as rings.
+          float outer = sin(a * 3.0 + log(d + 0.03) * 5.0 + uTime * 2.2);
+          float inner = sin(a * 2.0 + log(d + 0.03) * 3.5 + uTime * 4.5);
+          float arms = mix(inner, outer, smoothstep(0.25, 0.6, d));
+          float foam = smoothstep(0.35, 0.85, arms) * smoothstep(1.0, 0.7, d) * smoothstep(0.12, 0.3, d);
+          // Foam broken up a little, so the arms are water and not paint.
+          foam *= 0.8 + 0.2 * sin(vAt.x * 2.3 + uTime * 1.3) * sin(vAt.y * 2.9 - uTime * 1.1);
+          // A white ring of churned water round its edge.
+          float rim = smoothstep(0.12, 0.0, abs(d - 0.86)) * (0.6 + 0.4 * sin(a * 9.0 - uTime * 2.2));
+          // The dip: dark to the middle, lit on its far side and shaded on its near one, as a hollow in the water is.
+          float deep = smoothstep(0.75, 0.0, d);
+          float side = 0.5 + 0.5 * (vAt.y / max(length(vAt), 1e-3));
+          vec3 hollow = mix(vec3(0.0, 0.07, 0.16), vec3(0.06, 0.3, 0.45), side * smoothstep(0.0, 0.6, d));
+          vec3 colour = mix(hollow, vec3(0.94, 0.98, 1.0), max(foam, rim));
+          float alpha = max(max(foam * 0.9, rim * 0.85), deep * 0.9) * smoothstep(1.0, 0.92, d);
+          gl_FragColor = vec4(colour, alpha * uShown);
+          #include <colorspace_fragment>
+        }
+      `,
+    });
+  }

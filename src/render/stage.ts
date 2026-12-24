@@ -4,7 +4,8 @@ import type { Sky } from '../core/weather.ts';
 import { Fleet } from './boats.ts';
 import { SeaSurface } from './sea.ts';
 import { SeaWeather } from './weather.ts';
-import { SeaMarks } from './marks.ts';
+import { SeaMarks, swirlMaterial } from './marks.ts';
+import { riverWhirl } from '../core/river.ts';
 import { SeaCreatures } from './creatures.ts';
 import { Dock } from './dock.ts';
 import { Wakes } from './wakes.ts';
@@ -238,6 +239,8 @@ export class Stage {
   private readonly tint = new THREE.Color();
   private readonly gates: THREE.Mesh[] = [];
   private readonly movers: THREE.Group[] = [];
+  /** The river's whirlpool, drawn from the race's word on it: turning (1) it forms, otherwise it fades. */
+  private riverSwirl: { mesh: THREE.Mesh; time: { value: number }; shown: number; state: number } | null = null;
   /** The rafts in a raft race, made the first time any arrive. */
   private rafts: THREE.InstancedMesh | null = null;
   /** A regatta's boats, drawn as the toy sailboat (`boats.ts`), in place of the rafts' boxes. */
@@ -1198,6 +1201,24 @@ export class Stage {
   /** Each whirlpool's state, from the tick: 0 calm, 1 holding, 2 let go. */
   setWhirls(state: number[]): void {
     this.marks?.setWhirls(state);
+    // On the river: its whirlpool, made the first time the race says there is one.
+    if (!this.sea && state.length > 0) {
+      if (!this.riverSwirl) {
+        const w = riverWhirl(this.track);
+        if (w) {
+          const R = TUNING.boatTrack.whirl.reach;
+          const time = { value: 0 };
+          const mesh = new THREE.Mesh(new THREE.CircleGeometry(R, 48), swirlMaterial(time, R));
+          const lift = TUNING.raftWater + 0.02;
+          mesh.position.set(w.at[0] + w.up[0] * lift, w.at[1] + w.up[1] * lift, w.at[2] + w.up[2] * lift);
+          mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(w.up[0], w.up[1], w.up[2]));
+          mesh.renderOrder = 1;
+          this.scene.add(mesh);
+          this.riverSwirl = { mesh, time, shown: 0, state: 0 };
+        }
+      }
+      if (this.riverSwirl) this.riverSwirl.state = state[0];
+    }
     for (const [k, pool] of this.seaPools.entries()) {
       if (state[k] !== pool.state) pool.since = performance.now() / 1000;
       pool.state = state[k] ?? 0;
@@ -1797,6 +1818,15 @@ export class Stage {
     if (this.sea) this.creatures?.tick(dt * this.tempo, this.seaHeight);
     this.spray?.update(dt * this.tempo);
     this.splashes?.update(dt * this.tempo);
+    if (this.riverSwirl) {
+      const sw = this.riverSwirl;
+      sw.time.value += dt * this.tempo;
+      const want = sw.state === 1 ? 1 : 0;
+      // Forms over a second and a half; fades over three when it lets go, as at sea.
+      sw.shown += (want - sw.shown) * (1 - Math.exp(-dt * (want ? 1.5 : 0.7)));
+      (sw.mesh.material as THREE.ShaderMaterial).uniforms.uShown.value = sw.shown;
+      sw.mesh.visible = sw.shown > 0.01;
+    }
     this.present();
   }
 

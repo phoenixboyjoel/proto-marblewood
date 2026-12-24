@@ -1,6 +1,7 @@
 import { buildCourse, finishLine, lanes, pegField, ramp, startPad, sweeper, wet } from './pieces.ts';
 import { PRNG } from './rng.ts';
 import { inBox, type Sample, type Track } from './track.ts';
+import { riverWhirl, type RiverWhirl } from './river.ts';
 import { TUNING } from './tuning.ts';
 import { quatAxis, quatBasis, quatMul, type V3 } from './vec.ts';
 import { newWorld, trimeshCollider, type Rapier } from './world.ts';
@@ -77,8 +78,8 @@ export function boatTrackCourse(): Track {
         pegField({ name: 'rapids', run: 18, drop: 1.8, first: 4, rowGap: 3.2, count: 5, half: T.half, ease: 3, rows: [[-0.95, 0.95], [-1.9, 0, 1.9]] }),
         ramp({ name: 'lip', run: 3, drop: 0.2 }),
         ramp({ name: 'drop', run: 3, drop: 1.6 }),
-        // The pool below the drop, with a few boulders standing in it.
-        pegField({ name: 'pool', run: 14, drop: 0.3, half: T.pool, ease: 4, first: 5, rowGap: 4, count: 2, rows: [[-1.6, 1.4], [0]] }),
+        // The pool below the drop, wide and open: the whirlpool forms in it (`riverWhirl`).
+        ramp({ name: 'pool', run: 14, drop: 0.3, half: T.pool, ease: 4 }),
         lanes({ run: 16, drop: 1.2, half: T.half, ease: 4, dividers: [0.8], inset: 2 }),
         sweeper({ degrees: -150, radius: 10, drop: 1.6 }),
         ramp({ name: 'out', run: 10, drop: 0.8 }),
@@ -132,6 +133,8 @@ export interface RaftOptions {
   bends?: boolean;
   /** How hard the water drags a hull towards its own speed, as a share of raftDrag. Default 1. */
   drag?: number;
+  /** The course's whirlpool turns (`riverWhirl`): it holds the boats that reach it and lets them all go together. */
+  whirl?: boolean;
 }
 
 export class RaftRun {
@@ -178,6 +181,11 @@ export class RaftRun {
   readonly crew: number;
   private readonly keepHome: boolean;
   private readonly drag: number;
+  /** The whirlpool, if there is one: where, when it formed, when the first boat went in, how many it holds, when it let go (-1 until each). */
+  private readonly whirlAt: RiverWhirl | null;
+  readonly whirl = { formed: -1, first: -1, taken: 0, let: -1 };
+  /** Which hulls the whirlpool holds now. */
+  private readonly inWhirl: boolean[] = [];
   /** Kept home: where each hull crossed the line and the berth it glides to, xyz then xyzw each. */
   private readonly homeFrom: number[][] = [];
   private readonly homeTo: number[][] = [];
@@ -192,6 +200,7 @@ export class RaftRun {
     this.crew = options.crew ?? TUNING.raftCrew;
     this.keepHome = options.keepHome ?? false;
     this.drag = TUNING.raftDrag * (options.drag ?? 1);
+    this.whirlAt = options.whirl ? riverWhirl(track) : null;
     if (options.bends) {
       // How sharply the track turns here, over a window either side, and which way: the fast
       // water stands out towards the bend's outside, by as much as the bend is sharp.
@@ -276,6 +285,7 @@ export class RaftRun {
       this.stalled.push(0);
       this.finishedTick.push(-1);
       this.over.push(false);
+      this.inWhirl.push(false);
       this.gone.push(false);
       this.backAt.push(-1);
       this.backTo.push(0);
@@ -354,6 +364,7 @@ export class RaftRun {
       lead = Infinity;
       for (let i = 0; i < this.count; i++) lead = Math.min(lead, this.remaining[i]);
     }
+    if (this.whirlAt) this.turnWhirl();
     for (let i = 0; i < this.count; i++) {
       if (this.backAt[i] >= 0 && this.tick >= this.backAt[i]) this.relaunch(i);
       if (this.finishedTick[i] >= 0 || this.gone[i] || this.backAt[i] >= 0) continue;
@@ -384,7 +395,8 @@ export class RaftRun {
         const vp: V3 = [v.x + w.y * r[2] - w.z * r[1], v.y + w.z * r[0] - w.x * r[2], v.z + w.x * r[1] - w.y * r[0]];
         const lateral = (p[0] - s.pos[0]) * s.side[0] + (p[1] - s.pos[1]) * s.side[1] + (p[2] - s.pos[2]) * s.side[2];
         const edge = Math.min(1, Math.abs(lateral - (this.fastLine.get(s) ?? 0)) / Math.max(0.1, s.half));
-        const current = s.flow * hurry * (1 - TUNING.waterEdgeSlow * edge * edge);
+        // In the whirlpool's reach the river's current gives way to the whirlpool's.
+        const current = this.whirled(centre) ? 0 : s.flow * hurry * (1 - TUNING.waterEdgeSlow * edge * edge);
         const wet = Math.min(1, under / TUNING.raftDraft);
         const drag = this.drag * wet * dt;
         const lift = TUNING.raftLift * under * dt;
@@ -447,7 +459,10 @@ export class RaftRun {
       } else if (this.over[i] && upright > 0.8) {
         this.over[i] = false;
       }
-      if (s.remaining < this.best[i] - TUNING.gainEpsilon) {
+      // Going round in the whirlpool, or lying in the still water round it, is not a stall: it
+      // lets them all go together.
+      if (this.inWhirl[i] || this.whirled(centre)) this.stalled[i] = 0;
+      else if (s.remaining < this.best[i] - TUNING.gainEpsilon) {
         this.best[i] = s.remaining;
         this.stalled[i] = 0;
       } else if (++this.stalled[i] === Math.round(TUNING.raftJamSeconds * TUNING.simHz)) {
@@ -485,6 +500,86 @@ export class RaftRun {
     const p: V3 = [0, 1, 2].map((a) => s.pos[a] + s.side[a] * across + s.nrm[a] * float) as V3;
     const q = quatBasis([-s.side[0], -s.side[1], -s.side[2]], s.nrm, [-s.tan[0], -s.tan[1], -s.tan[2]]);
     return [...p, ...q];
+  }
+
+  /** Whether a point is within the whirlpool's reach while it is turning and has not let go. */
+  private whirled(p: V3): boolean {
+    const w = this.whirlAt;
+    if (!w || this.whirl.formed < 0 || this.whirl.let >= 0) return false;
+    return Math.hypot(p[0] - w.at[0], p[2] - w.at[2]) < TUNING.boatTrack.whirl.reach;
+  }
+
+  /**
+   * The whirlpool: it forms as the leader comes within `ahead` of it, draws in every hull in its
+   * reach, holds those that come within its `radius`, carried round it, and lets them all go
+   * together, on downstream, once it holds `share` of those still racing or has held them for
+   * `most` seconds (rules 9 and 10: every body of water has a way out, and a hold is what mixes).
+   */
+  private turnWhirl(): void {
+    const W = TUNING.boatTrack.whirl;
+    const w = this.whirlAt!;
+    const state = this.whirl;
+    const dt = 1 / TUNING.simHz;
+    if (state.let >= 0) return;
+    if (state.formed < 0) {
+      const lead = Math.min(...this.remaining);
+      if (this.track.length - lead >= w.distance - W.ahead) state.formed = this.tick;
+      return;
+    }
+    let racing = 0;
+    let held = 0;
+    for (let i = 0; i < this.count; i++) if (this.finishedTick[i] < 0 && !this.gone[i]) racing++;
+    const tan = this.sampleAt(this.track.length - w.distance).tan;
+    for (let i = 0; i < this.count; i++) {
+      if (this.finishedTick[i] >= 0 || this.gone[i] || this.backAt[i] >= 0) continue;
+      const body = this.bodies[i];
+      const t = body.translation();
+      const rx = t.x - w.at[0];
+      const rz = t.z - w.at[2];
+      const d = Math.max(1e-3, Math.hypot(rx, rz));
+      if (d >= W.reach) continue;
+      if (!this.inWhirl[i] && d < W.radius) {
+        this.inWhirl[i] = true;
+        state.taken++;
+        if (state.first < 0) state.first = this.tick;
+      }
+      const v = body.linvel();
+      const m = body.mass();
+      // Round it (the same way as the river turns it, at `spin`) and in towards its rim.
+      const tx = -rz / d;
+      const tz = rx / d;
+      if (this.inWhirl[i]) {
+        held++;
+        const keep = Math.min(W.radius, Math.max(W.radius * 0.45, d));
+        const want = [tx * W.spin - (rx / d) * (d - keep) * 2, tz * W.spin - (rz / d) * (d - keep) * 2];
+        body.applyImpulse({ x: (want[0] - v.x) * m * W.grip * dt, y: 0, z: (want[1] - v.z) * m * W.grip * dt }, true);
+      } else {
+        // Drawn in: strongest at its rim, nothing at the edge of its reach.
+        const pull = W.draw * Math.min(1, (W.reach - d) / (W.reach - W.radius));
+        body.applyImpulse({ x: (-rx / d + tx * 0.5) * pull * m * dt, y: 0, z: (-rz / d + tz * 0.5) * pull * m * dt }, true);
+      }
+    }
+    const waited = state.first >= 0 ? (this.tick - state.first) / TUNING.simHz : 0;
+    if (state.first >= 0 && (held >= Math.ceil(racing * W.share) || waited >= W.most)) {
+      state.let = this.tick;
+      // All at once, on down the river, each a little out from the middle as it went round.
+      for (let i = 0; i < this.count; i++) {
+        if (!this.inWhirl[i]) continue;
+        this.inWhirl[i] = false;
+        const body = this.bodies[i];
+        const t = body.translation();
+        const m = body.mass();
+        const out = [t.x - w.at[0], t.z - w.at[2]];
+        const n = Math.hypot(out[0], out[1]) || 1;
+        body.applyImpulse({ x: (tan[0] * W.throw + (out[0] / n) * W.throw * 0.3) * m, y: 0, z: (tan[2] * W.throw + (out[1] / n) * W.throw * 0.3) * m }, true);
+      }
+    }
+  }
+
+  /** The whirlpool for the Stage: 0 calm, 1 turning, 2 let go; empty where there is none. */
+  whirlState(): number[] {
+    if (!this.whirlAt) return [];
+    return [this.whirl.let >= 0 ? 2 : this.whirl.formed >= 0 ? 1 : 0];
   }
 
   /** How long each raft still on the water has gone without headway, in seconds. */

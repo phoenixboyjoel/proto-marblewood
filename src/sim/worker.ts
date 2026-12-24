@@ -250,7 +250,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
     // track a boat is a raft with one aboard, the toy boat's hull, and stays afloat once home.
     const boats = msg.scenario === 'stream';
     const crew = boats ? 1 : TUNING.raftCrew;
-    const sim = new RaftRun(R, buildScenario(msg.scenario), { count: Math.max(1, Math.floor(msg.count / crew)), seed: msg.seed, rush: true, ...(boats ? { half: TUNING.boatHalf, crew: 1, keepHome: true, bends: true, drag: TUNING.boatTrack.drag } : {}) });
+    const sim = new RaftRun(R, buildScenario(msg.scenario), { count: Math.max(1, Math.floor(msg.count / crew)), seed: msg.seed, rush: true, ...(boats ? { half: TUNING.boatHalf, crew: 1, keepHome: true, bends: true, drag: TUNING.boatTrack.drag, whirl: true } : {}) });
     const marbles = sim.count * crew;
     const started: ReadyMessage = { type: 'ready', wood: new Array<boolean>(marbles).fill(false) };
     ctx.postMessage(started);
@@ -323,7 +323,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           share: 0,
           rafts,
           wind: null,
-          whirls: [],
+          whirls: sim.whirlState(),
           gusts: [],
           nextMark: -1,
           podium: sim.finishOrder.slice(0, 3),

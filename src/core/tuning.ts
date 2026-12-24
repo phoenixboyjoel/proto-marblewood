@@ -324,6 +324,14 @@ export const TUNING = {
      * either side. Down the middle, the middle of the front row led from start to line.
      */
     thalweg: { share: 0.6, radius: 10, window: 4 },
+    /**
+     * The whirlpool in the pool (`riverWhirl`, `turnWhirl` in rafts.ts): `at` units into the pool,
+     * forming as the leader comes within `ahead` of it. In its `reach` the river's current gives
+     * way to it and it draws a boat in at `draw`; within its `radius` a boat goes round at `spin`,
+     * held to it by `grip`, until it holds `share` of those racing or `most` seconds have gone by
+     * since the first, and then lets them all go together, thrown on downstream at `throw`.
+     */
+    whirl: { at: 8, ahead: 12, reach: 4.6, radius: 1.8, draw: 4, spin: 2.6, grip: 6, share: 0.75, most: 12, throw: 3 },
   },
   /**
    * Floating boats (`float` in regatta.ts, docs/plan-physics-boats.md): each boat is a body free to

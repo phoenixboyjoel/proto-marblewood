@@ -82,6 +82,12 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     it is up nothing but the winner is pointed out** (Joel, 2026-12-24): a viewer's `!me` or card
     ringed the boat in third beside the winner, and the ring read as the winner's. At sea, the
     leader's mark is not lit once the winner is home: its column of light was a haze over the shot.
+    **The river's whirlpool is its hold** (`turnWhirl` in rafts.ts, `riverWhirl` in
+    `src/core/river.ts`, `boatTrack.whirl`): it forms in the pool as the leader comes, holds the
+    boats that reach it going round, and lets them all go together on three in four of those
+    racing or after twelve seconds (rules 9 and 10). In twenty races of twelve it held nine and
+    let them go in 6 to 12 s; the lead changed 8.4 times a race, not 4.7, and the order at
+    halfway was 0.09 of the finish, not 0.29. `--no-whirl` races without it.
 
 13. **Anything that sails itself needs a way out of a dead stop** (`src/core/regatta.ts`). A boat
     cannot drive into the wind, so one pressed against a buoy or a wall with the wind ahead stays

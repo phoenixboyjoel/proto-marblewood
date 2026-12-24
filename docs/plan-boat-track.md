@@ -54,11 +54,29 @@ the other way, the line, and the harbour. 179 units; the first boat home in abou
 A dozen race well. Thirty crowd at the pinch and the first rocks; the usual race is a dozen
 (rule 34), so that is left until a bigger field is wanted.
 
+## The whirlpool (2026-12-24)
+
+The pool's two boulders gave way to a whirlpool, the river's hold. It forms as the leader comes
+within 12 units, stills the river's current in its reach, draws boats in, carries round those
+within its radius, and lets them all go together, thrown on downstream, once it holds three in
+four of those racing or twelve seconds after the first went in. Twenty races of 12 each way:
+
+| | With | Without |
+|---|---|---|
+| Home | 240 of 240 | 240 of 240 |
+| Held, and for how long | 9 (8 once), 6 to 12 s | |
+| First home | 55 to 63 | 49 to 53 |
+| Order at halfway against the finish | 0.09 | 0.29 |
+| Lead changes | 8.4 a race | 4.7 |
+| Starting slots the winners came from | 11 of 12 | 10 of 12 |
+
+The price is the leaders' wait, as with any hold: the first boat home is six to ten seconds
+later.
+
 ## Next
 
-1. The sea's set pieces on the river, each in a stretch with room: the whirlpool in the pool,
-   a geyser before the line, cannons from the bank, the kraken. Raced with and without, as at
-   sea.
+1. The rest of the sea's set pieces on the river, each in a stretch with room: a geyser before
+   the line, cannons from the bank, the kraken. Raced with and without, as at sea.
 2. The winner's shot from the sea, and a camera that shows what is coming: from the race
    camera's steep places the river reads, but the next piece is seldom in the picture.
 3. Joel's: which boat race the front page offers, and the river's name.
