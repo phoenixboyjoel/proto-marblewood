@@ -1,4 +1,4 @@
-import { buildCourse, finishLine, lanes, pegField, ramp, startPad, sweeper, wet } from './pieces.ts';
+import { balcony, buildCourse, finishLine, lanes, pegField, ramp, startPad, sweeper, wet } from './pieces.ts';
 import { PRNG } from './rng.ts';
 import { inBox, type Sample, type Track } from './track.ts';
 import { riverBattery, riverGeyser, riverKraken, riverWhirl, type RiverBattery, type RiverGeyser, type RiverKraken, type RiverWhirl } from './river.ts';
@@ -83,7 +83,11 @@ export function boatTrackCourse(): Track {
         ramp({ name: 'pool', run: 14, drop: 0.3, half: T.pool, ease: 4 }),
         lanes({ run: 16, drop: 1.2, half: T.half, ease: 4, dividers: [0.8], inset: 2 }),
         sweeper({ degrees: -150, radius: 10, drop: 1.6 }),
-        ramp({ name: 'out', run: 10, drop: 0.8 }),
+        ramp({ name: 'out', run: 6, drop: 0.5 }),
+        // The run to the line doubles back beside itself, lower (`boatTrack.balcony`): the
+        // geyser stands on the upper deck by its low bank, and what it throws over the bank comes
+        // down on the lower deck, further on, or anywhere else it is thrown (`erupt`).
+        balcony({ ...T.balcony, over: true }),
         finishLine({ run: 8, drop: 0.5 }),
       ),
       // The harbour: the boats home glide on into it, to berths in rows (`berth`), and lie there while the rest come in.
@@ -144,6 +148,26 @@ export interface RaftOptions {
   kraken?: boolean;
   /** How hard a hull's turning and rocking dies away, in place of a raft's `raftAngularDamping`. */
   spinDamping?: number;
+  /**
+   * A hull that leaves the water and does not come down on it, or goes over, is put back where it
+   * was last afloat and upright (`boatTrack.back`), in place of being carried on to the next
+   * checkpoint: a fall costs it, and never takes it further on.
+   */
+  putBack?: boolean;
+}
+
+/** A hull's time out of the water: where it left it and came down, by how far along the course, and why. */
+export interface Flight {
+  hull: number;
+  /** Ticks it left the water and came down on it again, or was put back. */
+  left: number;
+  down: number;
+  from: number;
+  to: number;
+  /** The geyser had hold of it as it left. */
+  geyser: boolean;
+  /** It came down on no water, or went over, and was put back where it left. */
+  back: boolean;
 }
 
 export class RaftRun {
@@ -194,6 +218,8 @@ export class RaftRun {
   private readonly whirlAt: RiverWhirl | null;
   readonly whirl = { formed: -1, first: -1, taken: 0, let: -1 };
   private readonly geyserAt: RiverGeyser | null;
+  /** Where in its clock the geyser starts the race, in ticks: the race's own, from its seed. */
+  private readonly geyserPhase: number;
   private readonly battery: RiverBattery | null;
   private readonly krakenAt: RiverKraken | null;
   /** The kraken: the ticks it was announced, rose, held its share, and let go (-1 until each); and which hulls it holds. */
@@ -203,8 +229,23 @@ export class RaftRun {
   readonly volley = { shots: [] as { x: number; z: number; marked: number; lands: number }[], last: -1, fired: 0, pushed: 0 };
   /** The geyser: the tick it began to bubble and the tick it erupted (-1 until each), and the hulls it has thrown this time. */
   readonly vent = { warned: -1, erupted: -1, thrown: new Set<number>() };
-  /** How many times the geyser has thrown each hull, for the Stage to toss it. */
+  /** How many times the geyser's column has had hold of each hull. */
   readonly geysered: Uint8Array;
+  /** How many times each hull has come down on the water after a flight, for the Stage's splash. */
+  readonly landed: Uint8Array;
+  /** Every time a hull was out of the water for `boatTrack.back.flight` or more. */
+  readonly flights: Flight[] = [];
+  private readonly putBack: boolean;
+  /** Where each hull was last afloat and upright: how far along the course, and across it. */
+  private readonly lastWet: [number, number][] = [];
+  /** Ticks each hull has been out of the water, and the tick it left (-1 afloat). */
+  private readonly dry: number[] = [];
+  private readonly leftAt: number[] = [];
+  private readonly leftFrom: number[] = [];
+  /** The tick the geyser's column last had hold of each hull. */
+  private readonly jetAt: number[] = [];
+  /** Across the track where each hull goes back in, or NaN for anywhere. */
+  private readonly backAcross: number[] = [];
   /** Which hulls the whirlpool holds now. */
   private readonly inWhirl: boolean[] = [];
   /** Kept home: where each hull crossed the line and the berth it glides to, xyz then xyzw each. */
@@ -223,9 +264,13 @@ export class RaftRun {
     this.drag = TUNING.raftDrag * (options.drag ?? 1);
     this.whirlAt = options.whirl ? riverWhirl(track) : null;
     this.geyserAt = options.geyser ? riverGeyser(track) : null;
+    // Its own stream, so it moves nothing else.
+    this.geyserPhase = Math.floor(new PRNG(`${options.seed}-geyser`).next() * TUNING.boatTrack.geyser.every * TUNING.simHz);
     this.battery = options.cannons ? riverBattery(track) : null;
     this.krakenAt = options.kraken ? riverKraken(track) : null;
     this.geysered = new Uint8Array(options.count);
+    this.landed = new Uint8Array(options.count);
+    this.putBack = options.putBack ?? false;
     if (options.bends) {
       // How sharply the track turns here, over a window either side, and which way: the fast
       // water stands out towards the bend's outside, by as much as the bend is sharp.
@@ -315,6 +360,12 @@ export class RaftRun {
       this.gone.push(false);
       this.backAt.push(-1);
       this.backTo.push(0);
+      this.backAcross.push(Number.NaN);
+      this.lastWet.push([first - s.remaining, across]);
+      this.dry.push(0);
+      this.leftAt.push(-1);
+      this.leftFrom.push(0);
+      this.jetAt.push(-1);
       this.crews.push(marbles.slice(i * this.crew, (i + 1) * this.crew));
     }
     this.read();
@@ -361,10 +412,40 @@ export class RaftRun {
     this.bodies[i].setEnabled(false);
   }
 
+  /**
+   * Put a hull back on the water where it was last afloat and upright, still and the right way
+   * up, and hold it there `boatTrack.back.seconds`: it came down on no water or stayed out of it,
+   * and where it was is a moment before it left, so a fall never takes it further on. A hull that
+   * went over on the water is righted where it is, the same way.
+   */
+  private sendBack(i: number): void {
+    const B = TUNING.boatTrack.back;
+    const [done, across] = this.lastWet[i];
+    if (this.leftAt[i] >= 0) this.flights.push({ hull: i, left: this.leftAt[i], down: this.tick, from: this.leftFrom[i], to: done, geyser: this.jetAt[i] >= 0 && this.leftAt[i] - this.jetAt[i] <= B.flight * TUNING.simHz * 2, back: true });
+    this.backTo[i] = done;
+    this.backAcross[i] = across;
+    this.relaunch(i);
+    this.backTo[i] = done;
+    this.backAcross[i] = across;
+    this.bodies[i].setEnabled(false);
+    this.backAt[i] = this.tick + Math.round(B.seconds * TUNING.simHz);
+  }
+
+  /** A hull out of the water has come down on it: a flight, if it was out long enough to be one. */
+  private down(i: number, s: Sample): void {
+    const B = TUNING.boatTrack.back;
+    if (this.tick - this.leftAt[i] >= B.flight * TUNING.simHz) {
+      this.flights.push({ hull: i, left: this.leftAt[i], down: this.tick, from: this.leftFrom[i], to: this.track.length - s.remaining, geyser: this.jetAt[i] >= 0 && this.leftAt[i] - this.jetAt[i] <= B.flight * TUNING.simHz * 2, back: false });
+      this.landed[i] = Math.min(255, this.landed[i] + 1);
+    }
+    this.leftAt[i] = -1;
+    this.dry[i] = 0;
+  }
+
   private relaunch(i: number): void {
     const s = this.sampleAt(this.track.length - this.backTo[i]);
     const hy = this.half[1];
-    const across = (this.rng.next() - 0.5) * 2 * Math.max(0, s.half - 1.2);
+    const across = Number.isNaN(this.backAcross[i]) ? (this.rng.next() - 0.5) * 2 * Math.max(0, s.half - 1.2) : Math.max(-s.half + 0.6, Math.min(s.half - 0.6, this.backAcross[i]));
     const lift = s.depth + hy + 0.05;
     const body = this.bodies[i];
     const q = quatBasis(s.side, s.nrm, s.tan);
@@ -374,6 +455,9 @@ export class RaftRun {
     body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     body.setEnabled(true);
     this.backAt[i] = -1;
+    this.backAcross[i] = Number.NaN;
+    this.dry[i] = 0;
+    this.leftAt[i] = -1;
     this.over[i] = false;
     this.stalled[i] = 0;
     this.best[i] = Math.min(this.best[i], s.remaining);
@@ -464,7 +548,8 @@ export class RaftRun {
       }
       if (centre[1] < this.track.killY) {
         this.lost++;
-        if (this.rush) this.carry(i, TUNING.raftSpillSeconds);
+        if (this.putBack) this.sendBack(i);
+        else if (this.rush) this.carry(i, TUNING.raftSpillSeconds);
         else {
           this.gone[i] = true;
           body.setEnabled(false);
@@ -472,14 +557,39 @@ export class RaftRun {
         continue;
       }
       const s = this.nearest(centre);
+      // Afloat: no higher over the floor than the water lifts it, and a little more.
+      const wet = s !== null && (centre[0] - s.pos[0]) * s.nrm[0] + (centre[1] - s.pos[1]) * s.nrm[1] + (centre[2] - s.pos[2]) * s.nrm[2] < s.depth + hy + TUNING.boatTrack.back.clear;
+      if (this.putBack) {
+        if (!wet) {
+          if (this.leftAt[i] < 0) {
+            this.leftAt[i] = this.tick;
+            this.leftFrom[i] = this.lastWet[i][0];
+          }
+          if (++this.dry[i] >= TUNING.boatTrack.back.dry * TUNING.simHz) {
+            this.sendBack(i);
+            continue;
+          }
+        } else if (this.leftAt[i] >= 0) this.down(i, s);
+      }
       if (!s) continue;
       this.remaining[i] = s.remaining;
       // Over: the raft's own up no longer points out of the water.
       const up = turn(body.rotation(), [0, 1, 0]);
       const upright = up[0] * s.nrm[0] + up[1] * s.nrm[1] + up[2] * s.nrm[2];
-      if (!this.over[i] && upright < 0.2) {
+      if (wet && upright > 0.8) this.lastWet[i] = [this.track.length - s.remaining, (centre[0] - s.pos[0]) * s.side[0] + (centre[1] - s.pos[1]) * s.side[1] + (centre[2] - s.pos[2]) * s.side[2]];
+      // Turning over in the air is not going over: only a hull that comes down upside down has.
+      if (!this.over[i] && upright < 0.2 && (wet || !this.putBack)) {
         this.over[i] = true;
         this.tips++;
+        if (this.putBack) {
+          // Come down upside down on the water, it is righted where it is: put back where it
+          // was last upright, as at first, every boat the geyser threw onto the lower deck went
+          // over as it came down and was sent back up to the upper.
+          this.spills++;
+          this.lastWet[i] = [this.track.length - s.remaining, (centre[0] - s.pos[0]) * s.side[0] + (centre[1] - s.pos[1]) * s.side[1] + (centre[2] - s.pos[2]) * s.side[2]];
+          this.sendBack(i);
+          continue;
+        }
         if (this.rush) {
           this.spills++;
           this.carry(i, TUNING.raftSpillSeconds);
@@ -491,6 +601,7 @@ export class RaftRun {
       // Going round in the whirlpool, or lying in the still water round it, is not a stall: it
       // lets them all go together.
       if (this.inWhirl[i] || this.seized[i] || this.whirled(centre)) this.stalled[i] = 0;
+      else if (!wet && this.putBack) continue;
       else if (s.remaining < this.best[i] - TUNING.gainEpsilon) {
         this.best[i] = s.remaining;
         this.stalled[i] = 0;
@@ -606,51 +717,83 @@ export class RaftRun {
   }
 
   /**
-   * The geyser: quiet until a boat is due over it as the warning ends (going as it is), then
-   * bubbling, then erupting, when every boat over it is thrown on down the river, then resting
-   * before a boat can set it off again. As at sea (`erupt` in regatta.ts, `geyser` in tuning).
+   * The geyser: bubbling, erupting and resting as a sea geyser does (`geyser` in tuning), but on
+   * a clock of its own (`boatTrack.geyser.every`), not set off by a boat. Erupting, it is a column of water rising out of the vent,
+   * fastest up its middle and spreading out as it rises, as tall as it is drawn. It drags each
+   * part of a hull that is in it towards its own speed there, at nine points over the hull's
+   * underside, so a hull over the middle goes up hardest, one at its edge goes up less and out
+   * more, and one half in it is turned over. Nothing aims a hull anywhere: where it comes down,
+   * and whether on water, is the race's.
    */
   private erupt(): void {
     const C = TUNING.geyser;
     const G = TUNING.boatTrack.geyser;
     const g = this.geyserAt!;
     const v = this.vent;
-    if (v.erupted >= 0 && this.tick - v.erupted >= (C.rest + C.show) * TUNING.simHz) {
-      v.warned = -1;
-      v.erupted = -1;
-    }
-    if (v.erupted >= 0 && this.tick - v.erupted >= C.show * TUNING.simHz) return;
     const afloat = (i: number): boolean => this.finishedTick[i] < 0 && !this.gone[i] && this.backAt[i] < 0;
-    if (v.warned < 0) {
-      for (let i = 0; i < this.count; i++) {
-        if (!afloat(i)) continue;
-        const t = this.bodies[i].translation();
-        const u = this.bodies[i].linvel();
-        const x = t.x - g.at[0];
-        const z = t.z - g.at[2];
-        if (Math.hypot(x, z) > G.radius + C.reach) continue;
-        const speed2 = u.x * u.x + u.z * u.z;
-        const s = speed2 > 1e-6 ? Math.min(C.warn, Math.max(0, -(x * u.x + z * u.z) / speed2)) : 0;
-        if (s >= C.warn * C.due && Math.hypot(x + u.x * s, z + u.z * s) < G.radius) {
-          v.warned = this.tick;
-          v.thrown.clear();
-          break;
-        }
-      }
-      return;
-    }
-    if (this.tick - v.warned < C.warn * TUNING.simHz) return;
-    if (v.erupted < 0) v.erupted = this.tick;
-    const tan = this.sampleAt(this.track.length - g.distance).tan;
+    const H = TUNING.simHz;
+    // On its own clock, from a phase of the race's own: it warns, erupts and rests every `every`
+    // seconds whoever is over it, so it hits the front of the field, the middle or the back as
+    // the race has it. Set off by the first boat due over it, as at sea, it threw the leaders
+    // every race, and one of them came down on the lower deck and won.
+    const k = (this.tick + this.geyserPhase) % Math.round(G.every * H);
+    if (k === 0) v.thrown.clear();
+    v.warned = this.tick - k;
+    v.erupted = k >= C.warn * H ? this.tick - (k - Math.round(C.warn * H)) : -1;
+    if (v.erupted < 0 || this.tick - v.erupted >= C.show * H) return;
+    // How far through the eruption, and the column's strength then: it shoots up, stands, and
+    // falls back, as it is drawn (`tick` in render/geysers.ts).
+    const p = (this.tick - v.erupted) / (C.show * TUNING.simHz);
+    const rise = Math.min(1, p / 0.12);
+    const strength = rise * rise * (3 - 2 * rise) * Math.max(0, p > 0.6 ? 1 - (p - 0.6) / 0.4 : 1);
+    if (strength <= 0) return;
+    const surface = g.at[1] + TUNING.raftWater;
+    const top = surface + G.high * strength;
+    const dt = 1 / TUNING.simHz;
+    const [hx, hy, hz] = this.half;
     for (let i = 0; i < this.count; i++) {
-      if (!afloat(i) || v.thrown.has(i)) continue;
+      if (!afloat(i)) continue;
       const body = this.bodies[i];
       const t = body.translation();
-      if (Math.hypot(t.x - g.at[0], t.z - g.at[2]) >= G.radius) continue;
-      const m = body.mass();
-      body.applyImpulse({ x: tan[0] * G.throw * m, y: 0, z: tan[2] * G.throw * m }, true);
-      v.thrown.add(i);
-      this.geysered[i] = Math.min(255, this.geysered[i] + 1);
+      if (Math.hypot(t.x - g.at[0], t.z - g.at[2]) >= G.radius + Math.hypot(hx, hz)) continue;
+      const q = body.rotation();
+      const vel = body.linvel();
+      const w = body.angvel();
+      const m = body.mass() / 9;
+      let held = false;
+      for (const lx of [-hx, 0, hx]) {
+        for (const lz of [-hz, 0, hz]) {
+          const r = turn(q, [lx, -hy, lz]);
+          const at: V3 = [t.x + r[0], t.y + r[1], t.z + r[2]];
+          const ox = at[0] - g.at[0];
+          const oz = at[2] - g.at[2];
+          const out = Math.hypot(ox, oz);
+          if (out >= G.radius || at[1] > top || at[1] < surface - 0.4) continue;
+          held = true;
+          // The column's speed here: up, fastest in its middle and nothing at its edge; and out
+          // from its middle, nothing at the water and more the higher it has risen, as a fountain
+          // spreads. Only the part of a hull's speed out from the middle is dragged towards it:
+          // dragged all ways, as at first, the column stopped every boat at its rim.
+          const k = out / G.radius;
+          const up = G.speed * strength * (1 - k * k);
+          const risen = Math.max(0, Math.min(1, (at[1] - surface) / G.high));
+          const ux = out > 1e-3 ? ox / out : 0;
+          const uz = out > 1e-3 ? oz / out : 0;
+          const vp: V3 = [vel.x + w.y * r[2] - w.z * r[1], vel.y + w.z * r[0] - w.x * r[2], vel.z + w.x * r[1] - w.y * r[0]];
+          const radial = vp[0] * ux + vp[2] * uz;
+          const outward = G.spread * G.speed * strength * risen;
+          const f = G.grip * m * dt;
+          // It never holds a hull back from coming in: the foot of a geyser draws water in.
+          const pushOut = Math.max(0, outward - Math.max(0, radial)) * f;
+          body.applyImpulseAtPoint({ x: ux * pushOut, y: (up - vp[1]) * f, z: uz * pushOut }, { x: at[0], y: at[1], z: at[2] }, true);
+        }
+      }
+      if (!held) continue;
+      this.jetAt[i] = this.tick;
+      if (!v.thrown.has(i)) {
+        v.thrown.add(i);
+        this.geysered[i] = Math.min(255, this.geysered[i] + 1);
+      }
     }
   }
 
@@ -831,16 +974,23 @@ export class RaftRun {
     return samples[Math.max(0, Math.min(samples.length - 1, k))];
   }
 
-  /** The sample a point in the channel belongs to: the nearest along the track, anywhere across it. */
+  /**
+   * The sample a point in the channel belongs to: the nearest along the track, anywhere across it.
+   * Where the course runs beside itself at another height (a balcony), a point more than a unit
+   * from the water's height over a floor counts as that much further along from it, so a hull on
+   * the lower deck, or under the upper, is the lower deck's. In one channel nothing is that far.
+   */
   private nearest(p: V3): Sample | null {
     let best: Sample | null = null;
     let least = Infinity;
     for (const k of this.track.near(p)) {
       const s = this.track.samples[k];
       const d = [p[0] - s.pos[0], p[1] - s.pos[1], p[2] - s.pos[2]];
-      const along = Math.abs(d[0] * s.tan[0] + d[1] * s.tan[1] + d[2] * s.tan[2]);
       const lateral = Math.abs(d[0] * s.side[0] + d[1] * s.side[1] + d[2] * s.side[2]);
-      if (lateral > s.half + 1 || along >= least) continue;
+      if (lateral > s.half + 1) continue;
+      const over = d[0] * s.nrm[0] + d[1] * s.nrm[1] + d[2] * s.nrm[2];
+      const along = Math.abs(d[0] * s.tan[0] + d[1] * s.tan[1] + d[2] * s.tan[2]) + Math.max(0, Math.abs(over - s.depth) - 1);
+      if (along >= least) continue;
       least = along;
       best = s;
     }

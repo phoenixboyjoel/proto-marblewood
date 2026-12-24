@@ -207,6 +207,8 @@ export interface TickMessage {
   knocked?: Uint8Array;
   /** In a regatta, how many times a geyser has thrown each boat this race: the Stage tosses a boat when its count goes up. */
   geysered?: Uint8Array;
+  /** On a boat river, how many times each boat has come down on the water after a flight: the Stage splashes it as its count goes up. Its flight is the race's own, and drawn as it is. */
+  landed?: Uint8Array;
   /**
    * The first three home, best first: marbles in a race, rafts in a raft race, boats in a
    * regatta, and in a format the entrants standing first once the whole session is over.
@@ -250,7 +252,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
     // track a boat is a raft with one aboard, the toy boat's hull, and stays afloat once home.
     const boats = msg.scenario === 'stream';
     const crew = boats ? 1 : TUNING.raftCrew;
-    const sim = new RaftRun(R, buildScenario(msg.scenario), { count: Math.max(1, Math.floor(msg.count / crew)), seed: msg.seed, rush: true, ...(boats ? { half: TUNING.boatHalf, crew: 1, keepHome: true, bends: true, drag: TUNING.boatTrack.drag, whirl: false, geyser: msg.geysers !== false, cannons: true, kraken: true, spinDamping: TUNING.boatTrack.spin } : {}) });
+    const sim = new RaftRun(R, buildScenario(msg.scenario), { count: Math.max(1, Math.floor(msg.count / crew)), seed: msg.seed, rush: true, ...(boats ? { half: TUNING.boatHalf, crew: 1, keepHome: true, bends: true, drag: TUNING.boatTrack.drag, whirl: false, geyser: msg.geysers !== false, cannons: true, kraken: true, spinDamping: TUNING.boatTrack.spin, putBack: true } : {}) });
     const marbles = sim.count * crew;
     const started: ReadyMessage = { type: 'ready', wood: new Array<boolean>(marbles).fill(false) };
     ctx.postMessage(started);
@@ -326,7 +328,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           whirls: sim.whirlState(),
           sky: sim.riverSky() ?? undefined,
           vents: sim.ventStates(),
-          geysered: sim.geysered.slice(),
+          landed: sim.landed.slice(),
           gusts: [],
           nextMark: -1,
           podium: sim.finishOrder.slice(0, 3),

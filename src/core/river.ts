@@ -35,18 +35,25 @@ export interface RiverGeyser {
 }
 
 /**
- * The boat track's geyser, `boatTrack.geyser.at` units into the run to the line and `across`
- * from its middle, or null for a course without that run. Its throw is worth what comes after
- * it, so it goes after the whirlpool (rule 13's lesson at sea).
+ * The boat track's geyser, `boatTrack.geyser.at` units along the balcony's upper deck and
+ * `across` from its middle towards the low bank, over which the lower deck runs; or null for a
+ * course without a balcony. Its throw is worth what comes after it, so it goes after the holds
+ * (rule 13's lesson at sea).
  */
 export function riverGeyser(track: Track): RiverGeyser | null {
-  const out = track.marks.out;
-  if (out === undefined) return null;
+  const deck = track.marks.deckA;
+  const lower = track.marks.deckB;
+  if (deck === undefined || lower === undefined) return null;
   const G = TUNING.boatTrack.geyser;
-  const distance = out + G.at;
-  const k = Math.max(0, Math.min(track.samples.length - 1, Math.round(distance / TUNING.sampleSpacing)));
-  const s = track.samples[k];
-  return { at: [s.pos[0] + s.side[0] * G.across, s.pos[1] + s.side[1] * G.across, s.pos[2] + s.side[2] * G.across], up: s.nrm, distance };
+  const distance = deck + G.at;
+  const at = (d: number) => track.samples[Math.max(0, Math.min(track.samples.length - 1, Math.round(d / TUNING.sampleSpacing)))];
+  const s = at(distance);
+  // Which side the lower deck is on, by the point on it beside the geyser (as far from the turn
+  // on the other side): towards it is towards the low bank.
+  const b = at(lower + Math.max(0, (track.marks.hairpin ?? lower) - distance)).pos;
+  const toward = Math.sign((b[0] - s.pos[0]) * s.side[0] + (b[2] - s.pos[2]) * s.side[2]) || 1;
+  const across = G.across * toward;
+  return { at: [s.pos[0] + s.side[0] * across, s.pos[1] + s.side[1] * across, s.pos[2] + s.side[2] * across], up: s.nrm, distance };
 }
 
 /** The battery on the inside bank of the river's first long bend: its guns, and the stretch it fires on, by how far along the course. */

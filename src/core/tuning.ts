@@ -310,6 +310,14 @@ export const TUNING = {
     stance: 0.5,
     harbour: 12,
     harbourFlow: 0.6,
+    /**
+     * The run to the line, doubled back beside itself (a `balcony` in pieces.ts, `over` the
+     * river's banks): two decks `run` long, each losing `drop`, joined by a turn of `radius`
+     * losing `turnDrop`. The upper deck's bank beside the lower is `wall` high between `open`
+     * along it (the water stands `raftWater` deep), and the lower's reaches up to it, so a
+     * boat thrown over the low bank lands on the lower deck, further on.
+     */
+    balcony: { run: 14, drop: 1, degrees: 180, radius: 3.5, turnDrop: 0.8, wall: 0.75, open: [2, 12] as [number, number], turnWall: 1.6 },
     breeze: 0.5,
     /**
      * How hard the water drags a boat towards its own speed, as a share of `raftDrag`. At the
@@ -331,6 +339,13 @@ export const TUNING = {
      */
     spin: 8,
     /**
+     * A boat that leaves the water (`putBack` in rafts.ts): out of it for `flight` seconds or more
+     * is a flight; out of it for `dry` seconds, fallen off the course, or over, it is put back
+     * where it was last afloat and upright and held there `seconds`. It is out of the water when
+     * its middle is more than `clear` over where the water would float it.
+     */
+    back: { flight: 0.3, dry: 3, seconds: 1.5, clear: 0.3 },
+    /**
      * The whirlpool in the pool (`riverWhirl`, `turnWhirl` in rafts.ts): `at` units into the pool,
      * forming as the leader comes within `ahead` of it. In its `reach` the river's current gives
      * way to it and it draws a boat in at `draw`; within its `radius` a boat goes round at `spin`,
@@ -339,13 +354,20 @@ export const TUNING = {
      */
     whirl: { at: 8, ahead: 12, reach: 4.6, radius: 1.8, draw: 4, spin: 2.6, grip: 6, share: 0.75, most: 12, throw: 3 },
     /**
-     * The geyser on the run to the line (`riverGeyser`, `erupt` in rafts.ts): `at` units into it,
-     * `across` from the middle, of `radius`. It warns, erupts and rests as a sea geyser does
-     * (`geyser`), and a boat over it as it erupts is thrown on down the river at `throw`.
+     * The geyser on the balcony's upper deck (`riverGeyser`, `erupt` in rafts.ts): `at` units
+     * along it, `across` from its middle towards the low bank, of `radius`. It warns and erupts
+     * as a sea geyser does (`geyser`), once every `every` seconds whoever is over it. Erupting, it is a column of water `high` over the
+     * river at its tallest, rising at `speed` up its middle and nothing at its edge, and spreading
+     * out at `spread` of that at its edge; it drags whatever part of a hull is in it towards that
+     * at `grip` a second.
      */
-    geyser: { at: 4, across: 0, radius: 2, throw: 4 },
-    /** The geyser's shot on the river: `back` behind it along the run, `aside` across, `up` over the water, looking `ahead` of it and `look` up. */
-    geyserShot: { back: 9, aside: 1.5, up: 5.5, ahead: 2, look: 2 },
+    geyser: { at: 9, across: 1.2, radius: 1.8, high: 4, speed: 9, spread: 0.45, grip: 10, every: 5 },
+    /**
+     * The geyser's shot on the river: `back` behind it along the upper deck, `aside` across
+     * towards and past the lower deck, `up` over the water, looking `ahead` of it and `look` up;
+     * held `hold` seconds after the eruption, for the boats it threw to come down.
+     */
+    geyserShot: { back: 4, aside: 14, up: 7, ahead: 2, look: 1, hold: 2.5 },
     /**
      * The cannons on the inside bank of the first long bend (`riverBattery`, `fire` in rafts.ts):
      * guns `at` those shares of the way round it, `off` beyond its edge and `lift` over its floor.

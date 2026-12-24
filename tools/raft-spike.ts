@@ -90,7 +90,7 @@ else console.log(
 
 const out: Record<string, number | string | null>[] = [];
 for (let run = 0; run < seeds; run++) {
-  const sim = new RaftRun(R, track, { count: rafts, seed: `rafts-${run}`, hull, friction, keel, rush, catchUp, ...(stream ? { half: TUNING.boatHalf, crew: 1, keepHome: true, bends: process.argv.includes('--nobends') ? false : true, drag: Number(arg('drag', String(TUNING.boatTrack.drag))), whirl: process.argv.includes('--whirl'), spinDamping: TUNING.boatTrack.spin, geyser: !process.argv.includes('--no-geysers'), cannons: !process.argv.includes('--no-cannons'), kraken: !process.argv.includes('--no-kraken') } : {}) });
+  const sim = new RaftRun(R, track, { count: rafts, seed: `rafts-${run}`, hull, friction, keel, rush, catchUp, ...(stream ? { half: TUNING.boatHalf, crew: 1, keepHome: true, bends: process.argv.includes('--nobends') ? false : true, drag: Number(arg('drag', String(TUNING.boatTrack.drag))), whirl: process.argv.includes('--whirl'), spinDamping: TUNING.boatTrack.spin, putBack: true, geyser: !process.argv.includes('--no-geysers'), cannons: !process.argv.includes('--no-cannons'), kraken: !process.argv.includes('--no-kraken') } : {}) });
   const times: number[] = [];
   const order = (): number[] => Array.from({ length: rafts }, (_, i) => i).sort((a, b) => sim.remaining[a] - sim.remaining[b]);
   const startOrder = order();
@@ -101,13 +101,16 @@ for (let run = 0; run < seeds; run++) {
   let held = 0;
   let changes = 0;
   const ashore = new Array<boolean>(rafts).fill(false);
+  // The order on the water after every tick, for the places a flight was worth.
+  const orders: number[][] = [];
   const overAt: number[] = [];
-  for (let t = 0; t < cap * HZ && sim.finishOrder.length + sim.lost < rafts; t++) {
+  for (let t = 0; t < cap * HZ && sim.finishOrder.length + (stream ? 0 : sim.lost) < rafts; t++) {
     const t0 = performance.now();
     sim.step();
     times.push(performance.now() - t0);
     if (!stream) continue;
     const now = order();
+    orders.push(now);
     if (!halfway && sim.remaining[now[0]] < track.length / 2) halfway = now;
     for (let i = 0; i < rafts; i++) {
       if (sim.ashore(i) && !ashore[i]) overAt.push(Math.round(track.length - sim.remaining[i]));
@@ -136,6 +139,21 @@ for (let run = 0; run < seeds; run++) {
     portages: sim.portages,
     // 1 means rafts finished in the order of their starting rows: a queue, not a race.
     startToFinish: home.length === rafts ? r2(rankCorrelation(stream ? startOrder : Array.from({ length: rafts }, (_, i) => i), sim.finishOrder)) : null,
+    // The geyser's flights: boats its column had hold of as they left the water; how many came
+    // down on it further on by `skip` or more (the lower deck), anywhere else on it, or on no
+    // water, and were put back where they left. And whether the winner had a skip.
+    ...(stream ? (() => {
+      const jet = sim.flights.filter((f) => f.geyser);
+      const skip = 6;
+      const skipped = jet.filter((f) => !f.back && f.to - f.from >= skip);
+      const winner = sim.finishOrder[0];
+      // A skipper's place as it left the water, and where it finished, 1 first.
+      const places = skipped.map((f) => `${(orders[f.left - 1] ?? orders[0]).indexOf(f.hull) + 1}>${sim.finishOrder.indexOf(f.hull) + 1}`).join(' ');
+      // The same for those that came down on the deck they left, or were put back.
+      const rest = jet.filter((f) => !skipped.includes(f));
+      const restPlaces = rest.map((f) => `${(orders[f.left - 1] ?? orders[0]).indexOf(f.hull) + 1}>${sim.finishOrder.indexOf(f.hull) + 1}`).join(' ');
+      return { flights: jet.length, skipped: skipped.length, skipPlaces: places, restPlaces, sameDeck: jet.filter((f) => !f.back && f.to - f.from < skip).length, putBack: jet.filter((f) => f.back).length, skippers: skipped.map((f) => f.hull).join(' '), winnerSkipped: winner !== undefined && skipped.some((f) => f.hull === winner) ? 1 : 0, otherFlights: sim.flights.filter((f) => !f.geyser).length };
+    })() : {}),
     ...(stream ? { halfToFinish: halfway && home.length === rafts ? r2(rankCorrelation(halfway, sim.finishOrder)) : null, leadChanges: changes, whirlHeld: sim.whirl.taken, thrown: sim.geysered.reduce((a, b) => a + b, 0), shots: sim.volley.fired, blasted: sim.volley.pushed, seized: sim.kraken.taken, krakenSeconds: sim.kraken.let >= 0 ? r1((sim.kraken.let - sim.kraken.first) / HZ) : null, whirlSeconds: sim.whirl.let >= 0 && sim.whirl.first >= 0 ? r1((sim.whirl.let - sim.whirl.first) / HZ) : null, winnerStarted: home.length ? startOrder.indexOf(sim.finishOrder[0]) : null, overAt: overAt.join(' ') } : {}),
     // Still on the water at the cap, having gone nowhere for at least the jam time.
     stuck: stalls.filter((s) => s >= TUNING.raftJamSeconds).length,
