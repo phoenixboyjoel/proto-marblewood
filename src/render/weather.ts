@@ -149,9 +149,9 @@ export class SeaWeather {
   private readonly middle: number;
 
   /** Where a gun stands and which way it faces, given: on a river's bank, towards the river. Without it a gun is afloat on the water's level. */
-  private readonly ground: { height: (x: number, z: number) => number; yaw: (x: number, z: number) => number } | null;
+  private readonly ground: { height: (x: number, z: number) => number; yaw: (x: number, z: number) => number; size: number } | null;
 
-  constructor(scene: THREE.Scene, water: number, middle: number, ground: { height: (x: number, z: number) => number; yaw: (x: number, z: number) => number } | null = null) {
+  constructor(scene: THREE.Scene, water: number, middle: number, ground: { height: (x: number, z: number) => number; yaw: (x: number, z: number) => number; size: number } | null = null) {
     this.water = water;
     this.ground = ground;
     this.middle = middle;
@@ -391,9 +391,9 @@ export class SeaWeather {
       const o = (c ^ 1) * 2;
       const yaw = this.ground ? this.ground.yaw(x, z) : o + 1 < guns.length ? Math.atan2(guns[o] - x, guns[o + 1] - z) : x < this.middle ? Math.PI / 2 : -Math.PI / 2;
       this.kick[c] = Math.max(0, (this.kick[c] ?? 0) - dt * 2.5);
-      const back = G.recoil * TUNING.weather.cannonSize * this.kick[c] * this.kick[c];
+      const back = G.recoil * (this.ground?.size ?? TUNING.weather.cannonSize) * this.kick[c] * this.kick[c];
       gun.position.set(x - Math.sin(yaw) * back, this.ground ? this.ground.height(x, z) : this.water + 0.05, z - Math.cos(yaw) * back);
-      gun.scale.setScalar(TUNING.weather.cannonSize);
+      gun.scale.setScalar((this.ground?.size ?? TUNING.weather.cannonSize));
       gun.rotation.y = yaw;
       gun.updateMatrixWorld();
       const flash = this.flashes[c];

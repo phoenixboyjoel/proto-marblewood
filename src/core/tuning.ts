@@ -345,9 +345,11 @@ export const TUNING = {
      * guns `at` those shares of the way round it, `off` beyond its edge and `lift` over its floor.
      * They fire from when the first boat is `early` short of the bend until it leaves it, a shot
      * every `every` seconds at the thickest knot of the leaders, where they will be after the
-     * sea's `cannonFlight`, landing with the sea's blast (`blastRadius`, `blastSpeed`).
+     * sea's `cannonFlight`, landing with the sea's blast (`blastRadius`, `blastSpeed`). A gun is
+     * drawn `size` times life: the sea's `cannonSize` is for its high view, and from the river's
+     * low camera a gun that big filled a third of the picture as it went by.
      */
-    cannons: { at: [0.3, 0.7], off: 1.6, lift: 0.9, early: 4, every: 1.6 },
+    cannons: { at: [0.3, 0.7], off: 1.6, lift: 0.9, early: 4, every: 1.6, size: 1 },
     /**
      * The kraken in the second long bend (`riverKraken`, `seize` in rafts.ts): `at` of the way
      * round it. It is announced as the first boat comes within `ahead`, rises `rise` seconds

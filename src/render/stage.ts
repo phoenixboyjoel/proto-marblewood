@@ -1167,6 +1167,7 @@ export class Stage {
             const s = nearest(x, z);
             return Math.atan2(s.pos[0] - x, s.pos[2] - z);
           },
+          size: TUNING.boatTrack.cannons.size,
         });
       }
       const k = riverKraken(this.track);
