@@ -24,9 +24,10 @@
   --safe-x: 5vw;
   --safe-y: 5vh;
   /* The faces are added by typeFaces in dom.ts; until one has come, and for letters it has not, the system's. */
-  --font-display: 'Marblewood Display', system-ui, sans-serif;
-  --font-name: 'Marblewood Name', system-ui, sans-serif;
-  --font-figure: 'Marblewood Figure', system-ui, sans-serif;
+  /* One face, Rubik (Joel's choice, 2026-12-24): the three names stand for what each is used for. */
+  --font-display: 'Marblewood', system-ui, sans-serif;
+  --font-name: 'Marblewood', system-ui, sans-serif;
+  --font-figure: 'Marblewood', system-ui, sans-serif;
 }
 [hidden] {
   display: none !important;
@@ -129,7 +130,7 @@
   display: flex;
   align-items: center;
   padding: calc(var(--u) * 8px) calc(var(--u) * 20px);
-  font: 700 calc(var(--u) * 30px) / 1.1 var(--font-display);
+  font: 800 calc(var(--u) * 30px) / 1.1 var(--font-display);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   background: var(--plank);
@@ -402,7 +403,7 @@
 /* The signboard: an event is announced here before it does anything. */
 .mw-sign {
   padding: calc(var(--u) * 12px) calc(var(--u) * 34px);
-  font: 700 calc(var(--u) * 44px) / 1.1 var(--font-display);
+  font: 800 calc(var(--u) * 44px) / 1.1 var(--font-display);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   background: var(--plank);
@@ -436,7 +437,7 @@
 }
 .mw-vote-head > b,
 .mw-hype > b {
-  font: 700 calc(var(--u) * 34px) / 1.1 var(--font-display);
+  font: 800 calc(var(--u) * 34px) / 1.1 var(--font-display);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -672,7 +673,7 @@
 }
 .mw-title > b {
   display: block;
-  font: 700 calc(var(--u) * 64px) / 1.05 var(--font-display);
+  font: 800 calc(var(--u) * 64px) / 1.05 var(--font-display);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -738,7 +739,7 @@
 }
 .mw-count > b {
   display: block;
-  font: 700 calc(var(--u) * 120px) / 1 var(--font-name);
+  font: 800 calc(var(--u) * 120px) / 1 var(--font-name);
   font-variant-numeric: tabular-nums;
 }
 .mw-count-in {

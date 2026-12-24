@@ -218,8 +218,10 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     pieces from the media drive into `public/ui/wood`, which git ignores; a page without them
     shows plain boxes, and `window.game.stats().ui` says which. A build made on this machine
     carries the pieces to the site, which is the use the licence allows.
-    The type is in `public/fonts`, each face with its licence, added by `typeFaces` in `dom.ts`:
-    nothing that counts is written in the signs' face, whose digits are not all one width.
+    The type is one face, Rubik (Joel's choice, 2026-12-24, over Fredoka, Nunito and Inter mixed),
+    800 for the course's name and the signs and 700 for everything else, in `public/fonts` with its
+    licence, added by `typeFaces` in `dom.ts`. Its digits are one width only with
+    `font-variant-numeric: tabular-nums`, which every figure that counts has.
 24. **A vote and the hype meter are the channel's, and neither is written down**
     (`src/core/vote.ts`, `channel.ts`). Only the Stage knows what its course can run, so each
     second it says which events it could call (`Race.canCall`) and how long it reckons until the
