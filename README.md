@@ -140,3 +140,11 @@ from a stand-in chat, seed `st1`, 1280x720, software rendering. The camera stand
 middling height looking down the river, with the next bend or two in the picture. The water is
 calm and clean, and the boats rock less. The whirlpool is out. The cannons, the kraken, the
 geyser, the finish and the winner's shot are as before.
+
+## boat-track-river-geyser-throw.mp4
+
+The boat track with the geyser's throws done by the physics (Joel, 2026-12-24): a whole race of
+twelve boats, seed `rafts-5`, 1280x720, software rendering. The run to the line now doubles back
+beside itself, lower down. At about 0:39 the geyser on the upper deck throws boats up. One goes
+over the low bank and comes down on the lower deck, and no. 5 goes from 4th to the lead and
+wins. Nothing aims the throw. Commits 85b7bcb to 4860a5c on `claude/practical-ride-32vnus`.
