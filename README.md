@@ -157,3 +157,11 @@ software rendering (so no anti-aliasing: edges shimmer more than they will on a 
 cannons now stand on the straight after the kraken. From 0:34 they fire into the field it has just
 let go, and each splash throws the boats nearest it up and apart. The geyser follows at 0:38. Commits
 be9abf3 to a3e8207 on `claude/practical-ride-32vnus`.
+
+## boat-track-river-geyser-lower-deck.mp4
+
+The boat river, 12 boats from a stand-in chat (seed `river8`, race `river8-r1`, the Stage's own
+Rapier build), lobby cut. HazelRook70 is in 12th when the geyser throws it at 0:41.1; it comes
+down on the lower deck at 0:42.0, taking 1st, and holds it to win in 47.6 s. Nothing aimed the
+throw: the seed was chosen, the flight is the physics's. Plain names over the boats; the geyser's
+shot follows the boats it throws and goes back to the race camera for the finish.
