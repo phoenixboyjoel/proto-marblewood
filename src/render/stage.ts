@@ -366,6 +366,8 @@ export class Stage {
    */
   private flight: THREE.CatmullRomCurve3 | null = null;
   flyover = true;
+  /** The flyover goes round the fleet on the line (`flyoverRound` in tuning), not over the course. */
+  flyoverRound = true;
   private flying = false;
   private boatAt = new Float32Array(0);
   /** The middle of the photo, on the line. */
@@ -1103,6 +1105,34 @@ export class Stage {
   private flown(u: number): Shot | null {
     if (!this.flight) return null;
     const F = TUNING.flyover;
+    // Round the fleet waiting on the line, from low along it to behind it looking up the course:
+    // flown over the course itself, the opening was six seconds of empty water and the boats came
+    // in only as the camera flew back to them. `?flyover=course` is that flight.
+    const boats = Math.min(this.active, this.boatAt.length / 3);
+    if (this.flyoverRound && boats > 0) {
+      const R = TUNING.flyoverRound;
+      let x = 0;
+      let z = 0;
+      for (let b = 0; b < boats; b++) {
+        x += this.boatAt[b * 3];
+        z += this.boatAt[b * 3 + 2];
+      }
+      const c = new THREE.Vector3(x / boats, this.flight.points[0].y, z / boats);
+      const mark = this.flight.points[1];
+      const d = new THREE.Vector3(mark.x - c.x, 0, mark.z - c.z);
+      if (d.lengthSq() < 1e-6) d.set(0, 0, 1);
+      d.normalize();
+      const side = new THREE.Vector3(d.z, 0, -d.x);
+      const e = u * u * (3 - 2 * u);
+      // A quarter turn and a little more: from beside the line to behind it.
+      const a = R.turnFrom + (Math.PI - R.turnFrom) * e;
+      const off = d.clone().multiplyScalar(Math.cos(a)).addScaledVector(side, Math.sin(a));
+      const far = R.near + (R.far - R.near) * e;
+      const from = c.clone().addScaledVector(off, far);
+      from.y += R.lowFrom + (R.up * far - R.lowFrom) * e;
+      const at = c.clone().addScaledVector(d, R.ahead * e);
+      return { name: 'flyover', a: 0, b: 0, from, at, places: [from] };
+    }
     const e = u * u * (3 - 2 * u);
     const on = this.flight.getPointAt(e);
     const ahead = this.flight.getPointAt(Math.min(1, e + F.ahead / this.flight.getLength()));
@@ -1559,7 +1589,7 @@ export class Stage {
     if (this.seaClock !== null) this.sea?.at(this.seaClock);
     else this.sea?.tick(dt * this.tempo);
     this.marks?.tick(dt * this.tempo, this.sea ? this.seaHeight : null);
-    if (this.sea) this.weather?.tick(dt * this.tempo, this.seaHeight);
+    if (this.sea) this.weather?.tick(dt * this.tempo, this.seaHeight, this.camera.position);
     if (this.sea) this.creatures?.tick(dt * this.tempo, this.seaHeight);
     this.spray?.update(dt * this.tempo);
     this.present();

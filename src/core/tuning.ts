@@ -586,8 +586,11 @@ export const TUNING = {
      * the water;
      * looking `toward` of the way from the battery to where the first lands, held until the last
      * splash is `held` through.
+     * A splash is `splashSize` of a column 0.9 across at its foot, growing by `splashGrow`, at
+     * `splashOpacity`. Smoke and splashes nearer the camera than `clearFar` thin away, and are gone
+     * at `clearNear`: low behind the boats, the race camera went through them and saw nothing else.
      */
-    cannonLook: { puffs: 9, smokeSeconds: 2.2, smokeSize: 0.5, trailEvery: 0.045, trailSeconds: 1.8, trailSize: 0.32, recoil: 0.35, followed: 2, behind: 5.5, aside: 1.5, beside: 8, out: 3, up: 5, toward: 0.65, held: 0.8 },
+    cannonLook: { puffs: 6, smokeSeconds: 2.2, smokeSize: 0.36, trailEvery: 0.045, trailSeconds: 1.8, trailSize: 0.24, splashSize: 0.7, splashGrow: 0.6, splashOpacity: 0.7, clearNear: 2.5, clearFar: 5.5, recoil: 0.35, followed: 2, behind: 5.5, aside: 1.5, beside: 8, out: 3, up: 5, toward: 0.65, held: 0.8 },
   },
   /**
    * The rare set pieces at sea (`src/core/creatures.ts`). One a race at most, only while the
@@ -977,6 +980,14 @@ export const TUNING = {
    * It is the opening at sea: the race camera goes on from where it ends.
    */
   flyover: { seconds: 8, from: 14, back: 11, up: 9, ahead: 5 },
+  /**
+   * The opening at sea as it is flown now (`flown` in stage.ts): round the middle of the fleet on
+   * the line, from `turnFrom` radians off the way up the course (a little ahead of beside them,
+   * `near` off and `lowFrom` over the water) round to behind them, `far` off and `up` of that over
+   * the water, its sight going `ahead` up the course. Flown over the course, the first six seconds
+   * were empty water.
+   */
+  flyoverRound: { turnFrom: 1.2, near: 10, far: 7.5, lowFrom: 2, up: 0.45, ahead: 5 },
   /** Between a race and the lobby the picture comes up out of the page's colour over this long. */
   dipSeconds: 0.7,
   /**

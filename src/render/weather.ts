@@ -299,8 +299,17 @@ export class SeaWeather {
     this.flash.position.set(x, this.water + 0.15, z);
   }
 
-  tick(dt: number, height: (x: number, z: number) => number): void {
+  tick(dt: number, height: (x: number, z: number) => number, eye?: THREE.Vector3): void {
     this.time += dt;
+    // Smoke and spray close to the camera are thinned away: low behind the boats, the race
+    // camera passed through a shot's trail and splash, and for a moment they were all there was.
+    const G0 = TUNING.weather.cannonLook;
+    const clear = (x: number, y: number, z: number): number => {
+      if (!eye) return 1;
+      const d = Math.hypot(x - eye.x, y - eye.y, z - eye.z);
+      const t = Math.max(0, Math.min(1, (d - G0.clearNear) / (G0.clearFar - G0.clearNear)));
+      return t * t * (3 - 2 * t);
+    };
     const sky = this.sky;
     const set = (mesh: THREE.Mesh, cell: [number, number, number, number] | null, full: number, announced: number): void => {
       mesh.visible = cell !== null;
@@ -455,10 +464,12 @@ export class SeaWeather {
           // The splash: a column of white that rises and falls away.
           const s = this.splash(splashing++);
           const age = Math.min(1, (phase - 1) * 0.9);
-          s.visible = age < 1;
+          const near = clear(x, y + 0.8, z);
+          s.visible = age < 1 && near > 0.01;
           s.position.set(x, y + (1.6 * Math.sin(age * Math.PI)) / 2, z);
-          s.scale.set(1 + age, Math.max(0.01, 1.6 * Math.sin(age * Math.PI)), 1 + age);
-          (s.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - age);
+          const wide = G.splashSize * (1 + age * G.splashGrow);
+          s.scale.set(wide, Math.max(0.01, 1.6 * Math.sin(age * Math.PI)), wide);
+          (s.material as THREE.MeshBasicMaterial).opacity = G.splashOpacity * (1 - age) * near;
         }
       }
     };
@@ -487,7 +498,9 @@ export class SeaWeather {
       const t = age * life;
       this.dummy.position.set(this.puffs[o] + this.puffs[o + 3] * slow * life / 3 + Math.sin(this.time * 0.6) * 0.1 * t, this.puffs[o + 1] + this.puffs[o + 4] * t, this.puffs[o + 2] + this.puffs[o + 5] * slow * life / 3);
       this.dummy.rotation.set(k, k * 2.1, 0);
-      this.dummy.scale.setScalar(this.puffs[o + 8] * Math.min(1, age * 8 + 0.3) * (1 + age * 1.5) * (1 - age * age));
+      const away = clear(this.dummy.position.x, this.dummy.position.y, this.dummy.position.z);
+      if (away <= 0.01) continue;
+      this.dummy.scale.setScalar(this.puffs[o + 8] * Math.min(1, age * 8 + 0.3) * (1 + age * 1.5) * (1 - age * age) * away);
       this.dummy.updateMatrix();
       this.smoke.setMatrixAt(lit++, this.dummy.matrix);
     }

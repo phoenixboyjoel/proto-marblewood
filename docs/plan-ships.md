@@ -326,6 +326,15 @@ at sea held three or four of twelve, since it went with the first and those with
 field's 5 to 8 units of it; at sea that is 9 to 15 units, it stands back to 11 for them, and it
 stands and looks a little to the right, so the boats are left of the middle, clear of the tower.
 
+**And two more (2026-12-24, Joel: "Fix those two as well").** The opening flew the course from
+the start line to the finish, and the camera then flew back to the boats: six seconds of empty
+water before a boat. It now goes round the fleet waiting on the line, from a little ahead of
+beside them, low, round to behind them looking up the course, where the race camera takes over
+(`flyoverRound`; `?flyover=course` is the old flight). The cannons' smoke and splashes covered
+the boats when the camera came back from the gun, low behind them: smoke and splashes now thin
+away between 5.5 and 2.5 units from the camera, a splash is smaller and paler, and the gun's own
+cloud is six smaller puffs, not nine. The gun's shot still shows the gun firing and the trail.
+
 **The cannons show where a shot comes from (2026-12-24).** The batteries stood at the lake's walls,
 and from the race camera only the balls and the splashes showed: on the ocean a battery was 34
 units from where its balls landed. Now each battery is a gun on a raft, square across the course

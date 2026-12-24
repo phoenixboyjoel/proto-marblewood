@@ -167,6 +167,7 @@ if (scenario === 'regatta' && params.get('waves') !== '0') stage.openSea(SEA_COU
 // The flyover is flown over the sea alone, while the start is held for it.
 const flyover = scenario === 'regatta' && params.get('waves') !== '0' && params.get('flyover') !== '0';
 stage.flyover = flyover;
+stage.flyoverRound = params.get('flyover') !== 'course';
 stage.tempo = pace;
 // ?shots=0 keeps the camera with the leaders all race, as it was before the showpieces had shots of their own.
 stage.features = params.get('shots') !== '0';
