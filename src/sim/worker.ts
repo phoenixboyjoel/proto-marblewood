@@ -57,6 +57,8 @@ export interface StartMessage {
   float?: boolean;
   /** In a regatta, toys pushed by the wind rather than sailing by the polar (`sailing` in `RegattaOptions`). */
   push?: boolean;
+  /** In a regatta, whether its course's geysers go off (`?geysers=0` leaves them quiet). */
+  geysers?: boolean;
   /** Afloat, whether the waves lift and push the boats: off where the Stage draws flat water (`?waves=0`). */
   waves?: boolean;
   /** The waves this many times as high as the course's own: `?swell=`. */
@@ -187,6 +189,8 @@ export interface TickMessage {
   wind: number | null;
   /** In a regatta, each whirlpool: 0 calm, 1 holding boats, 2 let go. Empty otherwise. */
   whirls: number[];
+  /** In a regatta, each geyser's state and how far through it (`Regatta.ventStates`): pairs. Absent otherwise. */
+  vents?: number[];
   /** In a regatta with gusts, each patch's x, z (from the lake's origin) and strength. Empty otherwise. */
   gusts: number[];
   /** In a regatta, the mark the leader is sailing for (an index into the sea's marks), or -1. */
@@ -315,7 +319,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
     // The ticks the race waits at its start: each is sent as the race stands, and none is stepped.
     const hold = Math.round(((msg.hold ?? 0) * 1000) / tickMs);
     // Afloat, the waves run through the hold, and the boats start on them where the hold left them.
-    const sim = new Regatta(R, regattaLake(sea), { count: msg.count, seed: msg.seed, sea, float: msg.float ?? false, waves: msg.waves !== false, swell: msg.swell, sailing: msg.push ? 'push' : 'tack', waveFrom: hold / TUNING.simHz });
+    const sim = new Regatta(R, regattaLake(sea), { count: msg.count, seed: msg.seed, sea, float: msg.float ?? false, waves: msg.waves !== false, swell: msg.swell, sailing: msg.push ? 'push' : 'tack', waveFrom: hold / TUNING.simHz, geysers: msg.geysers !== false });
     // The crowd's weather: called from outside (a vote, the meter, a host), or by a stand-in crowd.
     call = (name) => void sim.callEvent(name);
     const crowd = msg.events ? new EventBots(sim, msg.seed, WEATHER_EVENTS) : null;
@@ -418,6 +422,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           rafts,
           wind: Math.round((sim.wind * 180) / Math.PI),
           whirls: sim.whirls.map((w) => (w.let >= 0 ? 2 : w.formed >= 0 ? 1 : 0)),
+          vents: sim.ventStates(),
           gusts: sim.gusts ? Array.from(sim.gusts.state) : [],
           nextMark: order.length > 0 ? sim.mark[order[0]] : -1,
           groundings: sim.groundings,

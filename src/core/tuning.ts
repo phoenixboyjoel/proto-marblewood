@@ -737,6 +737,20 @@ export const TUNING = {
   whirlDraw: 2.5,
   whirlSpin: 4,
   whirlThrow: 6,
+  /**
+   * A geyser (`geyser` in sea.ts, `erupt` in regatta.ts): set off by a boat within `reach` of its
+   * edge that, going as it is, will be over it as the warning ends (no sooner than `due` of it),
+   * it bubbles for `warn` seconds, then erupts for `show` seconds, throwing each boat over it
+   * then, or sailing into it, on towards its next mark at `throw` (added to the push, which dies
+   * away), and rests `rest` seconds more before a boat can set it off again.
+   */
+  geyser: { reach: 5, warn: 1.5, due: 0.6, throw: 10, show: 1.6, rest: 3 },
+  /**
+   * How a geyser is drawn (`src/render/geysers.ts`): the vent's rock ring, the column's foot, top
+   * and height, a bubble and a drop of spray; and its shot, `shotBack` off on the race camera's
+   * side, `shotUp` over the water, looking `shotLook` up the column.
+   */
+  geyserLook: { vent: 0.7, foot: 0.75, top: 1.3, height: 7, bubble: 0.12, drop: 0.13, shotBack: 11, shotUp: 3.2, shotLook: 2.2 },
   regattaSwing: 45,
   /**
    * When a race is over: this long after the first marble home, or at the cap, whichever comes

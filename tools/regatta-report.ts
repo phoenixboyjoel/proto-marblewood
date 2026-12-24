@@ -80,6 +80,8 @@ const floating = process.argv.includes('--float');
 const flatWater = process.argv.includes('--flat');
 // Toys pushed by the wind, not sailing by the polar (docs/plan-physics-boats.md, step 4).
 const pushed = process.argv.includes('--push');
+// A course's geysers left quiet, to race it with and without them.
+const geysers = !process.argv.includes('--no-geysers');
 // --swell N: the waves N times as high as the course's own.
 const swellAt = process.argv.indexOf('--swell');
 const swellBy = swellAt > 0 ? Number(process.argv[swellAt + 1]) : 1;
@@ -120,6 +122,23 @@ function lost(called: number[], plain: number[], withIt: number[]): { lost: numb
   };
 }
 
+/** What the geysers did to the order: places each throw gained its boat, and how far all finishes moved. */
+function perGeyser(thrown: Uint8Array, plain: number[], withIt: number[]): { perThrow: number; geyserMoved: number } {
+  const was = new Map(plain.map((b, k) => [b, k] as const));
+  const now = new Map(withIt.map((b, k) => [b, k] as const));
+  let places = 0;
+  let count = 0;
+  let moved = 0;
+  for (let b = 0; b < plain.length; b++) {
+    const change = (now.get(b) ?? 0) - (was.get(b) ?? 0);
+    moved += Math.abs(change);
+    if (thrown[b] === 0) continue;
+    places += change;
+    count += thrown[b];
+  }
+  return { perThrow: r2(places / Math.max(1, count)), geyserMoved: r2(moved / Math.max(1, plain.length)) };
+}
+
 /** The places a capsize cost, on average: where each boat put over finished less where it would have, over its capsizes. */
 function perCapsize(capsizes: Uint8Array, plain: number[], withIt: number[]): number {
   const was = new Map(plain.map((b, k) => [b, k] as const));
@@ -143,8 +162,8 @@ console.log(`regatta on ${seaName}: ${boats} boats, ${hull} hulls, lake ${2 * se
  * A seed raced with no weather, to set one with an event beside: its finishing order, and how far
  * along the course each boat was each second.
  */
-function without(run: number): { order: number[]; made: Float64Array[]; at: number[] } {
-  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea, float: floating, waves: !flatWater, swell: swellBy * ((sea as SeaCourseData).swell ?? 1), sailing: pushed ? 'push' : 'tack' });
+function without(run: number, vents = geysers): { order: number[]; made: Float64Array[]; at: number[] } {
+  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea, float: floating, waves: !flatWater, swell: swellBy * ((sea as SeaCourseData).swell ?? 1), sailing: pushed ? 'push' : 'tack', geysers: vents });
   const made: Float64Array[] = [];
   let at: number[] = [];
   for (let t = 0; t < cap * HZ && race.finishOrder.length < boats; t++) {
@@ -168,7 +187,8 @@ const at = (xs: number[], p: number): number | null => {
 const or = (n: number | null, f: (n: number) => number): number | null => (n === null ? null : f(n));
 for (let run = 0; run < seeds; run++) {
   const plain = eventName ? without(run) : null;
-  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea, feel: measureFeel, float: floating, waves: !flatWater, swell: swellBy * ((sea as SeaCourseData).swell ?? 1), sailing: pushed ? 'push' : 'tack' });
+  const geyserPlain = geysers && buildSea(sea).geysers.length > 0 && !eventName && !crowd ? without(run, false) : null;
+  const race = new Regatta(R, track, { count: boats, seed: `regatta-${run}`, hull, swings: !calm, sea, feel: measureFeel, float: floating, waves: !flatWater, swell: swellBy * ((sea as SeaCourseData).swell ?? 1), sailing: pushed ? 'push' : 'tack', geysers });
   const bots = crowd ? new EventBots(race, `regatta-${run}`, WEATHER_EVENTS) : null;
   /** The order when the event was called, or null until it is, and how far behind it each boat is after it. */
   let calledOrder: number[] | null = null;
@@ -303,6 +323,10 @@ for (let run = 0; run < seeds; run++) {
     surfed: r2(race.weather.boatsCarried / HZ),
     seized: race.weather.creatures.boatsSeized,
     thrown: race.weather.creatures.boatsThrown,
+    geysered: race.boatsGeysered,
+    // Places a throw gained the boat thrown, on average, against the same seed with the geysers
+    // quiet (negative is places gained); and how far every boat's finish moved either way.
+    ...(geyserPlain ? perGeyser(race.geysered, geyserPlain.order, order) : {}),
     lured: race.weather.creatures.boatsLured,
     capsized: race.weather.boatsCapsized,
     // Places each capsize cost the boat it put over, against the same seed without the event.

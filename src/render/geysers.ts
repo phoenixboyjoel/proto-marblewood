@@ -1,0 +1,150 @@
+import * as THREE from 'three';
+import type { SeaCourseData } from '../core/sea.ts';
+import { TUNING } from '../core/tuning.ts';
+
+/**
+ * The geysers of a sea course, drawn from their state in the tick (`Regatta.ventStates`): a rocky
+ * vent on the water with a faint ring round what it reaches; foam and bubbles while it warns; a
+ * column of water and its spray when it erupts. Water is flat paint (rule 27): unlit, no shadow.
+ * The rock round the vent is solid-looking and lit. It simulates nothing.
+ */
+const DROPS = 70;
+
+interface Vent {
+  x: number;
+  z: number;
+  radius: number;
+  rim: THREE.Mesh;
+  reach: THREE.Mesh;
+  foam: THREE.Mesh;
+  column: THREE.Mesh;
+  drops: THREE.InstancedMesh;
+  /** For each drop: the way out it flies, how fast, how far up, and a little of when. */
+  seeds: Float32Array;
+}
+
+export class SeaGeysers {
+  private readonly vents: Vent[] = [];
+  private state: number[] = [];
+  private time = 0;
+  private readonly dummy = new THREE.Object3D();
+  private readonly level: number;
+
+  constructor(scene: THREE.Scene, data: SeaCourseData, origin: readonly number[], level: number) {
+    this.level = level;
+    const [ox, , oz] = origin;
+    const L = TUNING.geyserLook;
+    let n = 0;
+    for (const piece of data.pieces) {
+      if (piece.kind !== 'geyser') continue;
+      const x = ox + piece.at[0];
+      const z = oz + piece.at[1];
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(L.vent, L.vent * 0.35, 6, 14), new THREE.MeshStandardMaterial({ color: 0x6d6258, roughness: 0.9, flatShading: true }));
+      rim.rotation.x = -Math.PI / 2;
+      rim.castShadow = true;
+      rim.receiveShadow = true;
+      const reach = new THREE.Mesh(new THREE.RingGeometry(piece.radius - 0.12, piece.radius, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, depthWrite: false }));
+      reach.rotation.x = -Math.PI / 2;
+      const foam = new THREE.Mesh(new THREE.CircleGeometry(piece.radius, 40), new THREE.MeshBasicMaterial({ color: 0xf4fbff, transparent: true, opacity: 0, depthWrite: false }));
+      foam.rotation.x = -Math.PI / 2;
+      // A column wider at its foot, open at both ends; its height is its scale.
+      const shape = new THREE.CylinderGeometry(L.top, L.foot, 1, 18, 4, true);
+      shape.translate(0, 0.5, 0);
+      const column = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ color: 0xe8f6ff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+      const drops = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }), DROPS);
+      drops.frustumCulled = false;
+      drops.count = 0;
+      const seeds = new Float32Array(DROPS * 4);
+      for (let k = 0; k < DROPS; k++) {
+        const h = Math.sin((k + 1) * 12.9898 + n * 78.233) * 43758.5453;
+        const r = h - Math.floor(h);
+        const h2 = Math.sin((k + 1) * 39.346 + n * 11.135) * 24634.6345;
+        const r2 = h2 - Math.floor(h2);
+        seeds[k * 4] = (k / DROPS) * Math.PI * 2 + r;
+        seeds[k * 4 + 1] = 0.4 + r2 * 0.8;
+        seeds[k * 4 + 2] = 0.5 + r * 0.6;
+        seeds[k * 4 + 3] = r2 * 0.25;
+      }
+      for (const thing of [rim, reach, foam, column, drops]) {
+        thing.position.set(x, level, z);
+        scene.add(thing);
+      }
+      column.visible = false;
+      this.vents.push({ x, z, radius: piece.radius, rim, reach, foam, column, drops, seeds });
+      n++;
+    }
+  }
+
+  /** The first geyser warning or erupting, for its shot: which, where, and its state (1 bubbling, 2 erupting). */
+  focus(): { k: number; at: THREE.Vector3; radius: number; phase: number } | null {
+    for (const [k, v] of this.vents.entries()) {
+      const phase = this.state[k * 2] ?? 0;
+      if (phase === 1 || phase === 2) return { k, at: new THREE.Vector3(v.x, this.level, v.z), radius: v.radius, phase };
+    }
+    return null;
+  }
+
+  /** Each geyser's state and how far through it, in pairs, from the tick. */
+  setVents(state: number[]): void {
+    this.state = state;
+  }
+
+  tick(dt: number, height: ((x: number, z: number) => number) | null): void {
+    this.time += dt;
+    const L = TUNING.geyserLook;
+    for (const [k, v] of this.vents.entries()) {
+      const phase = this.state[k * 2] ?? 0;
+      const p = this.state[k * 2 + 1] ?? 0;
+      const y = this.level + (height ? height(v.x, v.z) : 0);
+      v.rim.position.y = y + 0.05;
+      v.reach.position.y = y + 0.06;
+      v.foam.position.y = y + 0.04;
+      v.column.position.y = y;
+      v.drops.position.y = y;
+      // The ring round its reach pulses while it warns, so a viewer sees whose boat is over it.
+      const warn = phase === 1;
+      (v.reach.material as THREE.MeshBasicMaterial).opacity = warn ? 0.45 + 0.4 * Math.abs(Math.sin(this.time * (6 + 10 * p))) : phase === 2 ? 0.2 : 0.22;
+      const foam = warn ? 0.15 + 0.45 * p : phase === 2 ? 0.6 * (1 - p) : phase === 3 ? 0.3 * (1 - p) : 0;
+      (v.foam.material as THREE.MeshBasicMaterial).opacity = foam;
+      v.foam.scale.setScalar(warn ? 0.4 + 0.6 * p : 1);
+      // The column shoots up, stands, and falls back.
+      v.column.visible = phase === 2;
+      let lit = 0;
+      if (phase === 2) {
+        const up = Math.min(1, p / 0.12);
+        const down = p > 0.6 ? 1 - (p - 0.6) / 0.4 : 1;
+        const tall = L.height * up * up * (3 - 2 * up) * Math.max(0, down);
+        v.column.scale.set(1 + 0.15 * Math.sin(this.time * 30), Math.max(0.01, tall), 1 + 0.15 * Math.cos(this.time * 27));
+        (v.column.material as THREE.MeshBasicMaterial).opacity = 0.85 * Math.min(1, down * 1.5);
+      }
+      if (phase === 1 || phase === 2) {
+        for (let d = 0; d < DROPS; d++) {
+          const a = v.seeds[d * 4];
+          const out = v.seeds[d * 4 + 1];
+          const lift = v.seeds[d * 4 + 2];
+          const late = v.seeds[d * 4 + 3];
+          if (phase === 1) {
+            // Bubbles: rising a little and popping all over the foam, more as it nears.
+            if (d / DROPS > p) continue;
+            const t = (this.time * 1.7 + late * 4) % 1;
+            const r = v.radius * 0.8 * out * 0.8;
+            this.dummy.position.set(Math.cos(a) * r, t * 0.35, Math.sin(a) * r);
+            this.dummy.scale.setScalar(L.bubble * (1 - t) * (0.6 + lift));
+          } else {
+            // Spray: thrown up and out in arcs, and falling back on the water round it.
+            const t = Math.max(0, (p - late) / (1 - late));
+            if (t <= 0 || t >= 1) continue;
+            const r = v.radius * 1.1 * out * t;
+            const h = L.height * lift * (4 * t * (1 - t));
+            this.dummy.position.set(Math.cos(a) * r, h, Math.sin(a) * r);
+            this.dummy.scale.setScalar(L.drop * (1 - t * 0.5));
+          }
+          this.dummy.updateMatrix();
+          v.drops.setMatrixAt(lit++, this.dummy.matrix);
+        }
+      }
+      v.drops.count = lit;
+      v.drops.instanceMatrix.needsUpdate = true;
+    }
+  }
+}

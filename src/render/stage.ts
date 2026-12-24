@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SeaGeysers } from './geysers.ts';
 import type { Sky } from '../core/weather.ts';
 import { Fleet } from './boats.ts';
 import { SeaSurface } from './sea.ts';
@@ -248,6 +249,12 @@ export class Stage {
   private readonly pools: THREE.Mesh[] = [];
   private sea: SeaSurface | null = null;
   private marks: SeaMarks | null = null;
+  private geysers: SeaGeysers | null = null;
+  /** A geyser's shot: where it stands and looks, which geyser it is, and those already seen this race. */
+  private ventFrom: THREE.Vector3 | null = null;
+  private ventAt = new THREE.Vector3();
+  private ventOn = -1;
+  private readonly ventsSeen = new Set<number>();
   private weather: SeaWeather | null = null;
   /** The rare set pieces at sea (`creatures.ts`). */
   private creatures: SeaCreatures | null = null;
@@ -778,6 +785,9 @@ export class Stage {
     this.sideSince = 0;
     this.hiddenFor = 0;
     this.within = null;
+    this.ventsSeen.clear();
+    this.ventFrom = null;
+    this.ventOn = -1;
     this.helixOff = null;
     this.highBack = 0;
     this.letGo();
@@ -861,6 +871,7 @@ export class Stage {
       // The sea goes on moving in the lobby, and the floats with it.
       this.sea?.tick(dt * this.tempo);
       this.marks?.tick(dt * this.tempo, this.sea ? this.seaHeight : null);
+    this.geysers?.tick(dt * this.tempo, this.sea ? this.seaHeight : null);
       this.dockCamera(dt);
       this.cutAway(0);
       waterTick(dt);
@@ -1055,6 +1066,7 @@ export class Stage {
     this.sea = new SeaSurface(box.min.x, box.max.x, box.min.z, box.max.z, box.max.y, this.sunFrom.lengthSq() > 0 ? this.sunFrom : new THREE.Vector3(6, 14, -4), swell);
     this.scene.add(this.sea.mesh);
     this.marks = new SeaMarks(this.scene, data, this.track.samples[0].pos, this.track.samples[0].pos[1] + TUNING.lakeDepth);
+    this.geysers = new SeaGeysers(this.scene, data, this.track.samples[0].pos, this.track.samples[0].pos[1] + TUNING.lakeDepth);
     const finish = data.pieces.find((p) => p.kind === 'finish');
     const [sx, sy, sz] = this.track.samples[0].pos;
     if (finish && finish.kind === 'finish') this.seaFinish = [new THREE.Vector3(sx + finish.from[0], sy + TUNING.lakeDepth, sz + finish.from[1]), new THREE.Vector3(sx + finish.to[0], sy + TUNING.lakeDepth, sz + finish.to[1])];
@@ -1148,6 +1160,11 @@ export class Stage {
   /** Each whirlpool's state, from the tick: 0 calm, 1 holding, 2 let go. */
   setWhirls(state: number[]): void {
     this.marks?.setWhirls(state);
+  }
+
+  /** Each geyser's state from the tick, in pairs (`Regatta.ventStates`). */
+  setVents(state: number[]): void {
+    this.geysers?.setVents(state);
   }
 
   /** The mark the leader is sailing for, from the tick, or -1: ringed, and the ladder lines counted from it. */
@@ -1518,6 +1535,29 @@ export class Stage {
       }
       shot = { name: 'cannons', a: 0, b: 0, from: this.gunsFrom, at: this.gunsAt, places: [this.gunsFrom] };
     } else this.gunsFrom = null;
+    // A geyser's first eruption of the race is seen from the side the race camera is on, through
+    // its warning and its column: from the race camera it was a speck at the picture's edge. Each
+    // has one: with 300, a geyser goes off every few seconds while the fleet goes by.
+    const vent = !shot && this.view === 'race' && this.cameraPieces ? (this.geysers?.focus() ?? null) : null;
+    if (vent && !this.ventsSeen.has(vent.k)) {
+      if (!this.ventFrom || this.ventOn !== vent.k) {
+        const C = TUNING.geyserLook;
+        const off = new THREE.Vector3(this.chase.x - vent.at.x, 0, this.chase.z - vent.at.z);
+        if (off.lengthSq() < 1e-4) off.set(0, 0, -1);
+        off.normalize();
+        this.ventOn = vent.k;
+        this.ventFrom = vent.at.clone().addScaledVector(off, C.shotBack);
+        this.ventFrom.y += C.shotUp;
+        this.ventAt = vent.at.clone();
+        this.ventAt.y += C.shotLook;
+      }
+      shot = { name: 'geyser', a: 0, b: 0, from: this.ventFrom, at: this.ventAt, places: [this.ventFrom] };
+    } else if (this.ventFrom) {
+      // Down once it has erupted: latched, so it is not put up again for the same geyser.
+      if (this.ventOn >= 0) this.ventsSeen.add(this.ventOn);
+      this.ventFrom = null;
+      this.ventOn = -1;
+    }
     this.flying = wall < flying;
     if (this.flying) {
       shot = this.flown(wall / flying);
@@ -1589,6 +1629,7 @@ export class Stage {
     if (this.seaClock !== null) this.sea?.at(this.seaClock);
     else this.sea?.tick(dt * this.tempo);
     this.marks?.tick(dt * this.tempo, this.sea ? this.seaHeight : null);
+    this.geysers?.tick(dt * this.tempo, this.sea ? this.seaHeight : null);
     if (this.sea) this.weather?.tick(dt * this.tempo, this.seaHeight, this.camera.position);
     if (this.sea) this.creatures?.tick(dt * this.tempo, this.seaHeight);
     this.spray?.update(dt * this.tempo);

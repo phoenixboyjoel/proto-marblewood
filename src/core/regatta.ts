@@ -73,6 +73,8 @@ export interface RegattaOptions {
    * points at its mark (`pushed`). Tack unless said.
    */
   sailing?: 'tack' | 'push';
+  /** Off, a course's geysers never go off (`--no-geysers`, `?geysers=0`), to race it with and without. */
+  geysers?: boolean;
 }
 
 /** Which way a body's bow points across the water, from +Z towards +X, however it is pitched and rolled. */
@@ -285,6 +287,12 @@ export class Regatta {
   reefTicks = 0;
   /** Each whirlpool: when it formed, when the first boat went in, how many it has held, and when it let them go (-1 until then). */
   readonly whirls: { formed: number; first: number; taken: number; let: number }[] = [];
+  /** Each geyser: the tick it began to bubble (-1 while it is quiet) and the tick it erupted (-1 until it does). */
+  readonly vents: { warned: number; erupted: number; thrown: Set<number> }[] = [];
+  /** Boats a geyser has thrown, over the race, and how many times each one was. */
+  boatsGeysered = 0;
+  geysered: Uint8Array;
+  private readonly geysersOn: boolean;
   tick = 0;
   /** Whether the boats float (`float` in the options), and the waves that lift them, if any. */
   readonly floating: boolean;
@@ -443,6 +451,9 @@ export class Regatta {
     this.aground = new Int32Array(this.count);
     this.clearOf = new Int32Array(this.count);
     for (let k = 0; k < this.sea.whirlpools.length; k++) this.whirls.push({ formed: -1, first: -1, taken: 0, let: -1 });
+    for (let k = 0; k < this.sea.geysers.length; k++) this.vents.push({ warned: -1, erupted: -1, thrown: new Set() });
+    this.geysersOn = options.geysers !== false;
+    this.geysered = new Uint8Array(this.count);
     this.prevX = new Float64Array(this.count);
     this.prevZ = new Float64Array(this.count);
     const rng = new PRNG(options.seed);
@@ -834,6 +845,7 @@ export class Regatta {
       this.homeTo[i] = this.berth(this.finishOrder.length - 1);
     }
     this.letGo();
+    if (this.geysersOn) this.erupt();
     this.read();
     this.berthed();
     if (this.floating) this.rideNow();
@@ -1038,6 +1050,83 @@ export class Regatta {
         this.hold(i, (ax / d) * TUNING.whirlThrow, (az / d) * TUNING.whirlThrow, this.bodies[i].angvel().y);
       }
     }
+  }
+
+  /**
+   * The geysers: quiet until a boat comes near, then bubbling, then erupting, when every boat over
+   * it is thrown on towards its next mark, then resting. The throw is added to the push the
+   * weather and the creatures use, so it dies away as theirs does and, afloat, is a blow to the hull.
+   */
+  private erupt(): void {
+    const C = TUNING.geyser;
+    for (const [k, g] of this.sea.geysers.entries()) {
+      const v = this.vents[k];
+      if (v.erupted >= 0 && this.tick - v.erupted >= (C.rest + C.show) * TUNING.simHz) {
+        v.warned = -1;
+        v.erupted = -1;
+      }
+      if (v.erupted >= 0 && this.tick - v.erupted >= C.show * TUNING.simHz) continue;
+      const near = (i: number, reach: number): boolean => {
+        const x = this.poses[i * 7] - this.origin[0];
+        const z = this.poses[i * 7 + 2] - this.origin[1];
+        return Math.hypot(x - g.at[0], z - g.at[1]) < reach;
+      };
+      if (v.warned < 0) {
+        // It warns when a boat is due over it as the warning ends, by where the boat is going:
+        // warned by distance alone, it went off as the leaders came up and was over before they
+        // were on it.
+        for (let i = 0; i < this.count; i++) {
+          if (this.finishedTick[i] >= 0 || this.held[i] >= 0 || !near(i, g.radius + C.reach)) continue;
+          const t = this.bodies[i].translation();
+          const u = this.bodies[i].linvel();
+          const x = t.x - this.origin[0] - g.at[0];
+          const z = t.z - this.origin[1] - g.at[1];
+          // The nearest it comes to the vent within the warning, going as it is.
+          const speed2 = u.x * u.x + u.z * u.z;
+          const s = speed2 > 1e-6 ? Math.min(C.warn, Math.max(0, -(x * u.x + z * u.z) / speed2)) : 0;
+          if (s >= C.warn * C.due && Math.hypot(x + u.x * s, z + u.z * s) < g.radius) {
+            v.warned = this.tick;
+            v.thrown.clear();
+            break;
+          }
+        }
+        continue;
+      }
+      if (this.tick - v.warned < C.warn * TUNING.simHz) continue;
+      if (v.erupted < 0) v.erupted = this.tick;
+      // While the column stands, a boat that sails into it is thrown as one over it at the start
+      // was, once an eruption.
+      if (this.tick - v.erupted >= C.show * TUNING.simHz) continue;
+      for (let i = 0; i < this.count; i++) {
+        if (this.finishedTick[i] >= 0 || this.held[i] >= 0 || v.thrown.has(i) || !near(i, g.radius)) continue;
+        const t = this.bodies[i].translation();
+        const mk = this.sea.marks[this.mark[i]];
+        if (!mk) continue;
+        const aim = nearestOn(mk.a, mk.b, [t.x - this.origin[0], t.z - this.origin[1]]);
+        const ax = aim[0] + this.origin[0] - t.x;
+        const az = aim[1] + this.origin[1] - t.z;
+        const d = Math.max(1e-3, Math.hypot(ax, az));
+        this.weather.push[i * 2] += (ax / d) * C.throw;
+        this.weather.push[i * 2 + 1] += (az / d) * C.throw;
+        v.thrown.add(i);
+        this.boatsGeysered++;
+        this.geysered[i] = Math.min(255, this.geysered[i] + 1);
+      }
+    }
+  }
+
+  /** Each geyser for the Stage: 0 quiet, 1 bubbling, 2 erupting, 3 resting; and how far through that it is, 0 to 1. */
+  ventStates(): number[] {
+    const C = TUNING.geyser;
+    const out: number[] = [];
+    for (const v of this.vents) {
+      const s = (this.tick - (v.erupted >= 0 ? v.erupted : v.warned)) / TUNING.simHz;
+      if (v.warned < 0) out.push(0, 0);
+      else if (v.erupted < 0) out.push(1, Math.min(1, s / C.warn));
+      else if (s < C.show) out.push(2, s / C.show);
+      else out.push(3, Math.min(1, (s - C.show) / C.rest));
+    }
+    return out;
   }
 
   /** A boat that has come no further for boatCarrySeconds is carried a little along its leg. Each one is a fault of the course. */

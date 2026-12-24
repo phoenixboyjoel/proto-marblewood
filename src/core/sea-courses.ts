@@ -125,6 +125,10 @@ export const SEA_COURSES = {
       { kind: 'reef', at: [0, 80], radius: 8 },
       { kind: 'gate', from: [-16, 140], to: [16, 140] },
       { kind: 'current', from: [30, 132], to: [30, 40], half: 8, speed: 1.4 },
+      // A geyser on the run from the gate, on the line the fleet sails down it, and one on the last
+      // leg: what one does before the whirlpool, the whirlpool's hold undoes.
+      { kind: 'geyser', at: [7, 116], radius: 3.5 },
+      { kind: 'geyser', at: [-22, 29], radius: 3.5 },
       { kind: 'rock', at: [26, 104], radius: 1.8 },
       { kind: 'rock', at: [34, 86], radius: 1.8 },
       { kind: 'rock', at: [27, 66], radius: 1.8 },

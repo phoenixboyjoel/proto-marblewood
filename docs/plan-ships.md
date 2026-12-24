@@ -326,6 +326,46 @@ at sea held three or four of twelve, since it went with the first and those with
 field's 5 to 8 units of it; at sea that is 9 to 15 units, it stands back to 11 for them, and it
 stands and looks a little to the right, so the boats are left of the middle, clear of the tower.
 
+**Geysers (2026-12-24).** Joel's list of obstacles from 2026-12-18 left geysers out by mistake;
+they are in now, as a piece of a sea course (`geyser` in `src/core/sea.ts`, `erupt` in
+`regatta.ts`, `geyser` in `tuning.ts`). The nearest earlier idea was the Blaster of
+`plan-tracks-water-powerups.md`, water jets pushing a marble field uphill, never built. A geyser
+is a vent in a ring of rock that does nothing until a boat within `reach` (5 units) of it will,
+going as it is, be over it when the warning ends. Then it warns: the water over it bubbles and a
+ring round it pulses for `warn` (1.5 s). Then it erupts: a column of water `height` 7 high stands
+over it for `show` (1.6 s) with spray falling from it, and every boat over the vent while it
+stands is thrown on towards its next mark, once, a push of `throw` (10 units a second) that dies
+away as the cannons' does. It rests for `rest` (3 s) and can warn again. Warned by distance
+alone, it went off as the leaders came up and was over before they were on it. The builder keeps a geyser clear of rocks and buoys. Each geyser's first eruption of a race has a shot of its own,
+from the side the race camera is on (`shotBack`, `shotUp`, `shotLook` in `geyserLook`); after
+that the race camera stays with the leaders, since with 300 a geyser goes off every few
+seconds. `?geysers=0` on the Stage and `--no-geysers` on `npm run regatta` turn them off.
+
+The ocean has two, on the lines the boats were seen to sail: one on the run down from the gate,
+and one on the last leg, between the last buoy and the finish. Raced afloat, same seeds with and
+without:
+
+| | first home | last home | order at halfway | lead changes | longest silence | boats thrown |
+|---|---|---|---|---|---|---|
+| 12 boats, 8 races, without | 99.1 s | 106.6 s | 0.12 | 38.9 | 31.0 s | |
+| 12 boats, 8 races, with | 94.8 s | 105.8 s | -0.09 | 40.6 | 26.9 s | 10.4 a race |
+| 300 boats, 3 races, without | 98.9 s | 139.2 s | 0.03 | 69.7 | 30.4 s | |
+| 300 boats, 3 races, with | 95.5 s | 135.6 s | -0.11 | 73.7 | 26.1 s | 125 a race |
+
+The race is about four seconds shorter for the first boat home and less for the last, since a
+throw is forward. A throw puts a boat 9 units ahead of where it would have been ten seconds later,
+two to three seconds of sailing, and the boats round it are not moved (`gain` measured beside the
+same seed with the geysers quiet). **What a throw is worth depends on what comes after it.** The
+first geyser is before the whirlpool, whose hold lets everyone go together, and a boat it threw
+finished no better: 1.4 places worse of 12 where a boat not thrown was 1.1 worse, and 40 worse of
+300 where any boat's finish moves about 100 places either way when the same seed is raced with
+something changed. Thrown on the last leg, a boat finished 1.7 places better of 12 and 29 better
+of 300. Sixteen races at 12 and two at 300. The first one is there for the sight of it on the
+way down the course; the second is the one that can change a finish. The second was first put
+where the fleet did not go, and threw two boats in sixteen races: where a boat sails on a leg is
+learnt from the race, not the chart. Nothing is left unfinished, no rule is broken, and no boat is held. It has no sound (sound is on
+hold), and its name is a working one, `TODO(joel)`.
+
 **And two more (2026-12-24, Joel: "Fix those two as well").** The opening flew the course from
 the start line to the finish, and the camera then flew back to the boats: six seconds of empty
 water before a boat. It now goes round the fleet waiting on the line, from a little ahead of

@@ -490,7 +490,7 @@ const begin = (n: number, raceSeed: string, watch: number, worn: MarbleLook | nu
   title.show(course ? course.name : scenario, chat ? `${fieldOf(n)}   ${DEALT.map((card) => `!${card}`).join('   ')}` : fieldOf(n));
   worker = new Worker(new URL('./sim/worker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = onMessage;
-  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, shakeAll, pace, events, format, photo: alwaysPhoto, watch, sea, float: afloat, waves: params.get('waves') !== '0', swell, push: params.get('sailing') === 'push', hold: scenario === 'regatta' ? TUNING.startHoldSeconds + (flyover ? TUNING.flyover.seconds : 0) : 0 };
+  const start: StartMessage = { type: 'start', scenario, course, count: n, seed: raceSeed, engine, cards, deal: chat ? [...DEALT] : null, wood, catchUp, shakeAll, pace, events, format, photo: alwaysPhoto, watch, sea, float: afloat, waves: params.get('waves') !== '0', swell, push: params.get('sailing') === 'push', geysers: params.get('geysers') !== '0', hold: scenario === 'regatta' ? TUNING.startHoldSeconds + (flyover ? TUNING.flyover.seconds : 0) : 0 };
   worker.postMessage(start);
 };
 /** Drop the race that was run, and everything on the page that was about it. */
@@ -683,6 +683,7 @@ const frame = (now: number): void => {
     stage.home = to.podium;
     stage.setRafts(from.rafts, to.rafts, alpha, scenario === 'regatta' ? TUNING.boatHalf : TUNING.raftHalf, scenario === 'regatta', last.wind);
     stage.setWhirls(last.whirls);
+    stage.setVents(last.vents ?? []);
     stage.setWind(last.wind, last.gusts);
     stage.setNextMark(last.nextMark);
     stage.setEffects(last.effects);

@@ -40,7 +40,16 @@ export type SeaPiece =
    * aground for `sandbarSeconds`, then floats off and may cross the rest of it: it is not grounded
    * on it again for `sandbarClear` seconds. A way out by time, so nothing is held for good (rule 9).
    */
-  | { kind: 'sandbar'; from: XZ; to: XZ; half: number };
+  | { kind: 'sandbar'; from: XZ; to: XZ; half: number }
+  /**
+   * A geyser: a vent in the sea floor. When a boat near it will be over it as the warning ends,
+   * it bubbles for `geyser.warn` seconds (the tell), then erupts, and every boat within `radius`
+   * while the column stands is thrown on towards its next mark; then it rests before it can be
+   * set off again (numbers in `geyser` in tuning.ts). It holds nothing. Put it on the line the
+   * boats are seen to sail, and after the last hold if it is to change a finish: a hold undoes
+   * a throw.
+   */
+  | { kind: 'geyser'; at: XZ; radius: number };
 
 export type SeaKind = SeaPiece['kind'];
 
@@ -54,6 +63,7 @@ export const SEA_KINDS: Record<SeaKind, string> = {
   whirlpool: 'water that holds the boats that reach it and lets them all go together',
   reef: 'shallow water that slows a boat crossing it',
   sandbar: 'a bar a boat runs aground on for a moment, then floats off',
+  geyser: 'a vent that bubbles, then erupts and throws the boats over it on',
 };
 
 export interface SeaCourseData {
@@ -121,8 +131,14 @@ export interface Sandbar {
   half: number;
 }
 
+export interface Geyser {
+  at: XZ;
+  radius: number;
+}
+
 export interface Sea {
   data: SeaCourseData;
+  geysers: Geyser[];
   reefs: Reef[];
   sandbars: Sandbar[];
   marks: Mark[];
@@ -154,6 +170,7 @@ export function buildSea(data: SeaCourseData): Sea {
   const whirlpools: Whirlpool[] = [];
   const reefs: Reef[] = [];
   const sandbars: Sandbar[] = [];
+  const geysers: Geyser[] = [];
   const problems: string[] = [];
   for (const piece of data.pieces) {
     if (piece.kind === 'buoy') marks.push({ kind: 'buoy', a: piece.at, b: piece.at });
@@ -162,6 +179,7 @@ export function buildSea(data: SeaCourseData): Sea {
     else if (piece.kind === 'current') currents.push({ from: piece.from, to: piece.to, half: piece.half, speed: piece.speed });
     else if (piece.kind === 'whirlpool') whirlpools.push({ at: piece.at, radius: piece.radius, share: piece.share, most: piece.most, after: piece.after });
     else if (piece.kind === 'reef') reefs.push({ at: piece.at, radius: piece.radius });
+    else if (piece.kind === 'geyser') geysers.push({ at: piece.at, radius: piece.radius });
     else sandbars.push({ from: piece.from, to: piece.to, half: piece.half });
   }
   if (marks.length === 0) problems.push(`${data.name}: no marks`);
@@ -204,7 +222,11 @@ export function buildSea(data: SeaCourseData): Sea {
       if (d < TUNING.boatBuoy + 4 * TUNING.boatHalf[2]) problems.push(`${data.name}: sandbar ${i + 1} is ${d.toFixed(2)} from mark ${j + 1}, closer than four boat lengths`);
     }
   }
-  return { data, marks, rocks, currents, whirlpools, reefs, sandbars, problems };
+  for (const [i, g] of geysers.entries()) {
+    // Thrown onto a rock or a buoy, a boat is stopped where the geyser meant to send it on.
+    for (const s of solids) if (dist(s.at, g.at) < g.radius + s.radius + least) problems.push(`${data.name}: geyser ${i + 1} is ${(dist(s.at, g.at) - g.radius - s.radius).toFixed(2)} from ${s.what}, under ${least.toFixed(2)}`);
+  }
+  return { data, marks, rocks, currents, whirlpools, reefs, sandbars, geysers, problems };
 }
 
 /** The water's own speed at a place: the currents' bands, each fading to nothing over its last unit either side. */
