@@ -25,3 +25,11 @@ sails and the skiffs. The kraken is called on the first long leg and the cannons
 race ends on the podium. A race has one rare creature, so the last seven seconds are the whale from
 a second race of the same seed, called in the kraken's place. 1280x720, 30 fps, rendered offline
 frame by frame; the sound is the page's own.
+
+## regatta-ocean-creatures-v2.mp4 (2026-12-24)
+
+The creatures after Joel's "fix all three", from commit 8f55cdb, ocean course, 12 boats afloat
+(`seed=oc1`): the bigger kraken holding on through the catch and the throw, the whale made with a
+whale's lines, the serpent as one body. The race camera at sea now stands low behind the boats,
+and each clip starts with a few seconds of ordinary racing; the type is Rubik. Three races of the
+same seed, one creature each. 1280x720, 30 fps, rendered offline frame by frame; the page's sound.
