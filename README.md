@@ -88,3 +88,13 @@ and come down further on with a splash. The column is churned water now, not a g
 and throws several boats at once, then the finish and the winner's shot. The toss is drawn from
 the race's own count of throws, so the race and its results are as they were. 1280x720, 30 fps,
 rendered offline frame by frame; the page's sound.
+
+`regatta-ocean-winner-toss.mp4` (2026-12-24): a whole race from a stand-in chat, names on, from
+the lobby to the podium, with the boats a geyser throws tossed and the camera staying on the
+winner. Ocean, 11 boats afloat, seed `oc1`. The first geyser throws FrostyAcorn21 up and over
+(0:41). The last one, between the last buoy and the finish, throws four of the front of the pack
+at once (1:27). Then the finish: the camera goes with the winner, TidyKettle, from as it crosses
+into its berth, with the banner left out of that shot. Once all are home it looks over the
+banner at the first three in their berths (1:34 on). In this race the field was home 3.6 s after
+the winner, so the shot gave way to the berths then; in a race with a longer tail it holds seven
+seconds. 1280x720, 30 fps, rendered offline frame by frame, with the page's sound.
