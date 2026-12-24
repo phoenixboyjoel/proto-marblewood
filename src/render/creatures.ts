@@ -56,8 +56,12 @@ export class SeaCreatures {
   private sungAt = 0;
   private was = { kraken: -1, whale: -1, serpent: false, sirens: -1, hurricane: -1 };
 
-  constructor(scene: THREE.Scene, water: number) {
+  /** How wide the kraken's band is drawn: the sea's `krakenSpan`, or a river's width. */
+  private readonly span: number;
+
+  constructor(scene: THREE.Scene, water: number, span: number = L.krakenSpan) {
     this.water = water;
+    this.span = span;
     scene.add(this.group);
     // Dark water where the kraken rises: unlit, under everything else.
     this.ink = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color: 0x14182a, transparent: true, opacity: 0, depthWrite: false }));
@@ -159,7 +163,7 @@ export class SeaCreatures {
     if (!s) return null;
     const y = this.water;
     // The kraken's through the catch and the throw: cut away as it let go, the throw was missed.
-    if (s.kraken && s.kraken[3] >= 1) return { name: 'kraken', at: new THREE.Vector3(s.kraken[0], y + 0.8, s.kraken[1]), size: L.krakenSpan, frame: L.krakenFrame, throwing: s.kraken[3] === 2 };
+    if (s.kraken && s.kraken[3] >= 1) return { name: 'kraken', at: new THREE.Vector3(s.kraken[0], y + 0.8, s.kraken[1]), size: this.span, frame: L.krakenFrame, throwing: s.kraken[3] === 2 };
     if (s.whale && s.whale[3] === 1) return { name: 'whale', at: new THREE.Vector3(s.whale[0], y + 0.4, s.whale[1]), size: 6, frame: 6 };
     if (s.serpent.length >= 4) {
       // Its body's middle, where it is among the boats, not its head, which reaches the far wall first.
@@ -213,13 +217,13 @@ export class SeaCreatures {
     // A band of dark water across the course, under the arms.
     this.ink.position.set(k[0], this.water + 0.04, k[1]);
     this.ink.rotation.set(-Math.PI / 2, 0, k[2]);
-    this.ink.scale.set(L.krakenSpan * 0.62, 2.8, 1);
+    this.ink.scale.set(this.span * 0.62, 2.8, 1);
     // The arms stand in a line across the course, swaying, each leaning over the band.
     const across = k[2] + Math.PI / 2;
     for (let a = 0; a < L.arms; a++) {
       const t = (a + 0.5) / L.arms - 0.5;
-      const x = k[0] + Math.sin(across) * t * L.krakenSpan + Math.sin(k[2]) * (a % 2 === 0 ? 0.6 : -0.6);
-      const z = k[1] + Math.cos(across) * t * L.krakenSpan + Math.cos(k[2]) * (a % 2 === 0 ? 0.6 : -0.6);
+      const x = k[0] + Math.sin(across) * t * this.span + Math.sin(k[2]) * (a % 2 === 0 ? 0.6 : -0.6);
+      const z = k[1] + Math.cos(across) * t * this.span + Math.cos(k[2]) * (a % 2 === 0 ? 0.6 : -0.6);
       const sway = Math.sin(this.time * 1.3 + a * 1.9) * 0.25;
       const tall = L.armHeight * (0.75 + 0.25 * Math.sin(a * 2.7)) * this.rise;
       this.dummy.position.set(x, this.water + height(x, z) - 0.3, z);

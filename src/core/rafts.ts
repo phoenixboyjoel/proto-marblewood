@@ -1,7 +1,7 @@
 import { buildCourse, finishLine, lanes, pegField, ramp, startPad, sweeper, wet } from './pieces.ts';
 import { PRNG } from './rng.ts';
 import { inBox, type Sample, type Track } from './track.ts';
-import { riverBattery, riverGeyser, riverWhirl, type RiverBattery, type RiverGeyser, type RiverWhirl } from './river.ts';
+import { riverBattery, riverGeyser, riverKraken, riverWhirl, type RiverBattery, type RiverGeyser, type RiverKraken, type RiverWhirl } from './river.ts';
 import type { Sky } from './weather.ts';
 import { TUNING } from './tuning.ts';
 import { quatAxis, quatBasis, quatMul, type V3 } from './vec.ts';
@@ -140,6 +140,8 @@ export interface RaftOptions {
   geyser?: boolean;
   /** The course's cannons fire on the leaders (`riverBattery`). */
   cannons?: boolean;
+  /** The course's kraken rises in the second bend (`riverKraken`): it holds the boats that reach it and throws them on together. */
+  kraken?: boolean;
 }
 
 export class RaftRun {
@@ -191,6 +193,10 @@ export class RaftRun {
   readonly whirl = { formed: -1, first: -1, taken: 0, let: -1 };
   private readonly geyserAt: RiverGeyser | null;
   private readonly battery: RiverBattery | null;
+  private readonly krakenAt: RiverKraken | null;
+  /** The kraken: the ticks it was announced, rose, held its share, and let go (-1 until each); and which hulls it holds. */
+  readonly kraken = { announced: -1, rose: -1, first: -1, full: -1, let: -1, taken: 0 };
+  private readonly seized: boolean[] = [];
   /** The cannons' shots: where each lands, the tick it was marked and the tick it lands; and how many were fired and how many boats they pushed. */
   readonly volley = { shots: [] as { x: number; z: number; marked: number; lands: number }[], last: -1, fired: 0, pushed: 0 };
   /** The geyser: the tick it began to bubble and the tick it erupted (-1 until each), and the hulls it has thrown this time. */
@@ -216,6 +222,7 @@ export class RaftRun {
     this.whirlAt = options.whirl ? riverWhirl(track) : null;
     this.geyserAt = options.geyser ? riverGeyser(track) : null;
     this.battery = options.cannons ? riverBattery(track) : null;
+    this.krakenAt = options.kraken ? riverKraken(track) : null;
     this.geysered = new Uint8Array(options.count);
     if (options.bends) {
       // How sharply the track turns here, over a window either side, and which way: the fast
@@ -302,6 +309,7 @@ export class RaftRun {
       this.finishedTick.push(-1);
       this.over.push(false);
       this.inWhirl.push(false);
+      this.seized.push(false);
       this.gone.push(false);
       this.backAt.push(-1);
       this.backTo.push(0);
@@ -383,6 +391,7 @@ export class RaftRun {
     if (this.whirlAt) this.turnWhirl();
     if (this.geyserAt) this.erupt();
     if (this.battery) this.fire();
+    if (this.krakenAt) this.seize();
     for (let i = 0; i < this.count; i++) {
       if (this.backAt[i] >= 0 && this.tick >= this.backAt[i]) this.relaunch(i);
       if (this.finishedTick[i] >= 0 || this.gone[i] || this.backAt[i] >= 0) continue;
@@ -479,7 +488,7 @@ export class RaftRun {
       }
       // Going round in the whirlpool, or lying in the still water round it, is not a stall: it
       // lets them all go together.
-      if (this.inWhirl[i] || this.whirled(centre)) this.stalled[i] = 0;
+      if (this.inWhirl[i] || this.seized[i] || this.whirled(centre)) this.stalled[i] = 0;
       else if (s.remaining < this.best[i] - TUNING.gainEpsilon) {
         this.best[i] = s.remaining;
         this.stalled[i] = 0;
@@ -698,24 +707,92 @@ export class RaftRun {
     this.volley.shots = this.volley.shots.filter((s) => this.tick - s.lands < 2 * TUNING.simHz);
   }
 
+  /**
+   * The kraken: announced as the first boat comes near, it rises and holds every boat that comes
+   * into its band, still on the water, and lets them all go together `hold` seconds after it holds
+   * `share` of those racing (or `most` after the first), throwing them on down the river. As the
+   * sea's (`creatures.ts`): a hold, and it mixes; held for a moment only, nobody saw the catch.
+   */
+  private seize(): void {
+    const K = TUNING.boatTrack.kraken;
+    const k = this.krakenAt!;
+    const state = this.kraken;
+    const hz = TUNING.simHz;
+    if (state.let >= 0) return;
+    let lead = Infinity;
+    let racing = 0;
+    for (let i = 0; i < this.count; i++)
+      if (this.finishedTick[i] < 0 && !this.gone[i]) {
+        racing++;
+        lead = Math.min(lead, this.remaining[i]);
+      }
+    const made = this.track.length - lead;
+    if (state.announced < 0) {
+      if (made >= k.distance - K.ahead) state.announced = this.tick;
+      return;
+    }
+    if (state.rose < 0) {
+      if (this.tick - state.announced >= K.rise * hz) state.rose = this.tick;
+      else return;
+    }
+    const tan = this.sampleAt(this.track.length - k.distance).tan;
+    const side = this.sampleAt(this.track.length - k.distance).side;
+    const dt = 1 / hz;
+    let held = 0;
+    for (let i = 0; i < this.count; i++) {
+      if (this.finishedTick[i] >= 0 || this.gone[i] || this.backAt[i] >= 0) continue;
+      const along = this.track.length - this.remaining[i] - k.distance;
+      if (!this.seized[i] && Math.abs(along) < K.depth / 2) {
+        this.seized[i] = true;
+        state.taken++;
+        if (state.first < 0) state.first = this.tick;
+      }
+      if (!this.seized[i]) continue;
+      held++;
+      const body = this.bodies[i];
+      const v = body.linvel();
+      const m = body.mass();
+      body.applyImpulse({ x: -v.x * m * K.grip * dt, y: 0, z: -v.z * m * K.grip * dt }, true);
+    }
+    if (state.first < 0) return;
+    if (state.full < 0 && (held >= Math.ceil(racing * K.share) || this.tick - state.first >= K.most * hz)) state.full = this.tick;
+    if (state.full >= 0 && this.tick - state.full >= K.hold * hz) {
+      state.let = this.tick;
+      for (let i = 0; i < this.count; i++) {
+        if (!this.seized[i]) continue;
+        this.seized[i] = false;
+        const body = this.bodies[i];
+        const m = body.mass();
+        const spread = Math.sin(i * 12.9898 + this.tick) * K.spread;
+        body.applyImpulse({ x: (tan[0] * K.throw + side[0] * spread) * m, y: 0, z: (tan[2] * K.throw + side[2] * spread) * m }, true);
+      }
+    }
+  }
+
   /** The cannons for the Stage, as a regatta's weather is (`Weather.sky`): the guns while they may fire, and the shots. Null with none. */
   riverSky(): Sky | null {
     const b = this.battery;
-    if (!b) return null;
+    const k = this.krakenAt;
+    if (!b && !k) return null;
     let lead = Infinity;
     for (let i = 0; i < this.count; i++) if (this.finishedTick[i] < 0 && !this.gone[i]) lead = Math.min(lead, this.remaining[i]);
     const made = this.track.length - lead;
-    const out = made >= b.from - TUNING.eventAnnounceSeconds * 3 && made <= b.to + 6;
+    const out = b !== null && made >= b.from - TUNING.eventAnnounceSeconds * 3 && made <= b.to + 6;
+    const K = this.kraken;
+    const gone = K.let >= 0 && this.tick - K.let >= TUNING.boatTrack.kraken.sink * TUNING.simHz;
+    let held = 0;
+    for (const s of this.seized) if (s) held++;
+    const kraken: [number, number, number, number, number] | null = k && K.announced >= 0 && !gone ? [k.at[0], k.at[2], k.dir, K.let >= 0 ? 2 : K.rose >= 0 ? 1 : 0, held] : null;
     return {
       storm: null,
       calm: null,
       fog: null,
       strikes: [],
       shots: this.volley.shots.flatMap((s) => [s.x, s.z, (this.tick - s.marked) / Math.max(1, s.lands - s.marked)]),
-      cannons: out ? b.guns.flatMap((g) => [g[0], g[2]]) : [],
+      cannons: out && b ? b.guns.flatMap((g) => [g[0], g[2]]) : [],
       wave: null,
       squall: null,
-      rare: { kraken: null, whale: null, serpent: [], serpentDir: 0, sirens: null, hurricane: null },
+      rare: { kraken, whale: null, serpent: [], serpentDir: 0, sirens: null, hurricane: null },
     };
   }
 

@@ -81,3 +81,24 @@ export function riverBattery(track: Track): RiverBattery | null {
   });
   return { guns, from: from - C.early, to };
 }
+
+/** Where the river's kraken rises: the middle of its band, the way the river runs there, and how far along the course it is. */
+export interface RiverKraken {
+  at: V3;
+  dir: number;
+  distance: number;
+  half: number;
+}
+
+/**
+ * The boat track's kraken (`boatTrack.kraken`), `at` of the way round the second long bend, or
+ * null for a course without it. Its throw is undone by nothing after it but the geyser's.
+ */
+export function riverKraken(track: Track): RiverKraken | null {
+  const from = track.marks.sweeper2;
+  const to = track.marks.out;
+  if (from === undefined || to === undefined) return null;
+  const distance = from + (to - from) * TUNING.boatTrack.kraken.at;
+  const s = track.samples[Math.max(0, Math.min(track.samples.length - 1, Math.round(distance / TUNING.sampleSpacing)))];
+  return { at: s.pos, dir: Math.atan2(s.tan[0], s.tan[2]), distance, half: s.half };
+}

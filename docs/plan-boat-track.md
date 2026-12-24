@@ -73,10 +73,24 @@ four of those racing or twelve seconds after the first went in. Twenty races of 
 The price is the leaders' wait, as with any hold: the first boat home is six to ten seconds
 later.
 
+## The cannons, the kraken and the geyser (2026-12-24)
+
+Each stands where the river is wide, is placed from the course alone (`src/core/river.ts`), and
+is drawn by the sea's renderer for it from what the race sends, so the river and the sea look
+alike. Twenty races of 12, each against the same seeds without it:
+
+| | With | Without | What it does |
+|---|---|---|---|
+| Cannons, inside bank of the first bend | 6 or 7 shots a race, 32 boats pushed | | Fill the bend. The order at halfway against the finish was 0.05 with them and 0.08 without, inside the noise: as at sea, they mix nothing by themselves |
+| Kraken, second bend | Holds all 12 for 4 to 5 s | | A hold. The first boat home is 2.5 s later |
+| Geyser, run to the line | 1 to 5 thrown (3.3); 5.2 with the kraken before it | | Changes the winner in 4 races of 20 |
+
+Every boat finished in every race. With all four the first boat home is at 58 to 65 s of the
+simulation, against 49 to 53 on the plain river.
+
 ## Next
 
-1. The rest of the sea's set pieces on the river, each in a stretch with room: a geyser before
-   the line, cannons from the bank, the kraken. Raced with and without, as at sea.
-2. The winner's shot from the sea, and a camera that shows what is coming: from the race
-   camera's steep places the river reads, but the next piece is seldom in the picture.
-3. Joel's: which boat race the front page offers, and the river's name.
+1. A camera that shows what is coming: from the race camera's steep places the river reads, but
+   the next piece is seldom in the picture.
+2. Joel's: which boat race the front page offers, whether the river keeps all four obstacles or
+   the kraken is called by a full meter as at sea, and the river's name.

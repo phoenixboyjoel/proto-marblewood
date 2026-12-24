@@ -88,6 +88,15 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     racing or after twelve seconds (rules 9 and 10). In twenty races of twelve it held nine and
     let them go in 6 to 12 s; the lead changed 8.4 times a race, not 4.7, and the order at
     halfway was 0.09 of the finish, not 0.29. `--no-whirl` races without it.
+    **The river's other obstacles stand where it is wide, each placed from the course alone in
+    `river.ts`, and each drawn by the sea's renderer for it from what the race sends**: cannons on
+    the inside bank of the first long bend (`riverBattery`; on the outside bank the race camera
+    went round over the guns and one filled the picture), the kraken in the second
+    (`riverKraken`, a hold, its arms drawn across the river's width), and a geyser on the run to
+    the line (`riverGeyser`), after both holds so its throw stands, seen from behind and above
+    along the run (from the side, as at sea, a post stood across the shot). The cannons fill
+    the bend and mix nothing; the kraken gathers the whole field and holds it 4 to 5 s; the
+    geyser then throws about five a race. `--no-cannons`, `--no-kraken`, `--no-geysers`.
 
 13. **Anything that sails itself needs a way out of a dead stop** (`src/core/regatta.ts`). A boat
     cannot drive into the wind, so one pressed against a buoy or a wall with the wind ahead stays

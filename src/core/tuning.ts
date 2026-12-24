@@ -348,6 +348,15 @@ export const TUNING = {
      * sea's `cannonFlight`, landing with the sea's blast (`blastRadius`, `blastSpeed`).
      */
     cannons: { at: [0.3, 0.7], off: 1.6, lift: 0.9, early: 4, every: 1.6 },
+    /**
+     * The kraken in the second long bend (`riverKraken`, `seize` in rafts.ts): `at` of the way
+     * round it. It is announced as the first boat comes within `ahead`, rises `rise` seconds
+     * later, and holds every boat in its band, `depth` along the river, held to it by `grip`. It
+     * lets go `hold` seconds after it holds `share` of those racing, or `most` seconds after the
+     * first, throwing them on at `throw`, spread across at `spread`, and is gone `sink` later. Its
+     * arms are drawn across `span`, the river's width there (the sea's are `krakenSpan`).
+     */
+    kraken: { at: 0.45, ahead: 14, rise: 2, depth: 2.6, grip: 8, share: 0.75, hold: 3, most: 12, throw: 4, spread: 0.8, sink: 1.5, span: 6.4 },
   },
   /**
    * Floating boats (`float` in regatta.ts, docs/plan-physics-boats.md): each boat is a body free to

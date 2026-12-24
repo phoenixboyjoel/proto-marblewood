@@ -5,7 +5,7 @@ import { Fleet } from './boats.ts';
 import { SeaSurface } from './sea.ts';
 import { SeaWeather } from './weather.ts';
 import { SeaMarks, swirlMaterial } from './marks.ts';
-import { riverBattery, riverGeyser, riverWhirl } from '../core/river.ts';
+import { riverBattery, riverGeyser, riverKraken, riverWhirl } from '../core/river.ts';
 import { SeaCreatures } from './creatures.ts';
 import { Dock } from './dock.ts';
 import { Wakes } from './wakes.ts';
@@ -270,6 +270,8 @@ export class Stage {
   private weather: SeaWeather | null = null;
   /** On the river, the water's height under x, z where the cannons fire, for their shots. */
   private riverWater: ((x: number, z: number) => number) | null = null;
+  /** On the river, the water's level where the kraken rises, which its drawing is measured from. */
+  private riverLevel = 0;
   /** The rare set pieces at sea (`creatures.ts`). */
   private creatures: SeaCreatures | null = null;
   /** Where the cannons' shot stands for the volley, and the battery and the place it looks at. */
@@ -1133,27 +1135,24 @@ export class Stage {
 
   /** The crowd's weather at sea, from the tick (`Weather.sky`). */
   setSky(sky: Sky | undefined): void {
-    // On the river: its cannons, made the first time the race sends a sky. Their shots land on
-    // the water where the river is there, and the guns stand on its bank.
-    if (!this.sea && !this.weather && sky) {
-      const b = riverBattery(this.track);
-      if (b) {
-        const samples = this.track.samples;
-        const lo = Math.max(0, Math.floor((b.from - 10) / TUNING.sampleSpacing));
-        const hi = Math.min(samples.length - 1, Math.ceil((b.to + 10) / TUNING.sampleSpacing));
-        const nearest = (x: number, z: number) => {
-          let k = lo;
-          let d = Infinity;
-          for (let j = lo; j <= hi; j++) {
-            const e = (samples[j].pos[0] - x) ** 2 + (samples[j].pos[2] - z) ** 2;
-            if (e < d) {
-              d = e;
-              k = j;
-            }
+    // On the river: its cannons and its kraken, made the first time the race sends a sky. Their
+    // shots and arms are on the water where the river is there, and the guns stand on its bank.
+    if (!this.sea && !this.riverWater && sky) {
+      const samples = this.track.samples;
+      const nearest = (x: number, z: number) => {
+        let k = 0;
+        let d = Infinity;
+        for (let j = 0; j < samples.length; j += 2) {
+          const e = (samples[j].pos[0] - x) ** 2 + (samples[j].pos[2] - z) ** 2;
+          if (e < d) {
+            d = e;
+            k = j;
           }
-          return samples[k];
-        };
-        this.riverWater = (x, z) => nearest(x, z).pos[1] + TUNING.raftWater;
+        }
+        return samples[k];
+      };
+      this.riverWater = (x, z) => nearest(x, z).pos[1] + TUNING.raftWater;
+      if (riverBattery(this.track)) {
         this.weather = new SeaWeather(this.scene, 0, 0, {
           height: (x, z) => nearest(x, z).pos[1] + TUNING.boatTrack.cannons.lift,
           yaw: (x, z) => {
@@ -1161,6 +1160,12 @@ export class Stage {
             return Math.atan2(s.pos[0] - x, s.pos[2] - z);
           },
         });
+      }
+      const k = riverKraken(this.track);
+      if (k) {
+        const level = k.at[1] + TUNING.raftWater;
+        this.creatures = new SeaCreatures(this.scene, level, TUNING.boatTrack.kraken.span);
+        this.riverLevel = level;
       }
     }
     this.weather?.setSky(sky);
@@ -1875,6 +1880,11 @@ export class Stage {
     if (this.sea) this.weather?.tick(dt * this.tempo, this.seaHeight, this.camera.position);
     else if (this.riverWater) this.weather?.tick(dt * this.tempo, this.riverWater, this.camera.position);
     if (this.sea) this.creatures?.tick(dt * this.tempo, this.seaHeight);
+    else if (this.riverWater) {
+      const water = this.riverWater;
+      const level = this.riverLevel;
+      this.creatures?.tick(dt * this.tempo, (x, z) => water(x, z) - level);
+    }
     this.spray?.update(dt * this.tempo);
     this.splashes?.update(dt * this.tempo);
     if (this.riverSwirl) {
