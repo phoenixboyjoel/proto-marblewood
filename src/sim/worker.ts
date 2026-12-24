@@ -329,6 +329,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           sky: sim.riverSky() ?? undefined,
           vents: sim.ventStates(),
           landed: sim.landed.slice(),
+          geysered: sim.geysered.slice(),
           gusts: [],
           nextMark: -1,
           podium: sim.finishOrder.slice(0, 3),
