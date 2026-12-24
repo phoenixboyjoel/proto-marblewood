@@ -75,7 +75,7 @@ for 11% of it. Then the same stretch now: 7.8, and 4 or fewer for 1%. Over the w
 the lobby: names over every boat from the start to the line. A vote, fog, the serpent, the
 whirlpool (now a dark hollow with turning foam arms, not thin rings), the last geyser, the finish
 with its banner, the winner's own shot as it crosses (named, with second and third), and the
-podium. In this race's most strung-out stretch (about 1:00 to 1:15 of the clip), the leader is well
+podium. In this race's most strung-out stretch (about 1:14 to 1:26 of the clip), the leader is well
 clear and the rest are spread over several seconds. There the camera holds the first three, named,
 rather than all eleven as specks. 1280x720, 30 fps, rendered offline frame by frame, with the
 page's sound.
