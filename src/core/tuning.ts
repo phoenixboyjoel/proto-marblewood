@@ -1168,6 +1168,13 @@ export const TUNING = {
    * the most 4. shadowFrom is how far off the sun is put, which only has to clear the course.
    */
   shadowMapSize: 2048,
+  /**
+   * How far outside the floor's edge a support's cradle stands, each side (src/render/dressing.ts),
+   * and how far above the rug its foot. Made exactly as wide as the floor, a cradle's arms lay in
+   * the face of the wall, and the two flickered as the camera moved (Joel, 2026-12-24).
+   */
+  supportClear: 0.08,
+  supportLift: 0.02,
   shadowReach: 1.1,
   shadowLeast: 16,
   shadowMost: 96,

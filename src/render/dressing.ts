@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { TUNING } from '../core/tuning.ts';
 import { PRNG } from '../core/rng.ts';
 import type { Sample, Track } from '../core/track.ts';
 import { grained } from './grain.ts';
@@ -302,13 +303,14 @@ export async function dress(scene: THREE.Scene, track: Track, seed: string, look
     // The cradle's deck is half its own height up; it goes under the floor, turned and tilted with it.
     const turn = frame(s);
     const seat = new THREE.Vector3(...s.pos).addScaledVector(new THREE.Vector3(...s.nrm), -0.5 * size - 0.03);
-    tops.push(place(seat, turn, size, size, size));
+    // Its arms a little outside the wall, not in its face (`supportClear`).
+    tops.push(place(seat, turn, size + 2 * TUNING.supportClear, size, size));
     // The column under it stands upright, from the rug to the cradle's feet.
     const foot = Math.min(0.5 * size, seat.y - rug);
     const tall = seat.y - rug - foot;
     const count = Math.max(0, Math.round(tall / (0.5 * size)));
     const upright = yaw(s);
-    feet.push(place(new THREE.Vector3(seat.x, rug, seat.z), upright, size, foot / 0.5, size));
+    feet.push(place(new THREE.Vector3(seat.x, rug + TUNING.supportLift, seat.z), upright, size, (foot - TUNING.supportLift) / 0.5, size));
     for (let k = 0; k < count; k++) middles.push(place(new THREE.Vector3(seat.x, rug + foot + (tall / count) * k, seat.z), upright, size, tall / count / 0.5, size));
   }
   const stood: THREE.Object3D[] = [copies(top, tops), copies(middle, middles), copies(bottom, feet)];
