@@ -251,6 +251,12 @@ export class Stage {
   private weather: SeaWeather | null = null;
   /** The rare set pieces at sea (`creatures.ts`). */
   private creatures: SeaCreatures | null = null;
+  /** Where the cannons' shot stands for the volley, and the battery and the place it looks at. */
+  private gunsFrom: THREE.Vector3 | null = null;
+  private readonly gunsFor = new THREE.Vector3();
+  private gunsAt = new THREE.Vector3();
+  /** The lake's extent, for whether a place for a camera is over the water. */
+  private readonly lakeBox = new THREE.Box3();
   /** Whether a set piece at sea has its own shot while it acts (`?pieces=0` keeps the race camera). */
   cameraPieces = true;
   /** Where the set piece's shot stands, chosen once when it goes up, and what it is looking at. */
@@ -1029,6 +1035,7 @@ export class Stage {
     this.stillScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: this.still.texture })));
     this.seaCamera.layers.enable(1);
     this.weather = new SeaWeather(this.scene, this.track.samples[0].pos[1] + TUNING.lakeDepth, (box.min.x + box.max.x) / 2);
+    this.lakeBox.copy(box);
     this.creatures = new SeaCreatures(this.scene, this.track.samples[0].pos[1] + TUNING.lakeDepth);
     // The flyover's path: the middle of the start line, then each mark, a gate or the line by its middle.
     const level = sy + TUNING.lakeDepth;
@@ -1377,6 +1384,33 @@ export class Stage {
       }
       shot = { name: 'set piece', a: 0, b: 0, from: this.pieceFrom, at: piece.at, places: [this.pieceFrom] };
     } else this.pieceFrom = null;
+    // The first ball of a volley is seen from over the battery that fires it, out to where it
+    // lands: from the race camera the batteries at the water's edge are out of the picture, and
+    // the balls seemed to come from nowhere.
+    // Beside the gun on the water, on the side the race camera was already on, and a little out
+    // from it: behind it is the shore, which stands over the water and hides everything.
+    const guns = !piece && this.view === 'race' && this.cameraPieces ? (this.weather?.focus() ?? null) : null;
+    if (guns) {
+      // Chosen once for the volley: worked out again each frame, it swung across when the race
+      // camera, going on with the leaders, passed to the battery's other side.
+      if (!this.gunsFrom || !this.gunsFor.equals(guns.gun)) {
+        const C = TUNING.weather.cannonLook;
+        const out = new THREE.Vector3(guns.lands.x - guns.gun.x, 0, guns.lands.z - guns.gun.z).normalize();
+        const side = new THREE.Vector3(-out.z, 0, out.x);
+        if (side.dot(new THREE.Vector3(this.chase.x - guns.gun.x, 0, this.chase.z - guns.gun.z)) < 0) side.negate();
+        this.gunsFor.copy(guns.gun);
+        // Over the gun's shoulder, out along its line of fire; where that would be over the shore
+        // (a battery at the water's edge), beside it along the shore, which stands over the water.
+        this.gunsFrom = guns.gun.clone().addScaledVector(out, -C.behind).addScaledVector(side, C.aside);
+        const lake = this.lakeBox;
+        if (this.gunsFrom.x < lake.min.x + 0.3 || this.gunsFrom.x > lake.max.x - 0.3 || this.gunsFrom.z < lake.min.z + 0.3 || this.gunsFrom.z > lake.max.z - 0.3) {
+          this.gunsFrom = guns.gun.clone().addScaledVector(side, C.beside).addScaledVector(out, C.out);
+        }
+        this.gunsFrom.y = guns.gun.y + C.up;
+        this.gunsAt = guns.gun.clone().lerp(guns.lands, C.toward);
+      }
+      shot = { name: 'cannons', a: 0, b: 0, from: this.gunsFrom, at: this.gunsAt, places: [this.gunsFrom] };
+    } else this.gunsFrom = null;
     this.flying = wall < flying;
     if (this.flying) {
       shot = this.flown(wall / flying);

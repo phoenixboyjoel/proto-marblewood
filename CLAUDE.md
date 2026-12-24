@@ -87,7 +87,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     crowd one enough to change anything.
     **The crowd's weather at sea is `src/core/weather.ts`**: storm, fog, calm, cannons, the
     wave and the squall, events like a marble race's (rule 11), drawn by `src/render/weather.ts` from
-    `Weather.sky` and simulating nothing there. Each acts where the leaders will be and goes with
+    `Weather.sky` and simulating nothing there. A battery of cannons is drawn on a raft beside the course,
+    smoking, its balls trailing smoke, and the first two of a volley have a shot over its gun: at
+    the walls, from the race camera, the balls came from nowhere. Each acts where the leaders will be and goes with
     them: left lying on the course, the back sailed through it as much as the front. **None mixes
     the fleet by itself**, at 12 or 300; what each does is fill the race (the lake's longest
     silence 27 s to 17 s with a crowd calling them). **The squall is the capsize**: a line run

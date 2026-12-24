@@ -517,6 +517,11 @@ export const TUNING = {
     cannonSeconds: 8,
     cannonShots: 4,
     cannonFlight: 1.4,
+    /**
+     * How far off the course line a battery stands, square across it, unless the water's edge is
+     * nearer. Drawn only; at 9 a beat's boats sailed through the raft.
+     */
+    cannonOff: 12,
     blastRadius: 3,
     blastSpeed: 3.5,
     blastSeconds: 0.8,
@@ -561,6 +566,18 @@ export const TUNING = {
     waveLook: [12, 3.6, 1.1],
     /** How much bigger than life a cannon on the shore is drawn, to be read from the high view. */
     cannonSize: 1.6,
+    /**
+     * Where a shot comes from, drawn only (`src/render/weather.ts`): the battery's smoke, `puffs`
+     * of it about `smokeSize` across, lasting `smokeSeconds`; a puff `trailSize` across left on the
+     * ball's path every `trailEvery` seconds, lasting `trailSeconds`, so the path points back to the shore when the battery is out of the
+     * picture; the gun's kick, `recoil` units. The first `followed` balls of each volley have a shot
+     * (`?pieces=0` keeps the race camera), `behind` units behind the gun and `aside` to its side, `up`
+     * over it; for a battery at the water's edge, `beside` along the shore from it and `out` over
+     * the water;
+     * looking `toward` of the way from the battery to where the first lands, held until the last
+     * splash is `held` through.
+     */
+    cannonLook: { puffs: 9, smokeSeconds: 2.2, smokeSize: 0.5, trailEvery: 0.045, trailSeconds: 1.8, trailSize: 0.32, recoil: 0.35, followed: 2, behind: 5.5, aside: 1.5, beside: 8, out: 3, up: 5, toward: 0.65, held: 0.8 },
   },
   /**
    * The rare set pieces at sea (`src/core/creatures.ts`). One a race at most, only while the

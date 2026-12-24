@@ -279,6 +279,19 @@ dives (lying where it was drawn, its tail was under the water). The serpent's hu
 in a wave running back along it, each leaning into its bend, and its head bobs and casts. Drawn
 only: no race result moves.
 
+**The cannons show where a shot comes from (2026-12-24).** The batteries stood at the lake's walls,
+and from the race camera only the balls and the splashes showed: on the ocean a battery was 34
+units from where its balls landed. Now each battery is a gun on a raft, square across the course
+from where the leaders will be and `cannonOff` (12) from it, or at the water's edge if that is
+nearer (only where they are drawn: the simulation never used it). A gun kicks back, flashes and
+throws out smoke when it fires, and each ball leaves a line of smoke behind it, an arc back to the
+gun. The first two balls of a volley are seen from over the shoulder of the first one's gun, out
+to where they land among the fleet (`?pieces=0` keeps the race camera), about three seconds; the
+place is chosen once for the volley. From the race camera the later balls still mostly land at
+the foot of the picture and arc in from beyond it: that is what the shot is for. A gun at the
+water's edge is seen from along the shore instead, since behind it is the shore. Raced with the
+cannons called on the ocean, 12 boats afloat over six seeds: every result the same.
+
 ### Step 8. Courses and the finishing pass
 
 - Two more original sea courses, each built round its set pieces, raced at 12 and 300.
@@ -311,6 +324,6 @@ OBS.
 - The two new courses watched end to end (`?scenario=regatta&sea=isles`, `&sea=ocean`), the
   islands and the rapids among them, and ocean's 300 at the Stage's pace.
 - The assets of `asset_sources.md`, downloaded and wired in where they beat the scripted ones.
-- Whether the cannons read: from the race camera, near a small field, the batteries at the
-  water's edge are mostly out of the picture, and only the balls and the splashes show.
+- Whether the cannons read at speed and through a stream's compression. On the build machine's
+  frames they do now (2026-12-24, below); the smoke's cost to draw is for `?drawtime=1`.
 - Whether viewers want a ship race at all. That is for a stream.

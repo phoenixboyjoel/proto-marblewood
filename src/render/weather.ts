@@ -6,6 +6,9 @@ import { TUNING } from '../core/tuning.ts';
 const RAIN = 420;
 const FOG_LAYERS = 5;
 const BOLT_SECONDS = 0.18;
+/** The most puffs of cannon smoke at once. */
+const SMOKE = 240;
+const G = TUNING.weather.cannonLook;
 
 /** A soft disc: full in its middle, gone at its edge, with a little cloud in it. Unlit (rule 27). */
 function softDisc(colour: THREE.Color, edge: number, cloud: number): THREE.ShaderMaterial {
@@ -114,6 +117,22 @@ export class SeaWeather {
   private readonly balls: THREE.Mesh[] = [];
   private readonly splashes: THREE.Mesh[] = [];
   private readonly guns: THREE.Group[] = [];
+  /** How far back each gun has kicked, 1 just fired, easing to 0. */
+  private readonly kick: number[] = [];
+  /** Cannon smoke: puffs at the muzzle when a gun fires and along each ball's path, one draw. */
+  private readonly smoke: THREE.InstancedMesh;
+  /** Each puff: where it is, how it drifts, when it was made, how long it lasts and how big it grows. */
+  private readonly puffs = new Float32Array(SMOKE * 9);
+  private puffNext = 0;
+  /** The muzzle flash at each gun, a moment long. */
+  private readonly flashes: THREE.Mesh[] = [];
+  /** Since the last puff left on each ball's path, by ball. */
+  private readonly trailed: number[] = [];
+  /** The volley's shot, while it is up: the last ball it follows, the first ball's battery and where that landed. */
+  private follow: { key: string; gun: THREE.Vector3; lands: THREE.Vector3 } | null = null;
+  /** Balls fired since the cannons were called. */
+  private volleyBalls = 0;
+  private readonly at = new THREE.Vector3();
   private readonly wave: THREE.Mesh;
   /** The squall's line: a dark band of ruffled water across the course, rain falling over it. */
   private readonly squall: THREE.Mesh;
@@ -169,6 +188,22 @@ export class SeaWeather {
     this.flash = flat(1.6, new THREE.MeshBasicMaterial({ color: 0xfff6c8, transparent: true, depthWrite: false }), 0.15);
     this.wave = crest();
     this.group.add(this.wave);
+    this.smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xe8e4dc, transparent: true, opacity: 0.8, depthWrite: false }), SMOKE);
+    this.smoke.frustumCulled = false;
+    this.smoke.count = 0;
+    this.group.add(this.smoke);
+    for (let k = 0; k < SMOKE; k++) this.puffs[k * 9 + 7] = -1;
+  }
+
+  /** A puff of smoke at x, y, z, drifting by vx, vy, vz, lasting `life` and growing to `size`. */
+  private puff(x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, size: number): void {
+    this.puffs.set([x, y, z, vx, vy, vz, this.time, life, size], this.puffNext * 9);
+    this.puffNext = (this.puffNext + 1) % SMOKE;
+  }
+
+  /** Where the first ball of a volley is fired from and where it lands, while its shot is up; else null. */
+  focus(): { gun: THREE.Vector3; lands: THREE.Vector3 } | null {
+    return this.follow ? { gun: this.follow.gun, lands: this.follow.lands } : null;
   }
 
   setSky(sky: Sky | undefined): void {
@@ -220,11 +255,20 @@ export class SeaWeather {
       const muzzle = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.05, 8, 16), iron);
       muzzle.position.set(0, 0.72, 0.82);
       muzzle.rotation.x = -0.25;
-      for (const part of [block, barrel, muzzle]) {
+      // A raft of planks under it, for a battery afloat on open water.
+      const raft = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.14, 1.9), wood);
+      raft.position.y = 0.02;
+      for (const part of [raft, block, barrel, muzzle]) {
         part.castShadow = true;
         part.receiveShadow = true;
         g.add(part);
       }
+      // The flash out of the muzzle: unlit, there for a moment when it fires.
+      const flash = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 1), new THREE.MeshBasicMaterial({ color: 0xffd36b }));
+      flash.position.set(0, 0.78, 1.05);
+      flash.visible = false;
+      g.add(flash);
+      this.flashes.push(flash);
       g.visible = false;
       this.group.add(g);
       this.guns.push(g);
@@ -321,6 +365,30 @@ export class SeaWeather {
       }
       this.rain.instanceMatrix.needsUpdate = true;
     }
+    // The cannons beside the course, facing it, each kicking back when it fires.
+    const guns = sky?.cannons ?? [];
+    if (guns.length === 0) this.volleyBalls = 0;
+    for (let c = 0; c < Math.max(this.guns.length, guns.length / 2); c++) {
+      const gun = this.gun(c);
+      gun.visible = c * 2 < guns.length;
+      if (!gun.visible) continue;
+      const [x, z] = [guns[c * 2], guns[c * 2 + 1]];
+      // Afloat on its raft, facing the course, and big enough to read from high up.
+      // Towards the other battery, across the course; one alone faces the middle of the lake.
+      const o = (c ^ 1) * 2;
+      const yaw = o + 1 < guns.length ? Math.atan2(guns[o] - x, guns[o + 1] - z) : x < this.middle ? Math.PI / 2 : -Math.PI / 2;
+      this.kick[c] = Math.max(0, (this.kick[c] ?? 0) - dt * 2.5);
+      const back = G.recoil * TUNING.weather.cannonSize * this.kick[c] * this.kick[c];
+      gun.position.set(x - Math.sin(yaw) * back, this.water + 0.05, z - Math.cos(yaw) * back);
+      gun.scale.setScalar(TUNING.weather.cannonSize);
+      gun.rotation.y = yaw;
+      gun.updateMatrixWorld();
+      const flash = this.flashes[c];
+      if (flash) {
+        flash.visible = this.kick[c] > 0.8;
+        flash.scale.setScalar(0.5 + (1 - this.kick[c]) * 4);
+      }
+    }
     // Marks where lightning and shots will land, and what happens when they do.
     let mk = 0;
     let shown = 0;
@@ -337,18 +405,43 @@ export class SeaWeather {
           const pulse = 1 + 0.15 * Math.sin(this.time * (8 + phase * 16));
           ring.scale.setScalar((shot ? 1.6 : 1.3) * pulse);
           (ring.material as THREE.MeshBasicMaterial).opacity = 0.45 + 0.45 * phase;
-          if (shot && !this.fired.has(key)) {
+          const firing = shot && !this.fired.has(key);
+          if (firing) {
             this.fired.add(key);
             this.heard.fired++;
           }
           if (shot && sky && sky.cannons.length >= 2) {
-            // The ball: from the nearer battery, along an arc that lands when the shot does.
+            // The ball: from the nearer battery's muzzle, along an arc that lands when the shot does.
             let best = 0;
             for (let c = 2; c < sky.cannons.length; c += 2) if (Math.hypot(sky.cannons[c] - x, sky.cannons[c + 1] - z) < Math.hypot(sky.cannons[best] - x, sky.cannons[best + 1] - z)) best = c;
-            const [cx, cz] = [sky.cannons[best], sky.cannons[best + 1]];
-            const ball = this.ball(shown++);
+            const gun = this.gun(best / 2);
+            const muzzle = gun.localToWorld(this.at.set(0, 0.74, 0.95));
+            const [cx, cy, cz] = [muzzle.x, muzzle.y, muzzle.z];
+            if (firing) {
+              // The gun kicks, flashes and throws out a cloud of smoke towards the water, which
+              // rises and drifts: seen over the edge of the picture when the battery is not.
+              this.kick[best / 2] = 1;
+              const [fx, fz] = [Math.sin(gun.rotation.y), Math.cos(gun.rotation.y)];
+              for (let p = 0; p < G.puffs; p++) {
+                const ahead = 1.6 + Math.random();
+                const spread = (p / Math.max(1, G.puffs - 1) - 0.5) * 1.2 + (Math.random() - 0.5) * 0.4;
+                this.puff(cx, cy, cz, fx * ahead - fz * spread, 0.5 + Math.random() * 0.8, fz * ahead + fx * spread, G.smokeSeconds * (0.7 + Math.random() * 0.5), G.smokeSize * (0.7 + Math.random() * 0.6));
+              }
+              // The first `followed` balls of a volley are seen from over the first one's battery.
+              if (this.volleyBalls === 0) this.follow = { key, gun: new THREE.Vector3(cx, cy, cz), lands: new THREE.Vector3(x, y, z) };
+              else if (this.follow && this.volleyBalls < G.followed) this.follow.key = key;
+              this.volleyBalls++;
+            }
+            const ball = this.ball(shown);
             ball.visible = true;
-            ball.position.set(cx + (x - cx) * phase, this.water + 0.8 + (y - this.water - 0.8) * phase + Math.sin(phase * Math.PI) * 6, cz + (z - cz) * phase);
+            ball.position.set(cx + (x - cx) * phase, cy + (y - cy) * phase + Math.sin(phase * Math.PI) * 6, cz + (z - cz) * phase);
+            // A puff left behind it as it flies: a line in the sky back to where it came from.
+            this.trailed[shown] = (this.trailed[shown] ?? 0) + dt;
+            if (this.trailed[shown] >= G.trailEvery) {
+              this.trailed[shown] = 0;
+              this.puff(ball.position.x, ball.position.y, ball.position.z, 0, 0.15, 0, G.trailSeconds, G.trailSize);
+            }
+            shown++;
           }
         } else if (!this.landed.has(key)) {
           this.landed.add(key);
@@ -371,6 +464,35 @@ export class SeaWeather {
     };
     falls(sky?.strikes ?? [], false);
     falls(sky?.shots ?? [], true);
+    if (this.follow) {
+      // The shot stays up until the last ball it follows has splashed, or is gone.
+      const list = sky?.shots ?? [];
+      let phase = -1;
+      for (let k = 0; k < list.length; k += 3) if (`s${list[k].toFixed(2)},${list[k + 1].toFixed(2)}` === this.follow.key) phase = list[k + 2];
+      if (phase < 0 || phase > 1 + G.held) this.follow = null;
+    }
+    // The smoke: each puff grows quickly, drifts and slows, and shrinks away at the end of its life.
+    let lit = 0;
+    for (let k = 0; k < SMOKE; k++) {
+      const o = k * 9;
+      const life = this.puffs[o + 7];
+      if (life <= 0) continue;
+      // Its birth is kept to a float's precision, so it can read a hair after now in its first frame.
+      const age = Math.max(0, (this.time - this.puffs[o + 6]) / life);
+      if (age >= 1) {
+        this.puffs[o + 7] = -1;
+        continue;
+      }
+      const slow = 1 - Math.exp(-age * 3);
+      const t = age * life;
+      this.dummy.position.set(this.puffs[o] + this.puffs[o + 3] * slow * life / 3 + Math.sin(this.time * 0.6) * 0.1 * t, this.puffs[o + 1] + this.puffs[o + 4] * t, this.puffs[o + 2] + this.puffs[o + 5] * slow * life / 3);
+      this.dummy.rotation.set(k, k * 2.1, 0);
+      this.dummy.scale.setScalar(this.puffs[o + 8] * Math.min(1, age * 8 + 0.3) * (1 + age * 1.5) * (1 - age * age));
+      this.dummy.updateMatrix();
+      this.smoke.setMatrixAt(lit++, this.dummy.matrix);
+    }
+    this.smoke.count = lit;
+    this.smoke.instanceMatrix.needsUpdate = true;
     for (let k = mk; k < this.marks.length; k++) this.marks[k].visible = false;
     for (let k = shown; k < this.balls.length; k++) this.balls[k].visible = false;
     for (let k = splashing; k < this.splashes.length; k++) this.splashes[k].visible = false;
@@ -378,18 +500,6 @@ export class SeaWeather {
     if (!sky || (sky.strikes.length === 0 && sky.shots.length === 0)) {
       this.landed.clear();
       this.fired.clear();
-    }
-    // The cannons on the shore, facing the water.
-    const guns = sky?.cannons ?? [];
-    for (let c = 0; c < Math.max(this.guns.length, guns.length / 2); c++) {
-      const gun = this.gun(c);
-      gun.visible = c * 2 < guns.length;
-      if (!gun.visible) continue;
-      const [x, z] = [guns[c * 2], guns[c * 2 + 1]];
-      // Afloat at the water's edge, and big enough to read from high up.
-      gun.position.set(x, this.water + 0.05, z);
-      gun.scale.setScalar(TUNING.weather.cannonSize);
-      gun.rotation.y = x < this.middle ? Math.PI / 2 : -Math.PI / 2;
     }
     this.boltLeft -= dt;
     this.bolt.visible = this.boltLeft > 0;

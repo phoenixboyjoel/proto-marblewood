@@ -224,13 +224,17 @@ export class Weather {
       this.blown = false;
     }
     if (name === 'cannons') {
-      // Beside where the leaders will be, one battery each side of the lake, afloat at the water's
-      // edge: the shore beyond the wall stands too high and too far for a camera on the fleet.
+      // Beside where the leaders will be, one battery each side of the course, square across it
+      // and `cannonOff` from it, or at the water's edge if that is nearer. Drawn only: on the open
+      // ocean a battery at the wall stood 34 units from where its balls landed, out of the race
+      // camera's picture and too small to read in a shot of its own.
       const at = ahead(TUNING.eventAnnounceSeconds);
-      this.cannonsAt = [
-        { x: this.lake.x0 + 0.6, z: at.z },
-        { x: this.lake.x1 - 0.6, z: at.z },
-      ];
+      const on = ahead(TUNING.eventAnnounceSeconds + 1);
+      const run = Math.hypot(on.x - at.x, on.z - at.z);
+      const [ax, az] = run > 1e-3 ? [-(on.z - at.z) / run, (on.x - at.x) / run] : [1, 0];
+      const off = W.cannonOff;
+      const inside = (x: number, z: number): Spot => ({ x: Math.min(this.lake.x1 - 0.6, Math.max(this.lake.x0 + 0.6, x)), z: Math.min(this.lake.z1 - 0.6, Math.max(this.lake.z0 + 0.6, z)) });
+      this.cannonsAt = [inside(at.x + ax * off, at.z + az * off), inside(at.x - ax * off, at.z - az * off)];
     }
     return true;
   }
