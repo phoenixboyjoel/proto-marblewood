@@ -142,6 +142,8 @@ export interface RaftOptions {
   cannons?: boolean;
   /** The course's kraken rises in the second bend (`riverKraken`): it holds the boats that reach it and throws them on together. */
   kraken?: boolean;
+  /** How hard a hull's turning and rocking dies away, in place of a raft's `raftAngularDamping`. */
+  spinDamping?: number;
 }
 
 export class RaftRun {
@@ -293,7 +295,7 @@ export class RaftRun {
         R.RigidBodyDesc.dynamic()
           .setTranslation(p[0], p[1], p[2])
           .setRotation({ x: q[0], y: q[1], z: q[2], w: q[3] })
-          .setAngularDamping(TUNING.raftAngularDamping)
+          .setAngularDamping(options.spinDamping ?? TUNING.raftAngularDamping)
           .setCcdEnabled(true)
           .setCanSleep(false),
       );

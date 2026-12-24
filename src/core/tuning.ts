@@ -325,6 +325,12 @@ export const TUNING = {
      */
     thalweg: { share: 0.6, radius: 10, window: 4 },
     /**
+     * How hard a boat's rocking and turning die away (`spinDamping` in rafts.ts), where a raft's
+     * is `raftAngularDamping`, 1.5. At 1.5 a boat's tilt changed at 60 degrees a second or more a
+     * twentieth of the time and it read as choppy; at 8, 27, and it turned a third less sharply.
+     */
+    spin: 8,
+    /**
      * The whirlpool in the pool (`riverWhirl`, `turnWhirl` in rafts.ts): `at` units into the pool,
      * forming as the leader comes within `ahead` of it. In its `reach` the river's current gives
      * way to it and it draws a boat in at `draw`; within its `radius` a boat goes round at `spin`,
