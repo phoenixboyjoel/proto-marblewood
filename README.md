@@ -15,3 +15,13 @@ races of the same seed, each with one rare creature called: the kraken (its arms
 the course and hook over the leaders, then whip back as it lets go), the whale (flukes up, beating),
 the serpent (swimming in a wave, its head bobbing). Each is its own shot, as on the Stage. 1280x720,
 30 fps, rendered offline frame by frame; the sound is the page's own.
+
+## regatta-ocean-12-float.mp4 (2026-12-24)
+
+A whole race on the ocean course, 12 boats afloat (`?sea=ocean&n=12&float=1&seed=oc1`), from
+commit d0abe45: the creatures bending, the cannons' rafts, smoke and shot, the slack and backed
+sails and the skiffs. The kraken is called on the first long leg and the cannons after it (by
+`window.game.call`, as a crowd would); the whirlpool holds and lets go as the course has it; the
+race ends on the podium. A race has one rare creature, so the last seven seconds are the whale from
+a second race of the same seed, called in the kraken's place. 1280x720, 30 fps, rendered offline
+frame by frame; the sound is the page's own.
