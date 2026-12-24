@@ -169,6 +169,7 @@ export class Dock {
   frame(dt: number, sea: ((x: number, z: number) => number) | null): void {
     if (!this.shown) return;
     this.clock += dt;
+    this.fleet.tick(dt);
     const d = this.dummy;
     const berth = new THREE.Vector3();
     for (let k = 0; k < this.berths.length; k++) {

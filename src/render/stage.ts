@@ -1131,6 +1131,7 @@ export class Stage {
     const level = this.track.samples[0].pos[1] + TUNING.lakeDepth;
     const d = this.dummy;
     if (this.boatAt.length !== n * 3) this.boatAt = new Float32Array(n * 3);
+    this.fleet?.tick(dt);
     for (let r = 0; r < n; r++) {
       const i = r * 7;
       // A raft carried to a checkpoint was put there, not floated: do not draw it flying.

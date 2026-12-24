@@ -151,8 +151,23 @@ marbles riding them; the marks as floats, posts and rocks, and the whirlpool tur
 (`src/render/marks.ts`); wakes (`src/render/wakes.ts`); the wind and its gusts on the water. Not
 yet: ladder lines and each leader's next mark; the cameras for open water (the race camera trails
 fast boats at the top of the picture); the photo at the line; a sail's backed and slack shapes and
-a second hull; seating chat's marbles in the boats (a regatta has no lobby yet); and what all of it
+a second hull (done since, below); seating chat's marbles in the boats (a regatta has no lobby yet); and what all of it
 costs on Joel's PC (`?drawtime=1`, with `?waves=0` beside it).
+
+**Slack and backed sails, and a second hull (2026-12-24).** Both are bent in the vertex shaders of
+`src/render/boats.ts`, not made in Blender: no Blender on the build machine, and a shape key per
+state would be three more attributes for the one the shader can work out. A sail head to wind is
+slack and flaps, a ripple running aft from the mast that grows towards the leech; a sail is backed
+while its boom is still out on the side the wind now comes from (swinging across after a tack) or
+its boat is going astern, and then its belly turns towards the wind and it creases. Every other
+boat is a skiff (`hullOf`): the same hull narrowed at both ends, its bow drawn out forward of the
+mast and its freeboard a little lower, so from above a dozen is six round toys and six slim
+skiffs; its trim is bent with it. Numbers in `sailLook` in `tuning.ts`. On the bay, 12 boats
+afloat, the sails went slack in the whirlpool, where boats are turned every way, and at the mark
+roundings; backed at the gun, as boats held at the line gathered way from going astern. Neither
+lasts long, and at the race camera's distance a sail is a few dots: the states read in the closer
+shots (the start's flyover, a set piece's shot, the photo, the dock). Drawn only: nothing in the
+race reads them, and no result changes.
 
 ### Step 4. Hazards built into the course, and the first sea course
 

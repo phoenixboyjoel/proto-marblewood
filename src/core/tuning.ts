@@ -639,6 +639,15 @@ export const TUNING = {
    * stands `shot` times the piece's size off on the side it was already on, `shotUp` of that
    * high. Drawn only.
    */
+  /**
+   * How a regatta's sails and hulls are drawn (`src/render/boats.ts`), drawn only. A slack sail
+   * flaps by `flap` at its leech, `flapSpeed` radians a second; a backed one creases by `crease`.
+   * A sail is backed while its boom is still more than `swingFrom` radians out on the side the
+   * wind now comes from, or while its boat goes astern faster than `astern`; slack and backed come
+   * and go at `slackEase` and `backEase` a second. The skiff is `skiffEnds` as wide at its ends,
+   * `skiffBow` longer forward of the mast, and `skiffLow` lower in the freeboard.
+   */
+  sailLook: { flap: 0.1, flapSpeed: 14, crease: 0.06, swingFrom: 0.12, astern: 0.08, slackEase: 5, backEase: 8, skiffEnds: 0.74, skiffBow: 0.35, skiffLow: 0.03 },
   rareLook: {
     arms: 8,
     krakenSpan: 10,
