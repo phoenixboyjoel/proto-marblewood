@@ -96,8 +96,20 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     (`riverKraken`, a hold, its arms drawn across the river's width), and a geyser on the run to
     the line (`riverGeyser`), after both holds so its throw stands, seen from behind and above
     along the run (from the side, as at sea, a post stood across the shot). The cannons fill
-    the bend and mix nothing; the kraken gathers the whole field and holds it 4 to 5 s; the
-    geyser then throws about five a race. `--no-cannons`, `--no-kraken`, `--no-geysers`.
+    the bend and mix nothing; the kraken gathers the whole field and holds it 4 to 5 s.
+    `--no-cannons`, `--no-kraken`, `--no-geysers`.
+    **The geyser's throw is the physics's, never aimed** (Joel, 2026-12-24: flung off the track
+    and landing lower down on it, "not scripted"). The run to the line is a balcony laid `over`
+    the banks (`boatTrack.balcony`), and the geyser stands on its upper deck by the low bank.
+    Erupting it is a column of water that drags whatever part of a hull is in it towards its
+    own speed (`erupt` in rafts.ts), and the Stage draws the flight as the race has it. It keeps
+    its own clock: set off by the first boat, it threw the leaders and a skip won 14 races of
+    20. A boat that comes down on no water, or falls off, is put back where it was last afloat
+    and upright; one that comes down upside down is righted where it is (`putBack`,
+    `boatTrack.back`). In 20 races of 12: eight boats landed on the lower deck, from places 2 to
+    9, and five of them won; the rest came down on the deck they left and lost four places on
+    average. `npm run rafts -- --stream` counts the flights and the places they were worth. A
+    change to how often it happens is to the course or the geyser, never to one throw.
     **The river's race camera stands back at a middling height on the river's own line, looking
     down it past the boats** (`chaseRiver` in `stage.ts`, `riverChase` in `tuning.ts`;
     `?rivercam=0` for the marbles' camera): from the small field's steep places (rule 38) the
