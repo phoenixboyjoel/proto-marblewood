@@ -98,3 +98,13 @@ into its berth, with the banner left out of that shot. Once all are home it look
 banner at the first three in their berths (1:34 on). In this race the field was home 3.6 s after
 the winner, so the shot gave way to the berths then; in a race with a longer tail it holds seven
 seconds. 1280x720, 30 fps, rendered offline frame by frame, with the page's sound.
+
+`boat-track-river.mp4` (2026-12-24): the boats on a track. One whole race from a stand-in chat on
+the river course (`?scenario=stream`, a working id), from the lobby to the podium. 8 boats, seed
+`st1`. Nothing steers a boat: the current, the slope, the bends and the knocks between boats,
+banks and rocks do it. The lobby shows the whole river from above. Then the run, a wide bend, a
+pinch, rapids with rocks across the river (0:16 to 0:26), a drop into a pool with boulders, an
+island splitting the river, a bend back, the line and the harbour, where the boats home glide to
+berths in rows. The lead goes from SunnyLantern to JollyHeron to MistyOtter and back to
+JollyHeron, who wins by 0.2 s. 1280x720, 30 fps, rendered offline frame by frame, with the
+page's sound.
