@@ -400,6 +400,41 @@
   padding-left: calc(var(--u) * 12px);
 }
 
+/*
+ * Plain names (Joel, 2026-12-24: "Yes, plain names", as Marble World has them): no plate behind a
+ * name over a marble or a boat, pale letters with a dark outline and a soft shadow, so it reads
+ * on water, wood and foam. A plate on every racer crowded the boats. Its place is plain too; a
+ * played card keeps its painted tab, which is what says it is armed.
+ */
+.mw-tag.mw-plain {
+  background: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  overflow: visible;
+  padding: 0;
+  gap: calc(var(--u) * 6px);
+  color: var(--paper);
+  --o: calc(var(--u) * 2px);
+  --o-: calc(var(--u) * -2px);
+  text-shadow:
+    var(--o) 0 0 var(--ink), var(--o-) 0 0 var(--ink), 0 var(--o) 0 var(--ink), 0 var(--o-) 0 var(--ink),
+    var(--o) var(--o) 0 var(--ink), var(--o-) var(--o) 0 var(--ink), var(--o) var(--o-) 0 var(--ink), var(--o-) var(--o-) 0 var(--ink),
+    0 calc(var(--u) * 3px) calc(var(--u) * 6px) rgba(0, 0, 0, 0.55);
+}
+.mw-tag.mw-plain .mw-place {
+  width: auto;
+  background: none;
+  color: var(--paper);
+  font-size: calc(var(--u) * 24px);
+}
+.mw-tag.mw-plain .mw-card {
+  text-shadow: none;
+  color: var(--ink);
+  border: calc(var(--u) * 2px) solid var(--wood);
+  border-radius: calc(var(--u) * 6px);
+}
+
 /* The signboard: an event is announced here before it does anything. */
 .mw-sign {
   padding: calc(var(--u) * 12px) calc(var(--u) * 34px);

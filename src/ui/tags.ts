@@ -27,7 +27,7 @@ export interface Tag {
  */
 export function tags(most: number, rows: number, page: HTMLElement = document.body): { set: (list: Tag[], lift: number) => void } {
   const made = Array.from({ length: most }, () => {
-    const tag = el('div', 'mw-panel mw-tag');
+    const tag = el('div', 'mw-panel mw-tag mw-plain');
     const place = el('span', 'mw-place');
     const name = el('span', 'mw-name');
     const card = el('span', 'mw-card');

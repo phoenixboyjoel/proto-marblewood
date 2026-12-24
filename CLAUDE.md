@@ -117,6 +117,13 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     9, and five of them won; the rest came down on the deck they left and lost four places on
     average. `npm run rafts -- --stream` counts the flights and the places they were worth. A
     change to how often it happens is to the course or the geyser, never to one throw.
+    **The geyser's shot is for the boats it throws, not the geyser** (`riverToss` in `stage.ts`,
+    `boatTrack.geyserShot`): up when the race says a boat is in the column, out past the lower
+    deck and high enough that both decks are in the picture, turning to follow the boats it threw
+    until they are down. Held for the geyser, it stood on an empty geyser while the winner crossed
+    the line; stood over the lower deck, a boat landing there came down under the picture.
+    **A seed tried in a tool is raced on the Stage's Rapier build** (`compat`; the raft spike's
+    default): a boat race this chaotic is another race on another build.
     **The river's race camera stands back at a middling height on the river's own line, looking
     down it past the boats** (`chaseRiver` in `stage.ts`, `riverChase` in `tuning.ts`;
     `?rivercam=0` for the marbles' camera): from the small field's steep places (rule 38) the
@@ -305,7 +312,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     where the room server has no `TWITCH_CLIENT_SECRET`.
 23. **What the Stage puts over the race is made in `src/ui` and looks as `src/ui/ui.css` says, and
     it is made to be read through a stream.** A 1080-high picture is 720 or less for most viewers:
-    a name is never under 24px on a 1080-high Stage and is bold, ink is dark on a pale plate, no
+    a name is never under 24px on a 1080-high Stage and is bold, ink is dark on a pale plate
+    (but the names over the racers, which are plain, pale letters outlined in dark, with no plate:
+    Joel, 2026-12-24, "Yes, plain names"; a plate on every racer crowded the boats), no
     text is red, nothing is told by a colour alone, and everything stands 5% in from every edge.
     Every size is a number of `--u`, 1 on a 1920x1080 Stage. A piece is put in one of five places
     (`places` in `dom.ts`), each a column, and never placed by hand over another. A piece knows
