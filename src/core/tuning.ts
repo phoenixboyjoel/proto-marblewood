@@ -995,11 +995,11 @@ export const TUNING = {
   /** A regatta's tower shows a boat past another once it is this much further round the course: half a boat's length. */
   towerHold: 0.5,
   /**
-   * The winner's shot at sea (`stage.ts`): for `seconds` after the first boat is home, from
-   * `ahead` of it along the way the boats were going, `aside` to the tower's side and `up` over
-   * the water, looking `lead` ahead of it and `look` up.
+   * The winner's shot at sea (`stage.ts`): for `seconds` after the first boat is home, standing
+   * `back` behind where it crossed, on the side it came from, `aside` towards the middle of the
+   * line and `up` over the water, looking at the winner `look` over the water.
    */
-  winnerShot: { seconds: 4, ahead: 3.2, aside: 2.4, up: 1.4, lead: -0.4, look: 0.5 },
+  winnerShot: { seconds: 4, back: 3.5, aside: 2.5, up: 1.1, look: 0.4 },
   /** The finish's chequered banner between its posts (`banner` in marks.ts): how tall, and how high its middle is over a float's top. */
   finishBanner: { tall: 0.32, up: 2.0 },
   /** How far in from its ends a boat aims at a line (a gate, the finish): see `regatta.ts`. */

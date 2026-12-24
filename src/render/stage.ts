@@ -257,6 +257,8 @@ export class Stage {
   private readonly ventsSeen = new Set<number>();
   /** When the first boat home was first seen, on the page's clock, for the winner's shot; -1 before. */
   private wonAt = -1;
+  /** Where the winner's shot stands, put there once as the winner crosses. */
+  private winFrom = new THREE.Vector3();
   private weather: SeaWeather | null = null;
   /** The rare set pieces at sea (`creatures.ts`). */
   private creatures: SeaCreatures | null = null;
@@ -1578,19 +1580,33 @@ export class Stage {
     // A geyser's first eruption of the race is seen from the side the race camera is on, through
     // its warning and its column: from the race camera it was a speck at the picture's edge. Each
     // has one: with 300, a geyser goes off every few seconds while the fleet goes by.
-    // The winner at sea, as it crosses: near, from ahead and to one side, for `winnerShot.seconds`,
-    // going with it as it glides on. Then the race camera, with the rest still racing.
+    // The winner at sea, as it crosses, for `winnerShot.seconds`: from a little behind it on the
+    // side it came from, towards the middle of the line, so it goes on under the banner with
+    // those chasing it coming into the picture. It holds still and turns with the winner: made
+    // to go with it, it went on into the berths past the line and stood among the boats there;
+    // stood out past the end post, the post's float filled the picture and the winner left it.
+    // Then the race camera, with the rest still racing.
     if (!shot && this.sea && this.view === 'race' && this.cameraPieces && this.home.length > 0) {
       const W = TUNING.winnerShot;
-      if (this.wonAt < 0) this.wonAt = wall;
       const b = this.home[0];
+      if (this.wonAt < 0 && b * 3 + 2 < this.drawn.length) {
+        this.wonAt = wall;
+        const at = new THREE.Vector3().fromArray(this.drawn, b * 3);
+        const line = this.seaFinish;
+        const on = new THREE.Vector3(this.seaDir.x, 0, this.seaDir.y);
+        const across = new THREE.Vector3(-on.z, 0, on.x);
+        if (line) {
+          const along = line[1].clone().sub(line[0]).setY(0).normalize();
+          on.set(-along.z, 0, along.x);
+          if (on.dot(new THREE.Vector3(this.seaDir.x, 0, this.seaDir.y)) < 0) on.negate();
+          const middle = line[0].clone().add(line[1]).multiplyScalar(0.5);
+          across.copy(along).multiplyScalar(Math.sign(middle.clone().sub(at).dot(along)) || 1);
+        }
+        this.winFrom = at.clone().addScaledVector(on, -W.back).addScaledVector(across, W.aside).setY(at.y + W.up);
+      }
       if (wall - this.wonAt < W.seconds && b * 3 + 2 < this.drawn.length) {
-        const at = this.viewAt.fromArray(this.drawn, b * 3).clone();
-        const [fx, fz] = [this.seaDir.x, this.seaDir.y];
-        const side = this.tower === 'left' ? -1 : 1;
-        const from = at.clone().add(new THREE.Vector3(fx * W.ahead - fz * W.aside * side, W.up, fz * W.ahead + fx * W.aside * side));
-        const look = at.clone().add(new THREE.Vector3(fx * W.lead, W.look, fz * W.lead));
-        shot = { name: 'winner', a: 0, b: 0, from, at: look, places: [from] };
+        const look = new THREE.Vector3().fromArray(this.drawn, b * 3).setY(this.winFrom.y - W.up + W.look);
+        shot = { name: 'winner', a: 0, b: 0, from: this.winFrom.clone(), at: look, places: [this.winFrom.clone()] };
       }
     }
     const vent = !shot && this.view === 'race' && this.cameraPieces ? (this.geysers?.focus() ?? null) : null;

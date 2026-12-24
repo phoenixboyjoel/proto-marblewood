@@ -486,9 +486,17 @@ export class Session {
       // In a small field every marble still racing is named, in the order they stand; in a big one, the first few.
       const small = this.roster.length <= TUNING.nameAllUpTo && standing !== null;
       const leaders = small ? standing.order.slice(last.finished) : last.leaders.slice(0, TUNING.namedLeaders);
+      // And the first three home keep their names, with their places, where they are in the picture:
+      // the winner lost its name as it crossed, and a close shot of it showed a boat with none.
+      const home: number[] = standing ? [...standing.order.slice(0, Math.min(3, last.finished))] : [];
+      home.forEach((marble, k) => {
+        const name = this.name(marble);
+        if (name && this.hooks.stage.screenOf(marble, this.at)) this.shown.push({ marble, x: this.at.x, y: this.at.y, name, place: k + 1, card: '' });
+      });
       // No more than pingMax of those pointed out, the newest of them first.
       const pointed = [...this.pinged.keys()].slice(-TUNING.pingMax).reverse();
       for (const marble of new Set([...mine, ...leaders, ...pointed])) {
+        if (home.includes(marble)) continue;
         const name = this.name(marble);
         if (!name || !this.hooks.stage.screenOf(marble, this.at)) continue;
         // A leader's place is this tick's: the standings are a quarter of a second old, and a pack changes places faster.
