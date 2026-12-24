@@ -75,19 +75,20 @@ const surface = new THREE.ShaderMaterial({
 const ROCKS = 32;
 
 /**
- * A boat river's water (`?scenario=stream`): the sea's look on the marble course's water
- * (`SeaSurface` in sea.ts). The room's sky in it by how flat the camera looks across it, the
- * sun's glint, turquoise shallows by the banks and deeper blue in the middle; ripples and long
- * streaks carried down the river by its current, so which way it runs is seen; and foam along the
- * banks, where it runs steep (the drop), and round each rock. Drawn with the course's water as
- * it was, it was flat and grey-blue beside the sea. Still not lit and taking no shadow (rule 27).
+ * A boat river's water (`?scenario=stream`): calm and clean. A smooth surface with the room's
+ * sky in it by how flat the camera looks across it, flat clear colour a little paler by the
+ * banks, a few soft lines carried down the river by its current so which way it runs is seen,
+ * and foam only where something happens: round each rock and where it runs steep (the drop).
+ * Drawn with the course's water it was flat and grey-blue; with the sea's ripples, glint and foam
+ * at the banks (tried first), it was choppy beside the clean tracks of the other games. Still
+ * not lit and taking no shadow (rule 27).
  */
 export function riverSurface(sun: THREE.Vector3, rocks: readonly { pos: readonly number[]; radius: number }[]): THREE.ShaderMaterial {
   const R = TUNING.riverLook;
   const at = Array.from({ length: ROCKS }, (_, k) => (k < rocks.length ? new THREE.Vector3(rocks[k].pos[0], rocks[k].pos[2], rocks[k].radius) : new THREE.Vector3(0, 0, -1)));
   return new THREE.ShaderMaterial({
     uniforms: { uTime: time, uSun: { value: sun.clone().normalize() }, uRocks: { value: at } },
-    defines: { ROCKS, RIPPLE: R.ripple.toFixed(3), STREAK: R.streak.toFixed(3), BANK: R.bank.toFixed(3), ROCK: R.rock.toFixed(3), SKY: R.sky.toFixed(3) },
+    defines: { ROCKS, RIPPLE: R.ripple.toFixed(3), STREAK: R.streak.toFixed(3), BANK: R.bank.toFixed(3), ROCK: R.rock.toFixed(3), SKY: R.sky.toFixed(3), GLINT: R.glint.toFixed(3) },
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
@@ -150,16 +151,15 @@ export function riverSurface(sun: THREE.Vector3, rocks: readonly { pos: readonly
         vec3 bounce = reflect(-view, n);
         vec3 sky = mix(vec3(0.66, 0.78, 0.88), vec3(0.45, 0.62, 0.85), clamp(bounce.y, 0.0, 1.0));
         float edge = vHalf - abs(vWater.y);
-        vec3 body = mix(vec3(0.07, 0.42, 0.55), vec3(0.02, 0.20, 0.44), smoothstep(0.3, 2.4, edge) * smoothstep(0.1, 0.6, vWater.w));
-        body += vec3(0.04, 0.12, 0.11) * smoothstep(0.55, 0.9, wave);
+        vec3 body = mix(vec3(0.07, 0.42, 0.55), vec3(0.03, 0.27, 0.48), smoothstep(0.3, 2.4, edge) * smoothstep(0.1, 0.6, vWater.w));
         vec3 colour = mix(body, sky, fresnel);
         // Streaks down the river, as on the lake along the wind: how fast and which way it runs.
-        colour = mix(colour, vec3(0.86, 0.94, 1.0), smoothstep(0.82, 0.97, streak) * STREAK * (0.5 + 0.5 * smoothstep(1.0, 4.0, abs(flow))));
+        colour = mix(colour, vec3(0.86, 0.94, 1.0), smoothstep(0.86, 0.96, streak) * STREAK * (0.5 + 0.5 * smoothstep(1.0, 4.0, abs(flow))));
         // The sun's glint off each ripple.
-        colour += vec3(1.0, 0.92, 0.80) * pow(max(dot(bounce, uSun), 0.0), 180.0) * 0.9;
+        colour += vec3(1.0, 0.92, 0.80) * pow(max(dot(bounce, uSun), 0.0), 180.0) * GLINT;
         // Foam: along the banks, where it runs steep, and round each rock, broken up and carried.
         float churn = mix(noise(vec2(vWater.y * 5.0, (vWater.x - flow * a * period) * 3.0)), noise(vec2(vWater.y * 5.0 + 9.0, (vWater.x - flow * b * period) * 3.0)), mixAB);
-        float foam = smoothstep(BANK, 0.0, edge) * (0.45 + 0.55 * churn);
+        float foam = smoothstep(BANK, 0.0, edge) * 0.5;
         foam = max(foam, smoothstep(0.06, 0.22, steep) * smoothstep(0.35, 0.75, churn));
         for (int i = 0; i < ROCKS; i++) {
           vec3 r = uRocks[i];

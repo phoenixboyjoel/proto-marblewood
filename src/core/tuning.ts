@@ -523,11 +523,11 @@ export const TUNING = {
   seaCameraHold: 6,
   /**
    * How a boat river's water looks (`riverSurface` in render/water.ts): how high its ripples stand
-   * for its light, how plain the streaks down it are, and how far from a bank and from a rock its
-   * foam reaches; and how much of the sky it shows at the most, looked across low (the sea's is
-   * 0.8: from the river's low camera that left it pale, washed with sky).
+   * for its light, how plain the lines down it are, how far from a bank its rim and from a rock its
+   * foam reaches, how much of the sky it shows at the most, and how bright the sun's glint is.
+   * Kept low: with the sea's (ripple 0.07, glint 0.9 and foam all along the banks) it was choppy.
    */
-  riverLook: { ripple: 0.07, streak: 0.35, bank: 0.45, rock: 0.5, sky: 0.45 },
+  riverLook: { ripple: 0.015, streak: 0.22, bank: 0.12, rock: 0.45, sky: 0.35, glint: 0.25 },
   /**
    * The river's race camera (`riverChase` in stage.ts): on the river's own line `back` behind
    * the last of the leaders it goes with, and `spread` of their length further, to `most`; `up`
