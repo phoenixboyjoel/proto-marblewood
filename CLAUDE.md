@@ -78,6 +78,10 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     a raft's drag, down the middle, a boat was a cork and one starting slot won eleven races in
     twelve. It is lifted across a raft's width (`stance`), or it went over in every crowd. A boat
     home glides to a berth in the harbour past the line. Measured with `npm run rafts -- --stream`.
+    **The winner's shot is the sea's** (`winnerShot`), taken across the river's own line. **While
+    it is up nothing but the winner is pointed out** (Joel, 2026-12-24): a viewer's `!me` or card
+    ringed the boat in third beside the winner, and the ring read as the winner's. At sea, the
+    leader's mark is not lit once the winner is home: its column of light was a haze over the shot.
 
 13. **Anything that sails itself needs a way out of a dead stop** (`src/core/regatta.ts`). A boat
     cannot drive into the wind, so one pressed against a buoy or a wall with the wind ahead stays

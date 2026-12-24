@@ -1210,7 +1210,9 @@ export class Stage {
   /** The mark the leader is sailing for, from the tick, or -1: ringed, and the ladder lines counted from it. */
   setNextMark(mark: number): void {
     if (!this.marks || !this.sea) return;
-    this.marks.setNext(mark);
+    // Once the winner is home the leader's mark is the finish, and its column of light lay
+    // over the winner's shot like a haze: nothing is lit from then on.
+    this.marks.setNext(this.home.length > 0 ? -1 : mark);
     this.sea.setMark(this.marks.leaderMark);
   }
 
@@ -1639,12 +1641,12 @@ export class Stage {
     // A geyser's first eruption of the race is seen from the side the race camera is on, through
     // its warning and its column: from the race camera it was a speck at the picture's edge. Each
     // has one: with 300, a geyser goes off every few seconds while the fleet goes by.
-    // The winner at sea, from as it crosses for `winnerShot.seconds`: from behind it and above,
+    // The winner, at sea or on the river, from as it crosses for `winnerShot.seconds`: from behind it and above,
     // a little to the side towards the middle of the line, going with it on under the banner and
     // into its berth. Held still, the winner glided out of a close shot in about a second; put
     // ahead of it, the camera went on into the berths and stood among the boats there. Then the
     // race camera with the rest still racing, or the first three in their berths.
-    if (!shot && this.sea && this.view === 'race' && this.cameraPieces && this.home.length > 0) {
+    if (!shot && (this.sea || (this.fleet && this.line)) && this.view === 'race' && this.cameraPieces && this.home.length > 0) {
       const W = TUNING.winnerShot;
       const b = this.home[0];
       if (b * 3 + 2 < this.drawn.length) {
@@ -1660,6 +1662,12 @@ export class Stage {
             if (on.dot(new THREE.Vector3(this.seaDir.x, 0, this.seaDir.y)) < 0) on.negate();
             const middle = line[0].clone().add(line[1]).multiplyScalar(0.5);
             across.copy(along).multiplyScalar(Math.sign(middle.clone().sub(at).dot(along)) || 1);
+          } else if (!this.sea && this.line) {
+            // On the river: the way the line is crossed, and across it towards its middle.
+            const L = this.line;
+            on.set(L.dir[0], 0, L.dir[2]).normalize();
+            const side = new THREE.Vector3(L.side[0], 0, L.side[2]).normalize();
+            across.copy(side).multiplyScalar(Math.sign((L.pos[0] - at.x) * side.x + (L.pos[2] - at.z) * side.z) || 1);
           }
           // Where the camera stands from the winner, kept the same all the shot.
           this.winFrom.copy(on).multiplyScalar(-W.back).addScaledVector(across, W.aside).setY(W.up);
@@ -1757,8 +1765,15 @@ export class Stage {
       this.marker.scale.setScalar(Math.max(1, this.camera.position.distanceTo(this.yoursAt) / TUNING.yoursNear));
     }
     const clock = performance.now();
+    // While the winner's shot is up nothing but the winner is pointed out: a viewer's `!me` or a
+    // card ringed the boat in third beside it, and the ring read as the winner's.
+    const winning = this.shotName === 'winner';
     for (const ping of this.pings) {
       if (ping.marble < 0) continue;
+      if (winning && ping.marble !== this.home[0]) {
+        ping.group.visible = false;
+        continue;
+      }
       if (clock > ping.until || ping.marble >= this.active) {
         ping.marble = -1;
         ping.group.visible = false;
