@@ -270,6 +270,12 @@ export class Stage {
   private weather: SeaWeather | null = null;
   /** On the river, the water's height under x, z where the cannons fire, for their shots. */
   private riverWater: ((x: number, z: number) => number) | null = null;
+  /** Whether the river's race camera is on, and how far along the river it stands and looks. */
+  private riverOn = false;
+  private riverFrom = 0;
+  private riverAhead = 0;
+  /** `?rivercam=0` keeps the marbles' race camera on the river. */
+  riverChase = true;
   /** On the river, the water's level where the kraken rises, which its drawing is measured from. */
   private riverLevel = 0;
   /** The rare set pieces at sea (`creatures.ts`). */
@@ -1604,6 +1610,8 @@ export class Stage {
         if (turn) this.amid(turn, this.chase);
         else this.place(this.side, this.chase);
       } else this.chase.lerp(turn ? this.amid(turn, new THREE.Vector3()) : this.place(this.side, new THREE.Vector3()), k);
+      if (this.fleet && !this.sea && this.riverChase && !own && this.view === 'race') this.chaseRiver(group.length > 0 ? group : [first], middle, dt);
+      else this.riverOn = false;
       // A showpiece's own shot, when those being watched have come to one: the leaders, or the viewer's own marble.
       const places: number[] = [];
       for (const i of own ? [this.yours] : leaders) {
@@ -1617,7 +1625,7 @@ export class Stage {
       // Neither a shot nor a change of side while the picture is taken some other way: nobody would see it.
       if (this.view === 'race') {
         shot = this.direct(n < 0 ? -1 : places[Math.floor(n / 4)], n < 0 ? -1 : places[Math.floor((n * 3) / 4)], seconds, dt, own ? [this.yours] : leaders);
-        if (!shot) this.keepInSight(own ? [this.yours] : group, seconds, dt);
+        if (!shot && !this.riverOn) this.keepInSight(own ? [this.yours] : group, seconds, dt);
       } else this.shot = null;
     } else if (this.seaEnd && this.home.length > 0 && this.home[0] * 3 + 2 < this.boatAt.length) {
       // Nobody left racing at sea: go and look at the first home in their berths past the line,
@@ -2484,6 +2492,57 @@ export class Stage {
    * How far round the course a point is: the nearest of the path's samples. -1 where none is
    * near, as in the air over a jump.
    */
+  /** A point on the river's line `distance` along it, `up` over its floor and `across` its middle. */
+  private onRiver(distance: number, up: number, across: number, out: THREE.Vector3): THREE.Vector3 {
+    const samples = this.track.samples;
+    const f = Math.max(0, Math.min(samples.length - 1.001, distance / TUNING.sampleSpacing));
+    const k = Math.floor(f);
+    const t = f - k;
+    const a = samples[k];
+    const b = samples[k + 1];
+    for (let j = 0; j < 3; j++) {
+      const v = a.pos[j] + (b.pos[j] - a.pos[j]) * t + (a.nrm[j] + (b.nrm[j] - a.nrm[j]) * t) * up + (a.side[j] + (b.side[j] - a.side[j]) * t) * across;
+      if (j === 0) out.x = v;
+      else if (j === 1) out.y = v;
+      else out.z = v;
+    }
+    return out;
+  }
+
+  /**
+   * The river's race camera: low behind the leaders on the river's own line, looking down it past
+   * them to the next bend (`riverChase` in tuning). It goes round the bends with the river, so a
+   * bank is not between it and the boats, and stands behind them from the start: the opening
+   * over the whole course missed them setting off.
+   */
+  private chaseRiver(group: number[], middle: THREE.Vector3, dt: number): void {
+    const R = TUNING.riverChase;
+    let front = -1;
+    let tail = Infinity;
+    for (const i of group) {
+      const at = this.alongOf(this.drawn[i * 3], this.drawn[i * 3 + 1], this.drawn[i * 3 + 2]);
+      if (at < 0) continue;
+      front = Math.max(front, at);
+      tail = Math.min(tail, at);
+    }
+    if (front < 0) return;
+    const back = Math.min(R.most, R.back + (front - tail) * R.spread);
+    const want = { from: tail - back, ahead: front + R.ahead };
+    if (!this.riverOn) {
+      this.riverFrom = want.from;
+      this.riverAhead = want.ahead;
+    }
+    const k = this.riverOn ? 1 - Math.exp(-dt * R.follow) : 1;
+    this.riverFrom += (want.from - this.riverFrom) * k;
+    this.riverAhead += (want.ahead - this.riverAhead) * k;
+    this.onRiver(this.riverFrom, R.up, R.aside, this.chase);
+    const ahead = this.onRiver(this.riverAhead, TUNING.raftWater, 0, new THREE.Vector3());
+    this.look.copy(middle).lerp(ahead, R.lookAhead);
+    this.lift = 0;
+    this.clip = 1;
+    this.riverOn = true;
+  }
+
   private alongOf(x: number, y: number, z: number): number {
     let nearest = Infinity;
     let remaining = -1;

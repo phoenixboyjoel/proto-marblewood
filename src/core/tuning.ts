@@ -535,6 +535,30 @@ export const TUNING = {
    * and over `towerBelow`, in the picture's -1 to 1). It goes out at `outRate`, in at `inRate`,
    * and round and up or down at `swingRate` a second.
    */
+  /**
+   * The river's race camera (`riverChase` in stage.ts): on the river's own line `back` behind
+   * the last of the leaders it goes with, and `spread` of their length further, to `most`; `up`
+   * over its floor, `aside` across it; looking `lookAhead` of the way from their middle to the
+   * water `ahead` of the first of them, so the next bend and the drop are in the picture. It
+   * comes after them at `follow`. From straight over them, as the marbles' steep places stood,
+   * the drop and the banks were flat and the next bend out of the picture.
+   */
+  /**
+   * The river's race camera (`riverChase` in stage.ts): on the river's own line `back` behind
+   * the last of the leaders it goes with, and `spread` of their length further, to `most`; `up`
+   * over its floor, `aside` across it; looking `lookAhead` of the way from their middle to the
+   * water `ahead` of the first of them, so the next bend and the drop are in the picture. It
+   * comes after them at `follow`. From straight over them, as the marbles' steep places stood,
+   * the drop and the banks were flat and the next bend out of the picture.
+   */
+  /**
+   * How a boat river's water looks (`riverSurface` in render/water.ts): how high its ripples stand
+   * for its light, how plain the streaks down it are, and how far from a bank and from a rock its
+   * foam reaches; and how much of the sky it shows at the most, looked across low (the sea's is
+   * 0.8: from the river's low camera that left it pale, washed with sky).
+   */
+  riverLook: { ripple: 0.07, streak: 0.35, bank: 0.45, rock: 0.5, sky: 0.45 },
+  riverChase: { back: 5, spread: 0.35, most: 8.5, up: 2.8, aside: 0, ahead: 9, lookAhead: 0.45, follow: 4 },
   seaChase: {
     back: 5, apart: 0.5, most: 16, up: 0.45, turn: 2.5, easeOut: 1.2, follow: 6, together: [9, 15] as [number, number], aside: 0.14,
     fitEvery: 0.25, fitStep: 0.5, fitMost: 14, fitBetter: 1,
