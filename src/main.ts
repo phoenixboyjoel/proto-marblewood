@@ -174,6 +174,7 @@ stage.features = params.get('shots') !== '0';
 stage.cameraPieces = params.get('pieces') !== '0';
 stage.seaChase = params.get('seacam') !== '0';
 stage.riverChase = params.get('rivercam') !== '0';
+stage.riverWaterLook = params.get('riverwater') !== '0';
 stage.tower = towerSide;
 // ?sides=0 keeps the race camera on the one side it used to stand, whatever is in its way.
 stage.sides = params.get('sides') !== '0';

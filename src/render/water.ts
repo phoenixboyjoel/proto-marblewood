@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { WaterMesh } from '../core/water.ts';
+import { TUNING } from '../core/tuning.ts';
 
 /**
  * How water looks. None of it is simulated: the surface is a picture carried along by the
@@ -69,6 +70,110 @@ const surface = new THREE.ShaderMaterial({
     }
   `,
 });
+
+/** The most rocks a river's water puts foam round. */
+const ROCKS = 32;
+
+/**
+ * A boat river's water (`?scenario=stream`): the sea's look on the marble course's water
+ * (`SeaSurface` in sea.ts). The room's sky in it by how flat the camera looks across it, the
+ * sun's glint, turquoise shallows by the banks and deeper blue in the middle; ripples and long
+ * streaks carried down the river by its current, so which way it runs is seen; and foam along the
+ * banks, where it runs steep (the drop), and round each rock. Drawn with the course's water as
+ * it was, it was flat and grey-blue beside the sea. Still not lit and taking no shadow (rule 27).
+ */
+export function riverSurface(sun: THREE.Vector3, rocks: readonly { pos: readonly number[]; radius: number }[]): THREE.ShaderMaterial {
+  const R = TUNING.riverLook;
+  const at = Array.from({ length: ROCKS }, (_, k) => (k < rocks.length ? new THREE.Vector3(rocks[k].pos[0], rocks[k].pos[2], rocks[k].radius) : new THREE.Vector3(0, 0, -1)));
+  return new THREE.ShaderMaterial({
+    uniforms: { uTime: time, uSun: { value: sun.clone().normalize() }, uRocks: { value: at } },
+    defines: { ROCKS, RIPPLE: R.ripple.toFixed(3), STREAK: R.streak.toFixed(3), BANK: R.bank.toFixed(3), ROCK: R.rock.toFixed(3), SKY: R.sky.toFixed(3) },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `
+      attribute vec4 aWater;
+      attribute float aHalf;
+      varying vec4 vWater;
+      varying float vHalf;
+      varying vec3 vWorld;
+      void main() {
+        vWater = aWater;
+        vHalf = aHalf;
+        vec4 world = modelMatrix * vec4(position, 1.0);
+        vWorld = world.xyz;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uSun;
+      uniform vec3 uRocks[ROCKS];
+      varying vec4 vWater;
+      varying float vHalf;
+      varying vec3 vWorld;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
+      // The water's picture, carried shift units down the river: ripples, and long streaks along it.
+      float ripples(float shift) {
+        vec2 p = vec2(vWater.y * 2.6, (vWater.x - shift) * 1.3);
+        return noise(p) * 0.55 + noise(p * 2.7 + 7.1) * 0.3 + noise(p * 6.1 + 3.3) * 0.15;
+      }
+      float streaks(float shift) {
+        return noise(vec2(vWater.y * 4.0, (vWater.x - shift) * 0.22));
+      }
+      void main() {
+        // Two copies each slide down the river for a while and start again, faded across, so the
+        // picture always moves with the current and is never sheared far (as the course's water).
+        const float period = 1.6;
+        float a = fract(uTime / period);
+        float b = fract(uTime / period + 0.5);
+        float mixAB = abs(1.0 - 2.0 * a);
+        float flow = vWater.z;
+        float wave = mix(ripples(flow * a * period), ripples(flow * b * period + 3.7), mixAB);
+        float streak = mix(streaks(flow * a * period), streaks(flow * b * period + 5.1), mixAB);
+        // The surface's slope, and its normal with the ripples on it, from how it changes across the picture.
+        vec3 flat_ = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+        if (flat_.y < 0.0) flat_ = -flat_;
+        vec3 bumped = vWorld + vec3(0.0, wave * RIPPLE, 0.0);
+        vec3 n = normalize(cross(dFdx(bumped), dFdy(bumped)));
+        if (n.y < 0.0) n = -n;
+        float steep = 1.0 - flat_.y;
+        vec3 view = normalize(cameraPosition - vWorld);
+        float facing = max(dot(n, view), 0.0);
+        float fresnel = (0.02 + 0.98 * pow(1.0 - facing, 5.0)) * SKY;
+        vec3 bounce = reflect(-view, n);
+        vec3 sky = mix(vec3(0.66, 0.78, 0.88), vec3(0.45, 0.62, 0.85), clamp(bounce.y, 0.0, 1.0));
+        float edge = vHalf - abs(vWater.y);
+        vec3 body = mix(vec3(0.07, 0.42, 0.55), vec3(0.02, 0.20, 0.44), smoothstep(0.3, 2.4, edge) * smoothstep(0.1, 0.6, vWater.w));
+        body += vec3(0.04, 0.12, 0.11) * smoothstep(0.55, 0.9, wave);
+        vec3 colour = mix(body, sky, fresnel);
+        // Streaks down the river, as on the lake along the wind: how fast and which way it runs.
+        colour = mix(colour, vec3(0.86, 0.94, 1.0), smoothstep(0.82, 0.97, streak) * STREAK * (0.5 + 0.5 * smoothstep(1.0, 4.0, abs(flow))));
+        // The sun's glint off each ripple.
+        colour += vec3(1.0, 0.92, 0.80) * pow(max(dot(bounce, uSun), 0.0), 180.0) * 0.9;
+        // Foam: along the banks, where it runs steep, and round each rock, broken up and carried.
+        float churn = mix(noise(vec2(vWater.y * 5.0, (vWater.x - flow * a * period) * 3.0)), noise(vec2(vWater.y * 5.0 + 9.0, (vWater.x - flow * b * period) * 3.0)), mixAB);
+        float foam = smoothstep(BANK, 0.0, edge) * (0.45 + 0.55 * churn);
+        foam = max(foam, smoothstep(0.06, 0.22, steep) * smoothstep(0.35, 0.75, churn));
+        for (int i = 0; i < ROCKS; i++) {
+          vec3 r = uRocks[i];
+          if (r.z <= 0.0) continue;
+          float d = distance(vWorld.xz, r.xy) - r.z;
+          foam = max(foam, smoothstep(ROCK, 0.0, d) * (0.4 + 0.6 * churn));
+        }
+        colour = mix(colour, vec3(0.93, 0.97, 1.0), clamp(foam, 0.0, 1.0) * 0.85);
+        gl_FragColor = vec4(colour, mix(0.9, 0.97, foam));
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
 
 /** A stretch of water to draw. */
 export function waterSurface(mesh: WaterMesh): THREE.Mesh {

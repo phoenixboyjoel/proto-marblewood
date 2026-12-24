@@ -22,7 +22,7 @@ import { room } from './room.ts';
 import { featureShots, helixes, type Helix, type Shot } from './shots.ts';
 import { Solid } from './solid.ts';
 import { grained } from './grain.ts';
-import { Spray, waterSurface, waterTick } from './water.ts';
+import { Spray, riverSurface, waterSurface, waterTick } from './water.ts';
 
 /**
  * Draws a race: one instanced mesh for the field, and the track's collision surface as the track,
@@ -274,6 +274,8 @@ export class Stage {
   private riverOn = false;
   private riverFrom = 0;
   private riverAhead = 0;
+  /** `?riverwater=0` keeps the course's water on the river. */
+  riverWaterLook = true;
   /** `?rivercam=0` keeps the marbles' race camera on the river. */
   riverChase = true;
   /** On the river, the water's level where the kraken rises, which its drawing is measured from. */
@@ -1310,7 +1312,14 @@ export class Stage {
   setRafts(prev: Float32Array, curr: Float32Array, alpha: number, half: readonly number[], sails: boolean, wind: number | null = null): void {
     const n = curr.length / 7;
     if (n === 0 || prev.length !== curr.length) return;
-    if (sails && !this.fleet) this.fleet = new Fleet(this.scene, n, () => this.shade());
+    if (sails && !this.fleet) {
+      this.fleet = new Fleet(this.scene, n, () => this.shade());
+      // A boat river's water has the sea's look (`riverSurface`); `?riverwater=0` keeps the course's.
+      if (!this.sea && this.riverWaterLook) {
+        const look = riverSurface(this.sunFrom.lengthSq() > 0 ? this.sunFrom : new THREE.Vector3(6, 14, -4), this.track.pegs);
+        for (const pool of this.pools) pool.material = look;
+      }
+    }
     if (!sails && !this.rafts) {
       const [hx, hy, hz] = half;
       this.rafts = new THREE.InstancedMesh(new THREE.BoxGeometry(hx * 2, hy * 2, hz * 2), new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.8 }), n);
