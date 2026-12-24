@@ -5,7 +5,7 @@ import { Fleet } from './boats.ts';
 import { SeaSurface } from './sea.ts';
 import { SeaWeather } from './weather.ts';
 import { SeaMarks, swirlMaterial } from './marks.ts';
-import { riverGeyser, riverWhirl } from '../core/river.ts';
+import { riverBattery, riverGeyser, riverWhirl } from '../core/river.ts';
 import { SeaCreatures } from './creatures.ts';
 import { Dock } from './dock.ts';
 import { Wakes } from './wakes.ts';
@@ -268,6 +268,8 @@ export class Stage {
   /** Where the winner's shot is looking, eased after the winner. */
   private winAt = new THREE.Vector3();
   private weather: SeaWeather | null = null;
+  /** On the river, the water's height under x, z where the cannons fire, for their shots. */
+  private riverWater: ((x: number, z: number) => number) | null = null;
   /** The rare set pieces at sea (`creatures.ts`). */
   private creatures: SeaCreatures | null = null;
   /** Where the cannons' shot stands for the volley, and the battery and the place it looks at. */
@@ -1131,6 +1133,36 @@ export class Stage {
 
   /** The crowd's weather at sea, from the tick (`Weather.sky`). */
   setSky(sky: Sky | undefined): void {
+    // On the river: its cannons, made the first time the race sends a sky. Their shots land on
+    // the water where the river is there, and the guns stand on its bank.
+    if (!this.sea && !this.weather && sky) {
+      const b = riverBattery(this.track);
+      if (b) {
+        const samples = this.track.samples;
+        const lo = Math.max(0, Math.floor((b.from - 10) / TUNING.sampleSpacing));
+        const hi = Math.min(samples.length - 1, Math.ceil((b.to + 10) / TUNING.sampleSpacing));
+        const nearest = (x: number, z: number) => {
+          let k = lo;
+          let d = Infinity;
+          for (let j = lo; j <= hi; j++) {
+            const e = (samples[j].pos[0] - x) ** 2 + (samples[j].pos[2] - z) ** 2;
+            if (e < d) {
+              d = e;
+              k = j;
+            }
+          }
+          return samples[k];
+        };
+        this.riverWater = (x, z) => nearest(x, z).pos[1] + TUNING.raftWater;
+        this.weather = new SeaWeather(this.scene, 0, 0, {
+          height: (x, z) => nearest(x, z).pos[1] + TUNING.boatTrack.cannons.lift,
+          yaw: (x, z) => {
+            const s = nearest(x, z);
+            return Math.atan2(s.pos[0] - x, s.pos[2] - z);
+          },
+        });
+      }
+    }
     this.weather?.setSky(sky);
     this.creatures?.setSky(sky?.rare);
   }
@@ -1841,6 +1873,7 @@ export class Stage {
     this.marks?.tick(dt * this.tempo, this.sea ? this.seaHeight : null);
     this.geysers?.tick(dt * this.tempo, this.sea ? this.seaHeight : null);
     if (this.sea) this.weather?.tick(dt * this.tempo, this.seaHeight, this.camera.position);
+    else if (this.riverWater) this.weather?.tick(dt * this.tempo, this.riverWater, this.camera.position);
     if (this.sea) this.creatures?.tick(dt * this.tempo, this.seaHeight);
     this.spray?.update(dt * this.tempo);
     this.splashes?.update(dt * this.tempo);

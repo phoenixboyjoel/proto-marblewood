@@ -90,7 +90,7 @@ else console.log(
 
 const out: Record<string, number | string | null>[] = [];
 for (let run = 0; run < seeds; run++) {
-  const sim = new RaftRun(R, track, { count: rafts, seed: `rafts-${run}`, hull, friction, keel, rush, catchUp, ...(stream ? { half: TUNING.boatHalf, crew: 1, keepHome: true, bends: process.argv.includes('--nobends') ? false : true, drag: Number(arg('drag', String(TUNING.boatTrack.drag))), whirl: !process.argv.includes('--no-whirl'), geyser: !process.argv.includes('--no-geysers') } : {}) });
+  const sim = new RaftRun(R, track, { count: rafts, seed: `rafts-${run}`, hull, friction, keel, rush, catchUp, ...(stream ? { half: TUNING.boatHalf, crew: 1, keepHome: true, bends: process.argv.includes('--nobends') ? false : true, drag: Number(arg('drag', String(TUNING.boatTrack.drag))), whirl: !process.argv.includes('--no-whirl'), geyser: !process.argv.includes('--no-geysers'), cannons: !process.argv.includes('--no-cannons') } : {}) });
   const times: number[] = [];
   const order = (): number[] => Array.from({ length: rafts }, (_, i) => i).sort((a, b) => sim.remaining[a] - sim.remaining[b]);
   const startOrder = order();
@@ -136,7 +136,7 @@ for (let run = 0; run < seeds; run++) {
     portages: sim.portages,
     // 1 means rafts finished in the order of their starting rows: a queue, not a race.
     startToFinish: home.length === rafts ? r2(rankCorrelation(stream ? startOrder : Array.from({ length: rafts }, (_, i) => i), sim.finishOrder)) : null,
-    ...(stream ? { halfToFinish: halfway && home.length === rafts ? r2(rankCorrelation(halfway, sim.finishOrder)) : null, leadChanges: changes, whirlHeld: sim.whirl.taken, thrown: sim.geysered.reduce((a, b) => a + b, 0), whirlSeconds: sim.whirl.let >= 0 && sim.whirl.first >= 0 ? r1((sim.whirl.let - sim.whirl.first) / HZ) : null, winnerStarted: home.length ? startOrder.indexOf(sim.finishOrder[0]) : null, overAt: overAt.join(' ') } : {}),
+    ...(stream ? { halfToFinish: halfway && home.length === rafts ? r2(rankCorrelation(halfway, sim.finishOrder)) : null, leadChanges: changes, whirlHeld: sim.whirl.taken, thrown: sim.geysered.reduce((a, b) => a + b, 0), shots: sim.volley.fired, blasted: sim.volley.pushed, whirlSeconds: sim.whirl.let >= 0 && sim.whirl.first >= 0 ? r1((sim.whirl.let - sim.whirl.first) / HZ) : null, winnerStarted: home.length ? startOrder.indexOf(sim.finishOrder[0]) : null, overAt: overAt.join(' ') } : {}),
     // Still on the water at the cap, having gone nowhere for at least the jam time.
     stuck: stalls.filter((s) => s >= TUNING.raftJamSeconds).length,
     // Every time any raft made no headway for the jam time, cleared or not.

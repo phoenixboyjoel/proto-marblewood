@@ -1,7 +1,8 @@
 import { buildCourse, finishLine, lanes, pegField, ramp, startPad, sweeper, wet } from './pieces.ts';
 import { PRNG } from './rng.ts';
 import { inBox, type Sample, type Track } from './track.ts';
-import { riverGeyser, riverWhirl, type RiverGeyser, type RiverWhirl } from './river.ts';
+import { riverBattery, riverGeyser, riverWhirl, type RiverBattery, type RiverGeyser, type RiverWhirl } from './river.ts';
+import type { Sky } from './weather.ts';
 import { TUNING } from './tuning.ts';
 import { quatAxis, quatBasis, quatMul, type V3 } from './vec.ts';
 import { newWorld, trimeshCollider, type Rapier } from './world.ts';
@@ -137,6 +138,8 @@ export interface RaftOptions {
   whirl?: boolean;
   /** The course's geyser goes off (`riverGeyser`): it throws the boats over it on down the river. */
   geyser?: boolean;
+  /** The course's cannons fire on the leaders (`riverBattery`). */
+  cannons?: boolean;
 }
 
 export class RaftRun {
@@ -187,6 +190,9 @@ export class RaftRun {
   private readonly whirlAt: RiverWhirl | null;
   readonly whirl = { formed: -1, first: -1, taken: 0, let: -1 };
   private readonly geyserAt: RiverGeyser | null;
+  private readonly battery: RiverBattery | null;
+  /** The cannons' shots: where each lands, the tick it was marked and the tick it lands; and how many were fired and how many boats they pushed. */
+  readonly volley = { shots: [] as { x: number; z: number; marked: number; lands: number }[], last: -1, fired: 0, pushed: 0 };
   /** The geyser: the tick it began to bubble and the tick it erupted (-1 until each), and the hulls it has thrown this time. */
   readonly vent = { warned: -1, erupted: -1, thrown: new Set<number>() };
   /** How many times the geyser has thrown each hull, for the Stage to toss it. */
@@ -209,6 +215,7 @@ export class RaftRun {
     this.drag = TUNING.raftDrag * (options.drag ?? 1);
     this.whirlAt = options.whirl ? riverWhirl(track) : null;
     this.geyserAt = options.geyser ? riverGeyser(track) : null;
+    this.battery = options.cannons ? riverBattery(track) : null;
     this.geysered = new Uint8Array(options.count);
     if (options.bends) {
       // How sharply the track turns here, over a window either side, and which way: the fast
@@ -375,6 +382,7 @@ export class RaftRun {
     }
     if (this.whirlAt) this.turnWhirl();
     if (this.geyserAt) this.erupt();
+    if (this.battery) this.fire();
     for (let i = 0; i < this.count; i++) {
       if (this.backAt[i] >= 0 && this.tick >= this.backAt[i]) this.relaunch(i);
       if (this.finishedTick[i] >= 0 || this.gone[i] || this.backAt[i] >= 0) continue;
@@ -633,6 +641,82 @@ export class RaftRun {
       v.thrown.add(i);
       this.geysered[i] = Math.min(255, this.geysered[i] + 1);
     }
+  }
+
+  /**
+   * The cannons: while the first boat is in the bend, a shot every `every` seconds at the
+   * thickest knot of the leaders where they will be when it lands, and a blast out from where it
+   * lands, as a sea shot's (`weather.ts`). They fill the bend; a blast mixes nothing by itself.
+   */
+  private fire(): void {
+    const C = TUNING.boatTrack.cannons;
+    const W = TUNING.weather;
+    const b = this.battery!;
+    const racing: number[] = [];
+    for (let i = 0; i < this.count; i++) if (this.finishedTick[i] < 0 && !this.gone[i] && this.backAt[i] < 0) racing.push(i);
+    racing.sort((p, q) => this.remaining[p] - this.remaining[q]);
+    const made = racing.length > 0 ? this.track.length - this.remaining[racing[0]] : 0;
+    if (racing.length > 0 && made >= b.from && made <= b.to && (this.volley.last < 0 || this.tick - this.volley.last >= Math.round(C.every * TUNING.simHz))) {
+      const front = racing.slice(0, Math.max(3, Math.ceil(racing.length * W.aimShare)));
+      const pos = (i: number) => this.bodies[i].translation();
+      let best = front[0];
+      let most = -1;
+      for (const i of front) {
+        const p = pos(i);
+        let n = 0;
+        for (const j of racing) {
+          const q = pos(j);
+          if (Math.hypot(p.x - q.x, p.z - q.z) < W.blastRadius) n++;
+        }
+        if (n > most) {
+          most = n;
+          best = i;
+        }
+      }
+      const p = pos(best);
+      const v = this.bodies[best].linvel();
+      this.volley.shots.push({ x: p.x + v.x * W.cannonFlight, z: p.z + v.z * W.cannonFlight, marked: this.tick, lands: this.tick + Math.round(W.cannonFlight * TUNING.simHz) });
+      this.volley.last = this.tick;
+      this.volley.fired++;
+    }
+    for (const shot of this.volley.shots) {
+      if (shot.lands !== this.tick) continue;
+      for (const i of racing) {
+        const body = this.bodies[i];
+        const t = body.translation();
+        const dx = t.x - shot.x;
+        const dz = t.z - shot.z;
+        const d = Math.hypot(dx, dz);
+        if (d > W.blastRadius) continue;
+        const a = d > 0.05 ? Math.atan2(dx, dz) : (i * 2.39996) % (Math.PI * 2);
+        const strength = W.blastSpeed * (1 - (0.5 * d) / W.blastRadius) * body.mass();
+        body.applyImpulse({ x: Math.sin(a) * strength, y: 0, z: Math.cos(a) * strength }, true);
+        this.volley.pushed++;
+      }
+    }
+    // A landed shot is kept two seconds more, for its splash.
+    this.volley.shots = this.volley.shots.filter((s) => this.tick - s.lands < 2 * TUNING.simHz);
+  }
+
+  /** The cannons for the Stage, as a regatta's weather is (`Weather.sky`): the guns while they may fire, and the shots. Null with none. */
+  riverSky(): Sky | null {
+    const b = this.battery;
+    if (!b) return null;
+    let lead = Infinity;
+    for (let i = 0; i < this.count; i++) if (this.finishedTick[i] < 0 && !this.gone[i]) lead = Math.min(lead, this.remaining[i]);
+    const made = this.track.length - lead;
+    const out = made >= b.from - TUNING.eventAnnounceSeconds * 3 && made <= b.to + 6;
+    return {
+      storm: null,
+      calm: null,
+      fog: null,
+      strikes: [],
+      shots: this.volley.shots.flatMap((s) => [s.x, s.z, (this.tick - s.marked) / Math.max(1, s.lands - s.marked)]),
+      cannons: out ? b.guns.flatMap((g) => [g[0], g[2]]) : [],
+      wave: null,
+      squall: null,
+      rare: { kraken: null, whale: null, serpent: [], serpentDir: 0, sirens: null, hurricane: null },
+    };
   }
 
   /** The geyser for the Stage, as a regatta's are (`ventStates`): its state and how far through it, or nothing. */

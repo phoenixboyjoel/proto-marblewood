@@ -340,6 +340,14 @@ export const TUNING = {
     geyser: { at: 4, across: 0, radius: 2, throw: 4 },
     /** The geyser's shot on the river: `back` behind it along the run, `aside` across, `up` over the water, looking `ahead` of it and `look` up. */
     geyserShot: { back: 9, aside: 1.5, up: 5.5, ahead: 2, look: 2 },
+    /**
+     * The cannons on the inside bank of the first long bend (`riverBattery`, `fire` in rafts.ts):
+     * guns `at` those shares of the way round it, `off` beyond its edge and `lift` over its floor.
+     * They fire from when the first boat is `early` short of the bend until it leaves it, a shot
+     * every `every` seconds at the thickest knot of the leaders, where they will be after the
+     * sea's `cannonFlight`, landing with the sea's blast (`blastRadius`, `blastSpeed`).
+     */
+    cannons: { at: [0.3, 0.7], off: 1.6, lift: 0.9, early: 4, every: 1.6 },
   },
   /**
    * Floating boats (`float` in regatta.ts, docs/plan-physics-boats.md): each boat is a body free to

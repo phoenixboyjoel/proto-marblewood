@@ -48,3 +48,36 @@ export function riverGeyser(track: Track): RiverGeyser | null {
   const s = track.samples[k];
   return { at: [s.pos[0] + s.side[0] * G.across, s.pos[1] + s.side[1] * G.across, s.pos[2] + s.side[2] * G.across], up: s.nrm, distance };
 }
+
+/** The battery on the inside bank of the river's first long bend: its guns, and the stretch it fires on, by how far along the course. */
+export interface RiverBattery {
+  guns: V3[];
+  from: number;
+  to: number;
+}
+
+/**
+ * The boat track's cannons (`boatTrack.cannons`): two guns on the inside bank of the first long
+ * bend, where the river is widest before the pool, firing on the leaders while the first of them
+ * is in it. Null for a course without that bend.
+ */
+export function riverBattery(track: Track): RiverBattery | null {
+  const from = track.marks.sweeper;
+  const to = track.marks.pinch;
+  if (from === undefined || to === undefined) return null;
+  const C = TUNING.boatTrack.cannons;
+  const at = (d: number) => track.samples[Math.max(0, Math.min(track.samples.length - 1, Math.round(d / TUNING.sampleSpacing)))];
+  const mid = (from + to) / 2;
+  const a = at(mid - 3).tan;
+  const b = at(mid + 3).tan;
+  const s = at(mid);
+  // The inside of the bend, the way the river turns: the boats run down its outside (the
+  // thalweg), and the race camera goes round out there, where a gun stood across the picture.
+  const out = Math.sign((b[0] - a[0]) * s.side[0] + (b[2] - a[2]) * s.side[2]) || 1;
+  const guns = C.at.map((share): V3 => {
+    const p = at(from + (to - from) * share);
+    const off = (p.half + C.off) * out;
+    return [p.pos[0] + p.side[0] * off, p.pos[1] + C.lift, p.pos[2] + p.side[2] * off];
+  });
+  return { guns, from: from - C.early, to };
+}
