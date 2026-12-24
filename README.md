@@ -33,3 +33,11 @@ The creatures after Joel's "fix all three", from commit 8f55cdb, ocean course, 1
 whale's lines, the serpent as one body. The race camera at sea now stands low behind the boats,
 and each clip starts with a few seconds of ordinary racing; the type is Rubik. Three races of the
 same seed, one creature each. 1280x720, 30 fps, rendered offline frame by frame; the page's sound.
+
+## regatta-ocean-12-float-v2.mp4 (2026-12-24)
+
+The whole ocean race again, 12 boats afloat (`seed=oc1`), from commit 8f55cdb: the low race
+camera behind the boats, the fixed creatures (the kraken holding through the catch and the throw),
+the cannons, the whirlpool, the podium, and Rubik for the type. As before, the kraken and the
+cannons are called by hand, and the last seconds are the whale from a second race of the same seed,
+since a race has one rare creature. 1280x720, 30 fps, rendered offline frame by frame.
