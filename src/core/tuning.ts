@@ -366,12 +366,13 @@ export const TUNING = {
      * The geyser's shot on the river (`direct` in stage.ts): `back` behind it along the upper deck,
      * `aside` across towards and past the lower deck, `up` over the water, first looking `ahead` of
      * it, `look` up and `toward` the lower deck, so that both decks are in the picture. Up when the race says a boat is in the column, it turns after the boats it
-     * threw at `follow`, each until `after` seconds after it lands or `most` after it was thrown,
+     * threw at `follow` (the one thrown furthest from the column, going along with it by
+     * `carry` of how far it has gone), each until `after` seconds after it lands or `most` after it was thrown,
      * and is never up longer than `longest`, nor again within `gap` of coming down. Stood at 9 across
      * it was over the lower deck, and a boat landing there came down under the picture; held for the geyser, not its boats, it stood on an
      * empty geyser while the winner crossed the line.
      */
-    geyserShot: { back: 3, aside: 14, up: 8, ahead: 2, look: 1, toward: 3.5, follow: 5, after: 0.8, most: 2.6, longest: 6, gap: 2 },
+    geyserShot: { back: 3, aside: 14, up: 8, ahead: 2, look: 1, toward: 3.5, follow: 5, carry: 0.7, after: 0.8, most: 2.6, longest: 6, gap: 2 },
     /**
      * The cannons on the high bank of the run from the kraken's bend to the geyser (`riverBattery`,
      * `fire` in rafts.ts): guns `at` those shares of the stretch from `before` short of the run to

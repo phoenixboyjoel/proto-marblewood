@@ -269,7 +269,7 @@ export class Stage {
    * each boat it is following with that boat's landings when it was taken up; and when the last
    * one came down. Boats the race has just said are in the column wait in `newlyTossed`.
    */
-  private riverToss: { from: THREE.Vector3; at: THREE.Vector3; since: number; boats: Map<number, number> } | null = null;
+  private riverToss: { from: THREE.Vector3; stood: THREE.Vector3; vent: THREE.Vector3; at: THREE.Vector3; since: number; boats: Map<number, number> } | null = null;
   private riverTossEnded = -Infinity;
   private newlyTossed: number[] = [];
   private landedAt = new Float64Array(0);
@@ -1830,29 +1830,37 @@ export class Stage {
           from.y += R.up;
           const look = at.clone().addScaledVector(on, R.ahead).addScaledVector(side, R.toward);
           look.y += R.look;
-          this.riverToss = { from, at: look, since: wall, boats: new Map() };
+          this.riverToss = { from, stood: from.clone(), vent: at.clone(), at: look, since: wall, boats: new Map() };
         }
         const T = this.riverToss;
         if (T) {
           for (const b of tossed) if (!T.boats.has(b)) T.boats.set(b, b < this.landCount.length ? this.landCount[b] : 0);
           // Each boat it threw, until it has come down and a moment more, or could not have
-          // stayed up any longer: it turns to follow them through the air to wherever they land.
+          // stayed up any longer: it follows the one furthest from the column through the air to
+          // wherever it lands, and goes along with it. Looking at the middle of them from where
+          // it first stood, a boat thrown onto the lower deck came down under the picture.
           const mean = new THREE.Vector3();
           let up = 0;
+          let far = -1;
           for (const [b, landings] of T.boats) {
             const landed = b < this.landCount.length && this.landCount[b] > landings;
             const done = landed ? now - this.landedAt[b] > R.after : now - (this.tossAt[b] ?? now) > R.most;
             if (done || b * 3 + 2 >= this.boatAt.length) continue;
-            mean.x += this.boatAt[b * 3];
-            mean.y += this.boatAt[b * 3 + 1];
-            mean.z += this.boatAt[b * 3 + 2];
+            const x = this.boatAt[b * 3], y = this.boatAt[b * 3 + 1], z = this.boatAt[b * 3 + 2];
+            const d = (x - T.vent.x) ** 2 + (z - T.vent.z) ** 2;
+            if (d > far) {
+              far = d;
+              mean.set(x, y, z);
+            }
             up++;
           }
           if (up === 0 || wall - T.since > R.longest) {
             this.riverToss = null;
             this.riverTossEnded = wall;
           } else {
-            T.at.lerp(mean.divideScalar(up), 1 - Math.exp(-dt * R.follow));
+            const ease = 1 - Math.exp(-dt * R.follow);
+            T.at.lerp(mean, ease);
+            T.from.lerp(T.stood.clone().add(new THREE.Vector3(mean.x - T.vent.x, 0, mean.z - T.vent.z).multiplyScalar(R.carry)), ease);
             shot = { name: 'geyser', a: 0, b: 0, from: T.from, at: T.at, places: [T.from] };
           }
         }
