@@ -115,3 +115,11 @@ The plain boat track (no obstacles), a whole race of eight boats from a stand-in
 at 1280x720 from software rendering. It runs through the finish and the winner's shot. Nothing but
 the winner is ringed while the shot is up, and no column of light hangs over the course once a
 boat is home (commits d41763d and 915ced1 on `claude/practical-ride-32vnus`).
+
+## boat-track-river-obstacles.mp4
+
+The boat track with its four obstacles, a whole race of twelve boats from a stand-in chat, seed
+`st1`, at 1280x720 from software rendering. In order: cannons on the inside bank of the first
+long bend, the whirlpool in the pool, the kraken in the second long bend, and a geyser on the run
+to the line. Then the finish and the winner's shot (commits 758bbc1 to b5fee24 on
+`claude/practical-ride-32vnus`).
