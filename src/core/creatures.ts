@@ -77,7 +77,7 @@ export class Creatures {
   readonly seized: Uint8Array;
   /** Boats the sirens have let go of: once close to the rock a boat is not lured again. */
   private readonly freed: Uint8Array;
-  private kraken: (Along & { made: number; first: number; let: number; holding: number }) | null = null;
+  private kraken: (Along & { made: number; first: number; let: number; holding: number; full: number }) | null = null;
   private whale: (Spot & { dir: number; surfaced: number }) | null = null;
   private serpent: { from: Spot; dir: number; head: number; trail: Spot[] } | null = null;
   private sirens: Spot | null = null;
@@ -115,7 +115,7 @@ export class Creatures {
     if (name === 'kraken') {
       // Across the course where the leaders will be a little after it rises.
       const made = Math.min(at.length - C.krakenDepth, at.lead + pace * (soon + C.krakenLead));
-      this.kraken = { ...at.along(made), made, first: -1, let: -1, holding: 0 };
+      this.kraken = { ...at.along(made), made, first: -1, let: -1, holding: 0, full: -1 };
     }
     if (name === 'whale') {
       const p = this.towards(at, soon + C.whaleLead);
@@ -201,8 +201,10 @@ export class Creatures {
         if (this.seized[i]) holding++;
       }
       k.holding = holding;
-      // It lets go when a share of those still racing are held, as a whirlpool does, or after a while.
-      if (holding > 0 && (holding >= C.krakenShare * racing.length || tick - k.first >= ticks(C.krakenMost))) {
+      // It lets go a while after a share of those still racing are held, as a whirlpool does, or
+      // after a longer while: let go the moment the share was in, a dozen were held for a second.
+      if (k.full < 0 && holding > 0 && holding >= C.krakenShare * racing.length) k.full = tick;
+      if (holding > 0 && ((k.full >= 0 && tick - k.full >= ticks(C.krakenHold)) || tick - k.first >= ticks(C.krakenMost))) {
         k.let = tick;
         for (const i of racing) {
           if (!this.seized[i]) continue;

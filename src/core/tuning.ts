@@ -454,6 +454,13 @@ export const TUNING = {
   seaSteep: 0.55,
   /** The least time the race camera stands on one side at sea before going round behind the boats again. */
   seaCameraHold: 6,
+  /**
+   * The race camera at sea (`seaChase` in stage.ts): behind the leaders by `back` units and `apart`
+   * of how far apart those it goes with are, to `most`, and over them by `up` of that; the way it
+   * faces turns after theirs over `turn` seconds, so a tack does not swing it; it comes after them
+   * at `follow` a second, and eases back out of a shot over `easeOut` seconds.
+   */
+  seaChase: { back: 5, apart: 0.45, most: 9, up: 0.45, turn: 2.5, easeOut: 1.2, follow: 6 },
   /** How far apart the ladder lines are drawn across the wind, from the leader's next mark. */
   seaLadder: 6,
   /** How far apart a boat's hull reads the waves, along it and across it, to pitch and roll by them. */
@@ -592,6 +599,8 @@ export const TUNING = {
     krakenDepth: 2.5,
     /** It lets go when this share of the boats still racing are held, or this long after the first. */
     krakenShare: 0.75,
+    /** How long it holds on once that share is in, so a viewer sees the catch before the throw. */
+    krakenHold: 3,
     krakenMost: 15,
     /** How long after it rises boats may still be reaching it, past which it lets go of any it holds. */
     krakenReach: 12,
@@ -650,25 +659,34 @@ export const TUNING = {
   sailLook: { flap: 0.1, flapSpeed: 14, crease: 0.06, swingFrom: 0.12, astern: 0.08, slackEase: 5, backEase: 8, skiffEnds: 0.74, skiffBow: 0.35, skiffLow: 0.03 },
   rareLook: {
     arms: 8,
-    krakenSpan: 10,
-    armHeight: 3.2,
+    krakenSpan: 11,
+    armHeight: 4.6,
     /** How thick an arm is drawn, as a share of how tall it stands. */
-    armGirth: 0.6,
+    armGirth: 0.7,
     whaleSize: 1,
     serpentSize: 1.4,
     sirenSize: 1.6,
     shot: 1.6,
     shotUp: 0.75,
     /**
+     * A set piece's shot travels with it at this rate a second; comes down once no boat has been
+     * within `shotNear` of its size of it for `shotEmpty` seconds, though never in under `shotLeast`.
+     */
+    shotFollow: 2.5,
+    shotNear: 0.6,
+    shotEmpty: 0.8,
+    shotLeast: 3,
+    /**
      * How the creatures bend, drawn only (`bend` in src/render/creatures.ts). A kraken's arm
      * curls along its length by `curl` radians over its height while it rises, `hold` while it
      * holds (hooked over the band) and `toss` (backwards, a whip) as it lets go; it writhes from
      * side to side by `writhe` of its height at the tip, a wave going up it `writheSpeed` radians
      * a second. The whale's tail beats up and down by `beat` units at the flukes, `beatSpeed`
-     * radians a second, its flukes lifted by `flukeUp` while it lies there and by `fluke` as it dives. The serpent's humps rise and fall by
-     * `humpRise` of their height in a wave running back along it at `humpSpeed`.
+     * radians a second, its flukes lifted by `flukeUp` while it lies there and by `fluke` as it dives. The serpent's body is one tube
+     * `serpentGirth` thick (times its size), its middle `humpBase` over the water, rising and falling
+     * by `humpRise` in a wave running back along it at `humpSpeed`, `humpLength` radians to a unit of its length.
      */
-    bend: { curl: 1.2, hold: 3.2, toss: -1.6, writhe: 0.16, writheSpeed: 2.6, beat: 0.35, beatSpeed: 2.2, flukeUp: 0.55, fluke: 1.1, humpRise: 0.35, humpSpeed: 4 },
+    bend: { curl: 1.2, hold: 3.2, toss: -1.6, writhe: 0.16, writheSpeed: 2.6, beat: 0.35, beatSpeed: 2.2, flukeUp: 0.55, fluke: 1.1, humpBase: 0.1, humpRise: 0.18, humpSpeed: 4, humpLength: 1.6, serpentGirth: 0.24 },
   },
   /**
    * The lobby at sea (`src/render/dock.ts`): a pier across the foot of the lake, `z` from the foot

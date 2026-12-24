@@ -155,7 +155,8 @@ a second hull (done since, below); seating chat's marbles in the boats (a regatt
 costs on Joel's PC (`?drawtime=1`, with `?waves=0` beside it).
 
 **Slack and backed sails, and a second hull (2026-12-24).** Both are bent in the vertex shaders of
-`src/render/boats.ts`, not made in Blender: no Blender on the build machine, and a shape key per
+`src/render/boats.ts`, not made in Blender (Blender's `bpy` does install from PyPI here, which
+was not tried until afterwards), since a shape key per
 state would be three more attributes for the one the shader can work out. A sail head to wind is
 slack and flaps, a ripple running aft from the mast that grows towards the leech; a sail is backed
 while its boom is still out on the side the wind now comes from (swinging across after a tack) or
@@ -293,6 +294,26 @@ whale's flukes stand out of the water and beat while it lies there, and come up 
 dives (lying where it was drawn, its tail was under the water). The serpent's humps rise and fall
 in a wave running back along it, each leaning into its bend, and its head bobs and casts. Drawn
 only: no race result moves.
+
+**Bigger, longer, rounder, and one body (2026-12-24, Joel: "Fix all three").** The kraken's arms
+stand 4.6 high, not 3.2, and thicker; it holds on `krakenHold` (3 s) after three in four of those
+racing are in, where it used to let go at once, and its shot runs through the throw. Raced on the
+ocean with 12 boats afloat, eight seeds before and after: it catches 11.6 boats, not 9; the first
+home is 1.7 s later (99.8 to 101.5), the last 1.6 s; it costs the front 4.7 s, not 1.6, and the
+back 2.4; the order it keeps falls from 0.28 to 0.07; everyone finishes. With 300 nothing moved:
+there its 15 s limit lets go before the share is in. The whale is made again with a whale's lines
+(a rounded body tapering to a narrow stock with knuckles, a blunt rounded head, a hump, a narrow
+jaw, flippers, notched flukes) in the same paint, by `tools/make-creatures.py` run with `bpy` from
+PyPI. The serpent's body is one tube along its trail, built each frame, its back always out of
+the water: humps drawn one by one read as strips. Its shot travels with it, and every set piece's
+shot comes down once no boat has been near it for 0.8 s: the serpent's stood five seconds on an
+empty sea.
+
+**The race camera at sea (2026-12-24).** It stands low behind the leaders along the way they are
+going, turned after them over 2.5 s so a tack does not swing it, five units back and a share of
+how far apart those it goes with are, and keeps up with them closely (`seaChase`). It stood at a
+corner over them, from the steep places made for a floor between walls, and a boat was a speck
+with no horizon. It eases back out of a shot over 1.2 s. `?seacam=0` is the old camera.
 
 **The cannons show where a shot comes from (2026-12-24).** The batteries stood at the lake's walls,
 and from the race camera only the balls and the splashes showed: on the ocean a battery was 34

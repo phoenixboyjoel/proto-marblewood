@@ -5,15 +5,15 @@
 
 Painted wooden toys like the boat (tools/make-boats.py): low-poly, flat-shaded, every hard edge
 bevelled, painted flat in vertex colours with ambient occlusion baked in by Cycles, no grain
-(rule 30: they move). No game's creature is the model for any of them (rule 2). Five objects:
+(rule 30: they move). No game's creature is the model for any of them (rule 2). Four objects:
 
   tentacle  one arm of the kraken, standing 1 high on its base, tapering to a curled tip, its
             back dark and its suckered front pale. The Stage draws eight of them and bends each
             in the vertex shader by its height, so it has many rings and no rig.
-  whale     the white whale, 5.2 long (twice `rare.whaleLength`), its blunt head to +z, a
-            fluke tail, a dark eye each side. Its middle is at the origin, its belly at y -0.5.
-  head      the serpent's head, 1 long, to +z, with a crest; and
-  coil      one hump of its body, an arch 0.9 long, drawn again and again along its trail.
+  whale     the white whale, 5.2 long (twice `rare.whaleLength`), its blunt rounded head to +z,
+            a hump and knuckles, a narrow jaw, flippers, notched flukes, a dark eye each side. Its middle is at the origin, its belly at y -0.5.
+  head      the serpent's head, 1 long, to +z, with a crest. Its body is a tube the Stage
+            builds along its trail each frame (src/render/creatures.ts).
   siren     a carved figure sitting on a rock, the rock's foot at y 0, facing +z.
 
 This script is the source: no .blend is kept. Sizes are written the way the game has them: x
@@ -60,10 +60,13 @@ def bevel(obj, width, angle=30, segments=1):
 
 
 def loft(name, rings, sides=12, power=2.5, cap=True):
-    """A body through cross sections: each ring is (z, y, half-width, half-height), a superellipse."""
+    """A body through cross sections: each ring is (z, y, half-width, half-height), a superellipse,
+    or (z, y, half-width, half-height, power) for a ring of its own squareness."""
     bm = bmesh.new()
     loops = []
-    for z, y, hw, hh in rings:
+    for ring in rings:
+        z, y, hw, hh = ring[:4]
+        power = ring[4] if len(ring) > 4 else power
         loop = []
         for k in range(sides):
             a = 2 * math.pi * k / sides
@@ -172,28 +175,54 @@ def make_tentacle():
 
 
 def make_whale():
-    """The white whale: a long square-headed body, a narrowing stock, flukes; eyes low on the head."""
-    L = 5.2
+    """The white whale: a rounded body tapering to a narrow tail stock with knuckles on its back, a
+    blunt, rounded head a third of its length, a hump, a narrow lower jaw, flippers, notched flukes;
+    eyes low on the head. A whale's lines, a toy's paint."""
     rings = [
-        # z (forward), y middle, half-width, half-height
-        (-2.6, 0.05, 0.10, 0.10),
-        (-2.3, 0.06, 0.17, 0.16),
-        (-1.8, 0.1, 0.3, 0.28),
-        (-1.3, 0.12, 0.52, 0.44),
-        (-0.9, 0.12, 0.74, 0.55),
-        (0.0, 0.14, 0.88, 0.64),
-        (1.0, 0.16, 0.90, 0.66),
-        (1.9, 0.16, 0.86, 0.66),
-        (2.45, 0.12, 0.76, 0.58),
-        (2.6, 0.08, 0.52, 0.40),
+        # z (forward), y middle, half-width, half-height, squareness: round behind, blunter at the head
+        (-2.58, 0.06, 0.06, 0.09, 2.0),
+        (-2.4, 0.07, 0.10, 0.16, 2.0),
+        (-2.1, 0.09, 0.15, 0.25, 2.0),
+        (-1.75, 0.11, 0.24, 0.34, 2.0),
+        (-1.3, 0.13, 0.40, 0.46, 2.0),
+        (-0.75, 0.13, 0.58, 0.57, 2.1),
+        (-0.1, 0.13, 0.72, 0.63, 2.2),
+        (0.6, 0.14, 0.78, 0.66, 2.3),
+        (1.25, 0.15, 0.76, 0.67, 2.6),
+        (1.85, 0.16, 0.71, 0.65, 2.9),
+        (2.3, 0.16, 0.64, 0.61, 3.0),
+        (2.52, 0.15, 0.54, 0.53, 2.9),
+        (2.62, 0.13, 0.32, 0.34, 2.6),
     ]
-    body = loft('whale-body', rings, sides=14, power=3.2)
-    bevel(body, 0.04, angle=40)
-    # The flukes: a flat bow-shaped plate across the tail's end.
+    body = loft('whale-body', rings, sides=20, power=2.2)
+    bevel(body, 0.03, angle=40)
+    # The hump, two thirds back, and the knuckles running down the tail stock behind it.
+    ridge = loft('whale-hump', [(-1.55, 0.58, 0.02, 0.02), (-1.25, 0.62, 0.10, 0.12), (-0.95, 0.70, 0.13, 0.12), (-0.7, 0.72, 0.03, 0.03)], sides=8, power=2.0)
+    knuckles = [loft(f'knuckle{k}', [(z - 0.07, y, 0.02, 0.02), (z, y + 0.04, 0.06, 0.05), (z + 0.07, y, 0.02, 0.02)], sides=6, power=2.0) for k, (z, y) in enumerate([(-1.75, 0.43), (-2.0, 0.34), (-2.22, 0.27)])]
+    # The lower jaw: long and narrow under the head, its tip short of the snout.
+    jaw = loft('whale-jaw', [(0.5, -0.42, 0.05, 0.05), (0.9, -0.5, 0.24, 0.09), (1.7, -0.53, 0.26, 0.09), (2.2, -0.5, 0.2, 0.08), (2.4, -0.47, 0.07, 0.05)], sides=10, power=2.0)
+    # The flippers: flat paddles low behind the head, swept back.
+    fins = []
+    for side in (1, -1):
+        bm = bmesh.new()
+        outline = [(0.66, 0.95), (0.95, 0.75), (1.22, 0.45), (1.18, 0.38), (0.84, 0.55), (0.62, 0.75)]
+        top = [bm.verts.new(g(side * x, -0.28 - 0.18 * (x - 0.62), z)) for x, z in outline]
+        bot = [bm.verts.new(g(side * x, -0.33 - 0.18 * (x - 0.62), z)) for x, z in outline]
+        n = len(outline)
+        bm.faces.new(top)
+        bm.faces.new(list(reversed(bot)))
+        for k in range(n):
+            m = (k + 1) % n
+            bm.faces.new((top[k], bot[k], bot[m], top[m]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        fin = link(f'flipper{side}', bm)
+        bevel(fin, 0.015, angle=40)
+        fins.append(fin)
+    # The flukes: a swept plate across the tail's end, notched in the middle.
     bm = bmesh.new()
-    pts = [(-1.15, -2.95), (-0.55, -2.7), (0, -2.45), (0.55, -2.7), (1.15, -2.95), (0.6, -2.82), (0, -2.75), (-0.6, -2.82)]
-    top = [bm.verts.new(g(x, 0.11, z)) for x, z in pts]
-    bot = [bm.verts.new(g(x, -0.01, z)) for x, z in pts]
+    pts = [(-1.2, -3.0), (-0.75, -2.72), (-0.3, -2.52), (0, -2.5), (0.3, -2.52), (0.75, -2.72), (1.2, -3.0), (0.7, -2.9), (0.1, -2.78), (0, -2.7), (-0.1, -2.78), (-0.7, -2.9)]
+    top = [bm.verts.new(g(x, 0.12, z)) for x, z in pts]
+    bot = [bm.verts.new(g(x, 0.0, z)) for x, z in pts]
     n = len(pts)
     bm.faces.new(top)
     bm.faces.new(list(reversed(bot)))
@@ -203,13 +232,16 @@ def make_whale():
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     flukes = link('flukes', bm)
     bevel(flukes, 0.02, angle=40)
-    eye_l = sphere('eye-l', 0.80, 0.02, 1.85, 0.09, (0.12, 0.1, 0.1))
-    eye_r = sphere('eye-r', -0.80, 0.02, 1.85, 0.09, (0.12, 0.1, 0.1))
-    whale = join('whale', [body, flukes])
+    eye_l = sphere('eye-l', 0.68, 0.0, 1.7, 0.075, (0.12, 0.1, 0.1))
+    eye_r = sphere('eye-r', -0.68, 0.0, 1.7, 0.075, (0.12, 0.1, 0.1))
+    whale = join('whale', [body, ridge] + knuckles + [jaw] + fins + [flukes])
 
     def colour(x, y, z, n):
-        # Cream all over, the belly a little grey, and the old scars of harpoons darker.
-        if y < -0.25:
+        # Cream all over, the belly and jaw a little grey, a dark mouth line along the head's foot,
+        # and the old scars of harpoons darker.
+        if z > 0.8 and -0.44 < y < -0.34 and abs(x) > 0.2:
+            return (0.35, 0.3, 0.3)
+        if y < -0.3:
             return (0.80, 0.80, 0.78)
         scar = abs(math.sin(z * 3.1 + x * 1.7)) > 0.985
         return (0.83, 0.80, 0.74) if scar else (0.97, 0.95, 0.90)
@@ -219,7 +251,7 @@ def make_whale():
 
 
 def make_serpent():
-    """The serpent's head (1 long, to +z, its jaw at y 0) and one hump of its body."""
+    """The serpent's head, 1 long, to +z, its jaw at y 0. Its body is drawn by the Stage, one tube along its trail."""
     rings = [(-0.5, 0.2, 0.22, 0.2), (-0.2, 0.24, 0.27, 0.24), (0.15, 0.24, 0.26, 0.22), (0.38, 0.2, 0.2, 0.16), (0.5, 0.17, 0.12, 0.1)]
     head = loft('serpent-head', rings, sides=10, power=2.6)
     bevel(head, 0.02, angle=40)
@@ -241,30 +273,7 @@ def make_serpent():
         crest.append(fin)
     eyes = [sphere('s-eye-l', 0.2, 0.33, 0.18, 0.06, (0.08, 0.08, 0.08)), sphere('s-eye-r', -0.2, 0.33, 0.18, 0.06, (0.08, 0.08, 0.08))]
     head = join('head', [head] + crest + eyes)
-    # A hump: half a ring of the body standing out of the water, 0.9 long, its feet at y 0.
-    bm = bmesh.new()
-    sides = 10
-    steps = 12
-    loops = []
-    for k in range(steps + 1):
-        a = math.pi * k / steps
-        cz = -0.45 * math.cos(a)
-        cy = 0.42 * math.sin(a)
-        loop = []
-        for s in range(sides):
-            b = 2 * math.pi * s / sides
-            ox, o2 = math.cos(b) * 0.19, math.sin(b) * 0.17
-            # The ring is square to the arch.
-            loop.append(bm.verts.new(g(ox, cy + o2 * math.cos(a), cz - o2 * math.sin(a) * -1)))
-        loops.append(loop)
-    for r in range(steps):
-        for s in range(sides):
-            n = (s + 1) % sides
-            bm.faces.new((loops[r][s], loops[r][n], loops[r + 1][n], loops[r + 1][s]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    coil = link('coil', bm)
-    paint_by(coil, lambda x, y, z, n: (0.98, 0.84, 0.34) if (n.z < -0.2) else ((0.13, 0.46, 0.4) if abs(x) > 0.1 else (0.17, 0.55, 0.47)))
-    return head, coil
+    return head
 
 
 def ellipsoid(name, x, y, z, rx, ry, rz, rgb):
@@ -348,9 +357,9 @@ def main():
     clear()
     tentacle = make_tentacle()
     whale = make_whale()
-    head, coil = make_serpent()
+    head = make_serpent()
     siren = make_siren()
-    objs = [tentacle, whale, head, coil, siren]
+    objs = [tentacle, whale, head, siren]
     # Side by side for the bake, so none shades another; put back after.
     for k, o in enumerate(objs):
         o.location.x = k * 8

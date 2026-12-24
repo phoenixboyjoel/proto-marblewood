@@ -101,10 +101,21 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     hurricane. One a race, only in the stretch each is for, never offered by a vote: a full meter
     calls one (`RARE` in `events.ts`). Each acts on the leaders by where they are predicted to be
     (`ahead`), not by the straight lines between the marks, which a boat rounding a mark wide is
-    units from. The kraken is a hold and mixes; the rest do not. Each has its own shot while it
-    acts (`?pieces=0` keeps the race camera). The toys are made by `tools/make-creatures.py`, and
+    units from. The kraken is a hold and mixes; the rest do not. **The kraken holds on
+    `krakenHold` after its share is in**: let go the moment it was, a dozen were held for a second
+    and nobody saw the catch. Each has its own shot while it
+    acts (`?pieces=0` keeps the race camera), which travels with a creature that swims and comes
+    down once no boat has been near it for a moment; the kraken's runs through the throw. The toys
+    are made by `tools/make-creatures.py` (Blender's `bpy` installs from PyPI here), and
     bent in their vertex shaders, shadows too (`bent` in `src/render/creatures.ts`): a kraken's arm
     curls in across the course, since one curled along it was a straight horn from the race camera.
+    **The serpent's body is one tube built along its trail each frame**, its back always out of
+    the water: drawn as humps it read as loose strips.
+    **The race camera at sea stands low behind the leaders, along the way they are going**
+    (`seaChase` in `stage.ts` and `tuning.ts`; `?seacam=0` for the old one), as near as holds
+    those it goes with, and eases back out of a shot rather than cutting. The steep places were for
+    a floor between tall walls, which the sea has not got: from them the boats were small, seen
+    from above, with no horizon. Low, a rock between it and the boats can stand in the way.
     **A boat steers by the chart round rocks only while a rock is in its way** (`rockBetween`):
     steered by it all the way, a beat went about 400 to 700 times a race. A rock of radius
     `islandFrom` or more is drawn as an island.
@@ -537,7 +548,7 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
   `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have,
   `?chat=fake` for a lobby filled from a stand-in chat, race after race, whose viewers also vote, cheer and play their cards (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?ui=1.2` to draw what the Stage puts over the race that much bigger, `?tower=left|off` for the list of the first ten down the left or not at all, `?look=kit` for
-  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?shots=fixed` for shots that go up without looking (rule 36), `?sides=0` to keep the race camera on the one side it used to stand, `?near=0` to have it stand as far from a small field as from a full one (rule 38), `?cutaway=0` to have it draw whatever stands close in front of it (rule 39), `?steep=0` to let it stand low beside a small field (rule 38), `?helix=0` to keep it out of the middle of a helix (rule 43), `?camera=auto|follow|high|free` for the view (rule 44; the keys 1 to 4 choose it too), `?through=0` for no discs where a small field's marbles are hidden (rule 41), `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?gravity=1` for the pace the simulation was made at, before the Stage played it as twice the gravity (rule 32), `?sound=0` for silence, `?volume=0.5` for half as loud and `?music=0` for no stingers (rule 45), `?pieces=0` for no shot of a sea set piece, `?flyover=0` for no flyover of a sea course while its start is held, `?sea=NAME` for a regatta on a sea course from `src/core/sea-courses.ts` (lake, bay, shoals, isles, ocean) and `?waves=0` for the flat lake, `?swell=2` for waves twice the course's own height, `?float=1` for a regatta's boats afloat, free bodies on the waves it draws (`docs/plan-physics-boats.md`; off by default and tacking kept, Joel's choice 2026-12-19), `?sailing=push` for toys pushed by the wind that never tack, `?drawtime=1` to
+  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?shots=fixed` for shots that go up without looking (rule 36), `?sides=0` to keep the race camera on the one side it used to stand, `?near=0` to have it stand as far from a small field as from a full one (rule 38), `?cutaway=0` to have it draw whatever stands close in front of it (rule 39), `?steep=0` to let it stand low beside a small field (rule 38), `?helix=0` to keep it out of the middle of a helix (rule 43), `?camera=auto|follow|high|free` for the view (rule 44; the keys 1 to 4 choose it too), `?through=0` for no discs where a small field's marbles are hidden (rule 41), `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?gravity=1` for the pace the simulation was made at, before the Stage played it as twice the gravity (rule 32), `?sound=0` for silence, `?volume=0.5` for half as loud and `?music=0` for no stingers (rule 45), `?pieces=0` for no shot of a sea set piece, `?seacam=0` for the sea's race camera as it was (stood at a corner over the boats), `?flyover=0` for no flyover of a sea course while its start is held, `?sea=NAME` for a regatta on a sea course from `src/core/sea-courses.ts` (lake, bay, shoals, isles, ocean) and `?waves=0` for the flat lake, `?swell=2` for waves twice the course's own height, `?float=1` for a regatta's boats afloat, free bodies on the waves it draws (`docs/plan-physics-boats.md`; off by default and tacking kept, Joel's choice 2026-12-19), `?sailing=push` for toys pushed by the wind that never tack, `?drawtime=1` to
   time each frame's drawing and `?size=1920x1080` to draw at that many pixels whatever the
   window's size: see Debugging)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`

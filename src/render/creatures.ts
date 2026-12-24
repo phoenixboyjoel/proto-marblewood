@@ -5,8 +5,9 @@ import { TUNING } from '../core/tuning.ts';
 
 const L = TUNING.rareLook;
 const B = L.bend;
-/** The most humps the serpent is drawn with. */
-const COILS = 64;
+/** The most points of its trail the serpent's body is drawn through, and how many sides it has. */
+const RINGS = 64;
+const SIDES = 9;
 
 /**
  * The rare set pieces, drawn from what the simulation says (`Weather.sky().rare`) and simulating
@@ -33,7 +34,8 @@ export class SeaCreatures {
   private arms: THREE.InstancedMesh | null = null;
   private whale: THREE.Mesh | null = null;
   private head: THREE.Mesh | null = null;
-  private coils: THREE.InstancedMesh | null = null;
+  /** The serpent's body: one tube through its trail, rebuilt each frame. */
+  private readonly body: THREE.Mesh;
   private siren: THREE.Mesh | null = null;
   private readonly ink: THREE.Mesh;
   private readonly spout: THREE.Mesh;
@@ -44,6 +46,11 @@ export class SeaCreatures {
   /** How far each arm has risen, 0 to 1, eased so they come up and go down rather than appear. */
   private rise = 0;
   private readonly dummy = new THREE.Object3D();
+  /** The serpent's body points, xyz each, then each one's radius. */
+  private readonly ring = new Float32Array(RINGS * 4);
+  private readonly v1 = new THREE.Vector3();
+  private readonly v2 = new THREE.Vector3();
+  private readonly v3 = new THREE.Vector3();
   /** What is heard: each change of a set piece's state, for the sound. */
   heard = { kraken: 0, krakenLet: 0, spout: 0, breach: 0, serpent: 0, sirens: 0, hurricane: 0 };
   private sungAt = 0;
@@ -58,6 +65,35 @@ export class SeaCreatures {
     this.ink.renderOrder = 2;
     this.ink.visible = false;
     this.group.add(this.ink);
+    // The serpent's body: rings round its trail, joined side to side, its colours fixed: green on
+    // the back, darker down the flanks, yellow underneath.
+    {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(RINGS * SIDES * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      const colour = new Float32Array(RINGS * SIDES * 3);
+      for (let r = 0; r < RINGS; r++)
+        for (let k = 0; k < SIDES; k++) {
+          const up = Math.sin((2 * Math.PI * k) / SIDES);
+          const c = up < -0.35 ? [0.98, 0.84, 0.34] : up > 0.55 ? [0.17, 0.55, 0.47] : [0.13, 0.46, 0.4];
+          colour.set(c, (r * SIDES + k) * 3);
+        }
+      geometry.setAttribute('color', new THREE.BufferAttribute(colour, 3));
+      const index: number[] = [];
+      for (let r = 0; r + 1 < RINGS; r++)
+        for (let k = 0; k < SIDES; k++) {
+          const a = r * SIDES + k;
+          const b = r * SIDES + ((k + 1) % SIDES);
+          // Wound to face outward: the other way, the near side was culled and the body read as a hollow ribbon.
+          index.push(a, b, a + SIDES, b, b + SIDES, a + SIDES);
+        }
+      geometry.setIndex(index);
+      this.body = new THREE.Mesh(geometry, this.paint);
+      this.body.castShadow = true;
+      this.body.receiveShadow = true;
+      this.body.frustumCulled = false;
+      this.body.visible = false;
+      this.group.add(this.body);
+    }
     // The whale's spout: a white plume, puffing.
     this.spout = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.6, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide }));
     this.spout.rotation.x = Math.PI;
@@ -106,7 +142,6 @@ export class SeaCreatures {
         this.whale.customDepthMaterial = depth;
       }
       if (parts.head) solid((this.head = new THREE.Mesh(parts.head, this.paint)));
-      if (parts.coil) solid((this.coils = new THREE.InstancedMesh(parts.coil, this.paint, COILS)));
       if (parts.siren) solid((this.siren = new THREE.Mesh(parts.siren, this.paint)));
     });
   }
@@ -116,18 +151,19 @@ export class SeaCreatures {
   }
 
   /** Where a set piece is acting and how big it is, for its own shot; null when none is. */
-  focus(): { at: THREE.Vector3; size: number } | null {
+  focus(): { name: string; at: THREE.Vector3; size: number } | null {
     const s = this.sky;
     if (!s) return null;
     const y = this.water;
-    if (s.kraken && s.kraken[3] === 1) return { at: new THREE.Vector3(s.kraken[0], y + 0.8, s.kraken[1]), size: L.krakenSpan };
-    if (s.whale && s.whale[3] === 1) return { at: new THREE.Vector3(s.whale[0], y + 0.4, s.whale[1]), size: 6 };
+    // The kraken's through the catch and the throw: cut away as it let go, the throw was missed.
+    if (s.kraken && s.kraken[3] >= 1) return { name: 'kraken', at: new THREE.Vector3(s.kraken[0], y + 0.8, s.kraken[1]), size: L.krakenSpan };
+    if (s.whale && s.whale[3] === 1) return { name: 'whale', at: new THREE.Vector3(s.whale[0], y + 0.4, s.whale[1]), size: 6 };
     if (s.serpent.length >= 4) {
       // Its body's middle, where it is among the boats, not its head, which reaches the far wall first.
       const m = Math.floor(s.serpent.length / 4) * 2;
-      return { at: new THREE.Vector3(s.serpent[m], y + 0.3, s.serpent[m + 1]), size: 7 };
+      return { name: 'serpent', at: new THREE.Vector3(s.serpent[m], y + 0.3, s.serpent[m + 1]), size: 7 };
     }
-    if (s.sirens && s.sirens[2] === 1) return { at: new THREE.Vector3(s.sirens[0], y + 0.8, s.sirens[1]), size: 6 };
+    if (s.sirens && s.sirens[2] === 1) return { name: 'sirens', at: new THREE.Vector3(s.sirens[0], y + 0.8, s.sirens[1]), size: 6 };
     return null;
   }
 
@@ -245,9 +281,9 @@ export class SeaCreatures {
     const swimming = body.length >= 4;
     if (swimming && !this.was.serpent) this.heard.serpent++;
     this.was.serpent = swimming;
-    if (!this.head || !this.coils) return;
-    this.head.visible = swimming;
-    this.coils.visible = swimming;
+    this.body.visible = swimming;
+    if (this.head) this.head.visible = swimming;
+    if (!this.head) return;
     if (!swimming || !s) return;
     const y = (x: number, z: number): number => this.water + height(x, z);
     // The head bobs and casts from side to side as it swims; the humps rise and fall in a wave
@@ -257,26 +293,47 @@ export class SeaCreatures {
     const hz = body[1] - body[3];
     this.head.rotation.set(Math.sin(this.time * B.humpSpeed + 0.8) * 0.12, Math.atan2(hx, hz) + Math.sin(this.time * B.humpSpeed * 0.5) * 0.18, 0);
     this.head.scale.setScalar(L.serpentSize);
-    let n = 0;
-    // A hump at every other point of its trail, each along the way the body runs there.
-    for (let k = 4; k + 3 < body.length && n < COILS; k += 4) {
-      const x = body[k];
-      const z = body[k + 1];
-      const dx = body[k - 2] - body[k + 2];
-      const dz = body[k - 1] - body[k + 3];
-      const fade = 1 - n / (COILS * 0.6);
-      const wave = Math.sin(this.time * B.humpSpeed - n * 0.9);
-      const size = L.serpentSize * Math.max(0.45, Math.min(1, fade + 0.4));
-      this.dummy.position.set(x, y(x, z) - 0.05 + wave * 0.08 * size, z);
-      // Leaning into its own bend, as a swimming body rolls.
-      const bendAt = k + 7 < body.length ? Math.atan2(body[k] - body[k + 6], body[k + 1] - body[k + 7]) - Math.atan2(dx, dz) : 0;
-      this.dummy.rotation.set(0, Math.atan2(dx, dz), Math.max(-0.35, Math.min(0.35, Math.atan2(Math.sin(bendAt), Math.cos(bendAt)) * 1.5)), 'YXZ');
-      this.dummy.scale.set(size, size * (1 + B.humpRise * wave), size);
-      this.dummy.updateMatrix();
-      this.coils.setMatrixAt(n++, this.dummy.matrix);
+    // The body: one tube through the trail behind the head, its back out of the water, rising and
+    // falling in a wave that runs back along it, thinning to the tail. Drawn as separate humps it
+    // read as loose strips.
+    const n = Math.min(RINGS, body.length / 2 - 1);
+    const pos = this.body.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const at = this.ring;
+    let along = 0;
+    for (let r = 0; r < n; r++) {
+      const k = (r + 1) * 2;
+      if (r > 0) along += Math.hypot(body[k] - body[k - 2], body[k + 1] - body[k - 1]);
+      const t = n > 1 ? r / (n - 1) : 0;
+      const radius = L.serpentSize * B.serpentGirth * (1 - 0.7 * t ** 1.4) * Math.min(1, 0.75 + r * 0.25);
+      const wave = Math.sin(this.time * B.humpSpeed - along * B.humpLength);
+      // Close behind the head the body is at the head's height, and the wave grows from there.
+      // Its back always out of the water, so it is one body: let the wave take it under and it was
+      // fins and strips again.
+      const lift = L.serpentSize * (B.humpBase + B.humpRise * wave * Math.min(1, r / 3));
+      at[r * 3] = body[k];
+      at[r * 3 + 1] = y(body[k], body[k + 1]) + lift;
+      at[r * 3 + 2] = body[k + 1];
+      at[RINGS * 3 + r] = radius;
     }
-    this.coils.count = n;
-    this.coils.instanceMatrix.needsUpdate = true;
+    const t = this.v1;
+    const side = this.v2;
+    const up = this.v3;
+    for (let r = 0; r < n; r++) {
+      const a = Math.max(0, r - 1);
+      const b = Math.min(n - 1, r + 1);
+      t.set(at[b * 3] - at[a * 3], at[b * 3 + 1] - at[a * 3 + 1], at[b * 3 + 2] - at[a * 3 + 2]).normalize();
+      side.set(t.z, 0, -t.x).normalize();
+      up.crossVectors(t, side).normalize();
+      if (up.y < 0) up.negate();
+      const radius = at[RINGS * 3 + r];
+      for (let k = 0; k < SIDES; k++) {
+        const c = Math.cos((2 * Math.PI * k) / SIDES) * radius;
+        const u = Math.sin((2 * Math.PI * k) / SIDES) * radius * 0.92;
+        pos.setXYZ(r * SIDES + k, at[r * 3] + side.x * c + up.x * u, at[r * 3 + 1] + side.y * c + up.y * u, at[r * 3 + 2] + side.z * c + up.z * u);
+      }
+    }
+    pos.needsUpdate = true;
+    this.body.geometry.setDrawRange(0, Math.max(0, n - 1) * SIDES * 6);
   }
 
   private sirens(s: CreatureSky | null, height: (x: number, z: number) => number): void {

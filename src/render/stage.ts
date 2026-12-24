@@ -262,6 +262,28 @@ export class Stage {
   /** Where the set piece's shot stands, chosen once when it goes up, and what it is looking at. */
   private pieceFrom: THREE.Vector3 | null = null;
   private readonly pieceFor = new THREE.Vector3();
+  /** The set piece's shot: where it stands from what it looks at, kept while it travels with a creature that swims. */
+  private readonly pieceOff = new THREE.Vector3();
+  /** How long the set piece's shot has been up, and has had no boat near what it looks at; and which piece it gave up on. */
+  private pieceUp = 0;
+  private pieceEmpty = 0;
+  private pieceDone = '';
+  /**
+   * The race camera at sea stands low behind the boats, along the way they are going (`seaChase`,
+   * `?seacam=0` for the old one, which stood at a corner over them and cut round behind).
+   */
+  seaChase = true;
+  /** Which way the leaders are going across the water, smoothed over a few seconds, for the sea's race camera. */
+  private readonly seaDir = new THREE.Vector2(0, 1);
+  private readonly seaLast = new THREE.Vector3();
+  private seaLastSet = false;
+  /** A shot that has just come down, eased out of at sea rather than cut from: where it stood, where it looked, and how much of it is left. */
+  private readonly easeFrom = new THREE.Vector3();
+  private readonly easeAt = new THREE.Vector3();
+  private ease = 0;
+  private wasShot = false;
+  /** How far apart the boats the sea's race camera goes with are, smoothed. */
+  private seaApart = 0;
   private posts: THREE.Object3D | null = null;
   private wakes: Wakes | null = null;
   /** Where the race camera's boats were at its last look, and which way they are going, smoothed. */
@@ -1301,9 +1323,26 @@ export class Stage {
       // How fast the leaders are going, smoothed: who the leaders are changes from tick to tick, and so does their middle.
       const moved = dt > 0 ? Math.min(25, middle.distanceTo(this.leadersAt) / dt / this.tempo) : 0;
       this.leadersAt.copy(middle);
+      // Which way they are going at sea, over a few seconds: a beat's tacks average out to the way up the course.
+      if (this.sea && dt > 0) {
+        if (this.seaLastSet) {
+          const vx = (middle.x - this.seaLast.x) / dt;
+          const vz = (middle.z - this.seaLast.z) / dt;
+          const speed = Math.hypot(vx, vz);
+          if (speed > 0.3 && speed < 30) {
+            const k = 1 - Math.exp(-dt / TUNING.seaChase.turn);
+            this.seaDir.x += (vx / speed - this.seaDir.x) * k;
+            this.seaDir.y += (vz / speed - this.seaDir.y) * k;
+            if (this.seaDir.lengthSq() > 1e-6) this.seaDir.normalize();
+          }
+        }
+        this.seaLast.copy(middle);
+        this.seaLastSet = true;
+      }
       this.pace += (moved - this.pace) * (1 - Math.exp(-dt * 1.5));
       let apart = 0;
       if (!own) for (const i of group) apart = Math.max(apart, Math.hypot(currP[i * 3] - middle.x, currP[i * 3 + 1] - middle.y, currP[i * 3 + 2] - middle.z));
+      this.seaApart += (apart - this.seaApart) * (1 - Math.exp(-dt * 1.5));
       // Further back the faster they go and the further apart they are, to a little over twice as
       // far: at three times, as first tried, a marble was a speck. It comes in more slowly than it goes out.
       const pack = 1 + Math.min(0.8, this.pace / 12) + Math.min(0.5, apart / 10);
@@ -1311,13 +1350,17 @@ export class Stage {
       const many = this.small ? Math.max(0, Math.min(1, (this.active - F.upTo) / (F.packFrom - F.upTo))) : 1;
       const near = many < 1 && !own ? Math.min(pack, Math.max(F.least, this.fit(group))) : pack;
       const want = own ? pack * TUNING.cameraFollowClose : (near + (pack - near) * many) * (this.finale ? TUNING.cameraFinal : 1);
-      this.lift = own ? 0 : F.lift * (1 - many);
+      // Not at sea, where it stands low behind them: looking under them put them at the top of the picture.
+      this.lift = own || (this.sea && this.seaChase) ? 0 : F.lift * (1 - many);
       this.smallness = 1 - many;
       // Out more quickly for a small field: there it is as near as holds them, and one that gets away is at the picture's edge at once.
       this.back += (want - this.back) * (this.cutting ? 1 : 1 - Math.exp(-dt * (want > this.back ? 2 + (F.out - 2) * (1 - many) : 0.7)));
       // The opening: the whole course held for a moment, then down to the leaders.
       const opening = Math.max(0, Math.min(1, (seconds - TUNING.cameraOpenSeconds) / TUNING.cameraDescendSeconds));
-      const k = this.cutting ? 1 : seconds < TUNING.cameraOpenSeconds ? 0 : (1 - Math.exp(-dt * (2.5 + (F.follow - 2.5) * (1 - many)))) * (0.25 + 0.75 * opening);
+      let k = this.cutting ? 1 : seconds < TUNING.cameraOpenSeconds ? 0 : (1 - Math.exp(-dt * (2.5 + (F.follow - 2.5) * (1 - many)))) * (0.25 + 0.75 * opening);
+      // Behind boats at sea it keeps up more closely: at the usual rate it trailed them by four or
+      // five units, twice as far as it meant to stand, and a boat thrown on outran it.
+      if (this.sea && this.seaChase && opening >= 1 && !this.cutting) k = Math.max(k, 1 - Math.exp(-dt * TUNING.seaChase.follow));
       this.cutting = false;
       this.clip = opening;
       this.look.lerp(middle, k);
@@ -1329,8 +1372,8 @@ export class Stage {
         this.sideSince = seconds;
         this.hiddenFor = 0;
         if (turn) this.amid(turn, this.chase);
-        else this.beside(this.side, this.chase);
-      } else this.chase.lerp(turn ? this.amid(turn, new THREE.Vector3()) : this.beside(this.side, new THREE.Vector3()), k);
+        else this.place(this.side, this.chase);
+      } else this.chase.lerp(turn ? this.amid(turn, new THREE.Vector3()) : this.place(this.side, new THREE.Vector3()), k);
       // A showpiece's own shot, when those being watched have come to one: the leaders, or the viewer's own marble.
       const places: number[] = [];
       for (const i of own ? [this.yours] : leaders) {
@@ -1374,23 +1417,44 @@ export class Stage {
     }
     // A rare set piece at sea has a shot of its own while it acts, from the side the camera was
     // already on, looking at it: a cut in and a cut out, as a showpiece's (rule 29).
-    const piece = this.view === 'race' && this.cameraPieces ? (this.creatures?.focus() ?? null) : null;
+    const asked = this.view === 'race' && this.cameraPieces ? (this.creatures?.focus() ?? null) : null;
+    // Given up once its boats have gone: not put up again for the same piece.
+    const piece = asked && asked.name !== this.pieceDone ? asked : null;
+    if (!asked) this.pieceDone = '';
     if (piece) {
-      const off = new THREE.Vector3(this.chase.x - piece.at.x, 0, this.chase.z - piece.at.z);
-      if (off.lengthSq() < 1e-4) off.set(0, 0, 1);
-      if (!this.pieceFrom || this.pieceFor.distanceTo(piece.at) > piece.size) {
+      if (!this.pieceFrom) {
+        // From the side the race camera is on, so the boats go the same way across the picture.
+        const off = new THREE.Vector3(this.chase.x - piece.at.x, 0, this.chase.z - piece.at.z);
+        if (off.lengthSq() < 1e-4) off.set(0, 0, 1);
+        this.pieceOff.copy(off.normalize().multiplyScalar(piece.size * TUNING.rareLook.shot));
+        this.pieceOff.y = piece.size * TUNING.rareLook.shotUp;
         this.pieceFor.copy(piece.at);
-        this.pieceFrom = off.normalize().multiplyScalar(piece.size * TUNING.rareLook.shot).add(piece.at);
-        this.pieceFrom.y = piece.at.y + piece.size * TUNING.rareLook.shotUp;
+        this.pieceFrom = new THREE.Vector3();
+        this.pieceUp = 0;
+        this.pieceEmpty = 0;
       }
-      shot = { name: 'set piece', a: 0, b: 0, from: this.pieceFrom, at: piece.at, places: [this.pieceFrom] };
+      // It travels with a creature that swims, at the same offset, smoothly: placed afresh each
+      // time the serpent had swum a shot's width, it jumped once a second.
+      this.pieceFor.lerp(piece.at, 1 - Math.exp(-dt * TUNING.rareLook.shotFollow));
+      this.pieceFrom.copy(this.pieceFor).add(this.pieceOff);
+      this.pieceUp += dt;
+      // And comes down once no boat has been near what it looks at for a moment.
+      let near = false;
+      for (let r = 0; r < this.active && !near; r++) {
+        if (Math.hypot(this.boatAt[r * 3] - piece.at.x, this.boatAt[r * 3 + 2] - piece.at.z) < piece.size * TUNING.rareLook.shotNear) near = true;
+      }
+      this.pieceEmpty = near ? 0 : this.pieceEmpty + dt;
+      if (this.pieceUp > TUNING.rareLook.shotLeast && this.pieceEmpty > TUNING.rareLook.shotEmpty) {
+        this.pieceDone = piece.name;
+        this.pieceFrom = null;
+      } else shot = { name: 'set piece', a: 0, b: 0, from: this.pieceFrom, at: this.pieceFor, places: [this.pieceFrom] };
     } else this.pieceFrom = null;
     // The first ball of a volley is seen from over the battery that fires it, out to where it
     // lands: from the race camera the batteries at the water's edge are out of the picture, and
     // the balls seemed to come from nowhere.
     // Beside the gun on the water, on the side the race camera was already on, and a little out
     // from it: behind it is the shore, which stands over the water and hides everything.
-    const guns = !piece && this.view === 'race' && this.cameraPieces ? (this.weather?.focus() ?? null) : null;
+    const guns = !shot && this.view === 'race' && this.cameraPieces ? (this.weather?.focus() ?? null) : null;
     if (guns) {
       // Chosen once for the volley: worked out again each frame, it swung across when the race
       // camera, going on with the leaders, passed to the battery's other side.
@@ -1420,9 +1484,25 @@ export class Stage {
         this.look.copy(shot.at);
       }
     }
-    // A cut, both ways: the race camera has gone on with the leaders meanwhile, so it is where it should be.
+    // A cut, both ways: the race camera has gone on with the leaders meanwhile, so it is where it
+    // should be. At sea it eases back out of a shot instead: cut, the view turned a long way round
+    // and the way the boats were going was lost.
+    if (shot) {
+      this.easeFrom.copy(shot.from);
+      this.easeAt.copy(shot.at);
+      this.wasShot = true;
+    } else if (this.wasShot) {
+      this.wasShot = false;
+      this.ease = this.sea && this.seaChase && !this.flying ? 1 : 0;
+    }
     this.camera.position.copy(shot ? shot.from : this.chase);
     this.sight.copy(shot ? shot.at : this.look);
+    if (!shot && this.ease > 0) {
+      const e = this.ease * this.ease * (3 - 2 * this.ease);
+      this.camera.position.lerp(this.easeFrom, e);
+      this.sight.lerp(this.easeAt, e);
+      this.ease = Math.max(0, this.ease - dt / TUNING.seaChase.easeOut);
+    }
     this.camera.lookAt(this.sight);
     if (!shot && this.lift > 0) {
       // Stood near a small field, the camera looks a little under it. The first of them is the
@@ -1599,7 +1679,20 @@ export class Stage {
    * leaders of twelve more often than all eight with the camera choosing among them.
    */
   private steepOnly(): boolean {
-    return this.steep && this.small && this.active <= TUNING.cameraSmall.upTo;
+    return this.steep && this.small && this.active <= TUNING.cameraSmall.upTo && !(this.sea && this.seaChase);
+  }
+
+  /**
+   * Where the race camera stands: at sea, low behind the leaders along the way they are going, so
+   * the water reaches away to the far shore ahead of them; elsewhere, one of its places.
+   */
+  private place(side: number, out: THREE.Vector3): THREE.Vector3 {
+    if (!this.sea || !this.seaChase) return this.beside(side, out);
+    // As far back as holds those it goes with, not by how fast they go: by the pack's rule it stood
+    // a dozen units off and a boat was a speck.
+    const C = TUNING.seaChase;
+    const back = Math.min(C.most, C.back + C.apart * this.seaApart);
+    return out.set(this.look.x - this.seaDir.x * back, this.look.y + back * C.up, this.look.z - this.seaDir.y * back);
   }
 
   /** Where the race camera stands, for one of the places it may stand in. */
@@ -1797,6 +1890,7 @@ export class Stage {
     this.sightDue -= dt;
     if (this.sightDue > 0) return;
     this.sightDue = S.every;
+    if (this.sea && this.seaChase) return;
     if (this.sea && this.sides) {
       this.behindAtSea(marbles, seconds);
       return;
