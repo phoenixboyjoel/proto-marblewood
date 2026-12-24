@@ -108,3 +108,10 @@ island splitting the river, a bend back, the line and the harbour, where the boa
 berths in rows. The lead goes from SunnyLantern to JollyHeron to MistyOtter and back to
 JollyHeron, who wins by 0.2 s. 1280x720, 30 fps, rendered offline frame by frame, with the
 page's sound.
+
+## boat-track-river-winner.mp4
+
+The plain boat track (no obstacles), a whole race of eight boats from a stand-in chat, seed `st1`,
+at 1280x720 from software rendering. It runs through the finish and the winner's shot. Nothing but
+the winner is ringed while the shot is up, and no column of light hangs over the course once a
+boat is home (commits d41763d and 915ced1 on `claude/practical-ride-32vnus`).
