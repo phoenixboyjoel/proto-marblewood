@@ -66,3 +66,16 @@ leaders and throws them on, in its own shot (0:00 to 0:06). Then the one on the 
 the last buoy and the finish: the fleet comes round the buoy, the geyser bubbles, and the column
 goes up in the front of the pack. Watch the tower change as it does (0:07 on). 1280x720, 30 fps,
 rendered offline frame by frame; the page's sound. The geysers have none of their own yet.
+
+`regatta-ocean-names-finish.mp4` (2026-12-24): more boats in view, names on, and the finish.
+0:00 to 0:14 is a strung-out stretch of the ocean, 12 boats afloat, seed `oc1`, race clock 0:35
+to 0:49. First the camera as it was: 6.3 boats in view on average over that stretch, 4 or fewer
+for 11% of it. Then the same stretch now: 7.8, and 4 or fewer for 1%. Over the whole race it is
+9.8 in view on average, against 7.1 before. From 0:14, a whole race from a stand-in chat, from
+the lobby: names over every boat from the start to the line. A vote, fog, the serpent, the
+whirlpool (now a dark hollow with turning foam arms, not thin rings), the last geyser, the finish
+with its banner, the winner's own shot as it crosses (named, with second and third), and the
+podium. In this race's most strung-out stretch (about 1:00 to 1:15 of the clip), the leader is well
+clear and the rest are spread over several seconds. There the camera holds the first three, named,
+rather than all eleven as specks. 1280x720, 30 fps, rendered offline frame by frame, with the
+page's sound.
