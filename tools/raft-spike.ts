@@ -59,7 +59,8 @@ const layouts: Record<string, number[][]> = {
   tight: [[-1.3, 1.3], [0]],
 };
 const rows = layouts[rocks] ?? layouts.wide;
-const R = await loadRapier('simd');
+// The Stage's build unless asked (`--engine simd`): a race this chaotic comes out differently on another build.
+const R = await loadRapier((process.argv.includes('--engine') ? process.argv[process.argv.indexOf('--engine') + 1] : 'compat') as 'compat');
 const track = stream ? boatTrackCourse() : rush ? raftRushCourse() : raftChannel(rows);
 const [hx, , hz] = TUNING.raftHalf;
 const least = Math.min(
