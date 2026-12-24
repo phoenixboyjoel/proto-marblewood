@@ -90,7 +90,7 @@ else console.log(
 
 const out: Record<string, number | string | null>[] = [];
 for (let run = 0; run < seeds; run++) {
-  const sim = new RaftRun(R, track, { count: rafts, seed: `rafts-${run}`, hull, friction, keel, rush, catchUp, ...(stream ? { half: TUNING.boatHalf, crew: 1, keepHome: true, bends: process.argv.includes('--nobends') ? false : true, drag: Number(arg('drag', String(TUNING.boatTrack.drag))), whirl: !process.argv.includes('--no-whirl'), spinDamping: TUNING.boatTrack.spin, geyser: !process.argv.includes('--no-geysers'), cannons: !process.argv.includes('--no-cannons'), kraken: !process.argv.includes('--no-kraken') } : {}) });
+  const sim = new RaftRun(R, track, { count: rafts, seed: `rafts-${run}`, hull, friction, keel, rush, catchUp, ...(stream ? { half: TUNING.boatHalf, crew: 1, keepHome: true, bends: process.argv.includes('--nobends') ? false : true, drag: Number(arg('drag', String(TUNING.boatTrack.drag))), whirl: process.argv.includes('--whirl'), spinDamping: TUNING.boatTrack.spin, geyser: !process.argv.includes('--no-geysers'), cannons: !process.argv.includes('--no-cannons'), kraken: !process.argv.includes('--no-kraken') } : {}) });
   const times: number[] = [];
   const order = (): number[] => Array.from({ length: rafts }, (_, i) => i).sort((a, b) => sim.remaining[a] - sim.remaining[b]);
   const startOrder = order();

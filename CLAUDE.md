@@ -82,8 +82,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     it is up nothing but the winner is pointed out** (Joel, 2026-12-24): a viewer's `!me` or card
     ringed the boat in third beside the winner, and the ring read as the winner's. At sea, the
     leader's mark is not lit once the winner is home: its column of light was a haze over the shot.
-    **The river's whirlpool is its hold** (`turnWhirl` in rafts.ts, `riverWhirl` in
-    `src/core/river.ts`, `boatTrack.whirl`): it forms in the pool as the leader comes, holds the
+    **The river's whirlpool is out of the river for now** (Joel, 2026-12-24: "the whirlpool
+    sucks"; `whirl` off in the worker, `--whirl` on `npm run rafts`), its code kept
+    (`turnWhirl` in rafts.ts, `riverWhirl` in `src/core/river.ts`, `boatTrack.whirl`). It formed in the pool as the leader comes, holds the
     boats that reach it going round, and lets them all go together on three in four of those
     racing or after twelve seconds (rules 9 and 10). In twenty races of twelve it held nine and
     let them go in 6 to 12 s; the lead changed 8.4 times a race, not 4.7, and the order at
@@ -97,16 +98,18 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     along the run (from the side, as at sea, a post stood across the shot). The cannons fill
     the bend and mix nothing; the kraken gathers the whole field and holds it 4 to 5 s; the
     geyser then throws about five a race. `--no-cannons`, `--no-kraken`, `--no-geysers`.
-    **The river's race camera stands low behind the boats on the river's own line, looking down
-    it past them** (`chaseRiver` in `stage.ts`, `riverChase` in `tuning.ts`; `?rivercam=0` for
-    the marbles' camera): from the small field's steep places (rule 38) it looked nearly straight
-    down, the drop and the banks were flat and the next bend was out of the picture, and the
-    opening over the whole course missed the boats setting off. Going round the bends with the
-    river, no bank stands between it and the boats. **Its water has the sea's look**
-    (`riverSurface` in `src/render/water.ts`, `riverLook`; `?riverwater=0`): sky, glint, shallows
-    by the banks, streaks carried down by the current, foam at the banks, the drop and each rock,
-    with the sky held lower than the sea's, which washed it pale from the low camera. Its guns
-    are drawn life size: the sea's, big for its high view, filled a third of the picture.
+    **The river's race camera stands back at a middling height on the river's own line, looking
+    down it past the boats** (`chaseRiver` in `stage.ts`, `riverChase` in `tuning.ts`;
+    `?rivercam=0` for the marbles' camera): from the small field's steep places (rule 38) the
+    drop and the banks were flat and the next bend was out of the picture; low and close behind
+    them it was a corridor, oppressive, and the course looked smaller than it is (Joel). Between
+    the two, the pack and the next bend or two are in the picture. It is behind the boats from
+    the first frame. **Its water is calm and clean** (`riverSurface` in `src/render/water.ts`,
+    `riverLook`; `?riverwater=0`): a smooth surface, flat clear colour, a few soft lines carried
+    down by the current, and foam only at the rocks and the drop. With the sea's ripples, glint
+    and foam along the banks it was choppy (Joel). **A boat's rocking and turning die away at
+    `boatTrack.spin`** (8, a raft's 1.5): at 1.5 they jittered. Its guns are drawn life size: the
+    sea's, big for its high view, filled a third of the picture.
 
 13. **Anything that sails itself needs a way out of a dead stop** (`src/core/regatta.ts`). A boat
     cannot drive into the wind, so one pressed against a buoy or a wall with the wind ahead stays
