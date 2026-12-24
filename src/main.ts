@@ -731,6 +731,7 @@ const frame = (now: number): void => {
     stage.setSky(last.sky);
     stage.setKnocked(last.knocked);
     stage.setGeysered(last.geysered);
+    stage.setLanded(last.landed);
     // The weather's sounds: rain while the storm or the squall acts, the wind gone in the calm, and each strike and shot.
     const sky = last.sky;
     const calmed = sky?.calm && sky.calm[3] > 0;

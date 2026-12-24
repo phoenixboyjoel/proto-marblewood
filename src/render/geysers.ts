@@ -16,6 +16,9 @@ interface Vent {
   y: number;
   z: number;
   radius: number;
+  /** How tall its column stands at the most, and how many times the usual width it is. */
+  height: number;
+  width: number;
   rim: THREE.Mesh;
   reach: THREE.Mesh;
   foam: THREE.Mesh;
@@ -90,12 +93,12 @@ export class SeaGeysers {
    * A sea course's geysers, on the lake's level; or, given `places`, geysers where those say,
    * each on the water at its own height (the river's, which runs downhill).
    */
-  constructor(scene: THREE.Scene, data: SeaCourseData | null, origin: readonly number[], level: number, places: { x: number; y: number; z: number; radius: number }[] = []) {
+  constructor(scene: THREE.Scene, data: SeaCourseData | null, origin: readonly number[], level: number, places: { x: number; y: number; z: number; radius: number; height?: number; width?: number }[] = []) {
     this.level = level;
     const [ox, , oz] = origin;
     const L = TUNING.geyserLook;
     let n = 0;
-    const pieces = data ? data.pieces.flatMap((p) => (p.kind === 'geyser' ? [{ x: ox + p.at[0], y: level, z: oz + p.at[1], radius: p.radius }] : [])) : places;
+    const pieces = data ? data.pieces.flatMap((p) => (p.kind === 'geyser' ? [{ x: ox + p.at[0], y: level, z: oz + p.at[1], radius: p.radius, height: L.height as number, width: 1 }] : [])) : places;
     for (const piece of pieces) {
       const { x, z } = piece;
       level = piece.y;
@@ -130,7 +133,7 @@ export class SeaGeysers {
         scene.add(thing);
       }
       column.visible = false;
-      this.vents.push({ x, y: level, z, radius: piece.radius, rim, reach, foam, column, drops, seeds });
+      this.vents.push({ x, y: level, z, radius: piece.radius, height: piece.height ?? L.height, width: piece.width ?? 1, rim, reach, foam, column, drops, seeds });
       n++;
     }
   }
@@ -174,8 +177,8 @@ export class SeaGeysers {
       if (phase === 2) {
         const up = Math.min(1, p / 0.12);
         const down = p > 0.6 ? 1 - (p - 0.6) / 0.4 : 1;
-        const tall = L.height * up * up * (3 - 2 * up) * Math.max(0, down);
-        v.column.scale.set(1 + 0.15 * Math.sin(this.time * 30), Math.max(0.01, tall), 1 + 0.15 * Math.cos(this.time * 27));
+        const tall = v.height * up * up * (3 - 2 * up) * Math.max(0, down);
+        v.column.scale.set(v.width * (1 + 0.15 * Math.sin(this.time * 30)), Math.max(0.01, tall), v.width * (1 + 0.15 * Math.cos(this.time * 27)));
         (v.column.material as THREE.ShaderMaterial).uniforms.uShown.value = Math.min(1, down * 1.5);
       }
       if (phase === 1 || phase === 2) {
@@ -196,7 +199,7 @@ export class SeaGeysers {
             const t = Math.max(0, (p - late) / (1 - late));
             if (t <= 0 || t >= 1) continue;
             const r = v.radius * 1.1 * out * t;
-            const h = L.height * lift * (4 * t * (1 - t));
+            const h = v.height * lift * (4 * t * (1 - t));
             this.dummy.position.set(Math.cos(a) * r, h, Math.sin(a) * r);
             this.dummy.scale.setScalar(L.drop * (1 - t * 0.5));
           }

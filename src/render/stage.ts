@@ -262,6 +262,9 @@ export class Stage {
   private wonAt = -1;
   /** Each boat's geyser throws as last told, and when its toss began (page seconds; -1 none). */
   private tossCount = new Uint8Array(0);
+  private landCount = new Uint8Array(0);
+  /** On a boat river, until when the geyser's shot is held after its eruption: the boats it threw are still in the air. */
+  private ventHold = 0;
   private tossAt = new Float64Array(0);
   /** Where the winner's shot stands from the winner, set as it crosses. */
   private winFrom = new THREE.Vector3();
@@ -1279,7 +1282,9 @@ export class Stage {
       const g = riverGeyser(this.track);
       if (g) {
         const lift = TUNING.raftWater;
-        this.geysers = new SeaGeysers(this.scene, null, [0, 0, 0], 0, [{ x: g.at[0] + g.up[0] * lift, y: g.at[1] + g.up[1] * lift, z: g.at[2] + g.up[2] * lift, radius: TUNING.boatTrack.geyser.radius }]);
+        // As tall and as wide as the column the boats meet (`erupt` in rafts.ts).
+        const G = TUNING.boatTrack.geyser;
+        this.geysers = new SeaGeysers(this.scene, null, [0, 0, 0], 0, [{ x: g.at[0] + g.up[0] * lift, y: g.at[1] + g.up[1] * lift, z: g.at[2] + g.up[2] * lift, radius: G.radius, height: G.high, width: G.radius / TUNING.geyserLook.top }]);
         this.splashes = new Spray();
         this.splashes.resize(this.height > 1 ? this.height : 720, this.camera.fov);
         this.scene.add(this.splashes.points);
@@ -1387,6 +1392,22 @@ export class Stage {
    * tossed, from now. Drawn only: the race has already thrown it on, and where it comes down is
    * where the race has it.
    */
+  /**
+   * On a boat river, each boat's landings after a flight, counted by the race: a boat whose count
+   * has gone up has come down on the water, and splashes. Its flight is drawn as the race has it.
+   */
+  setLanded(counts: Uint8Array | undefined): void {
+    if (!counts) return;
+    if (this.landCount.length !== counts.length) {
+      this.landCount = counts.slice();
+      return;
+    }
+    for (let b = 0; b < counts.length; b++) {
+      if (counts[b] > this.landCount[b] && b * 3 + 2 < this.boatAt.length) this.splashes?.splash(this.boatAt[b * 3], this.boatAt[b * 3 + 1] - TUNING.boatHalf[1], this.boatAt[b * 3 + 2], 0, 0, TUNING.geyserToss.splash);
+      this.landCount[b] = counts[b];
+    }
+  }
+
   setGeysered(counts: Uint8Array | undefined): void {
     if (!counts) return;
     if (this.tossCount.length !== counts.length) {
@@ -1772,7 +1793,16 @@ export class Stage {
         }
       }
     }
-    const vent = !shot && this.view === 'race' && this.cameraPieces ? (this.geysers?.focus() ?? null) : null;
+    let vent = !shot && this.view === 'race' && this.cameraPieces ? (this.geysers?.focus() ?? null) : null;
+    // On the river the geyser keeps its own clock, so it goes off with nobody near: its shot is
+    // for the first time it does with a boat coming to it.
+    if (vent && !this.sea && !this.ventFrom) {
+      const near = TUNING.geyser.reach + vent.radius;
+      let any = false;
+      for (let b = 0; b + 2 < this.boatAt.length; b += 3) if (Math.hypot(this.boatAt[b] - vent.at.x, this.boatAt[b + 2] - vent.at.z) < near) any = true;
+      if (!any) vent = null;
+    }
+    if (vent && !this.sea) this.ventHold = wall + TUNING.boatTrack.geyserShot.hold;
     if (vent && !this.ventsSeen.has(vent.k)) {
       if (!this.ventFrom || this.ventOn !== vent.k) {
         const C = TUNING.geyserLook;
@@ -1790,13 +1820,17 @@ export class Stage {
         this.ventAt.y += C.shotLook;
         const g = this.sea ? null : riverGeyser(this.track);
         if (g) {
-          // On the river, from behind and above along the run, over the water: from the side, as
-          // at sea, it stood among the course's supports with a post across the picture.
+          // On the river, out past the lower deck and above it, looking back across at the
+          // geyser on the upper: a boat it throws over the low bank comes towards the camera and
+          // down on the lower deck in front of it. From behind along the upper deck, the lower
+          // was out of the picture.
           const R = TUNING.boatTrack.geyserShot;
           const k = Math.max(0, Math.min(this.track.samples.length - 1, Math.round(g.distance / TUNING.sampleSpacing)));
           const s = this.track.samples[k];
           const on = new THREE.Vector3(s.tan[0], 0, s.tan[2]).normalize();
           const side = new THREE.Vector3(s.side[0], 0, s.side[2]).normalize();
+          // Towards the low bank, which the geyser stands nearer to.
+          if ((g.at[0] - s.pos[0]) * side.x + (g.at[2] - s.pos[2]) * side.z < 0) side.negate();
           this.ventFrom = vent.at.clone().addScaledVector(on, -R.back).addScaledVector(side, R.aside);
           this.ventFrom.y += R.up;
           this.ventAt = vent.at.clone().addScaledVector(on, R.ahead);
@@ -1804,7 +1838,7 @@ export class Stage {
         }
       }
       shot = { name: 'geyser', a: 0, b: 0, from: this.ventFrom, at: this.ventAt, places: [this.ventFrom] };
-    } else if (this.ventFrom && !shot && this.view === 'race' && this.tossAt.some((t) => t >= 0)) {
+    } else if (this.ventFrom && !shot && this.view === 'race' && (this.tossAt.some((t) => t >= 0) || (!this.sea && wall < this.ventHold))) {
       // Up until every boat it tossed has come down: one thrown late in the eruption landed after it.
       shot = { name: 'geyser', a: 0, b: 0, from: this.ventFrom, at: this.ventAt, places: [this.ventFrom] };
     } else if (this.ventFrom) {
