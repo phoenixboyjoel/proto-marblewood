@@ -132,3 +132,11 @@ the river's own line, looking down it to the next bend, from the first frame of 
 sea's look, with foam at the banks, the drop and the rocks. The four obstacles, the finish and
 the winner's shot are as in boat-track-river-obstacles.mp4 (commits 827671c to 913a04b on
 `claude/practical-ride-32vnus`).
+
+## boat-track-river-camera2.mp4
+
+The boat track's camera and water after Joel's notes (2026-12-24): a whole race of twelve boats
+from a stand-in chat, seed `st1`, 1280x720, software rendering. The camera stands back at a
+middling height looking down the river, with the next bend or two in the picture. The water is
+calm and clean, and the boats rock less. The whirlpool is out. The cannons, the kraken, the
+geyser, the finish and the winner's shot are as before.
