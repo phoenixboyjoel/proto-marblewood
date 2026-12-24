@@ -148,3 +148,12 @@ twelve boats, seed `rafts-5`, 1280x720, software rendering. The run to the line 
 beside itself, lower down. At about 0:39 the geyser on the upper deck throws boats up. One goes
 over the low bank and comes down on the lower deck, and no. 5 goes from 4th to the lead and
 wins. Nothing aims the throw. Commits 85b7bcb to 4860a5c on `claude/practical-ride-32vnus`.
+
+## boat-track-river-cannons.mp4
+
+The boat track after Joel's note on 2026-12-24: the flickering wood fixed, names that glide to a new
+row, and cannons that move boats by physics. A whole race of twelve, seed `rafts-5`, 1280x720,
+software rendering (so no anti-aliasing: edges shimmer more than they will on a real card). The
+cannons now stand on the straight after the kraken. From 0:34 they fire into the field it has just
+let go, and each splash throws the boats nearest it up and apart. The geyser follows at 0:38. Commits
+be9abf3 to a3e8207 on `claude/practical-ride-32vnus`.
