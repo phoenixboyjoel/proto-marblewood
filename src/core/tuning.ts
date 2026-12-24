@@ -1159,6 +1159,8 @@ export const TUNING = {
   hypeFiredSeconds: 5,
   tagStackRows: 3,
   tagLift: 30,
+  /** The share of the way a name over a marble moves to its new row each frame (src/ui/tags.ts). */
+  tagEase: 0.2,
   uiMinScale: 0.5,
   /**
    * Shadows (src/render/stage.ts). One sun casts them, into a square picture shadowMapSize across
