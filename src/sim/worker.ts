@@ -292,12 +292,16 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           const pace = leaderTicks > 0 ? done(first) / (leaderTicks / perSecond) : 0;
           const row = (boat: number, k: number): StandingRow => {
             const home = sim.finishedTick[boat] >= 0;
-            return { marble: boat, entrant: boat, place: k + 1, home, seconds: home ? sim.finishedTick[boat] / perSecond : 0, behind: home || pace <= 0 ? 0 : Math.max(0, (done(first) - done(boat)) / pace) };
+            // A boat is named by the marble aboard it: the crews are dealt at random, so boat 5
+            // need not carry marble 5. Told by the boat's number, the tower, the podium and the
+            // camera named and followed another boat than the one the names over the boats said.
+            const marble = sim.crews[boat][0];
+            return { marble, entrant: marble, place: k + 1, home, seconds: home ? sim.finishedTick[boat] / perSecond : 0, behind: home || pace <= 0 ? 0 : Math.max(0, (done(first) - done(boat)) / pace) };
           };
           const rows = standing.slice(0, TUNING.towerRows).map(row);
-          const at = standing.indexOf(msg.watch);
-          if (at >= TUNING.towerRows) rows.push(row(msg.watch, at));
-          const all = Uint16Array.from(standing);
+          const at = standing.findIndex((b) => sim.crews[b][0] === msg.watch);
+          if (at >= TUNING.towerRows) rows.push(row(standing[at], at));
+          const all = Uint16Array.from(standing, (b) => sim.crews[b][0]);
           const stands: StandingsMessage = { type: 'standings', order: all, rows, inSeconds: true };
           ctx.postMessage(stands, [all.buffer]);
         }
@@ -308,7 +312,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           stepMs,
           positions,
           rotations,
-          leaders: boats ? afloat.slice(0, front) : afloat.slice(0, 2).flatMap((r) => sim.crews[r]).slice(0, 8),
+          leaders: boats ? afloat.slice(0, front).map((r) => sim.crews[r][0]) : afloat.slice(0, 2).flatMap((r) => sim.crews[r]).slice(0, 8),
           finished: sim.finishOrder.length * crew,
           resets: sim.spills,
           nudges: sim.portages,
@@ -332,7 +336,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           geysered: sim.geysered.slice(),
           gusts: [],
           nextMark: -1,
-          podium: sim.finishOrder.slice(0, 3),
+          podium: boats ? sim.finishOrder.slice(0, 3).map((r) => sim.crews[r][0]) : sim.finishOrder.slice(0, 3),
           podiumTicks: sim.finishOrder.slice(0, 3).map((r) => sim.finishedTick[r]),
           watched: null,
           over: sim.ended(),
