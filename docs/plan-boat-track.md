@@ -130,6 +130,45 @@ Each island's arms, in places gained between going in and coming out, per boat:
 Before the narrower arm was slowed in proportion (`islands.narrow` 0.5), the fork's inside arm
 gained 5.4 places a boat. The wide water's narrower arms cost under a place.
 
+## Wide water that spreads the field (2026-12-25)
+
+Joel, on the clip of `river2`: "Yes, fix both", to spreading the boats across the wide water and
+keeping the camera on the leaders. Nearly every boat had gone down one side of the islands in a
+line: in a straight current nothing parts a queue. Now where the river widens its water fans out,
+each line of it keeping half its share of the width (`boils.fan`), and where it is wide it boils:
+a sideways push at up to half the river's speed in two waves, 6 and 9 units long, running down it
+in 2.5 and 4 s and leaning across it, from places the seed picks (`boatTrack.boils`). Only from
+the pool to the kraken's bend: let act wherever the river is wider than its own width, it slowed
+boats in the rapids. The wide water's islands stand 10, 20 and 30 units in, nearer its middle
+(-0.2, 0.3, -0.3 across), so the water has room to spread the field before the first.
+
+20 races of 12, the same seeds, before and after:
+
+| | Before | After |
+|---|---|---|
+| Spread across the river before each wide island | 1.8 / 2.1 / 2.4 | 2.7 / 3.2 / 3.5 |
+| Boats of 12 on an island's less used side | 3.4 / 3.7 / 3.6 | 3.5 / 3.7 / 3.9 |
+| Places between an island's two sides | 1.3 / 1.4 / 0.1 | 0.0 / 0.3 / 0.0 |
+| Lead changes a race | 5.4 | 6.6 |
+| Order at halfway against the finish | 0.15 | 0.14 |
+| Home, stuck, put back | 240, 0, 0 | 240, 0, 0 |
+| Went over | 84 | 70 |
+| Thrown boats that won | 3 | 5 |
+
+The field uses the width, but it still leans to one side together, so how many take each side
+hardly moved. Tried and not kept: the fan in full (boats rode the banks, a fifth of them within a
+unit of one), boils at 0.8 (no better), and taking the wander out of the wide water (no change).
+
+Found while measuring: a boat thrown off the kraken's bend fell eleven units onto the harbour,
+past the line, and never finished. One that comes down more than 40 further on than it left the
+water is put back (`back.ahead`; a geyser's throw onto the lower deck gains about 25).
+
+The camera: at the rapids the race camera looked back towards the last boat close behind until
+the leaders ran off the top of the picture. It now looks back no further than keeps the leaders in
+the upper half (`riverChase.top`). Boats under the hype meter per sample, `river8` and `river3`:
+0.32 and 0.16 (0.25 and 0.30 before). The geyser's shot goes up only for a boat among the first
+four (`geyserShot.leaders`).
+
 ## Next
 
 1. A camera that shows what is coming: from the race camera's steep places the river reads, but

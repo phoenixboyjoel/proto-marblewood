@@ -1853,7 +1853,17 @@ export class Stage {
         // Up only when the race says a boat is in the column, never for the geyser alone: on its
         // own clock it goes off with nobody near, and held for it the shot stood on an empty
         // geyser while the winner crossed the line.
-        if (!this.riverToss && tossed.length > 0 && wall - this.riverTossEnded >= R.gap) {
+        // And only for a boat among the first `leaders` racing: thrown at the back of the field,
+        // it showed the last boats while the leaders were somewhere else.
+        const home = new Set(Array.from(this.home, (m) => (this.hullOf && m < this.hullOf.length ? this.hullOf[m] : m)));
+        const alongs: number[] = [];
+        for (let b = 0; b * 3 + 2 < this.boatAt.length; b++) if (!home.has(b)) alongs.push(this.alongOf(this.boatAt[b * 3], this.boatAt[b * 3 + 1], this.boatAt[b * 3 + 2]));
+        const leading = (b: number): boolean => {
+          if (b * 3 + 2 >= this.boatAt.length) return false;
+          const at = this.alongOf(this.boatAt[b * 3], this.boatAt[b * 3 + 1], this.boatAt[b * 3 + 2]);
+          return alongs.filter((a) => a > at).length < R.leaders;
+        };
+        if (!this.riverToss && tossed.some(leading) && wall - this.riverTossEnded >= R.gap) {
           const k = Math.max(0, Math.min(this.track.samples.length - 1, Math.round(river.distance / TUNING.sampleSpacing)));
           const s = this.track.samples[k];
           const on = new THREE.Vector3(s.tan[0], 0, s.tan[2]).normalize();
