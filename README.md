@@ -204,3 +204,13 @@ the hype meter, no geyser shot near the line, and the race camera on the leaders
 to the line. Picked as the closest finish of `river1`..`river16` raced in the tool on the Stage's
 build with a full lead pack (0.1 s between first and second; `river15` dead-heats at 47.7 but
 nothing happens in it). GentleOtter wins in 46.9 s, HazelRook70 0.1 s behind, seen crossing.
+
+## boat-track-river-forks.mp4
+
+The boat river with forks and wide water (`?scenario=stream&n=12&seed=river2&chat=fake`), on
+code at 9f046a5: an island down the first bend (0:04 to 0:10), and below the drop the river opens
+14 wide with three islands, each with grass and the bigger two a tree, the field spreading round
+them (0:22 to 0:28). The current wanders a little from race to race, so who goes which side
+changes. Then the kraken, the cannons, the geyser (every 8 s) and the line. Picked as the closest
+finish of `river1`..`river16` in the tool on the Stage's build: MistyOtter 53.0 s, PluckyWalnut
+and MossyRook91 53.1 s.
