@@ -2745,10 +2745,13 @@ export class Stage {
         // Never so far that one it goes with leaves the top of the picture: tilted all the way
         // back to the last boat close behind, the leaders ran off the top while the camera
         // looked at the 11th and 12th.
+        // Nor out of either side: after the hairpin, looking back round it for the boats still
+        // coming swung the leaders off the edge of the picture.
         let high = -Infinity;
         for (const i of group) {
           p.fromArray(this.drawn, i * 3).project(probe);
-          if (p.z < 1) high = Math.max(high, p.y);
+          if (p.z < 1) high = Math.max(high, p.y, Math.abs(p.x) * (R.top / R.side));
+          else high = Infinity;
         }
         if (high > R.top) {
           need = Math.max(0, (R.tilt * (n - 1)) / steps);

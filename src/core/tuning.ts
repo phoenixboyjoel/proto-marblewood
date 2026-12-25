@@ -680,9 +680,10 @@ export const TUNING = {
    * 0.25 and 0.30 on the course with the wide water, 0.12 and 0.04 on the river before it.
    * It looks back no further than keeps every one it goes with under `top` in the picture (1 its
    * top): let look all the way back to the last boat close behind, at the rapids it stood on the
-   * 11th and 12th while the leaders ran off the top.
+   * 11th and 12th while the leaders ran off the top. Nor out past `side` either way (1 the
+   * picture's edge): after the hairpin, looking back round it, the leaders went off the edge.
    */
-  riverChase: { back: 10, spread: 0.4, most: 15, up: 7, aside: 0, ahead: 16, lookAhead: 0.5, follow: 3, reach: 14, foot: -0.68, tilt: 1, finish: 16, across: 1, margin: 1.5, acrossFollow: 1, under: 5, wide: 5, top: 0.5 },
+  riverChase: { back: 10, spread: 0.4, most: 15, up: 7, aside: 0, ahead: 16, lookAhead: 0.5, follow: 3, reach: 14, foot: -0.68, tilt: 1, finish: 16, across: 1, margin: 1.5, acrossFollow: 1, under: 5, wide: 5, top: 0.5, side: 0.7 },
   /**
    * The race camera at sea (`seaChase` in stage.ts): behind the leaders by `back` units and `apart`
    * of how far apart those it goes with are, to `most`, and over them by `up` of that; the way it
