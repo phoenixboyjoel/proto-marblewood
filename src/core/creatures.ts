@@ -54,6 +54,8 @@ export interface CallAt {
 export interface CreatureSky {
   /** The kraken's band: middle, the way the course runs, and 0 announced, 1 holding, 2 letting go; then how many it holds. */
   kraken: [number, number, number, number, number] | null;
+  /** The river kraken's arms, as its race has them (`armSky` in rafts.ts): for each, its base, the way it runs, the way the river runs, and its length, ten numbers. */
+  arms?: number[];
   /** The whale: middle, the way its body lies, and 0 announced (a spout), 1 surfaced, 2 diving, with how far through that it is. */
   whale: [number, number, number, number, number] | null;
   /** The serpent: its body from head to tail, x and z each, and the way it swims; empty while it is not in the water. */

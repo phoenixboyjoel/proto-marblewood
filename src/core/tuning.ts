@@ -393,14 +393,23 @@ export const TUNING = {
      */
     cannons: { at: [0.3, 0.75], before: 4, clear: 1, off: 1.6, lift: 0.9, every: 1.2, size: 1, ball: 0.24, radius: 2.2, up: 3.6, out: 2.4, seconds: 0.35, grip: 10 },
     /**
-     * The kraken in the second long bend (`riverKraken`, `seize` in rafts.ts): `at` of the way
-     * round it. It is announced as the first boat comes within `ahead`, rises `rise` seconds
-     * later, and holds every boat in its band, `depth` along the river, held to it by `grip`. It
-     * lets go `hold` seconds after it holds `share` of those racing, or `most` seconds after the
-     * first, throwing them on at `throw`, spread across at `spread`, and is gone `sink` later. Its
-     * arms are drawn across `span`, the river's width there (the sea's are `krakenSpan`).
+     * The kraken in the second long bend (`riverKraken`, `seize` in rafts.ts), by its arms alone:
+     * `at` of the way round it. It is announced as the first boat comes within `ahead`; an arm
+     * rises standing on the bank over `rise` seconds and falls across the river in `fall`, its tip
+     * `tipGap` short of the far bank, and lies there, a bar at the water's surface. The boats within
+     * `back` upstream of it are held. It lies `hold` seconds after it holds `share` of those racing,
+     * or `most` seconds after the first came to it, then lifts back up standing in `lift` and sinks
+     * in `sink`. Every `slap.every` seconds from `slap.after` after the first came to it, a shorter
+     * arm, `slap.reach` of the river's width, rises from each bank in turn and comes down on the
+     * middle of those held, never nearer the bar than `slap.clear`: up in `up`, down in `fall`,
+     * lying `lie`, back up in `lift`, under in `sink`. Each arm is three capsules of radius `girth`
+     * from base to tip, as thick as it is drawn, lying `above` over the water: a hull floats from a
+     * little under the surface to 0.12 over it, so the tip still stops one, and a boat the thickest
+     * part drives under is 0.2 high over a bed 0.5 down and clears it. Its arms are drawn across
+     * `span`, the river's width there (the sea's are `krakenSpan`), and `draw` as thick as a sea
+     * kraken's tentacle is drawn.
      */
-    kraken: { at: 0.45, ahead: 14, rise: 2, depth: 2.6, grip: 8, share: 0.75, hold: 3, most: 12, throw: 4, spread: 0.8, sink: 1.5, span: 6.4 },
+    kraken: { at: 0.45, ahead: 14, rise: 1.2, fall: 0.6, tipGap: 0.1, back: 5, share: 0.75, hold: 3, most: 12, lift: 1, sink: 1.5, span: 6.4, girth: [0.4, 0.29, 0.14], above: 0.15, draw: 2.6, slap: { reach: 0.6, every: 1.6, after: 0.8, clear: 1.4, up: 0.5, fall: 0.35, lie: 0.4, lift: 0.6, sink: 0.5 } },
   },
   /**
    * Floating boats (`float` in regatta.ts, docs/plan-physics-boats.md): each boat is a body free to

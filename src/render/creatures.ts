@@ -211,13 +211,16 @@ export class SeaCreatures {
     this.ink.visible = k !== null || this.rise > 0.02;
     const inkMat = this.ink.material as THREE.MeshBasicMaterial;
     inkMat.opacity += ((state === 0 || state === 1 ? 0.5 : 0) - inkMat.opacity) * Math.min(1, dt * 2);
+    // A band of dark water across the course, under the arms.
+    if (k) {
+      this.ink.position.set(k[0], this.water + 0.04, k[1]);
+      this.ink.rotation.set(-Math.PI / 2, 0, k[2]);
+      this.ink.scale.set(this.span * 0.62, 2.8, 1);
+    }
     if (!this.arms) return;
+    if (s?.arms !== undefined) return this.riverArms(s.arms);
     this.arms.visible = this.rise > 0.02 && k !== null;
     if (!k || !this.arms.visible) return;
-    // A band of dark water across the course, under the arms.
-    this.ink.position.set(k[0], this.water + 0.04, k[1]);
-    this.ink.rotation.set(-Math.PI / 2, 0, k[2]);
-    this.ink.scale.set(this.span * 0.62, 2.8, 1);
     // The arms stand in a line across the course, swaying, each leaning over the band.
     const across = k[2] + Math.PI / 2;
     for (let a = 0; a < L.arms; a++) {
@@ -248,6 +251,40 @@ export class SeaCreatures {
       this.armBend?.setXY(a, this.curl[a], this.writhe[a]);
     }
     this.arms.instanceMatrix.needsUpdate = true;
+    if (this.armBend) this.armBend.needsUpdate = true;
+  }
+
+  /**
+   * The river kraken's arms, each drawn where its body is in the race (`armSky` in rafts.ts):
+   * along it from its base, as long as it is and as thick as its capsules, its curled tip turned
+   * up out of the water as it lies. Nothing about them is made up here, so a boat is seen to
+   * stop at an arm, or be hit by one, where it was.
+   */
+  private riverArms(arms: number[]): void {
+    const mesh = this.arms!;
+    const n = Math.min(L.arms, Math.floor(arms.length / 10));
+    mesh.visible = n > 0;
+    mesh.count = n;
+    const g = TUNING.boatTrack.kraken.draw;
+    const y = new THREE.Vector3();
+    const z = new THREE.Vector3();
+    const x = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0);
+    const m = this.dummy.matrix;
+    for (let a = 0; a < n; a++) {
+      const o = a * 10;
+      y.set(arms[o + 3], arms[o + 4], arms[o + 5]).normalize();
+      // Its front, where the tip curls, is up, away from the water, and a little down the river,
+      // so it turns smoothly as the arm falls from standing.
+      z.copy(up).addScaledVector(y, -up.dot(y)).addScaledVector(new THREE.Vector3(arms[o + 6], arms[o + 7], arms[o + 8]), 0.3).normalize();
+      x.crossVectors(y, z).normalize();
+      z.crossVectors(x, y);
+      m.makeBasis(x.multiplyScalar(g), y.clone().multiplyScalar(arms[o + 9]), z.multiplyScalar(g));
+      m.setPosition(arms[o], arms[o + 1], arms[o + 2]);
+      mesh.setMatrixAt(a, m);
+      this.armBend?.setXY(a, 0, 0);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
     if (this.armBend) this.armBend.needsUpdate = true;
   }
 

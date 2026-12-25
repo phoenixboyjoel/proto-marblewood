@@ -170,6 +170,24 @@ export interface Flight {
   back: boolean;
 }
 
+/**
+ * One of the river kraken's arms (`seize`): a body that goes where its pose says, standing at
+ * `side` of the river `along` the course, turned `theta` from standing up towards lying across
+ * the river, and sunk `sink` under the water.
+ */
+interface KrakenArm {
+  body: RigidBody;
+  length: number;
+  side: number;
+  along: number;
+  theta: number;
+  sink: number;
+  /** The tick it began what it is doing, and what: 0 idle, 1 coming down, 2 lying, 3 going back. */
+  from: number;
+  doing: number;
+  bar: boolean;
+}
+
 export class RaftRun {
   readonly track: Track;
   readonly count: number;
@@ -222,9 +240,18 @@ export class RaftRun {
   private readonly geyserPhase: number;
   private readonly battery: RiverBattery | null;
   private readonly krakenAt: RiverKraken | null;
-  /** The kraken: the ticks it was announced, rose, held its share, and let go (-1 until each); and which hulls it holds. */
-  readonly kraken = { announced: -1, rose: -1, first: -1, full: -1, let: -1, taken: 0 };
+  /**
+   * The kraken: the ticks it was announced, laid its arm across the river, first had a boat at
+   * the arm, held its share, and lifted the arm (-1 until each); how many boats came to the arm,
+   * and how many times an arm came down among them.
+   */
+  readonly kraken = { announced: -1, rose: -1, first: -1, full: -1, let: -1, taken: 0, slaps: 0 };
+  /** The boats at the kraken's arm, upstream of it while it lies across the river: not stalled, but held. */
   private readonly seized: boolean[] = [];
+  /** The kraken's arms: kinematic bodies, each three capsules tapering to its tip, standing on a bank and laid across the river from it. */
+  private readonly arms: KrakenArm[] = [];
+  private nextSlap = -1;
+  private slapSide = 1;
   /** The cannons' shots: where each lands, the tick it was marked and the tick it lands; and how many were fired and how many boats they pushed. */
   readonly volley = { shots: [] as { x: number; z: number; y: number; marked: number; lands: number; gun: number; struck: Set<number> }[], last: -1, fired: 0, pushed: 0, hits: [] as { hull: number; tick: number; direct: boolean }[] };
   /** The geyser: the tick it began to bubble and the tick it erupted (-1 until each), and the hulls it has thrown this time. */
@@ -304,6 +331,31 @@ export class RaftRun {
           .setFrictionCombineRule(R.CoefficientCombineRule.Min)
           .setRestitution(0.2),
       );
+    }
+    if (this.krakenAt) {
+      // One arm to lie right across the river, and two shorter ones to come down among those it
+      // holds, one from each bank. Each starts sunk under the bed, out of the race.
+      const K = TUNING.boatTrack.kraken;
+      const half = this.krakenAt.half;
+      const make = (length: number, bar: boolean, side: number): void => {
+        const body = this.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -100, 0));
+        K.girth.forEach((r, k) => {
+          const piece = length / K.girth.length;
+          this.world.createCollider(
+            R.ColliderDesc.capsule(Math.max(0.01, piece / 2 - r), r)
+              .setTranslation(0, piece * (k + 0.5), 0)
+              .setFriction(friction)
+              .setFrictionCombineRule(R.CoefficientCombineRule.Min)
+              .setRestitution(0.2),
+            body,
+          );
+        });
+        this.arms.push({ body, length, side, along: this.krakenAt!.distance, theta: 0, sink: -length - 2, from: -1, doing: 0, bar });
+      };
+      make(2 * half - K.tipGap, true, 1);
+      make(2 * half * K.slap.reach, false, 1);
+      make(2 * half * K.slap.reach, false, -1);
+      for (const a of this.arms) this.poseArm(a);
     }
     this.poses = new Float32Array(this.count * 7);
     const rng = new PRNG(options.seed);
@@ -916,17 +968,21 @@ export class RaftRun {
   }
 
   /**
-   * The kraken: announced as the first boat comes near, it rises and holds every boat that comes
-   * into its band, still on the water, and lets them all go together `hold` seconds after it holds
-   * `share` of those racing (or `most` after the first), throwing them on down the river. As the
-   * sea's (`creatures.ts`): a hold, and it mixes; held for a moment only, nobody saw the catch.
+   * The kraken, by its arms alone. Announced as the first boat comes near, an arm rises standing on
+   * a bank and falls across the river, and lies there, a bar the current presses the boats
+   * against. While it holds them, shorter arms rise from either bank and come down among them,
+   * and what they hit is pushed by what hits it: driven under, knocked aside, thrown. Once it holds
+   * `share` of those racing (or `most` seconds after the first came to it) it lies `hold` seconds
+   * more and lifts its arm back up, and the current takes them on. Nothing is pushed but by an arm
+   * touching it (rule 7: an arm comes down onto the water, never onto the bed, and an arm coming
+   * down keeps `slap.clear` from the bar, so no boat is caught between two of them).
    */
   private seize(): void {
     const K = TUNING.boatTrack.kraken;
     const k = this.krakenAt!;
     const state = this.kraken;
     const hz = TUNING.simHz;
-    if (state.let >= 0) return;
+    const bar = this.arms[0];
     let lead = Infinity;
     let racing = 0;
     for (let i = 0; i < this.count; i++)
@@ -935,46 +991,118 @@ export class RaftRun {
         lead = Math.min(lead, this.remaining[i]);
       }
     const made = this.track.length - lead;
-    if (state.announced < 0) {
-      if (made >= k.distance - K.ahead) state.announced = this.tick;
-      return;
+    const since = (t: number): number => (this.tick - t) / hz;
+    if (state.announced < 0 && made >= k.distance - K.ahead) {
+      state.announced = this.tick;
+      bar.from = this.tick;
+      bar.doing = 1;
     }
-    if (state.rose < 0) {
-      if (this.tick - state.announced >= K.rise * hz) state.rose = this.tick;
-      else return;
+    // The bar: up out of the water standing on its bank, then over and down across the river.
+    if (bar.doing === 1) {
+      const t = since(bar.from);
+      bar.sink = -bar.length * Math.max(0, 1 - t / K.rise);
+      const u = Math.max(0, Math.min(1, (t - K.rise) / K.fall));
+      bar.theta = (Math.PI / 2) * u * u;
+      if (u >= 1) {
+        bar.doing = 2;
+        bar.from = this.tick;
+        state.rose = this.tick;
+      }
     }
-    const tan = this.sampleAt(this.track.length - k.distance).tan;
-    const side = this.sampleAt(this.track.length - k.distance).side;
-    const dt = 1 / hz;
+    // Who is at it: upstream of it, within `back`, while it lies there.
     let held = 0;
+    let sum = 0;
     for (let i = 0; i < this.count; i++) {
-      if (this.finishedTick[i] >= 0 || this.gone[i] || this.backAt[i] >= 0) continue;
       const along = this.track.length - this.remaining[i] - k.distance;
-      if (!this.seized[i] && Math.abs(along) < K.depth / 2) {
-        this.seized[i] = true;
-        state.taken++;
-        if (state.first < 0) state.first = this.tick;
-      }
-      if (!this.seized[i]) continue;
+      const at = bar.doing === 2 && this.finishedTick[i] < 0 && !this.gone[i] && this.backAt[i] < 0 && along > -K.back && along < 0.6;
+      if (at && !this.seized[i]) state.taken++;
+      this.seized[i] = at;
+      if (!at) continue;
       held++;
-      const body = this.bodies[i];
-      const v = body.linvel();
-      const m = body.mass();
-      body.applyImpulse({ x: -v.x * m * K.grip * dt, y: 0, z: -v.z * m * K.grip * dt }, true);
+      sum += along;
+      if (state.first < 0) state.first = this.tick;
     }
-    if (state.first < 0) return;
-    if (state.full < 0 && (held >= Math.ceil(racing * K.share) || this.tick - state.first >= K.most * hz)) state.full = this.tick;
-    if (state.full >= 0 && this.tick - state.full >= K.hold * hz) {
-      state.let = this.tick;
-      for (let i = 0; i < this.count; i++) {
-        if (!this.seized[i]) continue;
-        this.seized[i] = false;
-        const body = this.bodies[i];
-        const m = body.mass();
-        const spread = Math.sin(i * 12.9898 + this.tick) * K.spread;
-        body.applyImpulse({ x: (tan[0] * K.throw + side[0] * spread) * m, y: 0, z: (tan[2] * K.throw + side[2] * spread) * m }, true);
+    if (bar.doing === 2) {
+      if (state.first >= 0 && state.full < 0 && (held >= Math.ceil(racing * K.share) || since(state.first) >= K.most)) state.full = this.tick;
+      if (state.full >= 0 && since(state.full) >= K.hold) {
+        bar.doing = 3;
+        bar.from = this.tick;
+        state.let = this.tick;
+      }
+      // An arm comes down among them, from each bank in turn.
+      if (state.first >= 0 && held > 0) {
+        if (this.nextSlap < 0) this.nextSlap = this.tick + Math.round(K.slap.after * hz);
+        const free = this.arms.find((a) => !a.bar && a.doing === 0 && a.side === this.slapSide);
+        if (this.tick >= this.nextSlap && free) {
+          const mean = k.distance + sum / held;
+          free.along = Math.min(k.distance - K.slap.clear, mean);
+          free.doing = 1;
+          free.from = this.tick;
+          this.slapSide = -this.slapSide;
+          this.nextSlap = this.tick + Math.round(K.slap.every * hz);
+          state.slaps++;
+        }
       }
     }
+    // Lifting it: back up standing, and down under the water.
+    if (bar.doing === 3) {
+      const t = since(bar.from);
+      const u = Math.min(1, t / K.lift);
+      bar.theta = (Math.PI / 2) * (1 - u * u * (3 - 2 * u));
+      bar.sink = -bar.length * Math.max(0, Math.min(1, (t - K.lift) / K.sink));
+      if (t >= K.lift + K.sink) bar.doing = 4;
+    }
+    // The arms that come down among them: up standing, over and down, a moment lying, back up, and under.
+    const S = K.slap;
+    for (const a of this.arms) {
+      if (a.bar || a.doing === 0) continue;
+      const t = since(a.from);
+      const fall = S.up + S.fall;
+      const lie = fall + S.lie;
+      const back = lie + S.lift;
+      a.sink = t < S.up ? -a.length * (1 - t / S.up) : t > back ? -a.length * Math.min(1, (t - back) / S.sink) : 0;
+      if (t < S.up) a.theta = 0;
+      else if (t < fall) a.theta = (Math.PI / 2) * ((t - S.up) / S.fall) ** 2;
+      else if (t < lie) a.theta = Math.PI / 2;
+      else if (t < back) {
+        const u = (t - lie) / S.lift;
+        a.theta = (Math.PI / 2) * (1 - u * u * (3 - 2 * u));
+      } else a.theta = 0;
+      if (t >= back + S.sink) {
+        a.doing = 0;
+        a.sink = -a.length - 2;
+      }
+    }
+    for (const a of this.arms) this.poseArm(a);
+  }
+
+  /** Where an arm's pose puts it: on its bank, turned from standing towards lying across the river, at the water's surface. */
+  private poseArm(a: KrakenArm): void {
+    const s = this.sampleAt(this.track.length - a.along);
+    const up = s.nrm;
+    const c = Math.cos(a.theta);
+    const n = Math.sin(a.theta);
+    const d: V3 = [up[0] * c - a.side * s.side[0] * n, up[1] * c - a.side * s.side[1] * n, up[2] * c - a.side * s.side[2] * n];
+    const z = s.tan;
+    const x: V3 = [d[1] * z[2] - d[2] * z[1], d[2] * z[0] - d[0] * z[2], d[0] * z[1] - d[1] * z[0]];
+    const lift = s.depth + a.sink + TUNING.boatTrack.kraken.above;
+    const q = quatBasis(x, d, z);
+    a.body.setNextKinematicTranslation({ x: s.pos[0] + s.side[0] * a.side * s.half + up[0] * lift, y: s.pos[1] + s.side[1] * a.side * s.half + up[1] * lift, z: s.pos[2] + s.side[2] * a.side * s.half + up[2] * lift });
+    a.body.setNextKinematicRotation({ x: q[0], y: q[1], z: q[2], w: q[3] });
+  }
+
+  /** The kraken's arms for the Stage: for each out of the water, its base, the way it runs from there, the way the river runs, and its length. */
+  private armSky(): number[] {
+    const out: number[] = [];
+    for (const a of this.arms) {
+      if (a.sink <= -a.length) continue;
+      const p = a.body.translation();
+      const q = a.body.rotation();
+      const d = turn(q, [0, 1, 0]);
+      const z = turn(q, [0, 0, 1]);
+      out.push(p.x, p.y, p.z, d[0], d[1], d[2], z[0], z[1], z[2], a.length);
+    }
+    return out;
   }
 
   /** The cannons for the Stage, as a regatta's weather is (`Weather.sky`): the guns while they may fire, and the shots. Null with none. */
@@ -1000,7 +1128,7 @@ export class RaftRun {
       cannons: out && b ? b.guns.flatMap((g) => [g[0], g[2]]) : [],
       wave: null,
       squall: null,
-      rare: { kraken, whale: null, serpent: [], serpentDir: 0, sirens: null, hurricane: null },
+      rare: { kraken, arms: this.armSky(), whale: null, serpent: [], serpentDir: 0, sirens: null, hurricane: null },
     };
   }
 

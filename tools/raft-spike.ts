@@ -28,6 +28,7 @@
 import { writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { RaftRun, boatTrackCourse, raftChannel, raftRushCourse } from '../src/core/rafts.ts';
+import { riverKraken } from '../src/core/river.ts';
 import { TUNING } from '../src/core/tuning.ts';
 import { loadRapier } from '../src/core/world.ts';
 
@@ -90,6 +91,7 @@ else console.log(
 );
 
 const out: Record<string, number | string | null>[] = [];
+const krakenAt = stream ? riverKraken(track) : null;
 for (let run = 0; run < seeds; run++) {
   const sim = new RaftRun(R, track, { count: rafts, seed: `rafts-${run}`, hull, friction, keel, rush, catchUp, ...(stream ? { half: TUNING.boatHalf, crew: 1, keepHome: true, bends: process.argv.includes('--nobends') ? false : true, drag: Number(arg('drag', String(TUNING.boatTrack.drag))), whirl: process.argv.includes('--whirl'), spinDamping: TUNING.boatTrack.spin, putBack: true, geyser: !process.argv.includes('--no-geysers'), cannons: !process.argv.includes('--no-cannons'), kraken: !process.argv.includes('--no-kraken') } : {}) });
   const times: number[] = [];
@@ -166,7 +168,7 @@ for (let run = 0; run < seeds; run++) {
       const restPlaces = rest.map((f) => `${(orders[f.left - 1] ?? orders[0]).indexOf(f.hull) + 1}>${sim.finishOrder.indexOf(f.hull) + 1}`).join(' ');
       return { flights: jet.length, skipped: skipped.length, skipPlaces: places, restPlaces, sameDeck: jet.filter((f) => !f.back && f.to - f.from < skip).length, putBack: jet.filter((f) => f.back).length, skippers: skipped.map((f) => f.hull).join(' '), winnerSkipped: winner !== undefined && skipped.some((f) => f.hull === winner) ? 1 : 0, otherFlights: sim.flights.filter((f) => !f.geyser).length, ...cannonTable() };
     })() : {}),
-    ...(stream ? { halfToFinish: halfway && home.length === rafts ? r2(rankCorrelation(halfway, sim.finishOrder)) : null, leadChanges: changes, whirlHeld: sim.whirl.taken, thrown: sim.geysered.reduce((a, b) => a + b, 0), shots: sim.volley.fired, blasted: sim.volley.pushed, seized: sim.kraken.taken, krakenSeconds: sim.kraken.let >= 0 ? r1((sim.kraken.let - sim.kraken.first) / HZ) : null, whirlSeconds: sim.whirl.let >= 0 && sim.whirl.first >= 0 ? r1((sim.whirl.let - sim.whirl.first) / HZ) : null, winnerStarted: home.length ? startOrder.indexOf(sim.finishOrder[0]) : null, overAt: overAt.join(' ') } : {}),
+    ...(stream ? { halfToFinish: halfway && home.length === rafts ? r2(rankCorrelation(halfway, sim.finishOrder)) : null, leadChanges: changes, whirlHeld: sim.whirl.taken, thrown: sim.geysered.reduce((a, b) => a + b, 0), shots: sim.volley.fired, blasted: sim.volley.pushed, seized: sim.kraken.taken, krakenSlaps: sim.kraken.slaps, krakenFlights: krakenAt ? sim.flights.filter((f) => f.from > krakenAt.distance - TUNING.boatTrack.kraken.back - 1 && f.from < krakenAt.distance + 2).length : 0, krakenSeconds: sim.kraken.let >= 0 ? r1((sim.kraken.let - sim.kraken.first) / HZ) : null, whirlSeconds: sim.whirl.let >= 0 && sim.whirl.first >= 0 ? r1((sim.whirl.let - sim.whirl.first) / HZ) : null, winnerStarted: home.length ? startOrder.indexOf(sim.finishOrder[0]) : null, overAt: overAt.join(' ') } : {}),
     // Still on the water at the cap, having gone nowhere for at least the jam time.
     stuck: stalls.filter((s) => s >= TUNING.raftJamSeconds).length,
     // Every time any raft made no headway for the jam time, cleared or not.

@@ -92,9 +92,19 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     **The river's other obstacles stand where it is wide, each placed from the course alone in
     `river.ts`, and each drawn by the sea's renderer for it from what the race sends**: cannons on
     the high bank of the straight from the kraken's bend to the geyser (`riverBattery`), the kraken in the second
-    (`riverKraken`, a hold, its arms drawn across the river's width), and a geyser on the run to
+    (`riverKraken`, a hold made by its arms), and a geyser on the run to
     the line (`riverGeyser`), after both holds so its throw stands, seen from behind and above
-    along the run (from the side, as at sea, a post stood across the shot). The kraken gathers the whole field and holds it 4 to 5 s.
+    along the run (from the side, as at sea, a post stood across the shot). **The kraken is its
+    arms and nothing else** (`seize` in rafts.ts; the relay's ask, 2026-12-25: the kraken by the
+    geyser's rule). One rises on a bank and falls across the river, a bar the current presses the
+    field against; shorter arms come down on the crowd from each bank in turn; it lifts its arm on
+    a share of the field. Each arm is a kinematic body of three capsules, drawn where it is
+    (`riverArms` in `src/render/creatures.ts`), and nothing moves a boat but an arm touching it: it
+    stopped them all with a brake and threw them on at a set speed before. An arm comes down onto
+    the water, never the bed, and never nearer the bar than a boat (rule 7). In 20 races of 12 it
+    held 12.7 boats for 5.5 s, came down among them 3.4 times a race and threw 11 boats clear of
+    the water in all; all finished, none stuck or put back. The order at halfway was 0.19 of the
+    finish and the lead changed 7.9 times a race, against 0.16 and 7.95 held by the brake.
     **The cannons fire into the crowd the kraken lets go, and what a shot does is the water's**
     (`fire` in rafts.ts; Joel, 2026-12-24: "cannon does nothing on the track it feels"). In the
     first long bend, pushing boats out at a set speed, they moved nothing the kraken's hold did not
