@@ -2783,9 +2783,9 @@ export class Stage {
         }
       }
     }
-    // Eased back towards the boats behind, but straight back to the leaders: eased both ways, it
-    // went on looking back for half a second after that put the leaders out of the picture.
-    this.riverTilt += (need - this.riverTilt) * (this.riverOn && need > this.riverTilt ? 1 - Math.exp(-dt * R.follow) : 1);
+    // Eased back towards the boats behind, and quickly back to the leaders (`turnBack`): at one
+    // rate, it went on looking back for half a second after that put the leaders out of the picture.
+    this.riverTilt += (need - this.riverTilt) * (this.riverOn ? 1 - Math.exp(-dt * (need > this.riverTilt ? R.follow : R.turnBack)) : 1);
     if (last >= 0) this.look.lerp(new THREE.Vector3().fromArray(this.drawn, last * 3), this.riverTilt);
     this.lift = 0;
     this.clip = 1;

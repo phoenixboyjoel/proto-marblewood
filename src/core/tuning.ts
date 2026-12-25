@@ -683,9 +683,11 @@ export const TUNING = {
    * 11th and 12th while the leaders ran off the top. Nor out past `side` either way (1 the
    * picture's edge): after the hairpin, looking back round it, the leaders went off the edge.
    * And it looks less far ahead (`lookAhead`) where that would put one of them out past `side` or
-   * `top`: just past the hairpin it stands round the bend from them, beside them.
+   * `top`: just past the hairpin it stands round the bend from them, beside them. It turns back
+   * to them at `turnBack`, not `follow`: at `follow` it went on looking back for half a second
+   * with the leaders at the picture's edge.
    */
-  riverChase: { back: 10, spread: 0.4, most: 15, up: 7, aside: 0, ahead: 16, lookAhead: 0.5, follow: 3, reach: 14, foot: -0.68, tilt: 1, finish: 16, across: 1, margin: 1.5, acrossFollow: 1, under: 5, wide: 5, top: 0.5, side: 0.7 },
+  riverChase: { back: 10, spread: 0.4, most: 15, up: 7, aside: 0, ahead: 16, lookAhead: 0.5, follow: 3, reach: 14, foot: -0.68, tilt: 1, finish: 16, across: 1, margin: 1.5, acrossFollow: 1, under: 5, wide: 5, top: 0.5, side: 0.7, turnBack: 12 },
   /**
    * The race camera at sea (`seaChase` in stage.ts): behind the leaders by `back` units and `apart`
    * of how far apart those it goes with are, to `most`, and over them by `up` of that; the way it
