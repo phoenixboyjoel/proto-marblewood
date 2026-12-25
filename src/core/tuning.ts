@@ -359,9 +359,12 @@ export const TUNING = {
      * as a sea geyser does (`geyser`), once every `every` seconds whoever is over it. Erupting, it is a column of water `high` over the
      * river at its tallest, rising at `speed` up its middle and nothing at its edge, and spreading
      * out at `spread` of that at its edge; it drags whatever part of a hull is in it towards that
-     * at `grip` a second.
+     * at `grip` a second. It stands near the deck's edge over the lower deck (Joel, 2026-12-24:
+     * "Move the geyser"): at 1.2 across, in 20 races of 12 with the cannons at 40%, it put 3 boats
+     * onto the lower deck and 2 won; at 2.4, 9 and 5, the winners thrown from 11th, 10th, 11th,
+     * 7th and 8th. All 240 home both ways.
      */
-    geyser: { at: 9, across: 1.2, radius: 1.8, high: 4, speed: 9, spread: 0.45, grip: 10, every: 5 },
+    geyser: { at: 9, across: 2.4, radius: 1.8, high: 4, speed: 9, spread: 0.45, grip: 10, every: 5 },
     /**
      * The geyser's shot on the river (`direct` in stage.ts): `back` behind it along the upper deck,
      * `aside` across towards and past the lower deck, `up` over the water, first looking `ahead` of

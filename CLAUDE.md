@@ -117,9 +117,11 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     its own clock: set off by the first boat, it threw the leaders and a skip won 14 races of
     20. A boat that comes down on no water, or falls off, is put back where it was last afloat
     and upright; one that comes down upside down is righted where it is (`putBack`,
-    `boatTrack.back`). In 20 races of 12: eight boats landed on the lower deck, from places 2 to
-    9, and five of them won; the rest came down on the deck they left and lost four places on
-    average. `npm run rafts -- --stream` counts the flights and the places they were worth. A
+    `boatTrack.back`). **It stands near the edge of the deck over the lower deck** (`across` 2.4
+    of the deck's 3.2; Joel, 2026-12-24: "Move the geyser"). In 20 races of 12 with the cannons
+    at 40%: at 1.2 across, 3 boats landed on the lower deck and 2 won; at 2.4, 9 landed and 5 won,
+    thrown from 11th, 10th, 11th, 7th and 8th. The rest came down on the deck they left, and
+    about half of those lost places; all 240 finished. `npm run rafts -- --stream` counts the flights and the places they were worth. A
     change to how often it happens is to the course or the geyser, never to one throw.
     **The geyser's shot is for the boats it throws, not the geyser** (`riverToss` in `stage.ts`,
     `boatTrack.geyserShot`): up when the race says a boat is in the column, out past the lower
