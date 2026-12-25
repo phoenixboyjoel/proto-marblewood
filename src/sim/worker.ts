@@ -209,6 +209,8 @@ export interface TickMessage {
   geysered?: Uint8Array;
   /** On a boat river, how many times each boat has come down on the water after a flight: the Stage splashes it as its count goes up. Its flight is the race's own, and drawn as it is. */
   landed?: Uint8Array;
+  /** On a boat river, the boat each marble rides: the crews are dealt at random, so marble 5 is seldom aboard boat 5. */
+  hullOf?: Uint16Array;
   /**
    * The first three home, best first: marbles in a race, rafts in a raft race, boats in a
    * regatta, and in a format the entrants standing first once the whole session is over.
@@ -254,6 +256,8 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
     const crew = boats ? 1 : TUNING.raftCrew;
     const sim = new RaftRun(R, buildScenario(msg.scenario), { count: Math.max(1, Math.floor(msg.count / crew)), seed: msg.seed, rush: true, ...(boats ? { half: TUNING.boatHalf, crew: 1, keepHome: true, bends: true, drag: TUNING.boatTrack.drag, whirl: false, geyser: msg.geysers !== false, cannons: true, kraken: true, spinDamping: TUNING.boatTrack.spin, putBack: true } : {}) });
     const marbles = sim.count * crew;
+    const hullOf = new Uint16Array(marbles);
+    sim.crews.forEach((on, r) => on.forEach((marble) => (hullOf[marble] = r)));
     const started: ReadyMessage = { type: 'ready', wood: new Array<boolean>(marbles).fill(false) };
     ctx.postMessage(started);
     let due = performance.now();
@@ -334,6 +338,7 @@ ctx.onmessage = async (event: MessageEvent<StartMessage | CallMessage | ArmMessa
           vents: sim.ventStates(),
           landed: sim.landed.slice(),
           geysered: sim.geysered.slice(),
+          hullOf: boats ? hullOf : undefined,
           gusts: [],
           nextMark: -1,
           podium: boats ? sim.finishOrder.slice(0, 3).map((r) => sim.crews[r][0]) : sim.finishOrder.slice(0, 3),

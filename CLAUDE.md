@@ -123,7 +123,11 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     and landing lower down on it, "not scripted"). The run to the line is a balcony laid `over`
     the banks (`boatTrack.balcony`), and the geyser stands on its upper deck by the low bank.
     Erupting it is a column of water that drags whatever part of a hull is in it towards its
-    own speed (`erupt` in rafts.ts), and the Stage draws the flight as the race has it. It keeps
+    own speed (`erupt` in rafts.ts), and the Stage draws the flight as the race has it, **and
+    nothing more** (Joel, 2026-12-25: "Remove the fake hop"): the sea's drawn toss (`geyserToss`)
+    had been added to every river throw, 3.2 boat lengths and a roll, and the marble it lifted
+    was another boat's, since the marbles are dealt to boats at random (`hullOf` in the tick).
+    A real throw rises a median 1.9 boat lengths, 3.3 onto the lower deck, at most 6.4. It keeps
     its own clock: set off by the first boat, it threw the leaders and a skip won 14 races of
     20. A boat that comes down on no water, or falls off, is put back where it was last afloat
     and upright; one that comes down upside down is righted where it is (`putBack`,

@@ -274,6 +274,8 @@ export class Stage {
   private newlyTossed: number[] = [];
   private landedAt = new Float64Array(0);
   private tossAt = new Float64Array(0);
+  /** On a boat river, the boat each marble rides (the tick's `hullOf`); null where boat and marble are the same. */
+  hullOf: Uint16Array | null = null;
   /** Where the winner's shot stands from the winner, set as it crosses. */
   private winFrom = new THREE.Vector3();
   /** Where the winner's shot is looking, eased after the winner. */
@@ -1371,17 +1373,20 @@ export class Stage {
       this.boatAt[r * 3] = d.position.x;
       this.boatAt[r * 3 + 1] = d.position.y;
       this.boatAt[r * 3 + 2] = d.position.z;
-      // Tossed by a geyser: up and over in an arc, a roll and a little more in the air, and down
-      // with a splash.
+      // Tossed by a geyser at sea: up and over in an arc, a roll and a little more in the air, and
+      // down with a splash. On a river nothing is added (Joel, 2026-12-25: "Remove the fake
+      // hop"): the race throws the boat, it is drawn where the race has it, and it splashes where
+      // the race says it came down (`setLanded`). Its time in the column is still kept, for the
+      // geyser's shot.
       let up = 0;
       let spin = 0;
       const since = r < this.tossAt.length && this.tossAt[r] >= 0 ? (wall - this.tossAt[r]) / T.seconds : -1;
-      if (since >= 0 && since < 1) {
+      if (since >= 0 && since < 1 && this.sea) {
         up = T.high * 4 * since * (1 - since);
         spin = (r % 2 ? 1 : -1) * T.turns * Math.PI * 2 * since * since * (3 - 2 * since);
       } else if (since >= 1) {
         this.tossAt[r] = -1;
-        this.splashes?.splash(d.position.x, (this.sea ? level : d.position.y) + 0.05, d.position.z, 0, 0, T.splash);
+        if (this.sea) this.splashes?.splash(d.position.x, level + 0.05, d.position.z, 0, 0, T.splash);
       }
       // Afloat, the water has already lifted and tipped the boat; only a knock-down is added.
       if (this.fleet) this.fleet.set(r, d.matrix, heading, wind === null ? heading + TUNING.boatTrack.breeze : blowing, dt, this.sea && !this.afloat ? this.seaHeight : null, this.knocked && r < this.knocked.length ? this.knocked[r] / 255 : 0, up, spin);
@@ -1483,7 +1488,9 @@ export class Stage {
       const a = jumped ? 1 : alpha;
       d.position.set(prevP[p] + (currP[p] - prevP[p]) * a, prevP[p + 1] + (currP[p + 1] - prevP[p + 1]) * a, prevP[p + 2] + (currP[p + 2] - prevP[p + 2]) * a);
       // A marble riding a boat on the waves goes up and down with it.
-      if (this.fleet && i < this.fleet.count) d.position.add(this.lifted.fromArray(this.fleet.lift, p));
+      // On a river the marbles are dealt to the boats at random: marble 5's lift is the lift of the boat it rides.
+      const rides = this.hullOf && i < this.hullOf.length ? this.hullOf[i] : i;
+      if (this.fleet && rides < this.fleet.count) d.position.add(this.lifted.fromArray(this.fleet.lift, rides * 3));
       const under = this.spray && i < this.wet.length ? this.wet[i] : 0;
       if (under > 0 && this.spray && !jumped) {
         water.wet++;
