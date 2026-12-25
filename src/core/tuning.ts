@@ -373,9 +373,12 @@ export const TUNING = {
      * `carry` of how far it has gone), each until `after` seconds after it lands or `most` after it was thrown,
      * and is never up longer than `longest`, nor again within `gap` of coming down. Stood at 9 across
      * it was over the lower deck, and a boat landing there came down under the picture; held for the geyser, not its boats, it stood on an
-     * empty geyser while the winner crossed the line.
+     * empty geyser while the winner crossed the line. Not up, and taken down, once the first boat
+     * is within `clear` of the line: on its own clock it threw the back of the field as the winner
+     * came to the line, and the shot stood on them while the winner crossed it (Joel, 2026-12-24:
+     * "Stay on the winner").
      */
-    geyserShot: { back: 3, aside: 14, up: 8, ahead: 2, look: 1, toward: 3.5, follow: 5, carry: 0.7, after: 0.8, most: 2.6, longest: 6, gap: 2 },
+    geyserShot: { back: 3, aside: 14, up: 8, ahead: 2, look: 1, toward: 3.5, follow: 5, carry: 0.7, after: 0.8, most: 2.6, longest: 6, gap: 2, clear: 16 },
     /**
      * The cannons on the high bank of the run from the kraken's bend to the geyser (`riverBattery`,
      * `fire` in rafts.ts): guns `at` those shares of the stretch from `before` short of the run to
@@ -842,6 +845,22 @@ export const TUNING = {
      */
     shotFollow: 2.5,
     shotNear: 0.6,
+    /**
+     * On the river the kraken's shot draws back from where it stands by up to `fitMost` times, in
+     * steps of `fitStep`, and turns `fitTurn` of the way towards the middle of the boats within
+     * `fitNear` of what it looks at, until every one of them is in the picture: no further out
+     * than `fitSide` of its half width, under `fitTop`, and over the hype meter (`riverChase.foot`
+     * and `fitAbove` more). It eases there at `fitFollow`. Stood still, an arm's throw left the
+     * picture by its edge and the back of the pile was under the meter.
+     */
+    fitMost: 2.4,
+    fitStep: 0.1,
+    fitTurn: 0.5,
+    fitNear: 9,
+    fitSide: 0.86,
+    fitTop: 0.8,
+    fitAbove: 0.06,
+    fitFollow: 2.5,
     shotEmpty: 0.8,
     shotLeast: 3,
     /**

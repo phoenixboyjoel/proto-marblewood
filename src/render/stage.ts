@@ -309,6 +309,10 @@ export class Stage {
   private pieceFrom: THREE.Vector3 | null = null;
   private readonly pieceFor = new THREE.Vector3();
   private pieceThrown = 0;
+  /** On the river, how far back the kraken's shot has drawn and where it looks, eased (`fitMost` in `rareLook`). */
+  private pieceScale = 1;
+  private readonly pieceLook = new THREE.Vector3();
+  private pieceFitted = false;
   /** The set piece's shot: where it stands from what it looks at, kept while it travels with a creature that swims. */
   private readonly pieceOff = new THREE.Vector3();
   /** How long the set piece's shot has been up, and has had no boat near what it looks at; and which piece it gave up on. */
@@ -1731,6 +1735,8 @@ export class Stage {
       this.pieceThrown = piece.throwing ? this.pieceThrown + dt : 0;
       this.pieceFor.lerp(piece.throwing ? this.leadersAt : piece.at, 1 - Math.exp(-dt * (piece.throwing ? TUNING.rareLook.throwFollow : TUNING.rareLook.shotFollow)));
       this.pieceFrom.copy(this.pieceFor).add(this.pieceOff);
+      if (!this.sea) this.fitPiece(dt);
+      else this.pieceLook.copy(this.pieceFor);
       this.pieceUp += dt;
       // And comes down once no boat has been near what it looks at for a moment.
       let near = false;
@@ -1742,8 +1748,11 @@ export class Stage {
       if (this.pieceUp > TUNING.rareLook.shotLeast && over) {
         this.pieceDone = piece.name;
         this.pieceFrom = null;
-      } else shot = { name: 'set piece', a: 0, b: 0, from: this.pieceFrom, at: this.pieceFor, places: [this.pieceFrom] };
-    } else this.pieceFrom = null;
+      } else shot = { name: 'set piece', a: 0, b: 0, from: this.pieceFrom, at: this.pieceLook, places: [this.pieceFrom] };
+    } else {
+      this.pieceFrom = null;
+      this.pieceFitted = false;
+    }
     // The first ball of a volley is seen from over the battery that fires it, out to where it
     // lands: from the race camera the batteries at the water's edge are out of the picture, and
     // the balls seemed to come from nowhere.
@@ -1821,7 +1830,14 @@ export class Stage {
       const now = performance.now() / 1000;
       const tossed = this.newlyTossed;
       this.newlyTossed = [];
-      if (shot || this.view !== 'race' || !this.cameraPieces) this.riverToss = null;
+      // The first boat near the line: the geyser's shot is not up, so the winner is seen crossing it.
+      let lead = -1;
+      for (let b = 0; b * 3 + 2 < this.boatAt.length; b++) lead = Math.max(lead, this.alongOf(this.boatAt[b * 3], this.boatAt[b * 3 + 1], this.boatAt[b * 3 + 2]));
+      const nearLine = this.track.marks.home !== undefined && lead >= this.track.marks.home - R.clear;
+      if (shot || this.view !== 'race' || !this.cameraPieces || nearLine) {
+        if (this.riverToss) this.riverTossEnded = wall;
+        this.riverToss = null;
+      }
       else {
         // Up only when the race says a boat is in the column, never for the geyser alone: on its
         // own clock it goes off with nobody near, and held for it the shot stood on an empty
@@ -2687,6 +2703,61 @@ export class Stage {
     this.lift = 0;
     this.clip = 1;
     this.riverOn = true;
+  }
+
+  /**
+   * On the river, the kraken's shot: drawn back from where it stands and turned towards the boats
+   * round what it looks at, just as far as keeps every one of them in the picture and over the
+   * hype meter, eased. An arm's throw is followed out, and the back of the pile is not under the
+   * meter.
+   */
+  private fitPiece(dt: number): void {
+    const L = TUNING.rareLook;
+    const near: THREE.Vector3[] = [];
+    const mid = new THREE.Vector3();
+    // Home boats are by the marble aboard; the boats drawn are by hull.
+    const home = new Set(Array.from(this.home, (m) => (this.hullOf && m < this.hullOf.length ? this.hullOf[m] : m)));
+    for (let b = 0; b * 3 + 2 < this.boatAt.length; b++) {
+      if (home.has(b)) continue;
+      const p = new THREE.Vector3(this.boatAt[b * 3], this.boatAt[b * 3 + 1], this.boatAt[b * 3 + 2]);
+      if (Math.hypot(p.x - this.pieceFor.x, p.z - this.pieceFor.z) > L.fitNear) continue;
+      near.push(p);
+      mid.add(p);
+    }
+    const look = this.pieceFor.clone();
+    if (near.length > 0) look.lerp(mid.divideScalar(near.length), L.fitTurn);
+    const probe = this.probe;
+    probe.fov = this.camera.fov;
+    probe.aspect = this.camera.aspect;
+    probe.near = this.camera.near;
+    probe.far = this.camera.far;
+    probe.updateProjectionMatrix();
+    const foot = TUNING.riverChase.foot + L.fitAbove;
+    const q = new THREE.Vector3();
+    let k = 1;
+    for (; k < L.fitMost; k += L.fitStep) {
+      probe.position.copy(look).addScaledVector(this.pieceOff, k);
+      probe.lookAt(look);
+      probe.updateMatrixWorld();
+      let fits = true;
+      for (const p of near) {
+        q.copy(p).project(probe);
+        if (q.z > 1 || Math.abs(q.x) > L.fitSide || q.y > L.fitTop || q.y < foot) {
+          fits = false;
+          break;
+        }
+      }
+      if (fits) break;
+    }
+    if (!this.pieceFitted) {
+      this.pieceScale = k;
+      this.pieceLook.copy(look);
+      this.pieceFitted = true;
+    }
+    const ease = 1 - Math.exp(-dt * L.fitFollow);
+    this.pieceScale += (k - this.pieceScale) * ease;
+    this.pieceLook.lerp(look, ease);
+    this.pieceFrom!.copy(this.pieceLook).addScaledVector(this.pieceOff, this.pieceScale);
   }
 
   private alongOf(x: number, y: number, z: number): number {
