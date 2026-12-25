@@ -285,6 +285,8 @@ export class Stage {
   private riverOn = false;
   private riverFrom = 0;
   private riverAhead = 0;
+  /** How far the river's camera looks back towards the boats behind the leaders, so none is under the meter (`riverChase.tilt`). */
+  private riverTilt = 0;
   /** `?riverwater=0` keeps the course's water on the river. */
   riverWaterLook = true;
   /** `?rivercam=0` keeps the marbles' race camera on the river. */
@@ -2267,7 +2269,7 @@ export class Stage {
    * tower (`stats().inView`): for measuring the race camera at sea, which held three or four of a
    * strung-out twelve. A boat is in the picture when its middle is inside 95% of it.
    */
-  readonly inView = { boats: 0, clear: 0, of: 0 };
+  readonly inView = { boats: 0, clear: 0, of: 0, under: 0 };
   private readonly viewAt = new THREE.Vector3();
   private countInView(): void {
     if (!this.fleet) return;
@@ -2275,12 +2277,15 @@ export class Stage {
     let boats = 0;
     let clear = 0;
     let of = 0;
+    this.inView.under = 0;
     for (let i = 0; i < this.fleet.count; i++) {
       if (home.has(i)) continue;
       of++;
       const p = this.viewAt.fromArray(this.drawn, i * 3).project(this.camera);
       if (p.z > 1 || Math.abs(p.x) > 0.95 || Math.abs(p.y) > 0.95) continue;
       boats++;
+      // Under the meter and a vote, along the foot of the picture.
+      if (p.y < TUNING.riverChase.foot && Math.abs(p.x) < 0.45) this.inView.under++;
       // The tower stands right of the middle, from the top to a little over halfway down (or left).
       const x = this.tower === 'left' ? -p.x : p.x;
       if (this.tower !== 'off' && x > 0.34 && x < 0.6 && p.y > 0.15) continue;
@@ -2628,6 +2633,50 @@ export class Stage {
     this.onRiver(this.riverFrom, R.up, R.aside, this.chase);
     const ahead = this.onRiver(this.riverAhead, TUNING.raftWater, 0, new THREE.Vector3());
     this.look.copy(middle).lerp(ahead, R.lookAhead);
+    // The boats close behind those it goes with come up the foot of the picture, where the hype
+    // meter and a vote stand (rule 24), and were hidden under them. It looks back towards the
+    // last of them as far as lifts them all clear of the foot, and no further than `tilt`.
+    const base = this.look.clone();
+    let last = -1;
+    let lastAt = Infinity;
+    const home = new Set(this.home);
+    const near: number[] = [];
+    for (let i = 0; i < (this.fleet?.count ?? 0); i++) {
+      if (home.has(i)) continue;
+      const at = this.alongOf(this.drawn[i * 3], this.drawn[i * 3 + 1], this.drawn[i * 3 + 2]);
+      if (at < 0 || at < tail - R.reach || at > front + 1) continue;
+      near.push(i);
+      if (at < lastAt) {
+        lastAt = at;
+        last = i;
+      }
+    }
+    let need = 0;
+    if (last >= 0) {
+      const probe = this.probe;
+      probe.fov = this.camera.fov;
+      probe.aspect = this.camera.aspect;
+      probe.near = this.camera.near;
+      probe.far = this.camera.far;
+      probe.updateProjectionMatrix();
+      probe.position.copy(this.chase);
+      const to = new THREE.Vector3().fromArray(this.drawn, last * 3);
+      const p = new THREE.Vector3();
+      const steps = 8;
+      for (let n = 0; n <= steps; n++) {
+        need = (R.tilt * n) / steps;
+        probe.lookAt(base.clone().lerp(to, need));
+        probe.updateMatrixWorld();
+        let low = Infinity;
+        for (const i of near) {
+          p.fromArray(this.drawn, i * 3).project(probe);
+          if (p.z < 1 && Math.abs(p.x) < 1) low = Math.min(low, p.y);
+        }
+        if (low >= R.foot) break;
+      }
+    }
+    this.riverTilt += (need - this.riverTilt) * (this.riverOn ? 1 - Math.exp(-dt * R.follow) : 1);
+    if (last >= 0) this.look.lerp(new THREE.Vector3().fromArray(this.drawn, last * 3), this.riverTilt);
     this.lift = 0;
     this.clip = 1;
     this.riverOn = true;
