@@ -7,6 +7,8 @@ import {
   type FinishLine,
   type GateDef,
   type HoldDef,
+  type Island,
+  islandHalf,
   type MoverDef,
   type PadDef,
   type PadKind,
@@ -47,6 +49,9 @@ export class Layout {
   /** Rules applied after every one of `walls`: an opening cut through whatever walls stand round it (a balcony's `over`). */
   readonly cuts: ((d: number, w: Required<WideShape>) => void)[] = [];
   readonly pegs: Peg[] = [];
+  readonly islands: Island[] = [];
+  /** Collision drawn by its own renderer: the islands. */
+  readonly solids: Mesh[] = [];
   readonly extra: Mesh[] = [];
   readonly gates: GateDef[] = [];
   readonly movers: MoverDef[] = [];
@@ -153,6 +158,35 @@ export class Layout {
     );
   }
 
+  /**
+   * An island standing in the floor from `from` to `to`, its middle `across` the floor and `half`
+   * wide at its widest, pointed at both ends (`islandHalf`): solid, standing out of any water, and
+   * checked against the wedge rule as a row every unit. On a river the water parts round it.
+   */
+  island(from: number, to: number, across: number, half: number): void {
+    const I = TUNING.island;
+    const isle: Island = { from, to, across, half };
+    const path: V3[] = [];
+    for (let d = from; d <= to + 1e-6; d += 0.25) {
+      const f = this.c.at(d);
+      path.push(add(f.pos, scale(f.side, across)));
+    }
+    this.solids.push(
+      sweep(path, (s) => {
+        const w = islandHalf(isle, from + s * (to - from));
+        const h = I.height * Math.min(1, w / Math.max(1e-6, half) * I.rise);
+        return [
+          [-w, -0.05],
+          [-w * I.shoulder, h],
+          [w * I.shoulder, h],
+          [w, -0.05],
+        ];
+      }),
+    );
+    for (let d = Math.ceil(from) + 1; d < to; d += 1) this.row(d, [[across, islandHalf(isle, d)]]);
+    this.islands.push(isle);
+  }
+
   build(name: string): Track {
     const c = this.c;
     if (!this.spawn || !this.finish) throw new Error('A course starts with startPad and ends with finishLine');
@@ -194,6 +228,8 @@ export class Layout {
         },
       ],
       extra: this.extra,
+      islands: this.islands,
+      solids: this.solids,
       pegs: this.pegs,
       gates: this.gates,
       movers: this.movers,
@@ -335,6 +371,11 @@ export const ramp =
 export const squeeze = (o: Run): Piece => ramp({ ...o, name: 'squeeze' });
 
 interface Turn {
+  /**
+   * An island down the middle of the turn, so the river forks round it (`island`): `across` the
+   * floor, `half` wide at its widest, standing `inset` in from each end of the turn.
+   */
+  island?: { across: number; half: number; inset: number };
   /** Positive turns towards +side. */
   degrees: number;
   radius: number;
@@ -352,6 +393,7 @@ const turnPiece =
     if (o.radius < l.half) l.warnings.push(`A ${name} of radius ${o.radius} is tighter than the floor's half-width, ${l.half}: its inside edge folds over`);
     l.c.turn(o.degrees, o.radius, o.drop);
     const to = l.c.distance;
+    if (o.island) l.island(from + o.island.inset, to - o.island.inset, o.island.across, o.island.half);
     if (!tallOutside) return;
     // The outside wall of a fast curve is taller. A turn towards +side has its outside on the left.
     l.walls.push((d, w) => {
@@ -395,6 +437,20 @@ export const lanes =
     for (const across of o.dividers) l.divider(from + inset, from + (o.run - inset), across);
     const ridges = o.dividers.map((across): Obstacle => [across, TUNING.dividerHalfWidth]);
     if (o.pegs) for (let i = 0; i < o.pegs.count; i++) l.pegRow(from + o.pegs.first + i * o.pegs.gap, [o.pegs.across[i % o.pegs.across.length]], ridges);
+  };
+
+/**
+ * Wide water: the floor opens to `half` and islands stand in it, each `at` units in, `length`
+ * long, its middle `across` the floor and `half` wide at its widest (`island`). On a river the
+ * water parts round each and runs fastest down the widest way past it.
+ */
+export const braid =
+  (o: Run & { name?: string; islands: readonly { at: number; length: number; across: number; half: number }[] }): Piece =>
+  (l) => {
+    const from = l.begin(o.name ?? 'braid');
+    l.widen(o.half, o.ease);
+    l.c.straight(o.run, o.drop);
+    for (const i of o.islands) l.island(from + i.at, from + i.at + i.length, i.across, i.half);
   };
 
 /**

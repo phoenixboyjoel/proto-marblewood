@@ -294,6 +294,20 @@ export const TUNING = {
    */
   raftCatchUp: 0.75,
   /**
+   * An island in a course's floor (`island` in pieces.ts): `height` over the floor, its sides
+   * leaning in to `shoulder` of its width at the top, and full height where it is `1/rise` of its
+   * widest. Its half-width along it is the sine of how far along, to the power `round`: under 1 it
+   * is blunt, over it pointed.
+   */
+  island: { height: 1.3, shoulder: 0.8, rise: 8, round: 0.6 },
+  /**
+   * How an island is drawn (`src/render/islands.ts`): `earth` banks and a `grass` top, raised
+   * `dome` in its middle over `crown` of its width, in rings every `step` along it; on one `treeFrom`
+   * half-width or more, a tree of `tree` times its half-width. Drawn as the course's wood, an
+   * island read as a board lying in the water.
+   */
+  islandLook: { earth: 0x8a6a48, grass: 0x6f9a4a, dome: 0.12, crown: 0.45, step: 0.5, treeFrom: 1.2, tree: 0.9 },
+  /**
    * The boat track (`boatTrackCourse` in rafts.ts): the river's usual `half` width, narrowed to
    * `pinch` before the rapids and widened to `pool` below the drop; its current, `flow`, a
    * second; its `bank`, the walls' height; and the half-width across which the water lifts a

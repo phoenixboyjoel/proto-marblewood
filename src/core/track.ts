@@ -212,6 +212,10 @@ export interface TrackDef {
   spawn: Spawn;
   /** Extra collision that is not part of any segment. */
   extra?: Mesh[];
+  /** Islands standing in the floor (`island` in pieces.ts). */
+  islands?: Island[];
+  /** Collision drawn by a renderer of its own, not painted with the course: the islands. */
+  solids?: Mesh[];
   pegs?: Peg[];
   gates?: GateDef[];
   movers?: MoverDef[];
@@ -225,6 +229,24 @@ export interface TrackDef {
   marks?: Record<string, number>;
   /** Course rules this track breaks, found while it was built. For reports. */
   warnings?: string[];
+}
+
+/**
+ * An island in the floor of a course: from and to as distances along it, its middle `across` the
+ * floor, and `half` its half-width at its widest. Its half-width at `u` of the way along is
+ * `half * sin(pi u) ** TUNING.island.round` (`islandHalf`).
+ */
+export interface Island {
+  from: number;
+  to: number;
+  across: number;
+  half: number;
+}
+
+/** An island's half-width `d` along the course; 0 off its ends. */
+export function islandHalf(i: Island, d: number): number {
+  if (d <= i.from || d >= i.to) return 0;
+  return i.half * Math.pow(Math.sin((Math.PI * (d - i.from)) / (i.to - i.from)), TUNING.island.round);
 }
 
 export interface Spawn {
@@ -285,11 +307,15 @@ export interface Track {
   /** The surface of each stretch of water, to draw. Empty on a dry track. */
   water: WaterMesh[];
   pads: Pad[];
+  /** Islands standing in the floor, by distance along the course: the water parts round each. */
+  islands: Island[];
   /** Stretches with fans: `remaining` at the front and at the back, and which way they blow. */
   fans: [number, number, number][];
   marks: Record<string, number>;
   warnings: string[];
   collider: Mesh;
+  /** The collision surface less what a renderer of its own draws (`solids`): what is painted as the course. */
+  painted: Mesh;
   finish: Box;
   /** Null on a test track that has only the box: there a finish is timed to the tick. */
   line: FinishLine | null;
@@ -471,7 +497,8 @@ export function buildTrack(def: TrackDef): Track {
   // The collision surface is coarser than the progress samples: every extra edge a marble
   // crosses is a small kick, even with FIX_INTERNAL_EDGES.
   const meshes = def.segments.map((s) => sweep(s.meshSpacing ? resampledBy(s.path, s.meshSpacing) : resampled(s.path, TUNING.meshSpacing), s.profile, s.sweep));
-  const collider = welded(merged([...meshes, ...(def.extra ?? [])]));
+  const painted = welded(merged([...meshes, ...(def.extra ?? [])]));
+  const collider = def.solids && def.solids.length > 0 ? welded(merged([...meshes, ...(def.extra ?? []), ...def.solids])) : painted;
 
   return {
     name: def.name,
@@ -487,10 +514,12 @@ export function buildTrack(def: TrackDef): Track {
     markers,
     water,
     pads,
+    islands: def.islands ?? [],
     fans,
     marks: def.marks ?? {},
     warnings: def.warnings ?? [],
     collider,
+    painted,
     finish: def.finish,
     line: def.line ?? null,
     stand: def.stand ?? null,
