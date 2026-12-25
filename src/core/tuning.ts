@@ -600,8 +600,10 @@ export const TUNING = {
    * of them, by no more than `tilt` of the way: they came up under the meter. Sampled twice a
    * second over a race each on `river8` and `river3`, boats under the meter were 0.68 and 0.50 a
    * sample with no tilt, 0.22 at 0.6, 0.12 and 0.04 at 1; boats in the picture 9.1 to 9.6 of 12.
+   * Not within `finish` of the line, where it goes with the leaders alone: looking back for the
+   * rest, the winner was small at the top of the picture as it crossed.
    */
-  riverChase: { back: 10, spread: 0.4, most: 15, up: 7, aside: 0, ahead: 16, lookAhead: 0.5, follow: 3, reach: 14, foot: -0.68, tilt: 1 },
+  riverChase: { back: 10, spread: 0.4, most: 15, up: 7, aside: 0, ahead: 16, lookAhead: 0.5, follow: 3, reach: 14, foot: -0.68, tilt: 1, finish: 16 },
   /**
    * The race camera at sea (`seaChase` in stage.ts): behind the leaders by `back` units and `apart`
    * of how far apart those it goes with are, to `most`, and over them by `up` of that; the way it

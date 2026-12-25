@@ -2675,6 +2675,10 @@ export class Stage {
       }
     }
     let need = 0;
+    // On the run to the line it looks at the leaders alone: looking back for the rest, the winner
+    // was small at the top of the picture as it crossed.
+    const finish = this.track.marks.home;
+    if (finish !== undefined && front >= finish - R.finish) last = -1;
     if (last >= 0) {
       const probe = this.probe;
       probe.fov = this.camera.fov;
