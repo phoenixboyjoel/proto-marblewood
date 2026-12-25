@@ -395,9 +395,11 @@ export const TUNING = {
      * A boat that leaves the water (`putBack` in rafts.ts): out of it for `flight` seconds or more
      * is a flight; out of it for `dry` seconds, fallen off the course, or over, it is put back
      * where it was last afloat and upright and held there `seconds`. It is out of the water when
-     * its middle is more than `clear` over where the water would float it.
+     * its middle is more than `clear` over where the water would float it. One that comes down
+     * more than `ahead` further along the course than it left it (a geyser's throw onto the lower
+     * deck gains about 25) has fallen onto another part of it, and is put back too.
      */
-    back: { flight: 0.3, dry: 3, seconds: 1.5, clear: 0.3 },
+    back: { flight: 0.3, dry: 3, seconds: 1.5, clear: 0.3, ahead: 40 },
     /**
      * The whirlpool in the pool (`riverWhirl`, `turnWhirl` in rafts.ts): `at` units into the pool,
      * forming as the leader comes within `ahead` of it. In its `reach` the river's current gives

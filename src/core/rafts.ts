@@ -636,7 +636,16 @@ export class RaftRun {
             this.sendBack(i);
             continue;
           }
-        } else if (this.leftAt[i] >= 0) this.down(i, s);
+        } else if (this.leftAt[i] >= 0) {
+          // Come down on the course much further on than any throw carries a boat (off the
+          // kraken's bend, one fell eleven units onto the harbour past the line, and never
+          // finished), it is put back where it left the water.
+          if (s !== null && this.track.length - s.remaining - this.leftFrom[i] > TUNING.boatTrack.back.ahead) {
+            this.sendBack(i);
+            continue;
+          }
+          this.down(i, s!);
+        }
       }
       if (!s) continue;
       // In the air it counts where it left the water until it comes down: read from whatever it
