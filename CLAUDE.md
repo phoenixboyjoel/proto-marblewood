@@ -92,7 +92,19 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     starting slots; order at halfway 0.15 of the finish (0.16 before); lead changes 5.4 a race
     (7.5 before); the first boat home 6 s later on a course 6 units longer. A boat goes over at
     the kraken about twice as often (84 in all, 45 before): the field comes to its bar more
-    abreast. **In the wide water the race camera stands over the side the leaders are on**
+    abreast.
+    **In the wide water the water fans out and boils** (`boatTrack.boils`, from the pool to the
+    kraken's bend and nowhere else; Joel, 2026-12-25, "Yes, fix both"): where the river widens
+    each line of it keeps half its share of the width, and where it is wide it pushes sideways in
+    two waves that boats overtake, leaning across it. Through a straight
+    current nothing parted a queue, and nearly the whole field went down one side in a line. In
+    20 races of 12 against the same seeds: the field's spread across the river before each wide
+    island 2.7, 3.2 and 3.5 (1.8, 2.1 and 2.4 before); lead changes 6.6 a race (5.4); order at
+    halfway 0.14 of the finish (0.15); all 240 home, none stuck or put back; 70 over (84). The
+    share that takes the less used side of each island hardly moved (3.5 to 3.9 boats of 12, 3.4
+    to 3.7 before): the field still leans to one side together. Each island's two sides are
+    within 0.3 places of each other (1.3 and 1.4 before).
+    **In the wide water the race camera stands over the side the leaders are on**
     (`riverChase.across`) and does not look down for a boat nearly under it (`under`): on the
     middle line an island filled the picture, and boats beside it turned the picture to the water.
     **The winner's shot is the sea's** (`winnerShot`), taken across the river's own line. **While

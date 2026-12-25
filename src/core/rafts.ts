@@ -287,6 +287,10 @@ export class RaftRun {
   private readonly fastLine = new Map<Sample, number>();
   /** Where the current's two waves of wander start, for this race (`boatTrack.wander`). */
   private readonly wanderPhase: [number, number];
+  /** Where each wave of the wide water's boils starts, for this race (`boatTrack.boils`). */
+  private readonly boilPhase: number[];
+  /** With `bends`: how fast the river widens at each sample, its half-width gained a unit run, and how far it is from the river's own width to the wide water's, 0 to 1. */
+  private readonly widening = new Map<Sample, { gain: number; open: number }>();
   /** Whether the river runs as a river (`bends`): its fast water swings out in a bend and its current wanders. */
   private readonly bends: boolean;
 
@@ -304,6 +308,7 @@ export class RaftRun {
     // The current's wander, from a stream of its own so it moves nothing else (`boatTrack.wander`).
     const wander = new PRNG(`${options.seed}-wander`);
     this.wanderPhase = [wander.next() * 2 * Math.PI, wander.next() * 2 * Math.PI];
+    this.boilPhase = TUNING.boatTrack.boils.waves.map(() => wander.next() * 2 * Math.PI);
     this.geyserPhase = Math.floor(new PRNG(`${options.seed}-geyser`).next() * TUNING.boatTrack.geyser.every * TUNING.simHz);
     this.battery = options.cannons ? riverBattery(track) : null;
     this.krakenAt = options.kraken ? riverKraken(track) : null;
@@ -325,6 +330,20 @@ export class RaftRun {
         // The change of direction towards +side, per unit run: a bend's curvature, signed.
         const turning = ((b.tan[0] - a.tan[0]) * s.side[0] + (b.tan[1] - a.tan[1]) * s.side[1] + (b.tan[2] - a.tan[2]) * s.side[2]) / span;
         this.fastLine.set(s, -Math.max(-1, Math.min(1, turning * W.radius)) * W.share * s.half);
+      });
+      // Where the river opens out, and by how much (`boatTrack.boils`): the wide water, from
+      // where it opens to where it has narrowed back, and nowhere else.
+      const B = TUNING.boatTrack;
+      const from = track.marks.pool ?? Infinity;
+      const to = track.marks.sweeper2 ?? -Infinity;
+      all.forEach((s, k) => {
+        const d = track.length - s.remaining;
+        if (d < from || d > to) return;
+        const a = all[Math.max(0, k - 1)];
+        const b = all[Math.min(all.length - 1, k + 1)];
+        const gain = a.seg === s.seg && b.seg === s.seg ? (b.half - a.half) / Math.max(1e-6, (Math.min(all.length - 1, k + 1) - Math.max(0, k - 1)) * TUNING.sampleSpacing) : 0;
+        const open = Math.max(0, Math.min(1, (s.half - B.half) / Math.max(1e-6, B.wide.half - B.half)));
+        if (gain !== 0 || open > 0) this.widening.set(s, { gain, open });
       });
     }
     this.rush = options.rush ?? false;
@@ -737,7 +756,20 @@ export class RaftRun {
     const W = TUNING.boatTrack.wander;
     const t = this.tick / TUNING.simHz;
     const wander = this.bends ? W.share * (Math.sin((2 * Math.PI * (d - W.drift * t)) / W.waves[0] + this.wanderPhase[0]) + Math.sin((2 * Math.PI * (d - W.drift * t)) / W.waves[1] + this.wanderPhase[1])) / 2 : 0;
-    const open = { edge: Math.min(1, Math.abs(lateral - fast) / Math.max(0.1, s.half)), speed: 1, push: wander };
+    // Where the river opens out its water fans out, each line of it keeping its share of the
+    // width, and boils: up from under the drop, in waves that run down it slower than a boat and
+    // across it, so boats a second apart, or side by side, are carried apart. In a straight
+    // line of the current nothing parted a queue, and the field took one side of every island.
+    let boil = 0;
+    const wide = this.widening.get(s);
+    if (wide) {
+      const B = TUNING.boatTrack.boils;
+      boil = (lateral / Math.max(0.1, s.half)) * wide.gain * B.fan;
+      let sum = 0;
+      B.waves.forEach(([length, period, across], k) => (sum += Math.sin(2 * Math.PI * (d / length - t / period + lateral / across) + this.boilPhase[k])));
+      boil += (wide.open * B.share * sum) / B.waves.length;
+    }
+    const open = { edge: Math.min(1, Math.abs(lateral - fast) / Math.max(0.1, s.half)), speed: 1, push: wander + boil };
     const isles = this.track.islands;
     if (isles.length === 0) return open;
     const I = TUNING.boatTrack.islands;
@@ -751,7 +783,7 @@ export class RaftRun {
         const other = Math.max(0.1, left ? s.half - isle.across - w : isle.across - w + s.half);
         // A bend's fast water stands out in the arm as it does across the whole river.
         const mid = (lo + hi) / 2 + (fast * arm) / (2 * Math.max(0.1, s.half));
-        return { edge: Math.min(1, Math.abs(lateral - mid) / (arm / 2)), speed: arm >= other ? 1 : Math.pow(arm / other, I.narrow), push: wander };
+        return { edge: Math.min(1, Math.abs(lateral - mid) / (arm / 2)), speed: arm >= other ? 1 : Math.pow(arm / other, I.narrow), push: wander + boil };
       }
       const ahead = isle.from - d;
       const off = lateral - isle.across;

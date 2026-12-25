@@ -339,9 +339,9 @@ export const TUNING = {
       half: 7,
       ease: 6,
       islands: [
-        { at: 7, length: 10, across: -0.7, half: 1.3 },
-        { at: 18, length: 9, across: 0.7, half: 1.4 },
-        { at: 29, length: 5, across: -0.3, half: 0.9 },
+        { at: 10, length: 8, across: -0.2, half: 1.3 },
+        { at: 20, length: 8, across: 0.3, half: 1.4 },
+        { at: 30, length: 4, across: -0.3, half: 0.9 },
       ],
     },
     flow: 3.5,
@@ -385,6 +385,19 @@ export const TUNING = {
      * twenty races the same boats went the same side of every island.
      */
     wander: { share: 0.15, waves: [17, 29] as [number, number], drift: 1.2 },
+    /**
+     * The wide water's water (`parted` in rafts.ts): where the river widens it fans out, `fan` of
+     * the way to each line of it keeping its share of the width, and where it is wide it boils,
+     * pushing sideways at up to `share` of the river's speed, in `waves` each [length, period
+     * in seconds, across] (a wave runs down the river at length / period a second, slower than
+     * the boats, so each passes through it, and leans across it), each from a place this race's seed picks, as much as the
+     * river is wider than its own width; from the pool to the kraken's bend only. Through a
+     * straight current nothing parted a queue and the field went down one side in a line. In 20
+     * races of 12: the field's spread across the river before the wide islands 2.7 to 3.5, from
+     * 1.8 to 2.4; lead changes 6.6 a race, from 5.4. The fan in full put a fifth of the field
+     * within a unit of a bank; boils at 0.8 did no better than 0.5.
+     */
+    boils: { fan: 0.5, share: 0.5, waves: [[6, 2.5, 9], [9, 4, -13]] as readonly (readonly [number, number, number])[] },
     /**
      * How hard a boat's rocking and turning die away (`spinDamping` in rafts.ts), where a raft's
      * is `raftAngularDamping`, 1.5. At 1.5 a boat's tilt changed at 60 degrees a second or more a
