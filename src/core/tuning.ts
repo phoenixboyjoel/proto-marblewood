@@ -447,8 +447,9 @@ export const TUNING = {
      * empty geyser while the winner crossed the line. Not up, and taken down, once the first boat
      * is within `clear` of the line: on its own clock it threw the back of the field as the winner
      * came to the line, and the shot stood on them while the winner crossed it (Joel, 2026-12-24:
-     * "Stay on the winner"). Up only for a boat among the first `leaders` racing: thrown at the
-     * back of the field, it stood on the last boats while the leaders were elsewhere.
+     * "Stay on the winner"). Up only for a boat among the first `leaders` racing, and goes after
+     * only those: thrown at the back of the field, it stood on the last boats while the leaders
+     * were elsewhere, and, up for a leader, it turned after a boat at the back thrown later.
      */
     geyserShot: { back: 3, aside: 14, up: 8, ahead: 2, look: 1, toward: 3.5, follow: 5, carry: 0.7, after: 0.8, most: 2.6, longest: 6, gap: 2, clear: 16, leaders: 4 },
     /**

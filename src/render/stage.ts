@@ -1880,7 +1880,7 @@ export class Stage {
         }
         const T = this.riverToss;
         if (T) {
-          for (const b of tossed) if (!T.boats.has(b)) T.boats.set(b, b < this.landCount.length ? this.landCount[b] : 0);
+          for (const b of tossed) if (leading(b) && !T.boats.has(b)) T.boats.set(b, b < this.landCount.length ? this.landCount[b] : 0);
           // Each boat it threw, until it has come down and a moment more, or could not have
           // stayed up any longer: it follows the one furthest from the column through the air to
           // wherever it lands, and goes along with it. Looking at the middle of them from where

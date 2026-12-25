@@ -176,8 +176,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     deck and high enough that both decks are in the picture, turning to follow the boats it threw
     until they are down. Held for the geyser, it stood on an empty geyser while the winner crossed
     the line; stood over the lower deck, a boat landing there came down under the picture. **It
-    goes up only for a boat among the first four racing** (`geyserShot.leaders`): thrown at the
-    back of the field, it showed the last boats while the leaders were elsewhere (Joel, 2026-12-25).
+    goes up only for a boat among the first four racing, and follows only those**
+    (`geyserShot.leaders`): thrown at the back of the field, it showed the last boats while the
+    leaders were elsewhere (Joel, 2026-12-25).
     **A seed tried in a tool is raced on the Stage's Rapier build** (`compat`; the raft spike's
     default): a boat race this chaotic is another race on another build.
     **The river's race camera stands back at a middling height on the river's own line, looking
