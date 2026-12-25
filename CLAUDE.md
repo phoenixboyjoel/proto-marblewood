@@ -110,7 +110,8 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     **It looks back for the boats close behind no further than keeps those it goes with in the
     upper half of the picture and well in from its sides** (`riverChase.top`, `side`): let look
     all the way back, at the rapids it stood on the 11th and 12th while the leaders ran off the
-    top, and after the hairpin the leaders went off its edge (Joel, 2026-12-25).
+    top, and after the hairpin the leaders went off its edge (Joel, 2026-12-25). Nor does it
+    look so far ahead down the river: just past the hairpin it stands round the bend, beside them.
     **The winner's shot is the sea's** (`winnerShot`), taken across the river's own line. **While
     it is up nothing but the winner is pointed out** (Joel, 2026-12-24): a viewer's `!me` or card
     ringed the boat in third beside the winner, and the ring read as the winner's. At sea, the

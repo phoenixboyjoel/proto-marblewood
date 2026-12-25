@@ -2693,6 +2693,30 @@ export class Stage {
     this.onRiver(this.riverFrom, R.up, R.aside + this.riverAcross, this.chase);
     const ahead = this.onRiver(this.riverAhead, TUNING.raftWater, 0, new THREE.Vector3());
     this.look.copy(middle).lerp(ahead, R.lookAhead);
+    // Looking ahead down the river, but never so far that one it goes with is out of the picture:
+    // just past the hairpin the camera stands round the bend from them, beside them, and looking
+    // on down the run it showed empty water with the leaders off its edge.
+    {
+      const probe = this.probe;
+      probe.fov = this.camera.fov;
+      probe.aspect = this.camera.aspect;
+      probe.near = this.camera.near;
+      probe.far = this.camera.far;
+      probe.updateProjectionMatrix();
+      probe.position.copy(this.chase);
+      const q = new THREE.Vector3();
+      for (let f = R.lookAhead; f >= 0; f -= R.lookAhead / 4) {
+        this.look.copy(middle).lerp(ahead, f);
+        probe.lookAt(this.look);
+        probe.updateMatrixWorld();
+        let out = false;
+        for (const i of group) {
+          q.fromArray(this.drawn, i * 3).project(probe);
+          if (q.z >= 1 || Math.abs(q.x) > R.side || q.y > R.top) out = true;
+        }
+        if (!out) break;
+      }
+    }
     // The boats close behind those it goes with come up the foot of the picture, where the hype
     // meter and a vote stand (rule 24), and were hidden under them. It looks back towards the
     // last of them as far as lifts them all clear of the foot, and no further than `tilt`.

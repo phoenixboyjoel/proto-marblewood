@@ -682,6 +682,8 @@ export const TUNING = {
    * top): let look all the way back to the last boat close behind, at the rapids it stood on the
    * 11th and 12th while the leaders ran off the top. Nor out past `side` either way (1 the
    * picture's edge): after the hairpin, looking back round it, the leaders went off the edge.
+   * And it looks less far ahead (`lookAhead`) where that would put one of them out past `side` or
+   * `top`: just past the hairpin it stands round the bend from them, beside them.
    */
   riverChase: { back: 10, spread: 0.4, most: 15, up: 7, aside: 0, ahead: 16, lookAhead: 0.5, follow: 3, reach: 14, foot: -0.68, tilt: 1, finish: 16, across: 1, margin: 1.5, acrossFollow: 1, under: 5, wide: 5, top: 0.5, side: 0.7 },
   /**
