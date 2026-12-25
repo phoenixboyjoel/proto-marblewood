@@ -184,3 +184,14 @@ WoollySparrow14, last of 12, is thrown by the geyser at 0:40.8, touches the lowe
 0:42.2, is 1st from 0:42.4 and wins in 46.6 s; the camera has it crossing the line. Board, names,
 podium and picture checked against each other at 0:05, the throw and the line. Nothing aimed
 the throw: the seed was chosen.
+
+## boat-track-river-kraken-arms.mp4
+
+The boat river on e01459a: the kraken by its arms (3e7f4f3) and no drawn hop on a throw
+(Joel, 2026-12-25: "Remove the fake hop"). Race `river2-r1`, 12 boats from a stand-in chat,
+lobby cut; times are the race clock on screen. From 0:27 an arm falls across the river and the
+field piles against it; shorter arms come down among them from each bank. At 0:30.8 to 0:31.1 an
+arm rising beside the near bank carries NimblePickle32 up at the right edge of the picture and
+throws it on past the bar: 8th to 1st by 0:31.7, and it wins in 43.3 s. At 0:37.9 the geyser
+throws HazelBramble29 onto the lower deck, drawn only where the race has it: 7th to 2nd by 0:39.5,
+2nd at the line. Board, banner and podium agree.
