@@ -654,9 +654,15 @@ export const TUNING = {
    * second over a race each on `river8` and `river3`, boats under the meter were 0.68 and 0.50 a
    * sample with no tilt, 0.22 at 0.6, 0.12 and 0.04 at 1; boats in the picture 9.1 to 9.6 of 12.
    * Not within `finish` of the line, where it goes with the leaders alone: looking back for the
-   * rest, the winner was small at the top of the picture as it crossed.
+   * rest, the winner was small at the top of the picture as it crossed. It stands `across` of the
+   * way towards the side of the river those it goes with are on, no nearer a bank than `margin`,
+   * easing there at `acrossFollow`: on the middle line, an island in the wide water stood in front
+   * of it and filled the picture. Where the river is `wide` or more across its half, a boat within
+   * `under` of where it stands is not looked back for: in the wide water boats came up beside it,
+   * and it looked straight down onto them. Boats under the meter per sample, river8 and river3:
+   * 0.25 and 0.30 on the course with the wide water, 0.12 and 0.04 on the river before it.
    */
-  riverChase: { back: 10, spread: 0.4, most: 15, up: 7, aside: 0, ahead: 16, lookAhead: 0.5, follow: 3, reach: 14, foot: -0.68, tilt: 1, finish: 16 },
+  riverChase: { back: 10, spread: 0.4, most: 15, up: 7, aside: 0, ahead: 16, lookAhead: 0.5, follow: 3, reach: 14, foot: -0.68, tilt: 1, finish: 16, across: 1, margin: 1.5, acrossFollow: 1, under: 5, wide: 5 },
   /**
    * The race camera at sea (`seaChase` in stage.ts): behind the leaders by `back` units and `apart`
    * of how far apart those it goes with are, to `most`, and over them by `up` of that; the way it

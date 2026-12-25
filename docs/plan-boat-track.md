@@ -88,6 +88,48 @@ alike. Twenty races of 12, each against the same seeds without it:
 Every boat finished in every race. With all four the first boat home is at 58 to 65 s of the
 simulation, against 49 to 53 on the plain river.
 
+## Forks and wide water (2026-12-25)
+
+Joel, 2026-12-24: "Ok now it feels TOO linear, there's a middle ground", and earlier, "a wide ish
+track but a path for them to follow". The river keeps its banks and its line, and now leaves the
+field room on it:
+
+- **A fork in the first bend**: an island down the bend (`island` on a turn). The inside arm is
+  shorter and narrower, the outside longer, wider and where the bend's fast water is.
+- **Wide water below the drop**: the pool and the low divider gave way to 36 units of river 14
+  wide with three islands of different sizes in it (`braid`, `boatTrack.wide`), then 8 units
+  narrowing back before the kraken's bend (`narrows`).
+- **The water parts round an island** (`parted` in rafts.ts): beside one it runs down the middle
+  of the arm, the narrower arm slower; in front of one it pushes sideways off the nose.
+- **The current wanders**, a little, from side to side in two slow waves from where the seed puts
+  them (`boatTrack.wander`). Without it the river was an attractor: the start's own jitter was
+  gone by the first bend, and in twenty races the same boats took the same side of every island.
+
+Twenty races of 12 (simulation seconds), against the same seeds before:
+
+| | Before | Forks and wide water |
+|---|---|---|
+| Home | 240 of 240 | 240 of 240 |
+| Stuck, put back | 0, 0 | 0, 0 |
+| First home | 67.1 | 73.5 |
+| Order at halfway against the finish | 0.16 | 0.15 |
+| Lead changes | 7.5 a race | 5.4 |
+| Starting slots the winners came from | 11 of 12 | 11 of 12 |
+| Went over (righted where they were) | 45 | 84, the extra at the kraken |
+
+Each island's arms, in places gained between going in and coming out, per boat:
+
+| Island | Arm | Boats | Places |
+|---|---|---|---|
+| Fork (first bend) | outside | 177 | -0.01 |
+| | inside | 63 | +0.06 |
+| Wide water, first | left / right | 120 / 120 | -0.65 / +0.65 |
+| Wide water, second | left / right | 139 / 101 | +0.58 / -0.84 |
+| Wide water, third | left / right | 138 / 102 | -0.05 / +0.07 |
+
+Before the narrower arm was slowed in proportion (`islands.narrow` 0.5), the fork's inside arm
+gained 5.4 places a boat. The wide water's narrower arms cost under a place.
+
 ## Next
 
 1. A camera that shows what is coming: from the race camera's steep places the river reads, but

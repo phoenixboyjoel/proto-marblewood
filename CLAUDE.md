@@ -78,6 +78,23 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     a raft's drag, down the middle, a boat was a cork and one starting slot won eleven races in
     twelve. It is lifted across a raft's width (`stance`), or it went over in every crowd. A boat
     home glides to a berth in the harbour past the line. Measured with `npm run rafts -- --stream`.
+    **The river forks round islands and opens into wide water** (Joel, 2026-12-24: "it feels TOO
+    linear, there's a middle ground"). An island is a piece (`island` in `pieces.ts`, `braid` for
+    wide water with islands, `island` on a turn for a fork), solid, drawn as an island by
+    `src/render/islands.ts` and not painted as the course. **The water parts round it and runs
+    slower down the narrower arm** (`parted` in rafts.ts, `boatTrack.islands`): the first bend's
+    inside arm is shorter, and at the arms' widths alone it was a shortcut that gained a boat 5.4
+    places; slowed by its share of the wider's width to the power 0.9 the two arms are even.
+    **The current wanders** (`boatTrack.wander`), a little, in two slow waves from a place the
+    seed picks: steady, the river erased where each boat started, and in twenty races the same
+    boats went the same side of every island. In 20 races of 12 with everything else as it was:
+    all 240 home, none stuck or put back; the fork's arms 0.06 places apart; winners from 11 of 12
+    starting slots; order at halfway 0.15 of the finish (0.16 before); lead changes 5.4 a race
+    (7.5 before); the first boat home 6 s later on a course 6 units longer. A boat goes over at
+    the kraken about twice as often (84 in all, 45 before): the field comes to its bar more
+    abreast. **In the wide water the race camera stands over the side the leaders are on**
+    (`riverChase.across`) and does not look down for a boat nearly under it (`under`): on the
+    middle line an island filled the picture, and boats beside it turned the picture to the water.
     **The winner's shot is the sea's** (`winnerShot`), taken across the river's own line. **While
     it is up nothing but the winner is pointed out** (Joel, 2026-12-24): a viewer's `!me` or card
     ringed the boat in third beside the winner, and the ring read as the winner's. At sea, the

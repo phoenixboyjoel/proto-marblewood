@@ -17,6 +17,7 @@ import { seatAt, standRows } from '../core/stands.ts';
 import type { FinishLine, Track } from '../core/track.ts';
 import { TUNING } from '../core/tuning.ts';
 import { KIT, PAINT, bollards, dress, fitted, made, paintedCourse, type Look } from './dressing.ts';
+import { islandMesh } from './islands.ts';
 import { MarbleSkin } from './marble-look.ts';
 import { room } from './room.ts';
 import { featureShots, helixes, type Helix, type Shot } from './shots.ts';
@@ -289,6 +290,8 @@ export class Stage {
   private riverAhead = 0;
   /** How far the river's camera looks back towards the boats behind the leaders, so none is under the meter (`riverChase.tilt`). */
   private riverTilt = 0;
+  /** How far across the river the race camera stands, eased (`riverChase.across`). */
+  private riverAcross = 0;
   /** `?riverwater=0` keeps the course's water on the river. */
   riverWaterLook = true;
   /** `?rivercam=0` keeps the marbles' race camera on the river. */
@@ -502,6 +505,14 @@ export class Stage {
     this.solid.add(course);
     this.renderer.localClippingEnabled = true;
     this.cuttable(course);
+    // Islands, drawn as islands and not as the course's wood.
+    const isles = islandMesh(track);
+    if (isles) {
+      isles.layers.enable(1);
+      this.scene.add(isles);
+      this.solid.add(isles);
+      this.cuttable(isles);
+    }
     // The kit's own models, round the course. They arrive when they have loaded; the race does not wait.
     dress(this.scene, track, seed, look, grain)
       .then((stood) => {
@@ -2653,7 +2664,23 @@ export class Stage {
     const k = this.riverOn ? 1 - Math.exp(-dt * R.follow) : 1;
     this.riverFrom += (want.from - this.riverFrom) * k;
     this.riverAhead += (want.ahead - this.riverAhead) * k;
-    this.onRiver(this.riverFrom, R.up, R.aside, this.chase);
+    // Across towards the side those it goes with are on, where the river is wide: on its middle
+    // line, an island in wide water stood in front of the camera and filled the picture.
+    let across = 0;
+    let counted = 0;
+    for (const i of group) {
+      const p = new THREE.Vector3().fromArray(this.drawn, i * 3);
+      const at = this.alongOf(p.x, p.y, p.z);
+      if (at < 0) continue;
+      const s = this.track.samples[Math.max(0, Math.min(this.track.samples.length - 1, Math.round(at / TUNING.sampleSpacing)))];
+      across += (p.x - s.pos[0]) * s.side[0] + (p.y - s.pos[1]) * s.side[1] + (p.z - s.pos[2]) * s.side[2];
+      counted++;
+    }
+    const where = this.track.samples[Math.max(0, Math.min(this.track.samples.length - 1, Math.round(this.riverFrom / TUNING.sampleSpacing)))];
+    const room = Math.max(0, where.half - R.margin);
+    const wantAcross = counted > 0 ? Math.max(-room, Math.min(room, (across / counted) * R.across)) : 0;
+    this.riverAcross += (wantAcross - this.riverAcross) * (this.riverOn ? 1 - Math.exp(-dt * R.acrossFollow) : 1);
+    this.onRiver(this.riverFrom, R.up, R.aside + this.riverAcross, this.chase);
     const ahead = this.onRiver(this.riverAhead, TUNING.raftWater, 0, new THREE.Vector3());
     this.look.copy(middle).lerp(ahead, R.lookAhead);
     // The boats close behind those it goes with come up the foot of the picture, where the hype
@@ -2664,10 +2691,15 @@ export class Stage {
     let lastAt = Infinity;
     const home = new Set(this.home);
     const near: number[] = [];
+    // Wide anywhere between the camera and the leaders.
+    let widest = 0;
+    for (let d = Math.max(0, this.riverFrom); d <= front; d += 1) widest = Math.max(widest, this.track.samples[Math.min(this.track.samples.length - 1, Math.round(d / TUNING.sampleSpacing))].half);
+    const under = widest >= R.wide ? R.under : 0;
     for (let i = 0; i < (this.fleet?.count ?? 0); i++) {
       if (home.has(i)) continue;
       const at = this.alongOf(this.drawn[i * 3], this.drawn[i * 3 + 1], this.drawn[i * 3 + 2]);
-      if (at < 0 || at < tail - R.reach || at > front + 1) continue;
+      // Not one nearly under the camera: looking down to lift it clear, the picture was the water at its feet.
+      if (at < 0 || at < tail - R.reach || at < this.riverFrom + under || at > front + 1) continue;
       near.push(i);
       if (at < lastAt) {
         lastAt = at;

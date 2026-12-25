@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { islandTrees } from './islands.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { TUNING } from '../core/tuning.ts';
 import { PRNG } from '../core/rng.ts';
@@ -95,7 +96,7 @@ export const KIT = {
  * track, each a shade off its neighbours.
  */
 export function paintedCourse(track: Track, look: Look): THREE.BufferGeometry {
-  const { positions, indices } = track.collider;
+  const { positions, indices } = track.painted;
   const floor = new THREE.Color(PAINT[look].floor);
   const wall = new THREE.Color(PAINT[look].wall);
   const board = new THREE.Color();
@@ -355,6 +356,8 @@ export async function dress(scene: THREE.Scene, track: Track, seed: string, look
     const size = 2 + rng.next() * 1.5;
     (rng.next() < 0.5 ? short : long).push(place(new THREE.Vector3(x, rug, z), new THREE.Quaternion().setFromAxisAngle(up, rng.next() * Math.PI * 2), size, size, size));
   }
+  // A tree on each island big enough for one (islands.ts).
+  for (const t of islandTrees(track)) short.push(place(t.at, new THREE.Quaternion().setFromAxisAngle(up, rng.next() * Math.PI * 2), t.size, t.size, t.size));
   stood.push(copies(tree, short), copies(tallTree, long));
   scene.add(...stood);
   // Everything stood round the course, for whoever needs to know what may be in a camera's way.
