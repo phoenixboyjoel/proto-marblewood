@@ -2732,6 +2732,18 @@ export class Stage {
           if (p.z < 1 && Math.abs(p.x) < 1) low = Math.min(low, p.y);
         }
         if (low >= R.foot) break;
+        // Never so far that one it goes with leaves the top of the picture: tilted all the way
+        // back to the last boat close behind, the leaders ran off the top while the camera
+        // looked at the 11th and 12th.
+        let high = -Infinity;
+        for (const i of group) {
+          p.fromArray(this.drawn, i * 3).project(probe);
+          if (p.z < 1) high = Math.max(high, p.y);
+        }
+        if (high > R.top) {
+          need = Math.max(0, (R.tilt * (n - 1)) / steps);
+          break;
+        }
       }
     }
     this.riverTilt += (need - this.riverTilt) * (this.riverOn ? 1 - Math.exp(-dt * R.follow) : 1);

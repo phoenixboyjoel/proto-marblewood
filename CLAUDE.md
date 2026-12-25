@@ -107,6 +107,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     **In the wide water the race camera stands over the side the leaders are on**
     (`riverChase.across`) and does not look down for a boat nearly under it (`under`): on the
     middle line an island filled the picture, and boats beside it turned the picture to the water.
+    **It looks back for the boats close behind no further than keeps those it goes with in the
+    upper half of the picture** (`riverChase.top`): let look all the way back, at the rapids it
+    stood on the 11th and 12th while the leaders ran off the top (Joel, 2026-12-25).
     **The winner's shot is the sea's** (`winnerShot`), taken across the river's own line. **While
     it is up nothing but the winner is pointed out** (Joel, 2026-12-24): a viewer's `!me` or card
     ringed the boat in third beside the winner, and the ring read as the winner's. At sea, the
