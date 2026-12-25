@@ -896,9 +896,11 @@ export const TUNING = {
    * How a geyser is drawn (`src/render/geysers.ts`): the vent's rock ring, the column's foot, top
    * and height, a bubble and a drop of spray; and its shot, `shotBack` off, `shotSide` of that to
    * the side of the way the boats are going, `shotUp` over the water, looking `shotLook` up the
-   * column and `shotAhead` on the way they go.
+   * column and `shotAhead` on the way they go. On the river the ring round its reach pulses while it
+   * warns from `riverPulse[0]` to that and `[1]` more, at `[2]` radians a second: at the sea's pulse,
+   * up to 0.85 and twice as fast, it flashed white at the foot of the race camera.
    */
-  geyserLook: { vent: 0.7, foot: 0.75, top: 1.3, height: 7, bubble: 0.12, drop: 0.13, shotBack: 9, shotUp: 2.6, shotLook: 2, shotSide: 0.95, shotAhead: 3 },
+  geyserLook: { riverPulse: [0.25, 0.15, 2.5] as [number, number, number], vent: 0.7, foot: 0.75, top: 1.3, height: 7, bubble: 0.12, drop: 0.13, shotBack: 9, shotUp: 2.6, shotLook: 2, shotSide: 0.95, shotAhead: 3 },
   regattaSwing: 45,
   /**
    * When a race is over: this long after the first marble home, or at the cap, whichever comes

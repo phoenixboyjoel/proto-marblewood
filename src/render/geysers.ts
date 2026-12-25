@@ -88,6 +88,8 @@ export class SeaGeysers {
   private readonly clock = { value: 0 };
   private readonly dummy = new THREE.Object3D();
   private readonly level: number;
+  /** On the river, where the ring round its reach pulses gently: at the sea's pulse it flashed white at the foot of the race camera. */
+  private readonly river: boolean;
 
   /**
    * A sea course's geysers, on the lake's level; or, given `places`, geysers where those say,
@@ -95,6 +97,7 @@ export class SeaGeysers {
    */
   constructor(scene: THREE.Scene, data: SeaCourseData | null, origin: readonly number[], level: number, places: { x: number; y: number; z: number; radius: number; height?: number; width?: number }[] = []) {
     this.level = level;
+    this.river = data === null;
     const [ox, , oz] = origin;
     const L = TUNING.geyserLook;
     let n = 0;
@@ -167,7 +170,8 @@ export class SeaGeysers {
       v.drops.position.y = y;
       // The ring round its reach pulses while it warns, so a viewer sees whose boat is over it.
       const warn = phase === 1;
-      (v.reach.material as THREE.MeshBasicMaterial).opacity = warn ? 0.45 + 0.4 * Math.abs(Math.sin(this.time * (6 + 10 * p))) : phase === 2 ? 0.2 : 0.22;
+      const P = L.riverPulse;
+      (v.reach.material as THREE.MeshBasicMaterial).opacity = warn ? (this.river ? P[0] + P[1] * Math.abs(Math.sin(this.time * P[2])) : 0.45 + 0.4 * Math.abs(Math.sin(this.time * (6 + 10 * p)))) : phase === 2 ? 0.2 : 0.22;
       const foam = warn ? 0.15 + 0.45 * p : phase === 2 ? 0.6 * (1 - p) : phase === 3 ? 0.3 * (1 - p) : 0;
       (v.foam.material as THREE.MeshBasicMaterial).opacity = foam;
       v.foam.scale.setScalar(warn ? 0.4 + 0.6 * p : 1);
