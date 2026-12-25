@@ -195,3 +195,12 @@ arm rising beside the near bank carries NimblePickle32 up at the right edge of t
 throws it on past the bar: 8th to 1st by 0:31.7, and it wins in 43.3 s. At 0:37.9 the geyser
 throws HazelBramble29 onto the lower deck, drawn only where the race has it: 7th to 2nd by 0:39.5,
 2nd at the line. Board, banner and podium agree.
+
+## boat-track-river-close-finish.mp4
+
+The boat river (`?scenario=stream&n=12&seed=river8&chat=fake`), on code at 617acc8: the geyser
+every 8 s, the kraken by its arms, its shot drawing back to keep its boats in the picture and over
+the hype meter, no geyser shot near the line, and the race camera on the leaders alone on the run
+to the line. Picked as the closest finish of `river1`..`river16` raced in the tool on the Stage's
+build with a full lead pack (0.1 s between first and second; `river15` dead-heats at 47.7 but
+nothing happens in it). GentleOtter wins in 46.9 s, HazelRook70 0.1 s behind, seen crossing.
