@@ -175,3 +175,12 @@ deck and touches the lower deck's water at 0:43.1 (put upright where it landed),
 race camera, which has it crossing the line. Made after the tower, podium and camera were made to
 name a boat by the marble aboard it: in the clips before this one (`boat-track-river-*`) the
 tower and podium could name another boat than the one in the picture.
+
+## boat-track-river-geyser-edge.mp4
+
+The boat river with the geyser moved near the edge of the upper deck (7b3ce60) and the cannons
+at 40%, 12 boats from a stand-in chat (race `river8-r1`, the Stage's build), lobby cut.
+WoollySparrow14, last of 12, is thrown by the geyser at 0:40.8, touches the lower deck's water at
+0:42.2, is 1st from 0:42.4 and wins in 46.6 s; the camera has it crossing the line. Board, names,
+podium and picture checked against each other at 0:05, the throw and the line. Nothing aimed
+the throw: the seed was chosen.
