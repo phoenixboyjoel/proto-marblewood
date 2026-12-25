@@ -1,6 +1,6 @@
-import { balcony, buildCourse, finishLine, lanes, pegField, ramp, startPad, sweeper, wet } from './pieces.ts';
+import { balcony, braid, buildCourse, finishLine, pegField, ramp, startPad, sweeper, wet } from './pieces.ts';
 import { PRNG } from './rng.ts';
-import { inBox, type Sample, type Track } from './track.ts';
+import { inBox, islandHalf, type Sample, type Track } from './track.ts';
 import { riverBattery, riverGeyser, riverKraken, riverWhirl, type RiverBattery, type RiverGeyser, type RiverKraken, type RiverWhirl } from './river.ts';
 import type { Sky } from './weather.ts';
 import { TUNING } from './tuning.ts';
@@ -71,7 +71,9 @@ export function boatTrackCourse(): Track {
         water,
         startPad({ run: 18, drop: 0.6, half: T.half, wall: T.bank, columns: 1, layers: 1 }),
         ramp({ name: 'run', run: 14, drop: 1.2 }),
-        sweeper({ degrees: 150, radius: 10, drop: 1.6 }),
+        // The first fork: an island down the bend, the inside arm short, narrow and slow, the
+        // outside long, wide and fast (`boatTrack.fork`).
+        sweeper({ degrees: 150, radius: 10, drop: 1.6, half: T.fork.half, ease: 4, island: T.fork.island }),
         ramp({ name: 'pinch', run: 10, drop: 1, half: T.pinch, ease: 5 }),
         // Rocks across the whole river, so no line through the rapids is clear of them. The first
         // row leaves the middle open: the pinch brings the field down the middle, and a rock
@@ -79,9 +81,12 @@ export function boatTrackCourse(): Track {
         pegField({ name: 'rapids', run: 18, drop: 1.8, first: 4, rowGap: 3.2, count: 5, half: T.half, ease: 3, rows: [[-0.95, 0.95], [-1.9, 0, 1.9]] }),
         ramp({ name: 'lip', run: 3, drop: 0.2 }),
         ramp({ name: 'drop', run: 3, drop: 1.6 }),
-        // The pool below the drop, wide and open: the whirlpool forms in it (`riverWhirl`).
-        ramp({ name: 'pool', run: 14, drop: 0.3, half: T.pool, ease: 4 }),
-        lanes({ run: 16, drop: 1.2, half: T.half, ease: 4, dividers: [0.8], inset: 2 }),
+        // Wide water below the drop, with islands the field spreads round (`boatTrack.wide`). The
+        // whirlpool, off for now, forms at its head (`riverWhirl`).
+        braid({ name: 'pool', ...T.wide }),
+        // Narrowed back over a run of its own: narrowed in the bend, the field came to the
+        // kraken's bar abreast and twice as many went over in the pile (`boatTrack.narrows`).
+        ramp({ name: 'narrows', ...T.narrows, half: T.half }),
         sweeper({ degrees: -150, radius: 10, drop: 1.6 }),
         ramp({ name: 'out', run: 6, drop: 0.5 }),
         // The run to the line doubles back beside itself, lower (`boatTrack.balcony`): the
@@ -280,6 +285,10 @@ export class RaftRun {
   private readonly homeTo: number[][] = [];
   /** With `bends`: where across the track the fastest water runs at each sample, from its middle towards +side. */
   private readonly fastLine = new Map<Sample, number>();
+  /** Where the current's two waves of wander start, for this race (`boatTrack.wander`). */
+  private readonly wanderPhase: [number, number];
+  /** Whether the river runs as a river (`bends`): its fast water swings out in a bend and its current wanders. */
+  private readonly bends: boolean;
 
   constructor(R: Rapier, track: Track, options: RaftOptions) {
     this.track = track;
@@ -292,12 +301,16 @@ export class RaftRun {
     this.whirlAt = options.whirl ? riverWhirl(track) : null;
     this.geyserAt = options.geyser ? riverGeyser(track) : null;
     // Its own stream, so it moves nothing else.
+    // The current's wander, from a stream of its own so it moves nothing else (`boatTrack.wander`).
+    const wander = new PRNG(`${options.seed}-wander`);
+    this.wanderPhase = [wander.next() * 2 * Math.PI, wander.next() * 2 * Math.PI];
     this.geyserPhase = Math.floor(new PRNG(`${options.seed}-geyser`).next() * TUNING.boatTrack.geyser.every * TUNING.simHz);
     this.battery = options.cannons ? riverBattery(track) : null;
     this.krakenAt = options.kraken ? riverKraken(track) : null;
     this.geysered = new Uint8Array(options.count);
     this.landed = new Uint8Array(options.count);
     this.putBack = options.putBack ?? false;
+    this.bends = options.bends ?? false;
     if (options.bends) {
       // How sharply the track turns here, over a window either side, and which way: the fast
       // water stands out towards the bend's outside, by as much as the bend is sharp.
@@ -559,14 +572,16 @@ export class RaftRun {
         // Speed of this corner, and of the water there.
         const vp: V3 = [v.x + w.y * r[2] - w.z * r[1], v.y + w.z * r[0] - w.x * r[2], v.z + w.x * r[1] - w.y * r[0]];
         const lateral = (p[0] - s.pos[0]) * s.side[0] + (p[1] - s.pos[1]) * s.side[1] + (p[2] - s.pos[2]) * s.side[2];
-        const edge = Math.min(1, Math.abs(lateral - (this.fastLine.get(s) ?? 0)) / Math.max(0.1, s.half));
+        const water = this.parted(s, lateral);
+        const edge = water.edge;
         // In the whirlpool's reach the river's current gives way to the whirlpool's.
-        const current = this.whirled(centre) ? 0 : s.flow * hurry * (1 - TUNING.waterEdgeSlow * edge * edge);
+        const current = this.whirled(centre) ? 0 : s.flow * hurry * water.speed * (1 - TUNING.waterEdgeSlow * edge * edge);
+        const part = this.whirled(centre) ? 0 : s.flow * water.push;
         const wet = Math.min(1, under / TUNING.raftDraft);
         const drag = this.drag * wet * dt;
         const lift = TUNING.raftLift * under * dt;
         // The water's speed past this corner. A keel resists the sideways part of it harder.
-        const slip: V3 = [s.tan[0] * current - vp[0], s.tan[1] * current - vp[1], s.tan[2] * current - vp[2]];
+        const slip: V3 = [s.tan[0] * current + s.side[0] * part - vp[0], s.tan[1] * current + s.side[1] * part - vp[1], s.tan[2] * current + s.side[2] * part - vp[2]];
         const sideways = (slip[0] * beam[0] + slip[1] * beam[1] + slip[2] * beam[2]) * (this.keel - 1);
         body.applyImpulseAtPoint(
           { x: (slip[0] + beam[0] * sideways) * drag, y: (slip[1] + beam[1] * sideways) * drag + lift, z: (slip[2] + beam[2] * sideways) * drag },
@@ -697,6 +712,45 @@ export class RaftRun {
   }
 
   /** Whether a point is within the whirlpool's reach while it is turning and has not let go. */
+  /**
+   * The water at a point `lateral` across the river by sample `s`: how far it is from the fastest
+   * water as a share of the channel's half-width (`edge`), how fast it runs as a share of the
+   * river's own speed, and how fast it runs sideways, as a share of that, towards +side (`push`).
+   * Beside an island the channel is the arm the point is in, its fastest water down the arm's
+   * middle and the narrower arm slower (`boatTrack.islands`); in front of one the water parts.
+   */
+  private parted(s: Sample, lateral: number): { edge: number; speed: number; push: number } {
+    const fast = this.fastLine.get(s) ?? 0;
+    const d = this.track.length - s.remaining;
+    // A river's current is never steady: it wanders from side to side, a little, in two slow
+    // waves along it that drift down it, from where this race's started. Steady, the river took
+    // every boat the same way in every race, and the same boats round each island.
+    const W = TUNING.boatTrack.wander;
+    const t = this.tick / TUNING.simHz;
+    const wander = this.bends ? W.share * (Math.sin((2 * Math.PI * (d - W.drift * t)) / W.waves[0] + this.wanderPhase[0]) + Math.sin((2 * Math.PI * (d - W.drift * t)) / W.waves[1] + this.wanderPhase[1])) / 2 : 0;
+    const open = { edge: Math.min(1, Math.abs(lateral - fast) / Math.max(0.1, s.half)), speed: 1, push: wander };
+    const isles = this.track.islands;
+    if (isles.length === 0) return open;
+    const I = TUNING.boatTrack.islands;
+    for (const isle of isles) {
+      const w = islandHalf(isle, d);
+      if (w > 0) {
+        const left = lateral < isle.across;
+        const lo = left ? -s.half : isle.across + w;
+        const hi = left ? isle.across - w : s.half;
+        const arm = Math.max(0.1, hi - lo);
+        const other = Math.max(0.1, left ? s.half - isle.across - w : isle.across - w + s.half);
+        // A bend's fast water stands out in the arm as it does across the whole river.
+        const mid = (lo + hi) / 2 + (fast * arm) / (2 * Math.max(0.1, s.half));
+        return { edge: Math.min(1, Math.abs(lateral - mid) / (arm / 2)), speed: arm >= other ? 1 : Math.pow(arm / other, I.narrow), push: wander };
+      }
+      const ahead = isle.from - d;
+      const off = lateral - isle.across;
+      if (ahead > 0 && ahead < I.nose && Math.abs(off) < isle.half + I.reach) open.push += (off < 0 ? -1 : 1) * I.part * (1 - ahead / I.nose);
+    }
+    return open;
+  }
+
   private whirled(p: V3): boolean {
     const w = this.whirlAt;
     if (!w || this.whirl.formed < 0 || this.whirl.let >= 0) return false;

@@ -319,6 +319,31 @@ export const TUNING = {
     half: 3.2,
     pinch: 2.2,
     pool: 4.6,
+    /**
+     * The first bend forks round an island (Joel, 2026-12-24: "it feels TOO linear, there's a
+     * middle ground"): the floor `half` wide there, and the island `across` towards the inside,
+     * `half` wide at its widest and `inset` in from each end. The inside arm is the shorter way
+     * and the narrower, so its water is slower (`islands.narrow`).
+     */
+    fork: { half: 4.4, island: { across: 1.1, half: 0.85, inset: 4 } },
+    /**
+     * Below the drop the river opens into wide water `half` wide over `run`, with islands standing
+     * in it, each `at` units in and `length` long (`braid` in pieces.ts). The field spreads round
+     * them, each boat by where the current and the others put it.
+     */
+    /** The run from the wide water back to the river's own width before the kraken's bend, narrowing all the way. */
+    narrows: { run: 8, drop: 0.3, ease: 8 },
+    wide: {
+      run: 36,
+      drop: 1.4,
+      half: 7,
+      ease: 6,
+      islands: [
+        { at: 7, length: 10, across: -0.7, half: 1.3 },
+        { at: 18, length: 9, across: 0.7, half: 1.4 },
+        { at: 29, length: 5, across: -0.3, half: 0.9 },
+      ],
+    },
     flow: 3.5,
     bank: 1.1,
     stance: 0.5,
@@ -346,6 +371,20 @@ export const TUNING = {
      * either side. Down the middle, the middle of the front row led from start to line.
      */
     thalweg: { share: 0.6, radius: 10, window: 4 },
+    /**
+     * The water round an island (`parted` in rafts.ts): beside one it runs down the middle of the
+     * arm a boat is in, and the narrower arm runs at its share of the wider's width to the power
+     * `narrow`; within `nose` upstream of one, and `reach` either side of it, the water parts
+     * sideways at up to `part` of the river's speed, most at the nose.
+     */
+    islands: { narrow: 0.9, nose: 3, reach: 1, part: 0.5 },
+    /**
+     * The current wanders from side to side (`parted` in rafts.ts): at up to `share` of its speed,
+     * in two waves `waves` units long, drifting down the river at `drift` a second, each from a
+     * place along it this race's seed picks. Steady, the river erased where each boat started: in
+     * twenty races the same boats went the same side of every island.
+     */
+    wander: { share: 0.15, waves: [17, 29] as [number, number], drift: 1.2 },
     /**
      * How hard a boat's rocking and turning die away (`spinDamping` in rafts.ts), where a raft's
      * is `raftAngularDamping`, 1.5. At 1.5 a boat's tilt changed at 60 degrees a second or more a
