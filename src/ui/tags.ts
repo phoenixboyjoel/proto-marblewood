@@ -1,3 +1,4 @@
+import { TUNING } from '../core/tuning.ts';
 import { el, say } from './dom.ts';
 
 export interface Tag {
@@ -17,14 +18,16 @@ export interface Tag {
  * Names over marbles. At most `most` of them, given most wanted first: one that would lie on
  * another is put just above it, and one that is still not clear after `rows` tries is not shown.
  * The most wanted keep their places and the others move round them, so two marbles side by side
- * swap only when which of them is ahead does.
+ * swap only when which of them is ahead does. A tag moved up off another glides there, and back
+ * down when it is clear (`tagEase`): put straight there, two tags side by side swapped rows from
+ * one frame to the next as their marbles came together and apart.
  *
  * Called once a frame, so it reads nothing from the page: a tag is measured only when its words
  * change, and `lift`, how far over its marble a tag stands, is given in pixels by the caller.
  */
 export function tags(most: number, rows: number, page: HTMLElement = document.body): { set: (list: Tag[], lift: number) => void } {
   const made = Array.from({ length: most }, () => {
-    const tag = el('div', 'mw-panel mw-tag');
+    const tag = el('div', 'mw-panel mw-tag mw-plain');
     const place = el('span', 'mw-place');
     const name = el('span', 'mw-name');
     const card = el('span', 'mw-card');
@@ -34,6 +37,8 @@ export function tags(most: number, rows: number, page: HTMLElement = document.bo
     return { tag, place, name, card, wide: 0, tall: 0, words: '' };
   });
   const put: { left: number; right: number; top: number; bottom: number }[] = [];
+  // How far each marble's tag is drawn above where it would stand alone, in pixels.
+  const raised = new Map<number, number>();
   // A tag measured before its type face came is the wrong width: have each measured again.
   document.fonts.addEventListener('loadingdone', () => {
     for (const m of made) m.words = '';
@@ -73,7 +78,11 @@ export function tags(most: number, rows: number, page: HTMLElement = document.bo
         m.tag.hidden = !clear;
         if (!clear) return;
         put.push({ left, right: left + m.wide, top, bottom: top + m.tall });
-        m.tag.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+        const alone = want.y - lift - m.tall;
+        const was = raised.get(want.marble);
+        const up = was === undefined ? alone - top : was + (alone - top - was) * TUNING.tagEase;
+        raised.set(want.marble, up);
+        m.tag.style.transform = `translate(${Math.round(left)}px, ${Math.round(alone - up)}px)`;
       });
     },
   };

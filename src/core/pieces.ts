@@ -7,6 +7,8 @@ import {
   type FinishLine,
   type GateDef,
   type HoldDef,
+  type Island,
+  islandHalf,
   type MoverDef,
   type PadDef,
   type PadKind,
@@ -44,7 +46,12 @@ export class Layout {
   readonly widths: [number, { half: number }][] = [];
   /** Each rule may change the walls at a distance. Applied in the order the pieces were laid. */
   readonly walls: ((d: number, w: Required<WideShape>) => void)[] = [];
+  /** Rules applied after every one of `walls`: an opening cut through whatever walls stand round it (a balcony's `over`). */
+  readonly cuts: ((d: number, w: Required<WideShape>) => void)[] = [];
   readonly pegs: Peg[] = [];
+  readonly islands: Island[] = [];
+  /** Collision drawn by its own renderer: the islands. */
+  readonly solids: Mesh[] = [];
   readonly extra: Mesh[] = [];
   readonly gates: GateDef[] = [];
   readonly movers: MoverDef[] = [];
@@ -151,6 +158,35 @@ export class Layout {
     );
   }
 
+  /**
+   * An island standing in the floor from `from` to `to`, its middle `across` the floor and `half`
+   * wide at its widest, pointed at both ends (`islandHalf`): solid, standing out of any water, and
+   * checked against the wedge rule as a row every unit. On a river the water parts round it.
+   */
+  island(from: number, to: number, across: number, half: number): void {
+    const I = TUNING.island;
+    const isle: Island = { from, to, across, half };
+    const path: V3[] = [];
+    for (let d = from; d <= to + 1e-6; d += 0.25) {
+      const f = this.c.at(d);
+      path.push(add(f.pos, scale(f.side, across)));
+    }
+    this.solids.push(
+      sweep(path, (s) => {
+        const w = islandHalf(isle, from + s * (to - from));
+        const h = I.height * Math.min(1, w / Math.max(1e-6, half) * I.rise);
+        return [
+          [-w, -0.05],
+          [-w * I.shoulder, h],
+          [w * I.shoulder, h],
+          [w, -0.05],
+        ];
+      }),
+    );
+    for (let d = Math.ceil(from) + 1; d < to; d += 1) this.row(d, [[across, islandHalf(isle, d)]]);
+    this.islands.push(isle);
+  }
+
   build(name: string): Track {
     const c = this.c;
     if (!this.spawn || !this.finish) throw new Error('A course starts with startPad and ends with finishLine');
@@ -161,6 +197,7 @@ export class Layout {
     const shape = (d: number): Required<WideShape> => {
       const w = { half: halfAt(d), wallL: TUNING.wallHeight, wallR: TUNING.wallHeight, reachL: 0, reachR: 0, dish: 0 };
       for (const rule of this.walls) rule(d, w);
+      for (const rule of this.cuts) rule(d, w);
       return w;
     };
     // A course with no dished floor keeps the six-point section it has always had.
@@ -191,6 +228,8 @@ export class Layout {
         },
       ],
       extra: this.extra,
+      islands: this.islands,
+      solids: this.solids,
       pegs: this.pegs,
       gates: this.gates,
       movers: this.movers,
@@ -332,6 +371,11 @@ export const ramp =
 export const squeeze = (o: Run): Piece => ramp({ ...o, name: 'squeeze' });
 
 interface Turn {
+  /**
+   * An island down the middle of the turn, so the river forks round it (`island`): `across` the
+   * floor, `half` wide at its widest, standing `inset` in from each end of the turn.
+   */
+  island?: { across: number; half: number; inset: number };
   /** Positive turns towards +side. */
   degrees: number;
   radius: number;
@@ -349,6 +393,7 @@ const turnPiece =
     if (o.radius < l.half) l.warnings.push(`A ${name} of radius ${o.radius} is tighter than the floor's half-width, ${l.half}: its inside edge folds over`);
     l.c.turn(o.degrees, o.radius, o.drop);
     const to = l.c.distance;
+    if (o.island) l.island(from + o.island.inset, to - o.island.inset, o.island.across, o.island.half);
     if (!tallOutside) return;
     // The outside wall of a fast curve is taller. A turn towards +side has its outside on the left.
     l.walls.push((d, w) => {
@@ -395,6 +440,20 @@ export const lanes =
   };
 
 /**
+ * Wide water: the floor opens to `half` and islands stand in it, each `at` units in, `length`
+ * long, its middle `across` the floor and `half` wide at its widest (`island`). On a river the
+ * water parts round each and runs fastest down the widest way past it.
+ */
+export const braid =
+  (o: Run & { name?: string; islands: readonly { at: number; length: number; across: number; half: number }[] }): Piece =>
+  (l) => {
+    const from = l.begin(o.name ?? 'braid');
+    l.widen(o.half, o.ease);
+    l.c.straight(o.run, o.drop);
+    for (const i of o.islands) l.island(from + i.at, from + i.at + i.length, i.across, i.half);
+  };
+
+/**
  * Regroup: a bar across the track, `back` units before the pen. It holds the leaders until most
  * of the field has caught up, then lifts for good. Marbles within `holdBack` count as waiting.
  */
@@ -429,9 +488,12 @@ export const cascade =
  * upper deck's wall on that side is low (`wall` high); a marble that goes over it lands on the
  * lower deck, further on. The lower deck's wall on that side reaches up to the deck above so
  * nothing falls between them. The low wall runs between `open[0]` and `open[1]` along each deck.
+ * With `over`, the low wall is cut through whatever walls stand round the balcony, such as the
+ * banks of the water it runs in, which would otherwise be laid over it; and it rises to those
+ * walls at its ends, not to the usual height.
  */
 export const balcony =
-  (o: { run: number; drop: number; degrees: number; radius: number; turnDrop: number; wall?: number; open?: [number, number]; turnWall?: number }): Piece =>
+  (o: { run: number; drop: number; degrees: number; radius: number; turnDrop: number; wall?: number; open?: [number, number]; turnWall?: number; over?: boolean }): Piece =>
   (l) => {
     const c = l.c;
     const deckA = l.begin('deckA');
@@ -461,7 +523,7 @@ export const balcony =
     // The space between the two floors, which the lower deck's wall leans across.
     const gap = Math.round((2 * o.radius - 2 * l.half) * 1000) / 1000;
     if (gap < 0) l.warnings.push(`Balcony decks overlap by ${-gap}: the hairpin radius is less than the floor's half-width`);
-    const base = TUNING.wallHeight;
+    const usual = TUNING.wallHeight;
     // `turnWall`: the wall round the outside of the hairpin, where it is taller than the usual. A
     // marble running free comes down the upper deck at ten units a second, where a crowd queues,
     // and goes up the usual wall and over it. A turn towards +side has its outside on the left.
@@ -473,10 +535,11 @@ export const balcony =
         else w.wallR = tall;
       });
     }
-    l.walls.push((d, w) => {
+    (o.over ? l.cuts : l.walls).push((d, w) => {
       const a = lowA(d);
       const b = lowB(d);
       if (a <= 0 && b <= 0) return;
+      const base = o.over ? (o.degrees > 0 ? w.wallR : w.wallL) : usual;
       const height = a > 0 ? base + (wall - base) * a : base + (dropToB(d) + wall - base) * b;
       // A hairpin towards +side puts the lower deck on the right of the upper one, and the upper
       // on the right of the lower.

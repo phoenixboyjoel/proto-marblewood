@@ -294,6 +294,250 @@ export const TUNING = {
    */
   raftCatchUp: 0.75,
   /**
+   * An island in a course's floor (`island` in pieces.ts): `height` over the floor, its sides
+   * leaning in to `shoulder` of its width at the top, and full height where it is `1/rise` of its
+   * widest. Its half-width along it is the sine of how far along, to the power `round`: under 1 it
+   * is blunt, over it pointed.
+   */
+  island: { height: 1.3, shoulder: 0.8, rise: 8, round: 0.6 },
+  /**
+   * How an island is drawn (`src/render/islands.ts`): `earth` banks and a `grass` top, raised
+   * `dome` in its middle over `crown` of its width, in rings every `step` along it; on one `treeFrom`
+   * half-width or more, a tree of `tree` times its half-width. Drawn as the course's wood, an
+   * island read as a board lying in the water.
+   */
+  islandLook: { earth: 0x8a6a48, grass: 0x6f9a4a, dome: 0.12, crown: 0.45, step: 0.5, treeFrom: 1.2, tree: 0.9 },
+  /**
+   * The boat track (`boatTrackCourse` in rafts.ts): the river's usual `half` width, narrowed to
+   * `pinch` before the rapids and widened to `pool` below the drop; its current, `flow`, a
+   * second; its `bank`, the walls' height; and the half-width across which the water lifts a
+   * boat, its `stance`, wider than the hull (rafts.ts). Past the line, a `harbour` that long,
+   * whose current is `harbourFlow`, for the boats home to float on into. Its sails are drawn
+   * filled by a breeze `breeze` radians off its stern (stage.ts), and move nothing.
+   */
+  boatTrack: {
+    half: 3.2,
+    pinch: 2.2,
+    pool: 4.6,
+    /**
+     * The first bend forks round an island (Joel, 2026-12-24: "it feels TOO linear, there's a
+     * middle ground"): the floor `half` wide there, and the island `across` towards the inside,
+     * `half` wide at its widest and `inset` in from each end. The inside arm is the shorter way
+     * and the narrower, so its water is slower (`islands.narrow`).
+     */
+    fork: { half: 4.4, island: { across: 1.1, half: 0.85, inset: 4 } },
+    /**
+     * Below the drop the river opens into wide water `half` wide over `run`, with islands standing
+     * in it, each `at` units in and `length` long (`braid` in pieces.ts). The field spreads round
+     * them, each boat by where the current and the others put it.
+     */
+    /** The run from the wide water back to the river's own width before the kraken's bend, narrowing all the way. */
+    narrows: { run: 8, drop: 0.3, ease: 8 },
+    wide: {
+      run: 36,
+      drop: 1.4,
+      half: 7,
+      ease: 6,
+      islands: [
+        { at: 10, length: 8, across: -0.2, half: 1.3 },
+        { at: 20, length: 8, across: 0.3, half: 1.4 },
+        { at: 30, length: 4, across: -0.3, half: 0.9 },
+      ],
+    },
+    flow: 3.5,
+    bank: 1.1,
+    stance: 0.5,
+    harbour: 12,
+    harbourFlow: 0.6,
+    /**
+     * The run to the line, doubled back beside itself (a `balcony` in pieces.ts, `over` the
+     * river's banks): two decks `run` long, each losing `drop`, joined by a turn of `radius`
+     * losing `turnDrop`. The upper deck's bank beside the lower is `wall` high between `open`
+     * along it (the water stands `raftWater` deep), and the lower's reaches up to it, so a
+     * boat thrown over the low bank lands on the lower deck, further on.
+     */
+    balcony: { run: 14, drop: 1, degrees: 180, radius: 3.5, turnDrop: 0.8, wall: 0.75, open: [2, 12] as [number, number], turnWall: 1.6 },
+    breeze: 0.5,
+    /**
+     * How hard the water drags a boat towards its own speed, as a share of `raftDrag`. At the
+     * raft's own, a boat was a cork at the current's speed: whoever led early led to the line,
+     * the same starting place winning eleven races in twelve. At a quarter, a drop and a bend
+     * carry a boat on and a knock costs it: twelve races were won from nine starting places.
+     */
+    drag: 0.25,
+    /**
+     * Where the fastest water runs: out towards a bend's outside, `share` of the half-width at
+     * most, reached in a bend of `radius` or tighter, its sharpness read over `window` units
+     * either side. Down the middle, the middle of the front row led from start to line.
+     */
+    thalweg: { share: 0.6, radius: 10, window: 4 },
+    /**
+     * The water round an island (`parted` in rafts.ts): beside one it runs down the middle of the
+     * arm a boat is in, and the narrower arm runs at its share of the wider's width to the power
+     * `narrow`; within `nose` upstream of one, and `reach` either side of it, the water parts
+     * sideways at up to `part` of the river's speed, most at the nose.
+     */
+    islands: { narrow: 0.9, nose: 3, reach: 1, part: 0.5 },
+    /**
+     * The current wanders from side to side (`parted` in rafts.ts): at up to `share` of its speed,
+     * in two waves `waves` units long, drifting down the river at `drift` a second, each from a
+     * place along it this race's seed picks. Steady, the river erased where each boat started: in
+     * twenty races the same boats went the same side of every island.
+     */
+    wander: { share: 0.15, waves: [17, 29] as [number, number], drift: 1.2 },
+    /**
+     * The wide water's water (`parted` in rafts.ts): where the river widens it fans out, `fan` of
+     * the way to each line of it keeping its share of the width, and where it is wide it boils,
+     * pushing sideways at up to `share` of the river's speed, in `waves` each [length, period
+     * in seconds, across] (a wave runs down the river at length / period a second, slower than
+     * the boats, so each passes through it, and leans across it), each from a place this race's seed picks, as much as the
+     * river is wider than its own width; from the pool to the kraken's bend only. Through a
+     * straight current nothing parted a queue and the field went down one side in a line. In 20
+     * races of 12: the field's spread across the river before the wide islands 2.7 to 3.5, from
+     * 1.8 to 2.4; lead changes 6.6 a race, from 5.4. The fan in full put a fifth of the field
+     * within a unit of a bank; boils at 0.8 did no better than 0.5.
+     */
+    boils: { fan: 0.5, share: 0.5, waves: [[6, 2.5, 9], [9, 4, -13]] as readonly (readonly [number, number, number])[] },
+    /**
+     * How hard a boat's rocking and turning die away (`spinDamping` in rafts.ts), where a raft's
+     * is `raftAngularDamping`, 1.5. At 1.5 a boat's tilt changed at 60 degrees a second or more a
+     * twentieth of the time and it read as choppy; at 8, 27, and it turned a third less sharply.
+     */
+    spin: 8,
+    /**
+     * A boat that leaves the water (`putBack` in rafts.ts): out of it for `flight` seconds or more
+     * is a flight; out of it for `dry` seconds, fallen off the course, or over, it is put back
+     * where it was last afloat and upright and held there `seconds`. It is out of the water when
+     * its middle is more than `clear` over where the water would float it. One that comes down
+     * more than `ahead` further along the course than it left it (a geyser's throw onto the lower
+     * deck gains about 25) has fallen onto another part of it, and is put back too.
+     */
+    back: { flight: 0.3, dry: 3, seconds: 1.5, clear: 0.3, ahead: 40 },
+    /**
+     * The whirlpool in the pool (`riverWhirl`, `turnWhirl` in rafts.ts): `at` units into the pool,
+     * forming as the leader comes within `ahead` of it. In its `reach` the river's current gives
+     * way to it and it draws a boat in at `draw`; within its `radius` a boat goes round at `spin`,
+     * held to it by `grip`, until it holds `share` of those racing or `most` seconds have gone by
+     * since the first, and then lets them all go together, thrown on downstream at `throw`.
+     */
+    whirl: { at: 8, ahead: 12, reach: 4.6, radius: 1.8, draw: 4, spin: 2.6, grip: 6, share: 0.75, most: 12, throw: 3 },
+    /**
+     * The geyser on the balcony's upper deck (`riverGeyser`, `erupt` in rafts.ts): `at` units
+     * along it, `across` from its middle towards the low bank, of `radius`. It warns and erupts
+     * as a sea geyser does (`geyser`), once every `every` seconds whoever is over it. Erupting, it is a column of water `high` over the
+     * river at its tallest, rising at `speed` up its middle and nothing at its edge, and spreading
+     * out at `spread` of that at its edge; it drags whatever part of a hull is in it towards that
+     * at `grip` a second. It stands near the deck's edge over the lower deck (Joel, 2026-12-24:
+     * "Move the geyser"): at 1.2 across, in 20 races of 12 with the cannons at 40%, it put 3 boats
+     * onto the lower deck and 2 won; at 2.4, 9 and 5, the winners thrown from 11th, 10th, 11th,
+     * 7th and 8th. All 240 home both ways. **It erupts every 8 seconds** (Joel, 2026-12-25: "Erupt
+     * less often"): with the kraken by its arms the field came to it in a tighter pack, and at 5 a
+     * boat it threw onto the lower deck won 11 races of 20. In 60 races of 12: every 7, 19 races
+     * won so (4 it caught nobody); every 8, 15 (6); every 9, 12 (11). All 720 home each way.
+     */
+    geyser: { at: 9, across: 2.4, radius: 1.8, high: 4, speed: 9, spread: 0.45, grip: 10, every: 8 },
+    /**
+     * The geyser's shot on the river (`direct` in stage.ts): `back` behind it along the upper deck,
+     * `aside` across towards and past the lower deck, `up` over the water, first looking `ahead` of
+     * it, `look` up and `toward` the lower deck, so that both decks are in the picture. Up when the race says a boat is in the column, it turns after the boats it
+     * threw at `follow` (the one thrown furthest from the column, going along with it by
+     * `carry` of how far it has gone), each until `after` seconds after it lands or `most` after it was thrown,
+     * and is never up longer than `longest`, nor again within `gap` of coming down. Stood at 9 across
+     * it was over the lower deck, and a boat landing there came down under the picture; held for the geyser, not its boats, it stood on an
+     * empty geyser while the winner crossed the line. Not up, and taken down, once the first boat
+     * is within `clear` of the line: on its own clock it threw the back of the field as the winner
+     * came to the line, and the shot stood on them while the winner crossed it (Joel, 2026-12-24:
+     * "Stay on the winner"). Up only for a boat among the first `leaders` racing, and goes after
+     * only those: thrown at the back of the field, it stood on the last boats while the leaders
+     * were elsewhere, and, up for a leader, it turned after a boat at the back thrown later.
+     */
+    geyserShot: { back: 3, aside: 14, up: 8, ahead: 2, look: 1, toward: 3.5, follow: 5, carry: 0.7, after: 0.8, most: 2.6, longest: 6, gap: 2, clear: 16, leaders: 4 },
+    /**
+     * The cannons on the high bank of the run from the kraken's bend to the geyser (`riverBattery`,
+     * `fire` in rafts.ts): guns `at` those shares of the stretch from `before` short of the run to
+     * `clear` short of the geyser's column, `off` beyond the bank and `lift` over the floor. While
+     * a boat is on that stretch they fire, a shot every `every` seconds at the thickest knot of the
+     * boats on it, where they will be after the sea's `cannonFlight`. A shot is a ball of `ball`
+     * times a boat's mass on its arc; where it lands, the water is thrown up `up` and out `out`
+     * (units a second, at its middle, falling away to none at `radius`) for `seconds`, and drags whatever part of
+     * a hull is in it towards that speed at `grip`, as the geyser's column does. A ball that lands
+     * on a boat gives it its own momentum, where it hits. A gun is drawn `size` times life: the
+     * sea's `cannonSize` is for its high view, and from the river's low camera a gun that big
+     * filled a third of the picture as it went by. `ball`, `up` and `out` are 40% of what they
+     * were first (0.6, 9, 6), Joel's choice (2026-12-24): at full strength nearly every boat was
+     * hit and the first half of a race barely mattered to who won.
+     */
+    cannons: { at: [0.3, 0.75], before: 4, clear: 1, off: 1.6, lift: 0.9, every: 1.2, size: 1, ball: 0.24, radius: 2.2, up: 3.6, out: 2.4, seconds: 0.35, grip: 10 },
+    /**
+     * The kraken in the second long bend (`riverKraken`, `seize` in rafts.ts), by its arms alone:
+     * `at` of the way round it. It is announced as the first boat comes within `ahead`; an arm
+     * rises standing on the bank over `rise` seconds and falls across the river in `fall`, its tip
+     * `tipGap` short of the far bank, and lies there, a bar at the water's surface. The boats within
+     * `back` upstream of it are held. It lies `hold` seconds after it holds `share` of those racing,
+     * or `most` seconds after the first came to it, then lifts back up standing in `lift` and sinks
+     * in `sink`. Every `slap.every` seconds from `slap.after` after the first came to it, a shorter
+     * arm, `slap.reach` of the river's width, rises from each bank in turn and comes down on the
+     * middle of those held, never nearer the bar than `slap.clear`: up in `up`, down in `fall`,
+     * lying `lie`, back up in `lift`, under in `sink`. Each arm is three capsules of radius `girth`
+     * from base to tip, as thick as it is drawn, lying `above` over the water: a hull floats from a
+     * little under the surface to 0.12 over it, so the tip still stops one, and a boat the thickest
+     * part drives under is 0.2 high over a bed 0.5 down and clears it. Its arms are drawn across
+     * `span`, the river's width there (the sea's are `krakenSpan`), and `draw` as thick as a sea
+     * kraken's tentacle is drawn.
+     */
+    kraken: { at: 0.45, ahead: 14, rise: 1.2, fall: 0.6, tipGap: 0.1, back: 5, share: 0.75, hold: 3, most: 12, lift: 1, sink: 1.5, span: 6.4, girth: [0.4, 0.29, 0.14], above: 0.15, draw: 2.6, slap: { reach: 0.6, every: 1.6, after: 0.8, clear: 1.4, up: 0.5, fall: 0.35, lie: 0.4, lift: 0.6, sink: 0.5 } },
+  },
+  /**
+   * Floating boats (`float` in regatta.ts, docs/plan-physics-boats.md): each boat is a body free to
+   * heave, pitch and roll, held up by the water at `points` under its hull. A point carries a
+   * quarter of the boat's weight when it is `hy` under the surface (half the hull's depth) and
+   * more as it goes deeper, up to `deepest` times that; its vertical speed is damped by `heave`
+   * (a share of critical damping). The weight sits `ballast` under the hull's middle. The sail
+   * pushes at `sail` over the middle and the keel holds at `keel` under it, so a boat heels as it
+   * drives. The helm turns the boat by turning its spin towards what it asks at `rudder` a second,
+   * never by more than `rudderMost` radians a second each second. `roll` and `pitch` damp the
+   * boat's rocking a second. Mass is 1: every force here is per unit of mass.
+   */
+  float: {
+    points: [
+      [0.17, 0.4],
+      [-0.17, 0.4],
+      [0.17, -0.4],
+      [-0.17, -0.4],
+    ] as [number, number][],
+    deepest: 3,
+    heave: 0.5,
+    ballast: 0.08,
+    sail: 0.3,
+    keel: 0.12,
+    /** Half the height of the hull's sides as they collide: taller than the hull that floats (`boatHalf`). */
+    sides: 0.35,
+    /** The radius the hull's edges are rounded to as it collides, within its size. */
+    round: 0.2,
+    /** The share of a whirlpool's water its boats can cover: the rings widen past the pool when there are more. */
+    packing: 0.5,
+    rudder: 30,
+    rudderMost: 120,
+    roll: 1.5,
+    pitch: 1.5,
+    /** The keel's righting, beyond what the ballast gives: radians a second each second at a boat on its side. */
+    right: 30,
+    /** How hard the weather lays a boat over (a capsize, a lightning strike): as `right`. */
+    heel: 60,
+    /** While it is laid over, its rocking is damped this many times as hard, so it lies where it is put. */
+    heelDamp: 4,
+    /** How sharply the lay-over closes on its angle: full strength this far short of it, in the cosine of the lean. */
+    heelGain: 8,
+    /** A shove from the weather (a cannon, a creature) is put on the hull this far over its centre of mass, so it rocks. */
+    shoveAt: 0.05,
+    /** A boat upside down this many seconds is righted where it is (`ride.righted`). */
+    overSeconds: 2,
+    /** A boat more than this far under the still water is lifted back to it: a fault, counted. */
+    sunk: 1.5,
+    /** A boat leaning further than this from upright, in degrees, has flipped, for the report. */
+    flipAt: 90,
+  },
+  /**
    * Regatta (src/core/regatta.ts). The lake: half its width, its length, the depth of its water.
    * A boat: half-size of the hull across, up and along; its speed with the wind across it, how
    * fast it gathers and loses way, how hard the keel stops it sliding sideways, how fast it
@@ -310,16 +554,475 @@ export const TUNING = {
   boatLuck: 0.04,
   /** How far off running before the wind a boat can still point, in degrees. Past this the sail does not pull. */
   boatNoGo: 135,
+  /** A toy pushed by the wind (`sailing: 'push'`): its speed straight into the wind, as a share of its speed before it. */
+  pushUpwind: 0.45,
   /** A buoy's radius, how near a boat must pass to have rounded it, and the room each boat has on the start line. */
   boatBuoy: 0.5,
+  /**
+   * Where a boat goes once it is home: rows of berths past the finish, across the lake, the first
+   * home in the middle of the front row. Left where it crossed, every boat home stood on the line
+   * and those behind sailed through them in a heap at the buoy. `from` past the line, `across`
+   * between berths, `back` between rows, `margin` from the walls, and the `seconds` the glide takes.
+   */
+  boatBerth: { from: 3, across: 1.3, back: 1.8, margin: 1.5, seconds: 3 },
+  /** Where the Stage's camera stands once every boat is home: `back` from the first three's berths over the course, `up` over them, looking `beyond` them. */
+  berthView: { back: 6, up: 7, beyond: 2.5 },
   boatReach: 3,
+  /** How much wider than `boatReach` a crowded buoy is rounded: this times the square root of the boats round it (`reach` in regatta.ts). */
+  boatReachCrowd: 0.5,
   boatSpacing: 1.3,
   /** A boat slower than this for this long has stopped; it bears away for this long to get going. */
   boatStalled: 0.8,
   boatStallSeconds: 1.5,
   boatAwaySeconds: 2.5,
+  /** A boat beating goes about when a rock or island is nearer than this ahead and the other side has more room. */
+  boatTackRoom: 2.5,
+  /**
+   * A bump (`spin` in regatta.ts): how bouncy a hull is; how long, in seconds, the spin a bump
+   * gives a boat takes to die to a third; and the share of the spin the physics gave it that is
+   * kept, never more than `boatKnockMost` radians a second, and only from a hit that changed the
+   * boat's velocity by `boatKnockFrom` or more in its step. Before 2026-12-18 a hull was 0.3 and
+   * the spin was gone by the next step.
+   */
+  boatBounce: 0.5,
+  boatKnockKeep: 0.25,
+  boatKnockShare: 0.2,
+  boatKnockMost: 1,
+  boatKnockFrom: 0.6,
+  /**
+   * The report's measure of how boats bump and turn (`Feel` in regatta.ts): how many bumps it
+   * follows, how long after one it looks, how often it samples a boat, and the least turn, in
+   * radians a second, that counts as turning.
+   */
+  feelSamples: 4000,
+  feelAfter: 0.5,
+  feelEvery: 6,
+  feelTurning: 0.5,
   /** The wind swings this often, by this many degrees, one way or the other. */
   regattaWindSeconds: 20,
+  /**
+   * The sea (src/core/sea.ts). A gap between two solid things, or one and a wall, is either shut
+   * (under seaGapTouching) or at least seaGapBoats boat lengths wide (rule 12: with rafts, a gap
+   * wider than a raft was long never jammed; one about a raft wide did).
+   */
+  seaGapBoats: 1.5,
+  seaGapTouching: 0.05,
+  /**
+   * Gusts and lulls: how many patches drift over the lake, how much stronger or weaker each makes
+   * the wind at its middle, how wide one is, how fast it drifts, and the weakest the wind can get.
+   * Working numbers: not yet set against a race.
+   */
+  gustCount: 10,
+  gustStrength: 0.3,
+  gustRadius: 7,
+  gustSpeed: 4,
+  gustLeast: 0.4,
+  /**
+   * Wind shadow: how far behind a boat downwind its shadow reaches (sailing sources put it at six
+   * to ten boat lengths), how wide it is at the boat and how fast it widens, how much of the wind
+   * it takes right behind the boat, and the least share of the wind any boat is left.
+   */
+  windShadowLength: 6,
+  windShadowWidth: 0.6,
+  windShadowSpread: 0.15,
+  windShadowTake: 0.35,
+  windShadowLeast: 0.55,
+  /** With character on, how far in degrees a better tack must be before a boat goes about: each boat's own, between these. */
+  boatTackEager: [8, 35],
+  /** With carrying on, a boat that has come no further along the course for this long is carried this far along its leg. */
+  boatCarrySeconds: 15,
+  boatCarry: 3,
+  /**
+   * The waves on a regatta's water (`src/core/waves.ts`): each the way it travels (degrees from +Z
+   * towards +X), its length and its height from trough to crest, in units, and how sharp its crest
+   * is (0 round, 1 a cusp, shared out over all of them). A toy sea: a boat is 1 long, and the
+   * longest wave is three boats. Drawn only: the boats are held flat in the simulation.
+   */
+  seaWaves: [
+    [10, 3.1, 0.09],
+    [-25, 1.9, 0.06],
+    [40, 1.3, 0.035],
+    [-60, 0.83, 0.022],
+    [75, 0.57, 0.014],
+  ] as [number, number, number][],
+  seaSteep: 0.55,
+  /** The least time the race camera stands on one side at sea before going round behind the boats again. */
+  seaCameraHold: 6,
+  /**
+   * How a boat river's water looks (`riverSurface` in render/water.ts): how high its ripples stand
+   * for its light, how plain the lines down it are, how far from a bank its rim and from a rock its
+   * foam reaches, how much of the sky it shows at the most, and how bright the sun's glint is.
+   * Kept low: with the sea's (ripple 0.07, glint 0.9 and foam all along the banks) it was choppy.
+   */
+  riverLook: { ripple: 0.015, streak: 0.22, bank: 0.12, rock: 0.45, sky: 0.35, glint: 0.25 },
+  /**
+   * The river's race camera (`riverChase` in stage.ts): on the river's own line `back` behind
+   * the last of the leaders it goes with, and `spread` of their length further, to `most`; `up`
+   * over its floor, `aside` across it; looking `lookAhead` of the way from their middle to the
+   * water `ahead` of the first of them, so the next bend and the drop are in the picture. It
+   * comes after them at `follow`. From straight over them, as the marbles' steep places stood,
+   * the drop and the banks were flat and the next bend out of the picture; from low and close
+   * behind them (back 5, up 2.8, tried next) it was a corridor, oppressive, and made the course
+   * look smaller than it is. Between the two, the pack and the next bend or two are in the
+   * picture, with the room past the course, as the other games show theirs. The boats racing
+   * within `reach` behind the last of those it goes with are kept above `foot` (the height in the
+   * picture, -1 its foot, where the hype meter and a vote stand) by looking back towards the last
+   * of them, by no more than `tilt` of the way: they came up under the meter. Sampled twice a
+   * second over a race each on `river8` and `river3`, boats under the meter were 0.68 and 0.50 a
+   * sample with no tilt, 0.22 at 0.6, 0.12 and 0.04 at 1; boats in the picture 9.1 to 9.6 of 12.
+   * Not within `finish` of the line, where it goes with the leaders alone: looking back for the
+   * rest, the winner was small at the top of the picture as it crossed. It stands `across` of the
+   * way towards the side of the river those it goes with are on, no nearer a bank than `margin`,
+   * easing there at `acrossFollow`: on the middle line, an island in the wide water stood in front
+   * of it and filled the picture. Where the river is `wide` or more across its half, a boat within
+   * `under` of where it stands is not looked back for: in the wide water boats came up beside it,
+   * and it looked straight down onto them. Boats under the meter per sample, river8 and river3:
+   * 0.25 and 0.30 on the course with the wide water, 0.12 and 0.04 on the river before it.
+   * It looks back no further than keeps every one it goes with under `top` in the picture (1 its
+   * top): let look all the way back to the last boat close behind, at the rapids it stood on the
+   * 11th and 12th while the leaders ran off the top. Nor out past `side` either way (1 the
+   * picture's edge): after the hairpin, looking back round it, the leaders went off the edge.
+   * And it looks less far ahead (`lookAhead`) where that would put one of them out past `side` or
+   * `top`: just past the hairpin it stands round the bend from them, beside them. It turns back
+   * to them at `turnBack`, not `follow`: at `follow` it went on looking back for half a second
+   * with the leaders at the picture's edge.
+   */
+  riverChase: { back: 10, spread: 0.4, most: 15, up: 7, aside: 0, ahead: 16, lookAhead: 0.5, follow: 3, reach: 14, foot: -0.68, tilt: 1, finish: 16, across: 1, margin: 1.5, acrossFollow: 1, under: 5, wide: 5, top: 0.5, side: 0.7, turnBack: 12 },
+  /**
+   * The race camera at sea (`seaChase` in stage.ts): behind the leaders by `back` units and `apart`
+   * of how far apart those it goes with are, to `most`, and over them by `up` of that; the way it
+   * faces turns after theirs over `turn` seconds, so a tack does not swing it; it comes after them
+   * at `follow` a second, and eases back out of a shot over `easeOut` seconds. A boat up to
+   * `together` units from the first counts towards where it looks, then less, then not at all
+   * (a small field's marbles, eight); and it stands and looks `aside` of its distance to the right,
+   * or the left, so the boats are clear of the tower.
+   * It holds as many of the leaders as fit (`seaFit` in stage.ts), worked out every `fitEvery`
+   * seconds: the first k, at the least distance from `back` to `fitMost` in steps of `fitStep`,
+   * from one of `views` (a swing round from behind, in radians towards the tower's side, and a
+   * height, as `up`), taking a later one only `fitBetter` nearer, that has them all within
+   * `inside` of the picture's edges, under `top`, and clear of the tower (right of `towerFrom`
+   * and over `towerBelow`, in the picture's -1 to 1). It goes out at `outRate`, in at `inRate`,
+   * and round and up or down at `swingRate` a second.
+   */
+  seaChase: {
+    back: 5, apart: 0.5, most: 16, up: 0.45, turn: 2.5, easeOut: 1.2, follow: 6, together: [9, 15] as [number, number], aside: 0.14,
+    fitEvery: 0.25, fitStep: 0.5, fitMost: 14, fitBetter: 1,
+    views: [[0, 0.45], [0, 0.8], [0.5, 0.6], [0.9, 0.6], [0.9, 0.9], [1.3, 0.7]] as [number, number][],
+    inside: 0.88, top: 0.8, towerFrom: 0.32, towerBelow: -0.15,
+    outRate: 1.5, inRate: 0.5, swingRate: 0.6, finishNear: 22, poolNear: 26, poolKeep: 3, poolEdge: 0.8,
+  },
+  /** How far apart the ladder lines are drawn across the wind, from the leader's next mark. */
+  seaLadder: 6,
+  /** How far apart a boat's hull reads the waves, along it and across it, to pitch and roll by them. */
+  seaFeel: [0.45, 0.2] as [number, number],
+  /**
+   * A whirlpool: how far out from its edge, in its own radii, its water draws boats in and how fast
+   * at its edge; how fast a boat goes round in it; how fast it is thrown out when it lets go.
+   */
+  /**
+   * The crowd's weather at sea (`src/core/weather.ts`), each acting for its seconds after the
+   * usual announcement. The storm: a cell this wide, laid where the leaders will be this long
+   * after it starts, drifting downwind; inside it the wind is this much stronger and a boat's aim
+   * wanders this many degrees; lightning every so often, marked this long before it lands, stalls
+   * the boats this near for this long. Fog: a boat further than this from its mark steers up to
+   * this many degrees off. The calm: a hole this wide, laid ahead of the leaders, with this share
+   * of the wind. The cannons: shots this many, landing this long after they are marked, pushing
+   * the boats this near out at this speed, dying away over this long. A landed shot or strike is
+   * drawn this long after. Not set against a stream: see docs/spikes/RESULTS.md.
+   */
+  /** Laid where the leaders will be: the share of their speed made good along the course. */
+  weatherMadeGood: 0.7,
+  weather: {
+    /** Lightning and shots land among this share of the fleet at the front, three at the least. */
+    aimShare: 0.25,
+    /** The storm, fog and calm go with the front: centred this many seconds ahead of the leaders, moving at most this fast. */
+    cellLead: 1.5,
+    cellSpeed: 6,
+    stormSeconds: 14,
+    stormRadius: 12,
+    stormLead: 2,
+    stormDrift: 0.6,
+    stormWind: 1.2,
+    stormSteer: 30,
+    stormWanderRate: 2.5,
+    strikeEverySeconds: 1.6,
+    strikeWarnSeconds: 0.7,
+    strikeRadius: 2,
+    strikeStallSeconds: 2.5,
+    /** A struck boat is drawn knocked down this far on its side, in degrees, going over and coming up in these seconds. Drawn only. */
+    knockRoll: 80,
+    knockSeconds: [0.35, 0.8],
+    fogSeconds: 18,
+    fogSight: 8,
+    fogRadius: 16,
+    fogLead: 2,
+    fogDrift: 45,
+    fogWanderRate: 0.8,
+    /**
+     * How the fog is drawn: layers of mist from `lift` over the water, `step` apart, each `opacity`
+     * thick and the higher ones thinner by `thin` a layer. Drawn up to twice a boat's height, at 0.62
+     * a layer, it was a white-out the race was lost in; laid low and thin, the water is fogged, the
+     * hulls sit in it and the marbles and sails stand clear.
+     */
+    fogLook: { lift: 0.04, step: 0.07, opacity: 0.3, thin: 0.12 },
+    /** Fog is called once a race at most: twice, it hid the boats for most of a short race. */
+    fogOnce: true,
+    calmSeconds: 12,
+    calmRadius: 11,
+    calmLead: 2,
+    calmShare: 0.15,
+    cannonSeconds: 8,
+    cannonShots: 4,
+    cannonFlight: 1.4,
+    /**
+     * How far off the course line a battery stands, square across it, unless the water's edge is
+     * nearer. Drawn only; at 9 a beat's boats sailed through the raft.
+     */
+    cannonOff: 12,
+    blastRadius: 3,
+    blastSpeed: 3.5,
+    blastSeconds: 0.8,
+    blastRockSeconds: 1.5,
+    fallShowSeconds: 1.2,
+    /**
+     * The big wave: its crest starts `waveBehind` units of the course behind the last boat and
+     * runs along the course at `waveSpeed` a second, carrying each boat within `waveWidth` behind
+     * it on at `waveCarry` more along its leg. It breaks when it reaches the boat a share
+     * `waveBreak` of the way down the fleet, or after `waveSeconds`.
+     */
+    waveSeconds: 20,
+    waveBehind: 10,
+    waveSpeed: 6,
+    waveWidth: 3,
+    waveCarry: 2.5,
+    /** The crest stands this share of its height while announced, and closes on its height this much a second. */
+    waveAnnounced: 0.4,
+    waveRise: 2,
+    waveBreak: 0.25,
+    /**
+     * The squall: its line is laid `squallAhead` units of the course ahead of the leader and runs
+     * back down the course at `squallSpeed` a second once it acts. Each boat it passes is knocked
+     * flat with a chance of `squallChance`; it blows out when it reaches the boat a share
+     * `squallReach` of the way down the fleet, or after `squallSeconds`. A capsized boat lies
+     * over for `capsizeSeconds` with no sail, drifting downwind at `capsizeDrift` besides the
+     * current, its way through the water dying at `capsizeDrag` a second.
+     */
+    squallSeconds: 16,
+    squallAhead: 3,
+    squallSpeed: 4,
+    squallChance: 0.5,
+    squallReach: 0.5,
+    capsizeSeconds: 4,
+    capsizeDrift: 0.8,
+    capsizeDrag: 2,
+    /** A capsized boat is drawn over this far, in degrees, its sail on the water, going over and coming up in these seconds; the squall's line this long across the course and this deep along it. Drawn only. */
+    capsizeRoll: 100,
+    capsizeTurn: [0.5, 1.2] as [number, number],
+    squallLook: [14, 4] as [number, number],
+    /** How the wave's crest is drawn: its length across the course, its depth along it, and its height. Drawn only. */
+    waveLook: [12, 3.6, 1.1],
+    /** How much bigger than life a cannon on the shore is drawn, to be read from the high view. */
+    cannonSize: 1.6,
+    /**
+     * Where a shot comes from, drawn only (`src/render/weather.ts`): the battery's smoke, `puffs`
+     * of it about `smokeSize` across, lasting `smokeSeconds`; a puff `trailSize` across left on the
+     * ball's path every `trailEvery` seconds, lasting `trailSeconds`, so the path points back to the shore when the battery is out of the
+     * picture; the gun's kick, `recoil` units. The first `followed` balls of each volley have a shot
+     * (`?pieces=0` keeps the race camera), `behind` units behind the gun and `aside` to its side, `up`
+     * over it; for a battery at the water's edge, `beside` along the shore from it and `out` over
+     * the water;
+     * looking `toward` of the way from the battery to where the first lands, held until the last
+     * splash is `held` through.
+     * A splash is `splashSize` of a column 0.9 across at its foot, growing by `splashGrow`, at
+     * `splashOpacity`. Smoke and splashes nearer the camera than `clearFar` thin away, and are gone
+     * at `clearNear`: low behind the boats, the race camera went through them and saw nothing else.
+     */
+    cannonLook: { puffs: 6, smokeSeconds: 2.2, smokeSize: 0.36, trailEvery: 0.045, trailSeconds: 1.8, trailSize: 0.24, splashSize: 0.7, splashGrow: 0.6, splashOpacity: 0.7, clearNear: 2.5, clearFar: 5.5, recoil: 0.35, followed: 2, behind: 5.5, aside: 1.5, beside: 8, out: 3, up: 5, toward: 0.65, held: 0.8 },
+  },
+  /**
+   * The rare set pieces at sea (`src/core/creatures.ts`). One a race at most, only while the
+   * leader is between `rareFrom` of the course (the hurricane, `hurricaneFrom`), and never offered
+   * by a vote. Distances in units, times in seconds of the simulation, pushes in units a second.
+   */
+  rare: {
+    rareFrom: [0.2, 0.75],
+    hurricaneFrom: [0.45, 0.85],
+    /** The kraken: a band this deep across the course, this far ahead of where the leaders are when it rises. */
+    krakenLead: 2,
+    krakenDepth: 2.5,
+    /** It lets go when this share of the boats still racing are held, or this long after the first. */
+    krakenShare: 0.75,
+    /** How long it holds on once that share is in, so a viewer sees the catch before the throw. */
+    krakenHold: 3,
+    krakenMost: 15,
+    /** How long after it rises boats may still be reaching it, past which it lets go of any it holds. */
+    krakenReach: 12,
+    krakenSink: 1.5,
+    /** Thrown on along the course this hard, spread over this many radians. */
+    krakenThrow: 4,
+    krakenSpread: 0.9,
+    /** The whale: half its length and half its width, how far round it the breach throws boats, and how hard. */
+    whaleLead: 1,
+    whaleLength: 2.6,
+    whaleWidth: 0.9,
+    whaleBlast: 1.5,
+    whaleThrow: 4.5,
+    /** It surfaces under the thickest knot of the leaders within this of where it was marked. */
+    whaleSnap: 6,
+    whaleRock: 1.2,
+    /** How long it lies there, how hard it puts a boat out of it each second, and how long it takes to dive. */
+    whaleSeconds: 4,
+    whaleShove: 40,
+    whaleDive: 1.5,
+    /** Where along it (head forward) it is solid, and how wide: the drawn whale's outline. */
+    whalePosts: [[1.9, 0.85], [0.7, 0.9], [-0.6, 0.85], [-2.5, 1.1]] as [number, number][],
+    /** The serpent: how fast it swims, how long its body is, how far it reaches, and how it sways. */
+    serpentLead: 2,
+    serpentSpeed: 5,
+    serpentLength: 7,
+    serpentReach: 1.4,
+    serpentShove: 30,
+    serpentRock: 0.6,
+    serpentWaves: 0.9,
+    serpentSway: 0.8,
+    serpentMost: 30,
+    /** The sirens: this far ahead and this far to the side of the course; heard this far, and let go of this close. */
+    sirenLead: 2,
+    sirenOff: 8,
+    sirenReach: 11,
+    sirenNear: 1.8,
+    sirenSeconds: 12,
+    /** The hurricane: its radius as a share of the lake's shorter side, how much stronger its wind, and how far in it turns, in degrees. */
+    hurricaneShare: 0.48,
+    hurricaneWind: 1.1,
+    hurricaneIn: 20,
+    hurricaneSeconds: 14,
+  },
+  /**
+   * How the rare set pieces are drawn (`src/render/creatures.ts`), and their shot: the camera
+   * stands `shot` times the piece's size off on the side it was already on, `shotUp` of that
+   * high. Drawn only.
+   */
+  /**
+   * How a regatta's sails and hulls are drawn (`src/render/boats.ts`), drawn only. A slack sail
+   * flaps by `flap` at its leech, `flapSpeed` radians a second; a backed one creases by `crease`.
+   * A sail is backed while its boom is still more than `swingFrom` radians out on the side the
+   * wind now comes from, or while its boat goes astern faster than `astern`; slack and backed come
+   * and go at `slackEase` and `backEase` a second. The skiff is `skiffEnds` as wide at its ends,
+   * `skiffBow` longer forward of the mast, and `skiffLow` lower in the freeboard.
+   */
+  sailLook: { flap: 0.1, flapSpeed: 14, crease: 0.06, swingFrom: 0.12, astern: 0.08, slackEase: 5, backEase: 8, skiffEnds: 0.74, skiffBow: 0.35, skiffLow: 0.03 },
+  rareLook: {
+    arms: 8,
+    krakenSpan: 11,
+    /** How big a picture the kraken's shot takes: from its span off, the catch was a third of the picture wide. */
+    krakenFrame: 5.5,
+    /** Once it throws, its shot goes with the boats thrown, coming after them at `throwFollow`, for `throwSeconds`. */
+    throwFollow: 3,
+    throwSeconds: 1.8,
+    armHeight: 4.6,
+    /** How thick an arm is drawn, as a share of how tall it stands. */
+    armGirth: 0.7,
+    whaleSize: 1,
+    serpentSize: 1.4,
+    sirenSize: 1.6,
+    shot: 1.6,
+    shotUp: 0.75,
+    /**
+     * A set piece's shot travels with it at this rate a second; comes down once no boat has been
+     * within `shotNear` of its size of it for `shotEmpty` seconds, though never in under `shotLeast`.
+     */
+    shotFollow: 2.5,
+    shotNear: 0.6,
+    /**
+     * On the river the kraken's shot draws back from where it stands by up to `fitMost` times, in
+     * steps of `fitStep`, and turns `fitTurn` of the way towards the middle of the boats within
+     * `fitNear` of what it looks at, until every one of them is in the picture: no further out
+     * than `fitSide` of its half width, under `fitTop`, and over the hype meter (`riverChase.foot`
+     * and `fitAbove` more). It eases there at `fitFollow`. Stood still, an arm's throw left the
+     * picture by its edge and the back of the pile was under the meter.
+     */
+    fitMost: 2.4,
+    fitStep: 0.1,
+    fitTurn: 0.5,
+    fitNear: 9,
+    fitSide: 0.86,
+    fitTop: 0.8,
+    fitAbove: 0.06,
+    fitFollow: 2.5,
+    shotEmpty: 0.8,
+    shotLeast: 3,
+    /**
+     * How the creatures bend, drawn only (`bend` in src/render/creatures.ts). A kraken's arm
+     * curls along its length by `curl` radians over its height while it rises, `hold` while it
+     * holds (hooked over the band) and `toss` (backwards, a whip) as it lets go; it writhes from
+     * side to side by `writhe` of its height at the tip, a wave going up it `writheSpeed` radians
+     * a second. The whale's tail beats up and down by `beat` units at the flukes, `beatSpeed`
+     * radians a second, its flukes lifted by `flukeUp` while it lies there and by `fluke` as it dives. The serpent's body is one tube
+     * `serpentGirth` thick (times its size), its middle `humpBase` over the water, rising and falling
+     * by `humpRise` in a wave running back along it at `humpSpeed`, `humpLength` radians to a unit of its length.
+     */
+    bend: { curl: 1.2, hold: 3.2, toss: -1.6, writhe: 0.16, writheSpeed: 2.6, beat: 0.35, beatSpeed: 2.2, flukeUp: 0.55, fluke: 1.1, humpBase: 0.1, humpRise: 0.18, humpSpeed: 4, humpLength: 1.6, serpentGirth: 0.24 },
+  },
+  /**
+   * The lobby at sea (`src/render/dock.ts`): a pier across the foot of the lake, `z` from the foot
+   * and `depth` deep, its deck `height` over the water, planks `plank` wide and posts every
+   * `postEvery`; berths `spacing` apart, the end ones `edge` in from the walls, a boat lying `gap`
+   * off the pier. A boat sails in from `arriveFrom` (across, up the lake) in `arriveSeconds`.
+   * The lobby's camera stands `back` up the lake from the pier and `up` over it, looks at the boat
+   * that came in last for `followSeconds`, and otherwise sweeps along those at the pier in
+   * `sweepSeconds`. Drawn only.
+   */
+  dock: {
+    z: 1.2,
+    depth: 1.6,
+    height: 0.35,
+    plank: 0.5,
+    postEvery: 2.5,
+    spacing: 1.3,
+    edge: 2,
+    gap: 0.15,
+    arriveFrom: [3, 10] as [number, number],
+    arriveSeconds: 2.4,
+    back: 9,
+    up: 4.5,
+    followSeconds: 4,
+    sweepSeconds: 40,
+  },
+  /** A rock at least this wide (its radius) is drawn as an island: a beach, a green mound, palms. Drawn only. */
+  islandFrom: 4,
+  /** A boat over a reef sails at this share of its speed. */
+  reefDrag: 0.5,
+  /** How long a boat is aground on a sandbar, and then how long it may cross bars without grounding again. */
+  sandbarSeconds: 2.5,
+  sandbarClear: 4,
+  whirlDrawReach: 2,
+  whirlDraw: 2.5,
+  whirlSpin: 4,
+  whirlThrow: 6,
+  /**
+   * A geyser (`geyser` in sea.ts, `erupt` in regatta.ts): set off by a boat within `reach` of its
+   * edge that, going as it is, will be over it as the warning ends (no sooner than `due` of it),
+   * it bubbles for `warn` seconds, then erupts for `show` seconds, throwing each boat over it
+   * then, or sailing into it, on towards its next mark at `throw` (added to the push, which dies
+   * away), and rests `rest` seconds more before a boat can set it off again.
+   */
+  geyser: { reach: 5, warn: 1.5, due: 0.6, throw: 10, show: 1.6, rest: 3 },
+  /**
+   * A boat a geyser throws is tossed (`setGeysered` in stage.ts): up `high` over the water and
+   * down again over `seconds`, rolling `turns` times, with a splash as hard as a marble going in
+   * at `splash`. Drawn only: where it comes down is where the race has it.
+   */
+  geyserToss: { seconds: 1.3, high: 3.2, turns: 1, splash: 7 },
+  /**
+   * How a geyser is drawn (`src/render/geysers.ts`): the vent's rock ring, the column's foot, top
+   * and height, a bubble and a drop of spray; and its shot, `shotBack` off, `shotSide` of that to
+   * the side of the way the boats are going, `shotUp` over the water, looking `shotLook` up the
+   * column and `shotAhead` on the way they go. On the river the ring round its reach pulses while it
+   * warns from `riverPulse[0]` to that and `[1]` more, at `[2]` radians a second: at the sea's pulse,
+   * up to 0.85 and twice as fast, it flashed white at the foot of the race camera.
+   */
+  geyserLook: { riverPulse: [0.25, 0.15, 2.5] as [number, number, number], vent: 0.7, foot: 0.75, top: 1.3, height: 7, bubble: 0.12, drop: 0.13, shotBack: 9, shotUp: 2.6, shotLook: 2, shotSide: 0.95, shotAhead: 3 },
   regattaSwing: 45,
   /**
    * When a race is over: this long after the first marble home, or at the cap, whichever comes
@@ -378,6 +1081,8 @@ export const TUNING = {
   throughPale: 0.3,
   /** How much nearer the camera stands to one marble it is following than to the leaders: one marble is small. */
   cameraFollowClose: 0.6,
+  /** On the final leg the race camera stands this share of its distance from the leaders, coming in as slowly as it always does. */
+  cameraFinal: 0.85,
   /**
    * Stood near a small field, the race camera does not draw the course or the kit close in front
    * of it. It passes supports and goes under decks, and what is a few units from it is a third
@@ -519,6 +1224,25 @@ export const TUNING = {
   photoFinishSeconds: 0.1,
   photoShowSeconds: 8,
   /**
+   * The slowed replay of a close finish, whenever the photo is shown (marbles or boats): from
+   * `before` real seconds ahead of the winner crossing to `after` past the second, played at
+   * `speed`, `wait` seconds after the photo goes up. The picture is the replay meanwhile; the
+   * race goes on, and the picture comes back to it when the replay is done.
+   */
+  replay: { before: 2.5, after: 0.6, speed: 0.35, wait: 1.2 },
+  /**
+   * A regatta's photo, taken by the Stage just before the winner crosses: shown when the second
+   * boat is home within photoSeaSeconds (real) of the first. That is about a boat's length, and
+   * one race in four of a dozen on the bay, shoals and isles; at 0.35 it was a third to a half of
+   * them. Framed at least photoSeaLeast either way of the line's middle, the rings photoSeaRing
+   * times a marble's.
+   */
+  photoSeaSeconds: 0.2,
+  photoSeaLeast: 2.2,
+  photoSeaRing: 2.4,
+  /** While the leader is this near the finish line the photo is taken again each frame, so the last before it crosses is kept. */
+  photoSeaNear: 1.6,
+  /**
    * What the Stage puts over the race (src/ui). The tower shows this many of the leaders and is
    * told how they stand every towerEveryTicks; a course's title card stays titleCardSeconds; names
    * over marbles stack tagStackRows high before one is left out, and stand tagLift pixels above
@@ -527,7 +1251,43 @@ export const TUNING = {
    */
   towerRows: 10,
   towerEveryTicks: 15,
+  /** A regatta's tower shows a boat past another once it is this much further round the course: half a boat's length. */
+  towerHold: 0.5,
+  /**
+   * The winner's shot at sea (`stage.ts`): held for `seconds` from the first boat home crossing,
+   * going with it (eased at `follow` a second) from `back` behind it along the way it crossed,
+   * `aside` towards the middle of the line and `up` over the water, looking `look` over it.
+   */
+  winnerShot: { seconds: 7, back: 4.2, aside: 2.2, up: 3.2, look: 0.3, follow: 4 },
+  /** The column of light over the mark the leader is sailing for (`SeaMarks`): radius at its top, height, and how bright at its foot. */
+  nextBeacon: { wide: 0.5, tall: 10, bright: 0.95 },
+  /** The finish's chequered banner between its posts (`banner` in marks.ts): how tall, and how high its middle is over a float's top. */
+  finishBanner: { tall: 0.32, up: 2.0 },
+  /** How far in from its ends a boat aims at a line (a gate, the finish): see `regatta.ts`. */
+  lineInset: 4,
   titleCardSeconds: 5,
+  /**
+   * A regatta is held on its start line this long, in real seconds, while the Stage counts down
+   * the last three and fires the gun. The simulation does not run meanwhile, so it is the same race.
+   */
+  startHoldSeconds: 4,
+  /**
+   * The flyover at sea (`flown` in stage.ts): this many real seconds over the course, from `from`
+   * up the lake on the start line through each mark in turn, standing `back` behind the path and
+   * `up` over the water and looking `ahead` along it. The start is held this much longer for it.
+   * It is the opening at sea: the race camera goes on from where it ends.
+   */
+  flyover: { seconds: 8, from: 14, back: 11, up: 9, ahead: 5 },
+  /**
+   * The opening at sea as it is flown now (`flown` in stage.ts): round the middle of the fleet on
+   * the line, from `turnFrom` radians off the way up the course (a little ahead of beside them,
+   * `near` off and `lowFrom` over the water) round to behind them, `far` off and `up` of that over
+   * the water, its sight going `ahead` up the course. Flown over the course, the first six seconds
+   * were empty water.
+   */
+  flyoverRound: { turnFrom: 1.2, near: 10, far: 7.5, lowFrom: 2, up: 0.45, ahead: 5 },
+  /** Between a race and the lobby the picture comes up out of the page's colour over this long. */
+  dipSeconds: 0.7,
   /**
    * The podium (src/ui/podium.ts): the first marble home is called out for winnerSeconds, and
    * when the race is over the first three stand until the next one. The hype meter, once it has
@@ -537,6 +1297,8 @@ export const TUNING = {
   hypeFiredSeconds: 5,
   tagStackRows: 3,
   tagLift: 30,
+  /** The share of the way a name over a marble moves to its new row each frame (src/ui/tags.ts). */
+  tagEase: 0.2,
   uiMinScale: 0.5,
   /**
    * Shadows (src/render/stage.ts). One sun casts them, into a square picture shadowMapSize across
@@ -546,6 +1308,13 @@ export const TUNING = {
    * the most 4. shadowFrom is how far off the sun is put, which only has to clear the course.
    */
   shadowMapSize: 2048,
+  /**
+   * How far outside the floor's edge a support's cradle stands, each side (src/render/dressing.ts),
+   * and how far above the rug its foot. Made exactly as wide as the floor, a cradle's arms lay in
+   * the face of the wall, and the two flickered as the camera moved (Joel, 2026-12-24).
+   */
+  supportClear: 0.08,
+  supportLift: 0.02,
   shadowReach: 1.1,
   shadowLeast: 16,
   shadowMost: 96,
@@ -703,6 +1472,59 @@ export const TUNING = {
   skipOffThreshold: 2,
   /** The most of a course one skip may gain. Further than this and the marble is sent back. */
   skipCapShare: 0.25,
+  /**
+   * The Stage's sound (`src/sound.ts`): the levels of each bed and one-shot under one master,
+   * and a compressor's threshold in dB and ratio. Not set against a stream: the build machine has
+   * no ears, and what counts is how it sits under a streamer's voice in OBS.
+   */
+  sound: {
+    master: 0.9,
+    music: 0.8,
+    squeeze: [-18, 4],
+    roll: 0.25,
+    stream: 0.16,
+    sea: 0.22,
+    swellHz: [0.11, 0.17],
+    lap: 0.05,
+    wind: 0.09,
+    windHz: 760,
+    drone: 0.18,
+    rain: 0.07,
+    thunder: 0.35,
+    cannon: 0.3,
+    foghorn: 0.11,
+    kraken: 0.3,
+    whale: 0.18,
+    hiss: 0.08,
+    siren: 0.06,
+    howl: 0.14,
+    creak: 0.035,
+    flap: 0.06,
+    bell: 0.12,
+    bellHz: 523,
+    thud: 0.22,
+    pip: 0.16,
+    gun: 0.4,
+    horn: 0.12,
+    stinger: 0.1,
+    stingerHz: 392,
+  },
+  /**
+   * The caller (`src/caller.ts`): a new leader is called once it has held the lead this long, no
+   * more often than this, and not in the first seconds, when the start sorts itself out; boats
+   * aground are gathered over this long into one call; a line stays up this long, or this long at
+   * the least when another is waiting.
+   */
+  caller: {
+    leadHoldSeconds: 1.5,
+    leadGapSeconds: 6,
+    quietStartSeconds: 6,
+    groundGapSeconds: 5,
+    /** On a marble course, the final leg is called when the first marble still racing is this far round. */
+    finalShare: 0.85,
+    lineSeconds: 3,
+    lineLeastSeconds: 1.5,
+  },
 } as const;
 
 export type Tuning = { -readonly [K in keyof typeof TUNING]: (typeof TUNING)[K] };

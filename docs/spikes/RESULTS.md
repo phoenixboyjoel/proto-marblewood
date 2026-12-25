@@ -5749,6 +5749,1096 @@ not read out. The test room is left idle on Cloudflare, as `votelive1126` is.
   room since this deploy: not tried in this check.
 - A real Twitch chat.
 
+## The Regatta, measured honestly (2026-12-18)
+
+The ships plan (`docs/plan-ships.md`, Joel's defaults agreed 2026-12-18) starts here, because its
+research found the Regatta's lead changes were counted wrong. `tools/regatta-report.ts` took the
+leader to be the boat nearest its next buoy and counted every switch, a tenth of a second apart.
+On a beat two boats on opposite tacks swap that every zigzag without either gaining.
+
+**What changed.** A boat's place is now how far along the course it has come
+(`Regatta.made`): the legs it has finished, by the straight lines from the middle of the start
+through each buoy, and how far along this leg it is. `standings()` ranks by it, so the Stage's
+tower does too. The report counts lead changes two ways: `leads`, every change of the boat
+furthest along, as the marble tools count them, and `held`, only where the new leader stays in
+front for two seconds. It adds the order at the leader's quarter, half and three quarters set
+against the finish (`order`), the share of the back half then that finish in the front quarter
+(`hope`), and `stuck`, boats that gained nothing for ten seconds at some point.
+
+**The old figures.** The same five races of 200 as Step H, counted the old way and two new ways
+(a scratch script, before the change): 16 to 25 lead changes as reported; 3 to 6 held for two
+seconds; 3 to 5 by progress along the leg, held. **Step H's "15 to 33 lead changes" were mostly
+boats on opposite tacks.**
+
+**Now, 200 boats, five races:**
+
+| Measure | Result |
+|---|---|
+| Lead changes held two seconds | 3 to 5 |
+| Lead changes by progress, every change | 20 to 31 (still flickers: progress along a beat rises and falls with each tack) |
+| Order at the leader's quarter / half / three quarters vs finish | 0.17 to 0.60 / 0.54 to 0.89 / 0.67 to 0.97 |
+| Back half at halfway that finish in the front quarter | 0 to 12% (25% would be pure luck) |
+| First home / nine in ten / last | 53 to 61 s / 79 to 103 s / 106 to 140 s |
+| Boats that gained nothing for ten seconds | 37 to 85 a race |
+| Step time, 99th percentile | 2.2 to 2.7 ms |
+
+**Twelve boats, twenty races:** 0 to 6 held lead changes, 2.4 on average; order at halfway 0.59 on
+average; back half at halfway into the front quarter 7%; first home 53 to 62 s and the last 7 s
+after on average; nobody stuck. **Each boat's sail luck (4%) set against the finish: 0.33 on
+average**, against 0.09 with 200. In a small fleet that is spread thin the luckiest sail wins
+more often than not: a thing for Step 2 to fix.
+
+**Where the boats stop.** In one race of 200, 69 of the 85 boats that went ten seconds without
+gaining did so at the first buoy and just past it, 35 to 50 s in: a jam rounding the windward
+mark. Most of the rest were at the last buoy.
+
+**So:** the Regatta is a race of a few real lead changes, its order mostly settled by halfway,
+like the dry marble courses. The wind is not yet doing what Step H thought. The `held` measure is
+the one to judge the ships work by.
+
+## The bay: a sea course, and a whirlpool that mixes the fleet (2026-12-18)
+
+Step 2 of the ships plan. A sea course is now data (`src/core/sea.ts`, `src/core/sea-courses.ts`):
+buoys, gates, a finishing line, rocks, bands of current and whirlpools, checked by `buildSea` as a
+marble course is by its builder (rule 12's gaps, gate widths, every whirlpool letting go).
+`npm run regatta -- --sea NAME` races one; `?scenario=regatta&sea=NAME` puts it on the Stage. The
+lake is the old Regatta exactly: 0 differences in twenty races of 12 and two of 200.
+
+**What was tried, at 12 boats over twenty races** (order at halfway against the finish; a back-half
+boat's chance of the front quarter; each boat's sail luck against the finish):
+
+| Course | Held leads | Order at half | Back half to front quarter | Luck | Last home after first |
+|---|---|---|---|---|---|
+| lake | 2.35 | 0.59 | 7% | 0.32 | 7.4 s |
+| bay as first laid out: gusts, wind shadow, boats' own character, a narrow gate | 3.0 | 0.90 | | 0.45 | 13.2 s |
+| bay without the whirlpool | 2.6 | 0.36 | 15% | 0.27 | 11.7 s |
+| **bay** | **3.55** | **0.23** | **24%** | **0.23** | **7.4 s** |
+
+**Gusts, wind shadow and less luck in the sails do not mix a regatta.** The first bay was more
+settled than the lake. What mixes it is a hold, as on a marble course (rules 10 and 26): a
+whirlpool on the reach, which forms once a boat has rounded the second mark, holds every boat that
+reaches it, and lets them all go when nine in ten of those racing are in or 25 s have gone by,
+each thrown on towards its next buoy. Caught on the beat before it, it held the first boats there
+and the finish split in two; formed later, it does what a hold does. Where it stood mattered less
+than when it formed: on the run it took order at halfway to 0.02.
+
+**At 300 the beats jam, and carrying a boat out of a jam is not needed.** With wind shadow on and
+a gate 12 wide, 144 boats a race were carried (15 s without gain, moved 3 units on). A gate 24 wide
+took that to 80, no shadow to 52 to 60; a least time between tacks changed nothing. Whatever the
+wind's direction it stayed at 66 to 88. With carrying off, every boat finished: the queues clear
+by themselves, and a carry was a boat jumping forward out of one. The bay has carrying off, and so
+has no teleports. What it did need was found by a boat that never finished: pinned on the west
+wall with its buoy upwind, it bore away from the buoy, into the wall, every two and a half
+seconds. Bearing away now goes to the side with open water (rule 13); the lake's races are the
+same to the tick.
+
+**The bay, 300 boats, five races:** all home in every race; first 52 to 56 s, nine in ten 96 to
+123 s, last 131 to 166 s; order at halfway -0.02 to 0.5 (0.17 on average); back half to the front
+quarter 5 to 36%; 159 to 197 boats go ten seconds without gaining at some point, most of them in
+the whirlpool or the queue for the gate. **The tail is long**: 80 to 110 s from first to last. A
+fleet of 300 on a lake 60 wide is a crowd at every mark. Step 8 should try a bigger sea for a
+full channel, not a narrower course.
+
+## The shoals: reefs, sandbars and a current (2026-12-18)
+
+Step 4 of the ships plan. Two new pieces of a sea course (`src/core/sea.ts`): a **reef**, a
+circle of shallows where a boat's drive is halved (`reefDrag`), and a **sandbar**, a bank a boat
+runs aground on and is held for `sandbarSeconds` (2.5 s), then let off and not grounded again for
+`sandbarClear` (4 s), so it is never held twice running. `buildSea` keeps a sandbar four boat
+lengths from every mark, or a whole queue would ground at a buoy. A whirlpool now takes only the
+boats on its own leg (`after`): one passed close by on an earlier leg had held a boat that had not
+yet rounded the mark before it. The bay's results are the same (last home after first 7.33 s
+against 7.35). The report counts `aground` and `reefSeconds`.
+
+**The shoals** (`sea-courses.ts`, name `TODO(joel)`): a beat up a current on the east side, a
+sandbar across the inside of the first reach, a reef off the second mark, and the bay's whirlpool
+on the last reach. Each, raced in and out, at 12 boats over twenty races:
+
+| Shoals with | Held leads | Order at half | Back half to front quarter | Last home after first |
+|---|---|---|---|---|
+| marks only | 2.5 | 0.56 | 10% | 15.7 s |
+| the whirlpool | 4.1 | 0.39 | | |
+| reef, sandbar and current, no whirlpool | 4.25 | 0.53 | | |
+| **all of it** | **5.75** | **0.19** | **18%** | **15.7 s** |
+
+**The reef, the sandbar and the current change who leads, and not the order the race ends in.**
+Each adds lead changes (2.5 to 4.25 held leads) and leaves order at halfway where it was (0.56 to
+0.53): a boat that grounds loses two or three places and has them back by the next mark, since
+the boats it lost them to grounded too or sailed into the reef. It is rule 26 at sea: what costs
+one boat a few seconds does not mix a field strung out over fifteen. They are worth having for
+what they are to watch: seven groundings a race and seventy boat-seconds on the reef, each a
+moment in somebody's race. **The whirlpool still does the mixing**, and with the shallows in
+front of it a little more of it (0.39 alone, 0.19 with them), since the field reaches it in a
+different order from the one it left the start in.
+
+**At 300, five races:** all home in every race, none carried; first 75 to 102 s, nine in ten 132
+to 172 s, last 178 to 237 s; order at halfway 0.28 to 0.58; 165 to 316 groundings a race and 740
+to 3,200 boat-seconds on the reef. The beat up the current is a crowd (266 to 705 escapes, boats
+bearing away from a dead stop): the tail is 100 to 140 s, longer than the bay's. As there, a full
+channel wants a bigger sea (Step 8).
+
+**On the Stage:** the reef is pale water over a darker bottom, the sandbar a low bank of sand with
+surf round it, the current a band of chevrons moving with it (`src/render/marks.ts`). All three are
+unlit, like the rest of the sea (rule 27). Their cost in a frame is for Joel's PC (`?drawtime=1`).
+
+## A round that sounds and moves like one: Step 5 (2026-12-18)
+
+Step 5 of the ships plan: the sound, the start, the caller, motion in the UI, and measures of what a
+race is like to watch.
+
+**The sound is made, not recorded** (`src/sound.ts`), from noise and oscillators in Web Audio, so
+there is no file to license and nothing for Twitch to match in a VOD. There are three buses under
+one master and a compressor:
+- **Beds that follow the race:** the marbles rolling and the water as before; at sea, a wash
+  rising and falling with two slow swells, laps against the hulls and creaks whose rate follows the
+  size of the fleet, wind in the rigging that follows the gusts, and a drone while a whirlpool holds.
+- **One-shots for its moments:** a sail flapping as boats tack, a knock as one runs aground, a
+  ship's bell for a new leader, a pip for each of the last three seconds, and the gun with a horn
+  at sea.
+- **Three stingers of our own on a music bus:** the final leg, the winner, and each place landing
+  on the podium. `?music=0` turns them off alone; `?sound=0` silences everything; `?volume=0.5`
+  plays it at half.
+
+`stats().sound` reads the level leaving the page. A minute of `shoals` recorded from the page sat
+at -32 dBFS mean and -11 at its loudest, the beds at -35 to -40, with nothing clipping. **How it
+sounds has not been heard**: the build machine has no ears. That, and how it sits under a
+streamer's voice in OBS, are for Joel's PC.
+
+**The bell was too often at first.** It rang for a new leader once it had led 0.8 s, at most
+every 4 s, and rang nine times in the first minute of a 12-boat race. At 1.5 s and 6 s it rings
+for the lead changes a viewer would call one.
+
+**A regatta waits on its line for a count** (`startHoldSeconds`, 4 real seconds). The worker sends
+the race as it stands and steps nothing, so the race is the same and the tools, which never hold,
+are unchanged. The Stage counts the last three on a card with a pip each, then fires the gun.
+
+**The caller** (`src/caller.ts`) reads the ticks for a race's moments, and the page puts some of
+them up as one line at a time under the signboard (`src/ui/call.ts`):
+- a new leader that has held the lead;
+- the leader turning for home;
+- a whirlpool taking hold and letting go;
+- boats aground, gathered over five seconds;
+- the first three home, which have the podium and no line.
+
+The words are working labels (`TODO(joel)`). The race report runs the same caller.
+
+**The tower's rows slide** to their new place, with a triangle up or down on the place for a
+moment. **The podium comes in** with a small overshoot, and the second and third land in turn,
+each with a note. **Between a race and the lobby** the picture comes up out of the page's colour
+(`dipSeconds`), so the camera's cut reads as a change of scene. A whole round with a stand-in chat
+was watched through, from lobby to race, podium, lobby and race again, with no error.
+
+**What a regatta is like to watch.** These are new columns in `npm run regatta`, at 12 boats over
+twenty races, in the simulation's seconds (the Stage plays them 1.41 times as fast):
+
+| Course | Belief moves a second, all race | Last third | Longest dead air | Calls a minute | Boats with a moment |
+|---|---|---|---|---|---|
+| lake | 0.10 | 0.10 | 27.4 s (worst 42) | 3.7 | 70% |
+| bay | 0.13 | 0.21 | 13.9 s (worst 27) | 8.5 | 90% |
+| shoals | 0.12 | 0.15 | 17.8 s (worst 24) | 8.5 | 97% |
+
+**How the columns are worked out:**
+- **Belief moves** is Ely, Frankel and Kamenica's surprise, read off a plain model: each boat's
+  progress wanders as much as the race shows it does. The model cannot see a hold coming, so a
+  whirlpool letting go reads as a jolt. That is the bay's last third.
+- **Dead air** is the longest stretch with nothing for the caller to say, up to the first boat
+  home.
+- **A moment** is a boat called as leader, run aground, or in the first three past a quarter of
+  the way.
+
+**What they show:** a course with a hold and shallows has a viewer's belief move more late on,
+half the dead air of the lake, and nearly every boat with a moment of its own (rule 34's dozen).
+The lake's longest silence, about 19 real seconds, is what weather and the crowd's events
+(Step 6) are for.
+
+## The crowd's weather at sea: Step 6 (2026-12-18)
+
+Five crowd events for a regatta, in `src/core/weather.ts` and through `events.ts` like the marble
+race's (rule 11): announced for three seconds, one at a time, and acting on a place on the water,
+never a named boat. A marble race offers none of them, and a regatta none but these.
+- **`storm`**: a cell of strong wind with rain, in which a boat's aim wanders. Lightning strikes
+  the thickest knot of the leaders in it about every 1.6 s, marked on the water 0.7 s before it
+  lands. That is under one flash a second, where WCAG 2.3.1 allows three. A struck boat sits
+  for 2.5 s, drawn knocked down on its side and righted.
+- **`fog`**: a bank where a boat further from its mark than it can see (8 units) steers by guess.
+- **`calm`**: a hole in the wind. A boat in it ghosts at 15% of its speed, and the current still
+  carries it.
+- **`cannons`**: a battery each side of the lake fires four shots at the leaders' thickest knot.
+  Each is marked where it will land. Boats there are pushed aside, and their sails lose their
+  drive for 1.5 s.
+- **`wave`**: a crest rises ten units of the course behind the last boat and runs along the
+  course at 6 a second. It carries each boat it reaches 2.5 a second faster along its leg, and
+  breaks on the front quarter. It is the one event for the back.
+
+**Where each one acts.** The storm, the fog and the calm go with the front, laid along the course
+where the leaders will be when it acts. Three tries came first:
+- **Laid at the leaders' place and velocity.** Just after a rounding that put the cell behind them.
+- **Left lying where the leaders would be.** Every boat sailed through it in turn, the back as
+  much as the front: an even penalty, which mixes nothing.
+- **Strikes and shots aimed at the whole fleet's thickest knot.** They fell on the boats chasing a
+  strung-out front, and the front gained by every event.
+
+Pushed alone, those ahead of a splash were pushed on. That is why a shot also takes the sail's
+drive.
+
+**What each did.** From `npm run regatta -- --event NAME`, called when the leader is a third of
+the way round, beside the same seed raced without it. 12 boats, twenty races each, in the
+simulation's seconds:
+- **cost** is how far behind the front quarter at the call stands two seconds after the event,
+  in seconds of sailing;
+- **back** is the same for the back half;
+- **kept** is how much of the order at the call the finish keeps, against the same without the
+  event.
+
+| Course | Event | cost | back | kept | kept without | longest dead air |
+|---|---|---|---|---|---|---|
+| lake | storm | 2.5 | 3.0 | 0.24 | 0.38 | 24.9 s |
+| lake | fog | 2.2 | 2.4 | 0.46 | 0.38 | 26.5 s |
+| lake | calm | 14.7 | 14.2 | 0.49 | 0.38 | 29.4 s |
+| lake | cannons | 0.5 | 0.9 | 0.51 | 0.38 | 27.4 s |
+| lake | wave | -0.5 | -1.2 | 0.36 | 0.38 | 27.3 s |
+| bay | storm | 3.1 | 2.7 | 0.21 | 0.17 | 13.4 s |
+| bay | fog | 2.3 | 2.1 | 0.15 | 0.17 | 15.6 s |
+| bay | calm | 9.1 | 8.8 | 0.00 | 0.17 | 15.6 s |
+| bay | cannons | 0.0 | 0.1 | 0.30 | 0.17 | 13.7 s |
+| bay | wave | -0.1 | -0.5 | 0.14 | 0.17 | 13.8 s |
+| shoals | storm | 2.2 | 1.8 | 0.12 | 0.11 | 16.8 s |
+| shoals | fog | 1.8 | 2.2 | 0.16 | 0.11 | 17.4 s |
+| shoals | calm | 9.9 | 8.9 | 0.22 | 0.11 | 18.8 s |
+| shoals | cannons | 0.4 | 0.3 | 0.12 | 0.11 | 18.0 s |
+| shoals | wave | -0.2 | -1.2 | 0.00 | 0.11 | 17.0 s |
+
+Every boat finished every race.
+
+**At 300 on the bay**, eight races each:
+- **storm**: the front quarter lost 4.2 s and the back half 3.4 s. The finish kept 0.23 of the
+  order at the call, against 0.17 without it.
+- **calm**: the front lost 8.0 s and the back 5.4 s. The finish kept 0.26.
+- **fog and cannons**, raced twice each: they cost 1.4 s and 1.7 s, and the finish kept about
+  0.32.
+- **wave**, raced four times: 222 boat-seconds on the crest, and the back half gained 0.1 s. The
+  finish kept 0.19, the same as without it. A crest three units deep passes each boat of a field
+  strung round the course in a second or so; to close up 300 it would have to be the whole back
+  half deep, which is a current, and rule 26 says that alone reorders nothing.
+
+**No event mixes the field by itself**, at either size, and for two reasons:
+- **At 12 boats** the fleet is about ten units long. A storm cell twelve in radius covers all of
+  it, so everyone pays nearly the same.
+- **At 300** the fleet is strung round the course. The front pays a little more, and it is far
+  enough ahead not to be caught.
+
+The lake's storm and the bay's calm are the only ones that moved the order past chance. This is
+rule 26 again, at sea: closing a field up reorders nothing, and an even penalty mixes nothing.
+What mixes a regatta stays the hold (rule 13).
+
+**What the events do is fill the race.** The caller now counts an event put up and an event
+acting as moments. The signboard says them, so they add no line. With a stand-in crowd calling
+them (`--events`), at 12 boats over twenty races:
+
+| Course | Longest dead air, without | With a crowd | Worst, without | Worst, with | Calls a minute, without | With |
+|---|---|---|---|---|---|---|
+| lake | 27.4 s | 17.2 s | 42.2 s | 23.0 s | 3.7 | 9.2 |
+| bay | 13.9 s | 12.3 s | 27.0 s | 20.0 s | 8.5 | 13.6 |
+| shoals | 17.8 s | 13.5 s | 23.9 s | 21.6 s | 8.5 | 14.1 |
+
+The price is about nine seconds of race, most of it the calm's.
+
+**How they look and sound**, drawn from `Weather.sky` and simulating nothing:
+- **storm**: a dark patch on the water, 420 streaks of rain, and a bolt with a flash where
+  lightning lands, after a yellow ring that pulses faster as it comes.
+- **calm**: pale glassy water.
+- **fog**: five drifting layers that roll in over the announcement and out at the end.
+- **cannons**: a cannon floating at each edge of the water, balls on an arc, and a column of
+  spray where each lands. On the shore beyond the wall no camera on the fleet saw them; from the
+  race camera near a small field, the batteries are still mostly out of the picture.
+- **wave**: a hump of water with foam along its top.
+- **The sounds**, made in Web Audio: rain, thunder, the cannon, a splash, and a foghorn. The calm
+  takes the wind's sound away.
+
+All of it was seen in software here. How it looks at speed, what it costs to draw, and how it
+sounds are for Joel's PC. `window.game.call('storm')` on the Stage calls one by hand, and
+`?events=1` has a stand-in crowd call them.
+
+## The rare set pieces at sea: Step 7 (2026-12-18)
+
+Five crowd events kept rare by conditions, as the research advised, and not by odds
+(`src/core/creatures.ts`):
+- one a race at most;
+- only while the leader is between a fifth and three quarters of the way round (the
+  hurricane, between 45% and 85%);
+- never offered by a vote, and not called by the stand-in crowd;
+- a full meter calls one whenever the Stage says one can be called (`RARE` in `events.ts`,
+  `crowd` in `channel.ts`).
+
+Each is announced, acts on a place and never on a named boat, and lets go of every boat it
+takes (rules 11 and 13). What each does:
+- **kraken**: a band across the course where the leaders will be. Every boat that sails into it
+  is held. When three quarters of those still racing are held, or 15 s after the first, all are
+  thrown on together, spread a little.
+- **whale**: its spout goes along with where the leaders will be through the announcement. It
+  breaches under their thickest knot, throws aside the boats over it, and lies there 4 s as
+  something to steer round.
+- **serpent**: swims across the course, timed to meet the leaders. Its body pushes the boats it
+  meets aside, the way it swims.
+- **sirens**: sing from a rock beside the course ahead of the leaders. A boat within 11 units
+  steers for the rock until it is within 1.8, then sails on.
+- **hurricane**: the wind turns round the middle of the lake, 20 degrees in towards it, at 1.1
+  times its strength. Each boat has its own wind there.
+
+**Four placements failed first:**
+- **The kraken let go on nine in ten after up to 25 s, as the whirlpool does.** It held the
+  lake's leaders 20 s and lengthened races by 24 s.
+- **The whale was placed on the straight line between the marks.** Boats round a mark wide, so
+  the leaders passed 8 to 10 units off and it threw no one.
+- **The serpent swam from the wall.** It crossed the line before the leaders came.
+- **The hurricane blew at 1.35 times the wind.** Everyone gained 5 s alike.
+
+**What each did**, raced with `npm run regatta -- --event NAME` beside the same seed without it:
+- called when the leader is a third of the way round; the hurricane at a half (`--at 0.5`);
+- 12 boats, twenty races each, in the simulation's seconds;
+- **took** is boats held (the kraken), lured (the sirens) or thrown (the rest), a race.
+
+| Course | Piece | cost | back | kept | kept without | took | longest dead air |
+|---|---|---|---|---|---|---|---|
+| lake | kraken | 12.7 | 11.4 | 0.13 | 0.38 | 8.9 | 19.2 s |
+| lake | whale | 1.5 | 1.7 | 0.39 | 0.38 | 4.2 | 18.2 s |
+| lake | serpent | 1.3 | 1.1 | 0.32 | 0.38 | 6.8 | 18.7 s |
+| lake | sirens | 1.1 | 1.4 | 0.49 | 0.38 | 12.0 | 18.6 s |
+| lake | hurricane | 0.7 | 1.7 | 0.59 | 0.59 | 0 | 20.2 s |
+| bay | kraken | 1.8 | 0.9 | 0.11 | 0.17 | 9.0 | 9.5 s |
+| bay | whale | 0.8 | 0.6 | 0.12 | 0.17 | 4.5 | 10.9 s |
+| bay | serpent | 0.8 | 1.1 | 0.07 | 0.17 | 5.2 | 11.3 s |
+| bay | sirens | 1.1 | 0.8 | 0.14 | 0.17 | 11.7 | 11.0 s |
+| bay | hurricane | -2.1 | -1.8 | 0.35 | 0.23 | 0 | 12.8 s |
+| shoals | kraken | 2.6 | 1.1 | 0.07 | 0.11 | 9.1 | 16.8 s |
+| shoals | whale | 0.3 | 0.5 | 0.09 | 0.11 | 2.5 | 16.3 s |
+| shoals | serpent | 0.0 | 1.3 | 0.16 | 0.11 | 4.3 | 18.2 s |
+| shoals | sirens | -0.3 | -0.1 | 0.06 | 0.11 | 10.2 | 16.4 s |
+| shoals | hurricane | -2.7 | -3.5 | 0.16 | 0.19 | 0 | 16.3 s |
+
+Every boat finished every race. Without an event the longest dead air is 27.4 s on the lake,
+13.9 s on the bay and 17.8 s on the shoals.
+
+**At 300 on the bay, four races each.** Without an event the finish kept 0.19 of the order at
+the call.
+
+| Piece | Front lost | Back lost | Kept | Took |
+|---|---|---|---|---|
+| kraken | 9.0 s | 6.1 s | 0.16 | 103 held |
+| whale | 1.0 s | 0.1 s | 0.08 | 38 thrown |
+| serpent | 0.8 s | -1.7 s | 0.05 | 86 thrown |
+| sirens | 3.9 s | 1.8 s | 0.04 | 172 lured |
+| hurricane | 0.3 s | 1.5 s | 0.37 | none |
+
+Four races is few, and one race's "kept" moves by 0.1 or more: read the fleet-sized ones as a
+direction.
+
+**What they show:**
+- **The kraken is the set piece that mixes, as a hold should** (rule 13). On the lake at 12 the
+  finish keeps 0.13 of the order at the call, against 0.38 without it, and on every course it
+  keeps less. Its price is the wait: the lake's leaders lose about 12 s.
+- **The whale, the serpent and the sirens each cost the front a second or two at 12, near
+  evenly.** At 300 they fall on the front harder than on the back, and the sirens hardest.
+- **The hurricane changes little but the picture:** a ring of wind turns everyone's legs alike
+  at this size.
+- **Every one shortens the longest silence**, the lake's from 27 s to 18 to 20 s.
+
+**How they look and sound.** The creatures are toys made by `tools/make-creatures.py`
+(Blender's bpy from PyPI, 2,932 triangles, occlusion baked in, no grain), lit and casting
+shadows. What is drawn of each:
+- **kraken**: eight arms rising from a band of dark water across the course, swaying, then
+  sinking when it lets go.
+- **whale**: a spout that goes along with the leaders, then the whale's back, then its dive.
+- **serpent**: a head and humps along its trail.
+- **sirens**: a carved siren on her rock, with rings of song spreading over the water.
+- **hurricane**: a wheel of cloud over the lake, its arms winding in to a clear eye.
+
+**Each has its own shot while it acts.** The camera stands on the side it was already on, 1.6
+times the piece's size off, and cuts back to the race after (rule 29). `?pieces=0` keeps the
+race camera.
+
+**The sounds**, made in Web Audio:
+- kraken: a rumble and a low minor chord on the music's bus;
+- whale: a breath of spray, then a wavering call;
+- serpent: a hiss;
+- sirens: a phrase of song every few seconds;
+- hurricane: a howl, with the wind up.
+
+Each was seen in software here, from 12 boats on the bay, with `window.game.call(NAME)`. How
+they look at speed, what they cost to draw, and how they sound are for Joel's PC.
+
+## Two more sea courses, and the finishing pass: Step 8 (2026-12-18)
+
+**Two courses, written as data** (`src/core/sea-courses.ts`, working ids, names `TODO(joel)`):
+- **isles**: two islands across the lake halfway up the run, with a strait between them as wide
+  as the bay's gate. Then a beat down the west side through a scatter of rocks, a reach past a
+  whirlpool, and a beat home.
+- **ocean**: a bigger water for 300 (88 by 150 against the bay's 60 by 92). A run up across a
+  reef to a wide gate, then a beat down the east side in rapids: a current running the boats'
+  way at 1.4, with rocks standing in it. Then a reach past a whirlpool, and a beat home.
+
+**They found two faults in the steering round rocks**, which no recorded course had. Neither
+moves a recorded result:
+- **The chart of the way round the rocks never finished on a lake longer than 64.** It compared
+  a double against the float32 it stored, with a tolerance finer than a float32's spacing there.
+  A Stage on such a course would have hung its worker.
+- **A boat steered by the chart all the way went about 400 to 700 times a race**, against 45 to
+  64 elsewhere. The chart gives sixteen ways, and on a beat the one it gave flicked from one side
+  of the wind to the other. Now a boat uses the chart only while a rock stands across its line to
+  the mark, and only where the way round can be sailed. Otherwise it beats as on any course and
+  steers off a rock close ahead.
+
+**isles was first laid out with a second run up and a beat back through the islands.** At 12 the
+first was home in 114 s, with 39 s of dead air at its longest. Cut to the shoals' pattern, it is
+62 s.
+
+**12 boats, ten races each, in the simulation's seconds:**
+
+| Course | First home | Last | Tacks | Stuck | Held leads | Order at half | Longest dead air | With a crowd |
+|---|---|---|---|---|---|---|---|---|
+| bay | 50.4 | 55.9 | 45 | 0.1 | 3.1 | 0.3 | 15.3 s | |
+| shoals | 83.5 | 98.4 | 64 | 1.2 | 4.8 | 0.2 | 16.9 s | |
+| isles | 62.2 | 68.7 | 45 | 0 | 4.0 | 0.3 | 19.1 s | 13.9 s |
+| ocean | 94.3 | 103.8 | 53 | 0.5 | 4.2 | 0.2 | 34.5 s | 18.3 s |
+
+"With a crowd" is `--events`, the stand-in crowd calling the weather. Every boat finished every
+race. **ocean is long for a dozen**: a little over a minute and a half at the Stage's pace, with
+half a minute of silence on its long legs unless the crowd fills it. It is the course for a big
+fleet, and the bay and isles are the ones for twelve.
+
+**300 boats, four races each.** All 300 home in every race.
+
+| Course | First | Last | Stuck | Order at half | Longest dead air |
+|---|---|---|---|---|---|
+| bay (recorded) | 53.4 | 146.5 | 179 | 0.2 | |
+| shoals (recorded) | 89.8 | 200.8 | 204 | 0.4 | |
+| isles | 63.8 | 153.8 | 153 | 0.3 | 16.2 s |
+| ocean | 94.1 | 189.1 | 174 | 0.1 | 16.7 s |
+
+"Stuck" is boats that gained nothing for ten seconds at some point: the queues at the marks, as
+on every course at 300.
+
+**Each set piece on them, at 12, ten races each.** The hurricane was called at half way, the rest
+at a third. The finish kept the order at the call: on isles, 0.19 without an event; on ocean, 0.27.
+
+| Course | Piece | cost | back | kept | took |
+|---|---|---|---|---|---|
+| isles | kraken | 1.5 | 0.3 | 0.04 | 9.0 held |
+| isles | whale | 1.0 | 0.3 | 0.04 | 4.3 thrown |
+| isles | serpent | 0.8 | 1.2 | -0.03 | 4.5 thrown |
+| isles | sirens | 0.7 | 1.3 | 0.09 | 10.6 lured |
+| isles | hurricane | 1.0 | 2.0 | 0.19 | |
+| ocean | kraken | 2.1 | 0.5 | 0.13 | 9.0 held |
+| ocean | whale | 0.6 | 0.1 | 0.20 | 2.2 thrown |
+| ocean | serpent | 1.1 | 1.3 | 0.04 | 10.5 thrown |
+| ocean | sirens | -0.3 | -0.4 | 0.35 | 10.4 lured |
+| ocean | hurricane | -4.6 | -5.4 | 0.38 | |
+
+Every boat finished every race. On ocean the hurricane is a following wind for most of its turn,
+and everyone gains alike.
+
+**The finishing pass:**
+- **An island is drawn as one** (`island` in `src/render/marks.ts`). A rock of radius
+  `islandFrom` (4) or more is a beach, a green mound with a stone on it, and two palms, in flat
+  paint.
+- **Every sea course is on the front page, each card a chart of its water**: the marks, the line
+  sailed through them, and what lies in the water, from the course's own data. They were the same
+  blue pill five times.
+- **The caller calls the final leg on a marble course too**, at `finalShare` (0.85) of the way
+  round, from a new `share` in the tick. On wide with 12 it came 7 s before the first was home.
+  The sound, the podium, the tower's motion and the dip between race and lobby were already the
+  same for every race.
+- **A marble race keeps the start it has, with no count and gun.** Its field is a heap let go at
+  tick 0, partly in the air: held for a count, it would hang there.
+
+Not done here: the assets in `research_notes/Ships/asset_sources.md` (Poly Haven, Sketchfab and
+the Kenney kits) are downloaded on Joel's PC. This machine's network does not reach those sites.
+
+## What step 5 left: the photo at sea, the replay, the final leg (2026-12-18)
+
+**Since made a setting, off by default** (Joel, 2026-12-18: "This should be settings, this
+shouldn't be the default"). The photo of a close finish, its slowed replay and the nearer camera
+on the final leg are shown only on a Stage with `?finish=1` (or `?photo=1`), or once a host has
+ticked "Show a close finish" on the Deck. The channel keeps that choice, writes it down, and
+tells a Stage that arrives later, as it does the view (rule 44). The caller still calls the final
+leg; only the camera stays where it was. What follows was measured with them on.
+
+- **A regatta has its photo of the finish** (`snapSea` in `src/render/stage.ts`, `judgeSeaPhoto`
+  in `src/main.ts`). Boats are drawn by the fleet as they are now, so the photo cannot be drawn
+  later from where they were, as the marbles' is. Instead:
+  - While the leader is within `photoSeaNear` (1.6) of the line, the Stage renders a still from
+    straight over it, each frame, so the one kept is the last before it crosses. The finish line
+    runs up the middle, the winner and the boat behind are ringed, and the next mark's ring is
+    left out.
+  - The still is shown in the photo's frame when that boat is home second within
+    `photoSeaSeconds`.
+  - The gap is timed by the ticks the two were home on (`podiumTicks` in the tick). Timed by the
+    drawn ticks, it read 1.54 s for a 0.5 s finish: the drawn ticks jump after a stall, and in
+    software rendering taking the still was one.
+  - **0.2 s, a boat's length, is one race in four.** Gaps between first and second over twenty
+    races of a dozen: under 0.35 s in 6 on the bay, 12 on the shoals and 11 on isles; under
+    0.2 s, 5, 6 and 5.
+- **A close finish is played again, slowly** (`replay` in `tuning.ts` and `main.ts`). Whenever the
+  photo is shown, marbles or boats, the picture plays the kept ticks again, under a REPLAY sign
+  (a working word):
+  - from 2.5 s before the winner crossed to 0.6 s after the second, at 0.35 of the speed;
+  - starting 1.2 s after the photo goes up, with a cut there and back (`cutNow`);
+  - the race goes on in the worker meanwhile, and the photo stays up until the replay is over.
+  - Seen here on wide and on the bay. How it feels at 60 frames a second is for Joel's PC.
+- **The race camera comes in on the final leg** (`finale`, `cameraFinal` 0.85), easing in as
+  slowly as it always does. This is from the caller's final leg, which a marble course now has
+  too (step 8).
+- **The strip's counts tick**: a new count rolls in from above in 160 ms, at most one roll every
+  150 ms, and none under prefers-reduced-motion.
+- **`npm run story` measures suspense, dead air and calls a minute**, with the regatta report's
+  measure (now `tools/suspense.ts`) and the Stage's own caller. Five races of a dozen each:
+
+| Course | Suspense | Last third | Longest dead air (worst) | Calls a minute |
+|---|---|---|---|---|
+| wide | 0.147 | 0.176 | 14.3 s (17.6 s) | 6.5 |
+| stunt | 0.139 | 0.246 | 17.9 s (19.2 s) | 5.5 |
+
+  These are close to the sea's: the bay has 15 s of dead air with no crowd, isles 19 s. A
+  marble course has the vote, the meter and its events to fill it (rule 24).
+
+- **A regatta's lobby is a dock** (`src/render/dock.ts`, `setDock` and `dockCamera` in
+  `stage.ts`, `dock` in `tuning.ts`). While the lobby is open, a pier runs across the foot of
+  the lake. Each viewer who joins has a berth there, kept for as long as they are in the lobby:
+  - a newcomer's boat sails in bow first from off to one side over `arriveSeconds` (2.4) and
+    then lies head to wind, with its rider painted in the viewer's look;
+  - one who leaves sails off, and a changed look is repainted at once;
+  - the camera follows the newest arrival for `followSeconds` (4), and otherwise sweeps along
+    the berths that are taken, never the empty ones;
+  - the pier is made in code (planks, posts and a rail, lit), so there is no file to license.
+  It holds as many boats as fit across the lake at `spacing` (1.3), about forty-five on a lake
+  32 across each side; the rest of a big lobby are in its list and not at the dock. It is put
+  away when the race starts or the round goes idle. Seen here on the bay with a stand-in chat:
+  boats moored with riders, and the race starting cleanly after it. At 60 frames a second, and
+  in OBS, it is for Joel's PC.
+
+- **A regatta opens on a flyover** (`flown` in `stage.ts`, `flyover` in `tuning.ts`). The start
+  is held 8 s longer, and over them the camera flies a path from the start line through each
+  mark in the order it is sailed. It stands 11 behind the path and 9 over the water, eases away
+  and in, and ends over the boats on the line as the count begins. At sea it is the opening:
+  held on the whole course from where a marble course's opening stands, the room's beams were
+  in front of the lake for the first seconds of every regatta, so the race camera now goes on
+  from where the flyover leaves it. Seen here on the bay, and after a lobby on isles.
+  `stats().shot` reads `flyover` while it is up; `?flyover=0` holds the start as before. Whether
+  8 s is too long between the lobby and the gun is for a real round on Joel's PC.
+
+Still not done from step 5: a crowd in the sound, which wants CC0 recordings chosen by ear.
+
+## Boats collide: the feel of the fleet as bodies (2026-12-18)
+
+Joel asked for the boats to collide, fun but realistic, funky but solid. They already touched:
+each hull is a Rapier box, and nothing kept them apart. But the helm set every boat's spin every
+step, so a bump moved a boat and never turned it.
+
+**The measure** is `npm run regatta -- --feel`, off unless asked for, so the Stage pays nothing.
+It records:
+- bumps between boats;
+- what a bump did to each boat: its change of velocity at impact, its speed half a second
+  later, and how far it turned beyond its helm in that half second;
+- the biggest group of boats touching at once;
+- the time boats spent stalled against one another, and the longest any one boat was;
+- how fast a free boat gathers or loses way;
+- its turning circle in a hard turn.
+
+**What changed:**
+- **A hit's spin carries on** (`boatKnockShare` 0.2 of it, at most `boatKnockMost`, dying over
+  `boatKnockKeep` 0.25 s). The body's angular damping is gone, since the helm sets the spin
+  anyway. Kept damped, the helm's own turn was read as a bump's and fought the helm: bumps
+  turned boats 25 to 40 degrees and some never finished. Kept whole, a light narrow hull
+  spun a fifth of a turn from a touch.
+- **Only a hit counts**: a step that changed a boat's velocity by `boatKnockFrom` (0.6) or more.
+  Counting every touch, a crush of 300 spun boats into the wind, and they stalled twice as often.
+- **Hulls bounce at 0.5**, where they were 0.3.
+- **A boat is stopped when it makes no way forward through the water.** One bow to bow with
+  another on the next leg was pushed back down the lake at 2 units a second for twenty seconds.
+  By its speed it was never stopped, and the whirlpool held the field for it.
+- **A boat rounds a buoy on the side it can sail.** One came at a finish buoy from outside the
+  line, was steered head to wind by it, and stopped there again and again for twenty seconds.
+  This is buoys only: going wide round a rock put a boat on the next one, in circles.
+- **A boat beating goes about before a rock** with less than 2.5 of room ahead, when the other
+  side has twice that, and never goes about onto a blocked side. `room` now measures to a
+  rock's edge, not its middle, where an island read as open water to a boat lying against it.
+
+All four of the last were found by the measure, in races where the new bumps put a boat
+somewhere the steering had never been tried.
+
+**Before and after.** Ten races of 12 on each course; three of 300 on the bay and on isles. The
+before column is the same measure on the physics as it was.
+
+| | before | after |
+|---|---|---|
+| 12 boats, bumps a boat a minute | 10 to 27 | 10 to 27 |
+| 12 boats, turned by a bump, median / worst tenth | 4 to 5° / 14 to 22° | 6 to 7° / 19 to 28° |
+| 12 boats, speed kept half a second after a bump (median) | 0.93 to 0.96 | 0.91 to 0.95 |
+| 12 boats, longest a boat was stuck against others | 1.3 to 2.6 s | 1.1 to 2.6 s |
+| 12 boats, last home: bay / isles / shoals / ocean / lake | 55.9 / 68.7 / 98.4 / 103.8 / 65.4 | 53.0 / 69.0 / 93.7 / 101.7 / 64.3 |
+| 300 boats, last home: bay / isles | 145.1 / 158.9 | 128.2 / 150.3 |
+| 300 boats, boat-seconds stuck against others: bay / isles | 2888 / 2487 | 2423 / 2619 |
+| 300 boats, longest a boat was stuck: bay / isles | 6.1 / 4.2 s | 4.1 / 3.9 s |
+| 300 boats, times a stopped boat bore away | 250 to 280 | 950 to 1050 |
+| Free boat's change of speed, 99th percentile | about 7 a second each second | the same |
+| Turning circle in a hard turn, median | 2.6 to 2.8 (1.8 on the lake) | 2.4 to 2.9 (1.9) |
+
+Every boat finished every race, with and without the crowd's weather and the kraken, at 12 and
+at 300. Tacks a race are as they were. A boat gathers way from a stop to full speed in under a
+second. It turns in a circle two to three boat lengths across, so it turns in arcs, and keeps
+its speed through a bump, which momentum means here. Bearing away is now three to four
+times as common in a crush of 300: it is how a boat shoved backwards in a pack gets going.
+
+Where the bumps are, on the Stage with 30 boats, is a pack jostling round the first mark.
+How it looks at 60 frames a second is for Joel's PC.
+
+**Seen on the way, not changed**: a whirlpool waits for a share of the fleet (`share` 0.9). With
+12 boats, two that skirt it leave it waiting its full `most` (25 s) for an eleventh. One race
+of isles was 30 s longer for it, before and after. Whether boats must zigzag upwind is Joel's
+to decide, and is as it was.
+
+## A whirlpool counts the boats already past it (2026-12-18)
+
+What was seen on the way above, fixed at Joel's word ("Both, whirlpool first"). A whirlpool lets
+go when its share of the boats still racing has come in. A boat that had sailed round it without
+being caught was counted as still to come, which it never would be. Now a boat counts as in if
+it is held, if it is past the whirlpool's next mark, or if it is on that leg nearer the mark
+than the whirlpool is (`letGo` in `src/core/regatta.ts`).
+
+Twenty races on each of four courses at 12 boats:
+- Whirlpools left to their clock (`most`): from 1 to 0.
+- The longest wait on isles: from 25.0 s to 6.6 s.
+- Every other result came out as it was, and the 300-boat races were identical.
+
+## Capsizing: the squall (2026-12-18)
+
+The second of Joel's two ("Both, whirlpool first"), and the last of Step 6. **`squall`** is a
+crowd event like the rest (rule 11), and a vote may offer it; the word is a working id. Its line
+of hard wind and rain is laid three units of the course ahead of the leader through the
+announcement. When it acts it runs back down the course at 4 a second. Each boat it passes goes
+over with an even chance, drawn by the weather's seeded rng.
+
+**A capsized boat** has no sail and no helm for 4 s. Its way through the water dies, and it
+drifts downwind at 0.8 a second, besides the current and any whirlpool. Then it is righted and
+sails on. It is drawn over to 100 degrees, its sail on the water, in half a second, and up in
+1.2 s (`capsizeRoll`, `capsizeTurn`). This is the research's recommendation (sailing_sim §3.2):
+a capsize is a state, not physics, like a raft's spill.
+
+**Where it stops.** The line blows out at the boat halfway down the fleet (`squallReach`), so
+what it costs, it costs the front. At 12 boats that is about a second and a half, too short to
+be seen. So it stays where it blew out, raining and on the signboard, until the last boat it put
+over is up.
+
+From `npm run regatta -- --event squall`, called when the leader is a third of the way round,
+beside the same seed raced without it, in the simulation's seconds. 12 boats, twenty races each:
+- **cost** is how far behind the front quarter at the call stands two seconds after the event,
+  in seconds of sailing;
+- **back** is the same for the back half;
+- **kept** is how much of the order at the call the finish keeps, against the same without the
+  event;
+- **places a capsize** is where a capsized boat finished less where it would have, per capsize.
+
+| Course | capsized a race | places a capsize | cost | back | kept | kept without | longest dead air |
+|---|---|---|---|---|---|---|---|
+| lake | 3.4 | 3.0 | 2.0 | 1.2 | 0.34 | 0.40 | 18.3 s |
+| bay | 3.4 | 2.1 | 1.2 | 1.0 | 0.14 | 0.33 | 10.4 s |
+| shoals | 3.4 | 1.5 | 1.7 | 0.5 | -0.02 | 0.30 | 18.1 s |
+
+**At 300 on the bay**, four races:
+- 81 boats capsized a race, and each capsize cost its boat 20 places.
+- The front quarter lost 1.7 s; the back half lost nothing.
+- The finish kept 0.10 of the order at the call, against 0.17 without it.
+
+Every boat finished every race. With a stand-in crowd calling all six events (`--events`), six
+races on the bay, it was called three times, and every boat finished.
+
+**It is the first common event at sea that hits the front harder than the back on every course,
+and that moved the order on all three.** The storm, the fog and the calm fall on a fleet of 12
+nearly evenly (Step 6, above). A capsize singles out boats where the others pay nothing, and
+only in the front half. It is still not a hold: on the lake, the course with no hold of its own,
+the finish kept 0.34 against 0.40. What mixes a regatta is still the whirlpool (rule 13).
+
+**How it looks**, seen in software at 12 boats on the bay with `window.game.call('squall')`. The
+line is a dark band of water across the course with the storm's rain over it, faint through the
+announcement and dark once it acts. A capsized boat lies on its side with its sail flat on the
+water, the marble with it, and comes up again. Rain and wind play while it acts. How it looks at
+60 frames a second, and whether the line reads from the high view, is for Joel's PC.
+
+## Boats afloat, step 1: the float (2026-12-18)
+
+Joel's new direction: boats run on the marbles' physics, plus buoyancy. The plan is
+`docs/plan-physics-boats.md`, and the research behind it is `research_notes/Ships/physics_boats.md`.
+
+**What changed.** Each boat is a free rigid body of mass 1, with its weight 0.08 low in the hull.
+The water holds it up at four points under the hull: lift to the wave's height there, damped
+against the point's own rise. Its rocking is damped, and a capped torque (the "cheat keel")
+rights it.
+- **The sail** is a force at the mast, towards the speed the polar gives through the water.
+- **The keel** is a sideways force under the hull.
+- **The helm** is a torque towards the turn asked for.
+- **The water's velocity** is the current, a whirlpool's draw, a shot's push, and the waves'
+  own flow (`waveFlow` in `src/core/waves.ts`). So the waves the Stage draws now lift and
+  carry the boats.
+- **The holds** (whirlpool, sandbar, strike, capsize) set a boat's way and turn and leave its
+  heave, pitch and roll to the water.
+
+It is all behind `float`: `npm run regatta -- --float`, and `--flat` for no waves. The
+held-flat race is unchanged: twenty races at 12 on the bay came out identical, row for row and
+in the feel measures. Nothing is on the Stage yet (step 2).
+
+**Found on the way, each measured before it was kept:**
+- **Calls into the physics.** Forces put on one at a time cost about 15 calls into WASM a boat
+  a substep. Summed in JS and put on as one force and one torque, the 99th-percentile step
+  went from 10.2 ms to 5.85 at 300.
+- **A helm that turns slowly is beaten by a pack.** At a time constant of 1/8 s the turning
+  circle grew from 2.45 to 3.3 and bumps turned boats three times as far. At 1/30 s, capped at
+  120 rad/s², both are back near the flat model.
+- **The stall check reads the way through the water the boat is on.** Afloat, a wave's flow
+  of about 0.4 a second carries the boat back and forth; left out, boats bore away twice as
+  often.
+- **A hull collides with taller sides than it floats on** (`sides` 0.35, against the hull's
+  0.1). As deep as it is drawn, a hull tipped by a pack rode up onto the next.
+- **A whirlpool of 250 boats does not fit in a pool of radius 5.** 250 hulls cover about 110
+  square units; the ring they are held on is 47. Held flat they overlap. Afloat they were
+  forced up and under each other, and went over. Now the rings spread as the pool fills
+  (`packing`): flips went from about 22 to 17 a race. Afloat, the crowd turns wider than the
+  pool is drawn.
+- **Upside down, the keel's pull was nothing.** It went as the sine of the lean, and a boat on
+  its back stayed there up to 28 s. Past a quarter turn it now pulls in full about the boat's
+  length. A boat still over after 2 s is righted where it is (`overSeconds`, counted as
+  `righted`): the longest a boat is over is now 2.0 s.
+
+**At 12 boats, twenty races on each course** (simulation seconds):
+
+| Course | Last home, flat → afloat | Escapes | order50 | hope50 | Dead air | Bumps a boat-minute | Turned by a bump | Turning circle | Lean, median / 99% | Heave 99% |
+|---|---|---|---|---|---|---|---|---|---|---|
+| lake | 64.3 → 66.0 | 0.8 → 1.25 | 0.56 → 0.61 | 0.08 → 0.09 | 26.7 → 23.5 | 28 → 42 | 6.0° → 3.5° | 1.84 → 2.0 | 3.3° / 12° | 0.06 |
+| bay | 53.8 → 55.6 | 0.55 → 1.35 | 0.16 → 0.20 | 0.23 → 0.20 | 14.2 → 14.1 | 20 → 28 | 6.9° → 3.9° | 2.45 → 2.68 | 3.3° / 19° | 0.09 |
+| shoals | 94.6 → 97.7 | 3.0 → 5.4 | 0.16 → 0.19 | 0.21 → 0.21 | 17.1 → 16.8 | 17 → 24 | 7.4° → 3.5° | 2.50 → 2.55 | 3.5° / 17° | 0.09 |
+| isles | 67.3 → 69.0 | 1.05 → 3.9 | 0.41 → 0.29 | 0.11 → 0.17 | 18.2 → 19.0 | 26 → 33 | 6.4° → 3.9° | 2.33 → 2.77 | 3.3° / 13° | 0.07 |
+| ocean | 103.1 → 104.7 | 3.6 → 4.45 | 0.02 → 0.05 | 0.25 → 0.26 | 34.9 → 31.6 | 10 → 18 | 6.5° → 3.0° | 3.07 → 3.34 | 3.3° / 20° | 0.10 |
+
+Every boat finished every race. No boat flipped or sank. Every whirlpool let go on its share,
+none on its clock, and the longest wait was 1 to 4 s longer.
+
+**At 300 boats, three races:**
+
+| | bay, flat | bay, afloat | isles, flat | isles, afloat |
+|---|---|---|---|---|
+| First / last home | 53.7 / 128.2 | 61.7 / 152.1 | 63.8 / 150.3 | 68.3 / 152.3 |
+| Step, 99th percentile | 3.7 ms | 5.6 ms | 4.0 ms | 5.9 ms |
+| Times a stopped boat bore away | 952 | 2097 | 1054 | 1496 |
+| Longest jam | 3.2 s | 12.7 s | 3.6 s | 7.0 s |
+| Flipped a race / righted in place | — | 21 / 7 | — | 13 / 4 |
+
+Every boat finished. None sank. Every whirlpool ran to its clock at 300, flat as well as afloat:
+that was so before.
+
+**The squall afloat**, twenty races at 12 boats:
+
+| Course | Front quarter lost, flat → afloat | Back half lost | Order kept, with / without |
+|---|---|---|---|
+| lake | 2.0 → 1.35 s | 1.2 → 1.24 s | 0.38 / 0.45 |
+| bay | 1.2 → 1.41 s | 1.0 → 0.85 s | 0.06 / 0.31 |
+| shoals | 1.7 → 1.73 s | 0.5 → 0.56 s | 0.07 / 0.17 |
+
+At 300 on the bay, three races: 84 capsized a race; the front lost 1.26 s and the back nothing;
+every boat finished. It still costs the front more than the back on every course, if only just
+on the lake.
+
+**What breaks, or nearly does.**
+- **300 boats are slower to clear.** The bay's last boat is home 24 s later, and its longest
+  jam went from 3 to 13 s. The jams are at the buoys either side of the whirlpool. The helm and
+  the sail are forces now, and a pack presses back.
+- **The step costs half as much again** at 300. It is inside the budget, but not by as much.
+- **Boats flip in a whirlpool of 300**, and are righted.
+- **A bump does less than it did**: it turns a boat about half as far, and shoves it a fifth as
+  much. The flat model's bump was tuned to turn boats (rule 13). Afloat, a hit's spin belongs
+  to the body, and the keel and the helm take it back out. This is for step 5's tuning.
+
+## Boats afloat, step 2: the Stage draws them as they float (2026-12-18)
+
+`?float=1` on a regatta's Stage floats its boats.
+- **Each boat is drawn at the pose the simulation gives it**: heave, pitch and roll are the
+  water's, with nothing added. Only a lightning strike's or a capsize's roll is still drawn on
+  top, since those are states (rule 13).
+- **Each marble sits up its boat's own mast**, set by the worker, not up the world's.
+- **The sea is drawn at the simulation's clock.** Each tick carries `seaTime`, and the Stage puts
+  its waves there, between the two ticks it draws. So the waves drawn are the waves the boats
+  are on, and in the replay they run back with the boats.
+- **Through the start's hold** the simulation does not step. The waves run on from 0, and the
+  race starts with them where the hold left them (`waveFrom`), each boat set on the wave under
+  it. Until then the boats ride the drawn waves as before.
+- `?waves=0` floats the boats on flat water.
+
+**Checked in numbers.** Over 40 s of the bay at 12 boats, a boat's heave goes with the wave
+under it at the Stage's sea time with a correlation of 0.49, and at the tick's own time with
+0.26. The rest is the hull itself: it spans the wave over its length and has its own heave. At
+the start, a boat stood at −0.076 on a wave of −0.078. Seen in software at 12 boats, the race
+runs afloat with no errors, and looks from the race camera much as it did flat. How it moves
+at 60 frames a second is for Joel's PC.
+
+## Boats afloat, step 3: the hazards act on the hull (2026-12-18)
+
+Behind `float`, as before. Held flat, nothing changes.
+
+- **A blow.** What the weather or a creature adds to a boat's push in a step is also an impulse
+  on the hull, 0.05 over its centre of mass (`shoveAt`). This covers a cannon's blast, the
+  kraken's throw, the whale's throw and wash, and the serpent's shove. The boat is shoved at
+  once and rocks; the push goes on in the water, as it did.
+- **A lay-over.** A capsize and a lightning strike lay the boat over to leeward, about its own
+  length, to the angle each was drawn at (100° and 80°). The keel is off until the state ends,
+  then rights it. The side is chosen as the boat goes over: worked from the wind as it was,
+  a boat lying on its side when the wind swung was thrown onto its back. Nothing is drawn on
+  top of it any more.
+- **The big wave's crest is water.** The boats ride it at each point under the hull, as they
+  ride the waves (`crestHeight` in `weather.ts`). It has the drawn crest's own shape: put
+  through the mesh's own transform in three.js, its 2,585 points stood where the function
+  says, in five directions. The crest's height was eased in the renderer; it is now eased in
+  the simulation and drawn from it (`Sky.wave[4]`), so the boats ride what is drawn.
+
+**What each does to a boat afloat**, four races at 12 on each course where it could be called:
+
+| Event | Boats laid past 45° | Deepest lean | Flipped |
+|---|---|---|---|
+| cannons | 0 to 25% | 44 to 61° | none |
+| whale | 0 to 10% | 42 to 51° | none |
+| serpent | 0 to 8% | 35 to 66° | none |
+| kraken | 4 to 17% | 51 to 68° | none |
+| the wave | 8 to 48% | 61 to 80° (pitched up its face) | none |
+| squall | 23 to 48% | 108° (laid at 101°, as asked) | only those it capsized |
+
+**What each costs the front and the back**, ten races at 12 on the bay, held flat → afloat:
+
+| Event | Front quarter lost | Back half lost | Order kept (without: 0.42 flat, 0.41 afloat) |
+|---|---|---|---|
+| cannons | 0.70 → 0.39 s | 0.38 → 0.43 s | 0.40 → 0.37 |
+| the wave | −0.16 → −0.08 s | −0.59 → −0.69 s | 0.23 → 0.33 |
+| squall | 1.39 → 1.41 s | 0.91 → 0.74 s | 0.04 → −0.07 |
+| kraken | 2.09 → 1.97 s | 1.02 → 0.99 s | 0.23 → 0.30 |
+| whale | 0.75 → 1.54 s | 0.87 → 0.79 s | 0.04 → 0.10 |
+| serpent | 0.62 → 0.60 s | 0.88 → 1.13 s | 0.11 → 0.10 |
+
+Every boat finished every race, flat and afloat. At 300 on the bay afloat, with a stand-in
+crowd calling events (two races: fog twice; fog, the wave and cannons), every boat finished
+and none sank. The 99th-percentile step was 6.3 and 6.6 ms, and 5 and 12 boats flipped and
+were righted.
+
+**Flagged.**
+- **Cannons now cost the front less than the back** (0.39 s against 0.43). Held flat, the
+  front lost twice what the back did. A blow now moves a boat with the pushed water at once,
+  where the push used to drag at it, and a boat shoved along its course loses little.
+- **The whale now costs the front twice as much** as it did.
+- **A capsized boat comes up in about 0.3 s**; the drawn capsize took 1.2 s. This is for
+  step 5, with how hard a blow rocks a boat.
+
+## Boats afloat, step 4: tacking or pushed by the wind (2026-12-18)
+
+Joel's open question, which the plan left open: should a toy boat zigzag upwind, or be pushed
+by the wind? Real toys give no third way. A keeled pond yacht does sail upwind and goes about.
+A toy with no keel cannot hold a course into the wind at all, and every sea course has a beat
+home. So the second model is the one games use. A toy **pushed by the wind** (`sailing:
+'push'`, `--push`, `?sailing=push`) is fastest running before it and slowest straight into it,
+at 0.45 of that (`pushUpwind`). It is never stopped by the wind, so it points at its mark and
+never goes about. Both models race afloat on the same code.
+
+**Twenty races at 12 boats on each course, afloat; tacking → pushed:**
+
+| Course | First home | First to last | Lead changes held | Order settled at halfway | Back half to front quarter | Speed decides place (`luckToFinish`) | Suspense | Dead air |
+|---|---|---|---|---|---|---|---|---|
+| lake | 59.1 → 62.8 | 6.5 → 4.3 s | 2.6 → 3.0 | 0.63 → 0.76 | 0.07 → 0.03 | 0.36 → 0.69 | 0.10 → 0.07 | 22.4 → 26.2 |
+| bay | 49.7 → 51.1 | 6.0 → 3.8 s | 3.2 → 2.6 | 0.18 → 0.70 | 0.19 → 0.07 | 0.32 → 0.66 | 0.13 → 0.09 | 14.0 → 13.4 |
+| shoals | 86.2 → 86.6 | 10.9 → 6.8 s | 5.2 → 4.8 | 0.29 → 0.24 | 0.17 → 0.26 | 0.33 → 0.37 | 0.13 → 0.10 | 16.7 → 17.8 |
+| isles | 60.3 → 64.6 | 7.0 → 3.5 s | 3.8 → 3.2 | 0.48 → 0.63 | 0.11 → 0.13 | 0.38 → 0.71 | 0.12 → 0.07 | 19.0 → 21.4 |
+| ocean | 96.7 → 100.3 | 8.3 → 5.4 s | 5.3 → 4.3 | 0.06 → 0.32 | 0.27 → 0.18 | 0.10 → 0.52 | 0.10 → 0.07 | 31.9 → 42.5 |
+
+Every boat finished every race, both ways. Pushed, no boat ever went about, and boats bore
+away from a stop almost never.
+
+**At 300 on the bay, two races pushed** (against tacking afloat, step 1):
+- every boat finished;
+- the last boat home at 127 s against 152;
+- the longest jam 4 to 6 s against 13;
+- the order at halfway 0.36 against 0.22;
+- the 99th-percentile step 5.3 to 5.5 ms.
+
+**What the numbers say.** Pushed by the wind, every boat sails the same straight line to the
+mark. The race becomes a procession that the faster boat wins:
+- the order settles earlier on four courses of five;
+- a boat's own speed decides its place twice as much;
+- suspense falls by a quarter to a third on every course;
+- the fleet comes home closer together.
+
+Tacking is what mixes a regatta besides its holds: the choice of side, and the wind swinging
+for one side or the other. Pushed, a crowd of 300 clears the marks more easily.
+
+**Not measured, and Joel's to judge:** how readable a beat is on a stream. That was the case
+against the zigzag; the Stage has ladder lines for it. **Tacking stays the default until he
+chooses.** `?sailing=push` shows the other.
+
+## Boats afloat, step 5: feel tuning (2026-12-18)
+
+Three changes to the floating boat, each found by measuring:
+- **A rounded hull** (`float.round` 0.2: Rapier's round cuboid, the same box with its edges
+  rounded). With square corners, boats at 300 locked corner to corner at the marks.
+- **A bump's spin carried into the helm**, as on the flat model (rule 13). Afloat, the helm had
+  set the turn every step, and a bump's turn was steered out at once.
+- **A boat laid over rises during the last stretch of its state** (the last 1.2 s of a capsize,
+  the last 0.8 s of a strike). Before, it rose after the state ended, so a capsized boat lay
+  flat until it was free and then righted abruptly.
+
+**Tried and not kept:**
+- A rudder half as strong (15). It turned more after a bump, but the turning circle widened
+  and the race was slower.
+- A bouncier hull (`boatBounce` 0.8), which changed almost nothing.
+- "A bump turns a boat half as far afloat" was a misreading of the median. At the 90th
+  percentile, afloat and flat both turn 21 to 26°. What differs is the shove: 0.9 at the 90th
+  percentile afloat, against 1.9 flat. A body of mass 1 in water moves less than a flat boat.
+
+**Twenty races at 12 boats, afloat: held flat → step 4 → step 5**
+
+| Course | Last home | Escapes from a stop | Longest jam (s) | Order settled at halfway | Held lead changes | Dead air |
+|---|---|---|---|---|---|---|
+| lake | 64.3 → 65.6 → 64.4 | 0.80 → 1.75 → 0.50 | 0.86 → 1.24 → 0.91 | 0.56 → 0.63 → 0.56 | 2.5 → 2.7 → 3.9 | 26.7 → 22.4 → 21.3 |
+| bay | 53.8 → 55.8 → 53.7 | 0.55 → 1.20 → 0.15 | 0.74 → 1.09 → 0.84 | 0.16 → 0.18 → 0.29 | 3.0 → 3.2 → 3.3 | 14.2 → 14.0 → 14.0 |
+| shoals | 94.6 → 97.1 → 92.8 | 3.00 → 4.65 → 1.50 | 1.42 → 2.01 → 1.63 | 0.16 → 0.29 → 0.30 | 6.3 → 5.2 → 5.1 | 17.1 → 16.7 → 17.1 |
+| isles | 67.3 → 67.2 → 66.8 | 1.05 → 2.90 → 0.95 | 0.98 → 1.52 → 1.04 | 0.41 → 0.48 → 0.37 | 3.9 → 3.8 → 4.2 | 18.2 → 19.0 → 19.5 |
+| ocean | 103.1 → 105.0 → 104.7 | 3.60 → 4.25 → 3.50 | 1.02 → 1.19 → 0.99 | 0.02 → 0.06 → 0.05 | 5.1 → 5.3 → 4.9 | 34.9 → 31.9 → 31.4 |
+
+- Every boat finished every race.
+- Over the five courses, a boat leant 3.3 to 3.5° at the median and 12 to 16° at the 99th
+  percentile.
+- None flipped or sank.
+- The 99th-percentile step was 2.1 to 4.4 ms. A single step over 100 ms came up on some
+  courses, and held flat has the same (232 ms on isles): it is this machine, not the boats.
+
+Afloat now races as held flat does, and stops and jams are as rare. On the bay the order at
+halfway is a little more settled than held flat (0.29 against 0.16). On the lake, isles and
+ocean it is the same or more open.
+
+**Three races at 300, afloat** (held flat → step 1 → step 5):
+- **Last home**:
+  - bay: 128.2 → 152 → 123.9 s;
+  - isles: 150.3 → 152 → 136.4 s.
+- **Longest jam**: bay 3.2 → 12.7 → 7.8 s; isles 3.6 → 7.0 → 6.3 s.
+- **Flips a race**: bay 21 → 17; isles 13 → 12. These are boats tipped past 90° in the crush
+  at a mark, all righted.
+- **99th-percentile step**: 5.7 ms on both, against 3.7 and 4.0 held flat. That is inside the
+  budget (`overHalfFrame` 0).
+- Every boat finished.
+
+**The squall afloat, beside the same seed without it, on the bay:**
+- **12 boats, 10 races**: the squall cost the front 1.50 places and the back 0.77, against 1.39
+  and 0.91 held flat. The order it kept was 0.09 against 0.04. Every boat finished. One to
+  five boats a race were laid over, at 101°, and all rose again with none righted by the rule.
+- **300 boats, 2 races**: it cost the front 1.85 places and the back nothing. 90 to 111 boats
+  went past 90°, 4 to 8 of them righted by the rule. Every boat finished, the last at 124 s.
+
+**Whirlpools:** the bay's whirlpool is in every bay race above, and it let go of every boat.
+
+**Not decided here:** whether floating becomes the regatta's default. The numbers say it can:
+- every boat finishes, at 12 and at 300;
+- the races are as open as held flat;
+- a full fleet afloat comes home sooner than one held flat;
+- steps cost about half as much again at 300.
+
+What they cannot say is how it looks and feels at 60 fps on Joel's PC (`?float=1`), so the
+default stays held flat until he has seen it.
+
+## What the sample race showed, fixed (2026-12-19)
+
+A video of one regatta (bay, 12 boats afloat) showed four faults.
+
+1. **The tower's gaps near the finish.** Boats a second behind read "+27" to "+47". Two causes:
+   - the gap was in marble widths, beside times in seconds;
+   - a leg was measured to the middle of the line it ends at, so a boat crossing near one end of
+     the bay's 24-unit finish read 7 units short.
+
+   Now a leg that ends at a line is measured to the line. The tower says seconds at the leader's
+   pace. Checked against when each boat really finished (4 races), it is out by 0.3 s at the
+   median and 1.2 s at the 90th percentile. With the middle-of-the-line measure it was out by
+   2.1 s at the 90th percentile. The races themselves are unchanged: first, last, tacks and
+   escapes are identical over 20 races on bay, isles and shoals. Lead changes counted from the
+   standings fall a little (bay 25.4 to 23.8), because there is less false churn at the lines.
+2. **The heap at the finish.** A boat home was switched off where it crossed. Every boat home
+   stood on the line, the rest sailed through them, and the podium covered the heap. Now a boat
+   home glides on over 3 s to a berth past the finish:
+   - rows run straight across the lake, the first home in the middle of the front row;
+   - each boat is turned to face back over the course;
+   - 300 fit on every sea course, no two closer than a boat.
+
+   Once all are home, the camera looks at the first three from over the course, clear of the
+   podium. This is drawing only: 20 bay races are identical.
+3. **"12 marbles"** on the title plate of a regatta now reads boats. It is a working word,
+   TODO(joel).
+4. **Fog.** It was drawn up to three times a boat's height at 0.62 a layer: a white-out. Now it
+   lies low and thin, the hulls sit in it, and the marbles and sails stand clear. It is called
+   once a race. With the stand-in crowd calling, 3 bay races in 20 had two fogs, and fog was up
+   72% of the worst race to the first boat home. Now none has two; it is up 14% of a race on
+   average and 40% at most.
+
+## Afloat: the swell, and the tower held (2026-12-19)
+
+**Swell.** Afloat, every sea course had the same waves. A course now says how high its own are
+(`swell` in `sea-courses.ts`, times the waves in `tuning.ts`), and `?swell=N` / `--swell N`
+multiply that to try. Twelve boats, 20 races each, `--float`; 300, three races each:
+
+| course, swell | lean, 99th % | first | last | 300: last | 300: stuck a race | 300: boats over a race (righted by the rule) |
+|---|---|---|---|---|---|---|
+| lake ×1 | 12.4° | 59.3 | 64.4 | 118.2 | 173 | 0 |
+| lake ×0.6 | 10.4° | 59.2 | 63.3 | 118.3 | 157 | 0 |
+| ocean ×1 | 13.1° | 96.7 | 104.7 | 161.5 | 166 | 22 (8) |
+| ocean ×2 | 23.8° | 98.1 | 106.3 | | | |
+| ocean ×2.5 | 27.7° | 98.9 | 106.9 | 155.8 | 112 | 32 (8) |
+| ocean ×3 | 31.1° | 99.0 | 106.2 | 154.6 | 98 | 44 (11) |
+
+No boat of twelve went over at any height, and every boat came home. Bigger waves break up the
+jams of 300 at the marks (stuck and escapes down by a third at ×2.5) and put more boats over in
+them. The lake is now ×0.6 and the ocean ×2.5; bay, shoals and isles stay ×1. On video the ocean at
+×3 reads as rough water, with boats pitching and every one still easy to pick out. Held flat
+(without `float`) nothing changes: the waves are only a floating boat's.
+
+**The tower held.** Two boats side by side swapped places on every count of the tower. With 12
+on bay, its first ten rows moved 400 times a minute, and 111 of those moves swapped straight back
+within two seconds. Now a boat is shown past another only once it is half a boat's length further round
+(`towerHold`): 186 moves a minute, 15 swapped back, the rows 0.64 places from the true order on
+average, and never a boat shown behind one two units ahead of it. The race, the caller and the
+order the Stage follows are as they were.
+
+## A crowded buoy is rounded wider (2026-12-19)
+
+At 300, every boat aimed at the middle of the buoy, came within `boatReach` (3) of it to have
+rounded it, and pressed in on it. Those that had rounded it were boxed in the middle by those
+that had not: on bay afloat, the worst jams were 8 s at buoy 1 by the west wall, and the jam
+seconds there and at the buoy after it were most of the race's. Now the radius a buoy is rounded
+at grows with the boats round it: the buoy's radius and `boatReachCrowd` (0.5) times the
+square root of the boats within the pack's edge and a boat's length, never less than 3. A pack
+of a hundred is rounded at 5.5, about where its edge is. Three races each, 300 boats:
+
+| course | last home | jammed, boat-seconds | stuck | escapes | order at halfway |
+|---|---|---|---|---|---|
+| bay afloat | 123.9 → 102.5 | 3761 → 1695 | 236 → 85 | 1495 → 674 | 0.36 → 0.29 |
+| bay | 128.2 → 112.7 | 2423 → 1312 | 214 → 135 | 952 → 545 | 0.29 → 0.28 |
+| isles afloat | 136.4 → 121.0 | 3276 → 1969 | 181 → 134 | 1173 → 747 | 0.26 → 0.30 |
+| isles | 150.3 → 139.7 | 2619 → 1417 | 198 → 145 | 1054 → 627 | 0.40 → 0.34 |
+| shoals afloat | 152.8 → 137.4 | 4557 → 2778 | 229 → 155 | 1634 → 972 | 0.33 → 0.28 |
+| ocean afloat | 155.8 → 139.2 | 2219 → 1562 | 112 → 56 | 693 → 512 | 0.05 → 0.03 |
+| lake afloat | 118.3 → 109.8 | 2451 → 1596 | 157 → 66 | 850 → 529 | 0.54 → 0.57 |
+
+Everyone home on every course. Boats over in the floating jams are about the same (bay 17 to
+18 a race, ocean 32 to 36). Twelve boats never crowd a buoy enough to widen it: 20 races on bay,
+held flat and afloat, are identical to the boat.
+
+**Tried and not kept: bearing away towards the mark.** At 300 on bay, a few boats stopped in the
+pack at the gate as the wind swung, bore away down the lake (to the side away from the nearest
+buoy, there being as much open water either way), were carried by the boats that had rounded to
+buoy 1, and came back for the gate twenty seconds later. With as much water either way, bearing
+away to the side nearer the mark instead brought the last boat home sooner on four courses of
+seven (isles 139.7 to 129.9, shoals 137.4 to 129.9) and later on the ocean (139.2 to 150.8), and
+on nearly every course more boats stopped more often: escapes on bay afloat 674 to 961 a race,
+jammed boat-seconds 1695 to 2534. A boat that bears away towards its mark from a pack sails back
+into the pack. Twelve were all but unchanged.
+
 ## Not done
 
 - Spike 4 (Twitch): the application is registered and the room's way in for chat is built and

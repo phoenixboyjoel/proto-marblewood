@@ -70,9 +70,238 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     0.05, all forty every time. Rafts are raced by `RaftRun`, beside `Race`; the `rush` scenario
     is theirs and marbles cannot race it.
 
+    **The boat track is a river raced by boats on the current** (`boatTrackCourse` and `RaftRun`
+    in `src/core/rafts.ts`, `?scenario=stream`, `docs/plan-boat-track.md`; Joel, 2026-12-24: "a
+    wide ish track but a path for them to follow", "collisions and all"). A boat is a raft with
+    the toy boat's hull and one aboard; nothing steers it. **The water drags it a quarter as hard
+    as a raft, and runs fastest out towards a bend's outside** (`boatTrack.drag`, `thalweg`): at
+    a raft's drag, down the middle, a boat was a cork and one starting slot won eleven races in
+    twelve. It is lifted across a raft's width (`stance`), or it went over in every crowd. A boat
+    home glides to a berth in the harbour past the line. Measured with `npm run rafts -- --stream`.
+    **The river forks round islands and opens into wide water** (Joel, 2026-12-24: "it feels TOO
+    linear, there's a middle ground"). An island is a piece (`island` in `pieces.ts`, `braid` for
+    wide water with islands, `island` on a turn for a fork), solid, drawn as an island by
+    `src/render/islands.ts` and not painted as the course. **The water parts round it and runs
+    slower down the narrower arm** (`parted` in rafts.ts, `boatTrack.islands`): the first bend's
+    inside arm is shorter, and at the arms' widths alone it was a shortcut that gained a boat 5.4
+    places; slowed by its share of the wider's width to the power 0.9 the two arms are even.
+    **The current wanders** (`boatTrack.wander`), a little, in two slow waves from a place the
+    seed picks: steady, the river erased where each boat started, and in twenty races the same
+    boats went the same side of every island. In 20 races of 12 with everything else as it was:
+    all 240 home, none stuck or put back; the fork's arms 0.06 places apart; winners from 11 of 12
+    starting slots; order at halfway 0.15 of the finish (0.16 before); lead changes 5.4 a race
+    (7.5 before); the first boat home 6 s later on a course 6 units longer. A boat goes over at
+    the kraken about twice as often (84 in all, 45 before): the field comes to its bar more
+    abreast.
+    **In the wide water the water fans out and boils** (`boatTrack.boils`, from the pool to the
+    kraken's bend and nowhere else; Joel, 2026-12-25, "Yes, fix both"): where the river widens
+    each line of it keeps half its share of the width, and where it is wide it pushes sideways in
+    two waves that boats overtake, leaning across it. Through a straight
+    current nothing parted a queue, and nearly the whole field went down one side in a line. In
+    20 races of 12 against the same seeds: the field's spread across the river before each wide
+    island 2.7, 3.2 and 3.5 (1.8, 2.1 and 2.4 before); lead changes 6.6 a race (5.4); order at
+    halfway 0.14 of the finish (0.15); all 240 home, none stuck or put back; 70 over (84). The
+    share that takes the less used side of each island hardly moved (3.5 to 3.9 boats of 12, 3.4
+    to 3.7 before): the field still leans to one side together. Each island's two sides are
+    within 0.3 places of each other (1.3 and 1.4 before).
+    **In the wide water the race camera stands over the side the leaders are on**
+    (`riverChase.across`) and does not look down for a boat nearly under it (`under`): on the
+    middle line an island filled the picture, and boats beside it turned the picture to the water.
+    **It looks back for the boats close behind no further than keeps those it goes with in the
+    upper half of the picture and well in from its sides** (`riverChase.top`, `side`): let look
+    all the way back, at the rapids it stood on the 11th and 12th while the leaders ran off the
+    top, and after the hairpin the leaders went off its edge (Joel, 2026-12-25). Nor does it
+    look so far ahead down the river: just past the hairpin it stands round the bend, beside them.
+    **The winner's shot is the sea's** (`winnerShot`), taken across the river's own line. **While
+    it is up nothing but the winner is pointed out** (Joel, 2026-12-24): a viewer's `!me` or card
+    ringed the boat in third beside the winner, and the ring read as the winner's. At sea, the
+    leader's mark is not lit once the winner is home: its column of light was a haze over the shot.
+    **The river's whirlpool is out of the river for now** (Joel, 2026-12-24: "the whirlpool
+    sucks"; `whirl` off in the worker, `--whirl` on `npm run rafts`), its code kept
+    (`turnWhirl` in rafts.ts, `riverWhirl` in `src/core/river.ts`, `boatTrack.whirl`). It formed in the pool as the leader comes, holds the
+    boats that reach it going round, and lets them all go together on three in four of those
+    racing or after twelve seconds (rules 9 and 10). In twenty races of twelve it held nine and
+    let them go in 6 to 12 s; the lead changed 8.4 times a race, not 4.7, and the order at
+    halfway was 0.09 of the finish, not 0.29. `--no-whirl` races without it.
+    **The river's other obstacles stand where it is wide, each placed from the course alone in
+    `river.ts`, and each drawn by the sea's renderer for it from what the race sends**: cannons on
+    the high bank of the straight from the kraken's bend to the geyser (`riverBattery`), the kraken in the second
+    (`riverKraken`, a hold made by its arms), and a geyser on the run to
+    the line (`riverGeyser`), after both holds so its throw stands, seen from behind and above
+    along the run (from the side, as at sea, a post stood across the shot). **The kraken is its
+    arms and nothing else** (`seize` in rafts.ts; the relay's ask, 2026-12-25: the kraken by the
+    geyser's rule). One rises on a bank and falls across the river, a bar the current presses the
+    field against; shorter arms come down on the crowd from each bank in turn; it lifts its arm on
+    a share of the field. Each arm is a kinematic body of three capsules, drawn where it is
+    (`riverArms` in `src/render/creatures.ts`), and nothing moves a boat but an arm touching it: it
+    stopped them all with a brake and threw them on at a set speed before. An arm comes down onto
+    the water, never the bed, and never nearer the bar than a boat (rule 7). In 20 races of 12 it
+    held 12.7 boats for 5.5 s, came down among them 3.4 times a race and threw 11 boats clear of
+    the water in all; all finished, none stuck or put back. The order at halfway was 0.19 of the
+    finish and the lead changed 7.9 times a race, against 0.16 and 7.95 held by the brake.
+    **The cannons fire into the crowd the kraken lets go, and what a shot does is the water's**
+    (`fire` in rafts.ts; Joel, 2026-12-24: "cannon does nothing on the track it feels"). In the
+    first long bend, pushing boats out at a set speed, they moved nothing the kraken's hold did not
+    gather up again. Now where a ball lands the water is thrown up and out for a moment and drags
+    each part of a hull in it, as the geyser's column does, and a ball that lands on a boat gives
+    it its momentum. In 20 races of 12 a shot caught about 35 boats a race and threw 8 to 20 of
+    them clear of the water; all finished. Raced beside the same seeds without them, the finishing
+    order kept 0.03 of its order (0.86 at a hundredth the strength), and nearly every boat is hit,
+    so it is a mix, not a slot's advantage. **They are at 40% of that** (Joel, 2026-12-24: at
+    full strength the first half of a race barely mattered). In 20 races on the Stage's build at
+    full strength a shot threw a boat onto the course further on 10 times, and 3 of them won; at
+    40%, none: a shot still catches about 45 boats a race and knocks them about, but throws none
+    clear. `npm run rafts -- --stream` counts both kinds of fling (`cannonSkipped`, `skipped`).
+    `--no-cannons`, `--no-kraken`, `--no-geysers`.
+    **The geyser's throw is the physics's, never aimed** (Joel, 2026-12-24: flung off the track
+    and landing lower down on it, "not scripted"). The run to the line is a balcony laid `over`
+    the banks (`boatTrack.balcony`), and the geyser stands on its upper deck by the low bank.
+    Erupting it is a column of water that drags whatever part of a hull is in it towards its
+    own speed (`erupt` in rafts.ts), and the Stage draws the flight as the race has it, **and
+    nothing more** (Joel, 2026-12-25: "Remove the fake hop"): the sea's drawn toss (`geyserToss`)
+    had been added to every river throw, 3.2 boat lengths and a roll, and the marble it lifted
+    was another boat's, since the marbles are dealt to boats at random (`hullOf` in the tick).
+    A real throw rises a median 1.9 boat lengths, 3.3 onto the lower deck, at most 6.4. It keeps
+    its own clock: set off by the first boat, it threw the leaders and a skip won 14 races of
+    20. **It goes off every 8 s** (Joel, 2026-12-25: "Erupt less often"): with the kraken by its
+    arms the field came to it closer together, and at 5 s a boat it threw won 11 races of 20. In
+    60 races at 8 s a thrown boat won 15 and it caught nobody in 6; all 720 finished. A boat that comes down on no water, or falls off, is put back where it was last afloat
+    and upright; one that comes down upside down is righted where it is (`putBack`,
+    `boatTrack.back`). **It stands near the edge of the deck over the lower deck** (`across` 2.4
+    of the deck's 3.2; Joel, 2026-12-24: "Move the geyser"). In 20 races of 12 with the cannons
+    at 40%: at 1.2 across, 3 boats landed on the lower deck and 2 won; at 2.4, 9 landed and 5 won,
+    thrown from 11th, 10th, 11th, 7th and 8th. The rest came down on the deck they left, and
+    about half of those lost places; all 240 finished. `npm run rafts -- --stream` counts the flights and the places they were worth. A
+    change to how often it happens is to the course or the geyser, never to one throw.
+    **The geyser's shot is for the boats it throws, not the geyser** (`riverToss` in `stage.ts`,
+    `boatTrack.geyserShot`): up when the race says a boat is in the column, out past the lower
+    deck and high enough that both decks are in the picture, turning to follow the boats it threw
+    until they are down. Held for the geyser, it stood on an empty geyser while the winner crossed
+    the line; stood over the lower deck, a boat landing there came down under the picture. **It
+    goes up only for a boat among the first four racing, and follows only those**
+    (`geyserShot.leaders`): thrown at the back of the field, it showed the last boats while the
+    leaders were elsewhere (Joel, 2026-12-25).
+    **A seed tried in a tool is raced on the Stage's Rapier build** (`compat`; the raft spike's
+    default): a boat race this chaotic is another race on another build.
+    **The river's race camera stands back at a middling height on the river's own line, looking
+    down it past the boats** (`chaseRiver` in `stage.ts`, `riverChase` in `tuning.ts`;
+    `?rivercam=0` for the marbles' camera): from the small field's steep places (rule 38) the
+    drop and the banks were flat and the next bend was out of the picture; low and close behind
+    them it was a corridor, oppressive, and the course looked smaller than it is (Joel). Between
+    the two, the pack and the next bend or two are in the picture. It is behind the boats from
+    the first frame. **Its water is calm and clean** (`riverSurface` in `src/render/water.ts`,
+    `riverLook`; `?riverwater=0`): a smooth surface, flat clear colour, a few soft lines carried
+    down by the current, and foam only at the rocks and the drop. With the sea's ripples, glint
+    and foam along the banks it was choppy (Joel). **A boat's rocking and turning die away at
+    `boatTrack.spin`** (8, a raft's 1.5): at 1.5 they jittered. Its guns are drawn life size: the
+    sea's, big for its high view, filled a third of the picture.
+
 13. **Anything that sails itself needs a way out of a dead stop** (`src/core/regatta.ts`). A boat
     cannot drive into the wind, so one pressed against a buoy or a wall with the wind ahead stays
     there for good. Boats steer round a buoy close ahead and bear away when they have stopped.
+    They bear away to the side with open water: away from the buoy alone, one boat bore into a
+    wall every two and a half seconds for a whole race.
+    **A sea course is data** (`src/core/sea.ts`, `src/core/sea-courses.ts`), checked by `buildSea`
+    for rule 12 and for every whirlpool letting go, and raced with `npm run regatta -- --sea NAME`.
+    **What mixes a regatta is a hold, as on a marble course**: gusts, wind shadow and a boat's
+    own character left the order settled. A whirlpool that forms after the leaders are by,
+    holds those that reach it and lets them all go on a share of the fleet did it (order at
+    halfway 0.59 on the lake, 0.23 on `bay`). **A boat is not carried out of a queue**: at 300
+    the queues at the marks clear by themselves, and a carry is a boat seen to jump. **A crowded buoy
+    is rounded wider** (`reach` in `regatta.ts`, `boatReachCrowd`): the pack round it is rounding it,
+    and aimed at the buoy alone, 300 boxed in those that had already rounded it. A dozen never
+    crowd one enough to change anything.
+    **The crowd's weather at sea is `src/core/weather.ts`**: storm, fog, calm, cannons, the
+    wave and the squall, events like a marble race's (rule 11), drawn by `src/render/weather.ts` from
+    `Weather.sky` and simulating nothing there. A battery of cannons is drawn on a raft beside the course,
+    smoking, its balls trailing smoke, and the first two of a volley have a shot over its gun: at
+    the walls, from the race camera, the balls came from nowhere. Each acts where the leaders will be and goes with
+    them: left lying on the course, the back sailed through it as much as the front. **None mixes
+    the fleet by itself**, at 12 or 300; what each does is fill the race (the lake's longest
+    silence 27 s to 17 s with a crowd calling them). **The squall is the capsize**: a line run
+    back from the leader to the middle of the fleet puts boats over at random (`over`), no sail
+    and drifting until they are righted. It costs the front and spares the back, and is still
+    not a hold. Raced with `npm run regatta -- --event NAME`
+    beside the same seed without it, or `--events` for a stand-in crowd.
+    **The rare set pieces are `src/core/creatures.ts`**: kraken, whale, serpent, sirens,
+    hurricane. One a race, only in the stretch each is for, never offered by a vote: a full meter
+    calls one (`RARE` in `events.ts`). Each acts on the leaders by where they are predicted to be
+    (`ahead`), not by the straight lines between the marks, which a boat rounding a mark wide is
+    units from. The kraken is a hold and mixes; the rest do not. **The kraken holds on
+    `krakenHold` after its share is in**: let go the moment it was, a dozen were held for a second
+    and nobody saw the catch. Each has its own shot while it
+    acts (`?pieces=0` keeps the race camera), which travels with a creature that swims and comes
+    down once no boat has been near it for a moment; the kraken's runs through the throw. The toys
+    are made by `tools/make-creatures.py` (Blender's `bpy` installs from PyPI here), and
+    bent in their vertex shaders, shadows too (`bent` in `src/render/creatures.ts`): a kraken's arm
+    curls in across the course, since one curled along it was a straight horn from the race camera.
+    **The serpent's body is one tube built along its trail each frame**, its back always out of
+    the water: drawn as humps it read as loose strips. **The whale is solid as drawn while it
+    lies there** (`whalePosts`, colliders put up by `creatureSolids` in `regatta.ts`): only a
+    push, a boat afloat sailed in under its flukes. The kraken's shot stands near enough that the
+    catch fills the picture (`krakenFrame`), and goes with the boats it throws for a moment.
+    **The race camera at sea stands low behind the leaders, along the way they are going**
+    (`seaChase` in `stage.ts` and `tuning.ts`; `?seacam=0` for the old one), as near as holds
+    those it goes with, and eases back out of a shot rather than cutting. **It holds as many of
+    the leaders as fit** (`seaFit`): the first k, for k from the whole of a small fleet down,
+    tried with a camera of its own at each distance up to `fitMost` and from each of `views`
+    (swung round from behind, stood higher), clear of the tower. Going by who was near the first,
+    it held three or four of a strung-out twelve; allowed to stand back as far as held them all,
+    they were specks. `stats().inView` counts the boats racing that are in the picture. It
+    stands a little to the side away from the tower (`aside`), so the boats are clear of it.
+    Near the finish it holds the finish's posts as well, and while a whirlpool holds boats it
+    holds the whole pool (`seaHeldToo`). **The camera stays on the winner** (Joel, 2026-12-24):
+    from as it crosses, for `winnerShot.seconds`, it goes with it from behind and above, towards
+    the middle of the line, on under the banner and into its berth, with the banner left out
+    while it is up: the camera passed under it, and it lay across the top of the picture. Held still, the winner glided
+    out of a close shot in about a second; put ahead of it, the camera went into the berths among
+    the boats; stood past the end post, the post filled the picture. Once all are home the camera
+    looks over the banner at the berths (`berthView`): from further back its sight line crossed
+    the line at the banner's height, and the banner lay over the row of boats. The first three home keep their names and places
+    over them while the rest race (`frame` in `session.ts`): the winner lost its name as it
+    crossed. **The mark the leader sails for has a column of light over it** (`nextBeacon`), and
+    **a whirlpool is a dark hollow with foam arms turning as a whole**: arms that turned faster
+    nearer the middle wound tighter every second of the race and read as fine white rings.
+    **The opening at sea goes round the fleet on the line** (`flyoverRound`; `?flyover=course` for
+    the flight over the course): flown over the course, the first six seconds were empty water.
+    **Cannon smoke and splashes thin away near the camera** (`clearNear`, `clearFar`): low
+    behind the boats, it went through a shot's trail and splash and saw nothing else. The steep places were for
+    a floor between tall walls, which the sea has not got: from them the boats were small, seen
+    from above, with no horizon. Low, a rock between it and the boats can stand in the way.
+    **A boat steers by the chart round rocks only while a rock is in its way** (`rockBetween`):
+    steered by it all the way, a beat went about 400 to 700 times a race. A rock of radius
+    `islandFrom` or more is drawn as an island.
+    **A regatta's lobby is a dock** (`src/render/dock.ts`): each viewer in the lobby has a berth,
+    and a newcomer's boat sails in to it; the camera follows the newest, else sweeps the taken
+    berths. It is drawn from the lobby the Session holds and decides nothing about it (rule 19).
+    **Boats collide, and a hit turns a boat** (`spin` in `regatta.ts`, `boatKnock*` in
+    `tuning.ts`). The helm sets each boat's spin every step, so a share of what a hit gave it is
+    carried on and dies away. Only a hit counts: in a pack every boat leans on its neighbours,
+    and that spin turned boats into the wind. **A boat is stopped when it makes no way forward
+    through the water**, not when it is still: one pushed backwards bow to bow by another was
+    never stopped by its speed. It rounds a buoy on the side it can sail, and goes about before
+    a rock, never onto a side a rock blocks. How the boats feel as bodies is measured by
+    `npm run regatta -- --feel`: every result recorded before these changes (2026-12-18) was
+    raced without them.
+    **A leg that ends at a line ends anywhere on it** (`made`): measured to the line's middle, a
+    boat crossing near an end read seven units short. **A boat aims at a line `lineInset` in from
+    its ends**: aimed a boat's length in, a fleet coming at the finish from one side piled up round
+    its end post for seconds, some just outside the line, with the tower calling them all but
+    home. The finish has a chequered banner between its posts, above the waves that hid its floats. The tower says how far behind in seconds at
+    the leader's pace. **A boat home glides on to a berth** in rows across the lake past the
+    finish, the first in the middle of the front row; left on the line, the boats home were a heap
+    the rest sailed through. Once all are home the camera looks at the first three there. **Fog is
+    laid low and thin, and called once a race**: drawn high and thick, it hid the race.
+    **A geyser warns, then erupts and throws the boats over it on towards their next mark**
+    (`geyser` in `sea.ts`, `erupt` in `regatta.ts`). Its throw is worth what comes after it:
+    before a hold it is undone, so one meant to change a finish goes after the last hold, on the
+    line the boats were seen to sail, which is not the line on the chart. Each geyser's first
+    eruption of a race has its own shot, three quarters from the side, up until every boat it
+    tossed is down. **A boat thrown is tossed**: up and over, rolling, and down with a splash
+    (`geyserToss`), drawn from the race's own count of throws and changing nothing in it; slid on
+    along the water, nobody could see who was hit. Seen from behind, the boats tossed went away
+    from the camera. The column is churned water (`churn` in `src/render/geysers.ts`): a smooth,
+    pale tube read as glass. `?geysers=0`, `--no-geysers`.
 14. **A format is a class in `src/core/formats.ts` that owns its races.** It says which entrant
     each marble on the track is, and the page and the report ask it and nothing else. A race is
     over by `Race.over()`, not when the last straggler is home; a raft race and a regatta end
@@ -142,7 +371,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     where the room server has no `TWITCH_CLIENT_SECRET`.
 23. **What the Stage puts over the race is made in `src/ui` and looks as `src/ui/ui.css` says, and
     it is made to be read through a stream.** A 1080-high picture is 720 or less for most viewers:
-    a name is never under 24px on a 1080-high Stage and is bold, ink is dark on a pale plate, no
+    a name is never under 24px on a 1080-high Stage and is bold, ink is dark on a pale plate
+    (but the names over the racers, which are plain, pale letters outlined in dark, with no plate:
+    Joel, 2026-12-24, "Yes, plain names"; a plate on every racer crowded the boats), no
     text is red, nothing is told by a colour alone, and everything stands 5% in from every edge.
     Every size is a number of `--u`, 1 on a 1920x1080 Stage. A piece is put in one of five places
     (`places` in `dom.ts`), each a column, and never placed by hand over another. A piece knows
@@ -154,8 +385,10 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     pieces from the media drive into `public/ui/wood`, which git ignores; a page without them
     shows plain boxes, and `window.game.stats().ui` says which. A build made on this machine
     carries the pieces to the site, which is the use the licence allows.
-    The type is in `public/fonts`, each face with its licence, added by `typeFaces` in `dom.ts`:
-    nothing that counts is written in the signs' face, whose digits are not all one width.
+    The type is one face, Rubik (Joel's choice, 2026-12-24, over Fredoka, Nunito and Inter mixed),
+    800 for the course's name and the signs and 700 for everything else, in `public/fonts` with its
+    licence, added by `typeFaces` in `dom.ts`. Its digits are one width only with
+    `font-variant-numeric: tabular-nums`, which every figure that counts has.
 24. **A vote and the hype meter are the channel's, and neither is written down**
     (`src/core/vote.ts`, `channel.ts`). Only the Stage knows what its course can run, so each
     second it says which events it could call (`Race.canCall`) and how long it reckons until the
@@ -458,6 +691,17 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     and a Stage is as its own address has it; once asked, the host's word is over the address.
     `stats().view` says which view is on.
 
+45. **What the Stage sounds like is made, not recorded** (`src/sound.ts`, levels in `sound` in
+    `tuning.ts`): noise and oscillators in Web Audio, so there is no file to license and nothing
+    for Twitch to match in a VOD. Beds follow the race; a moment has a one-shot; the stingers
+    are music, and are on a bus of their own that a streamer can turn off (`?music=0`). A
+    recording goes in only CC0, with its source and licence written down, as for a model.
+    **A race's moments are the caller's** (`src/caller.ts`): it reads the ticks for a new leader
+    that has held the lead, the final leg, a hazard acting, the first three home, and the sound
+    and the line under the signboard both act on what it calls. It decides nothing about the
+    race, and `npm run regatta` runs the same caller to measure dead air. Its words are working
+    labels, `TODO(joel)`. Nothing here has been heard on the build machine: a change to the
+    sound is listened to on Joel's PC and in OBS before it is called done.
 ## Commands
 
 - `npm run dev` serves the front page on http://localhost:5192: a list of courses, and a click
@@ -465,15 +709,15 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   `?room=CODE` in its address, in the same browser (`src/deck.ts`). With `?marble=1` it is the Your marble page, where a visitor picks
   a look that is kept in their browser (`src/marble.ts`, `src/yours.ts`). The same address with a scenario, a course or a format is the Stage,
   with nothing to click
-  (`?scenario=wide|machines|water|climb|river|stunt|rush|regatta|funnel|sprint|bowl|pileup|jam|loop-tube|loop-open|skip`,
+  (`?scenario=wide|machines|water|climb|river|stunt|rush|stream|regatta|funnel|sprint|bowl|pileup|jam|loop-tube|loop-open|skip`,
   `?n=300`, `?seed=TEXT`, `?engine=compat|simd|deterministic`, `?hud=0`, `?cards=1` for bots
-  playing cards, `?events=1` for a stand-in crowd calling events, `?photo=1` to show the photo of the finish
+  playing cards, `?events=1` for a stand-in crowd calling events, `?finish=1` to show a close finish's photo, its slowed replay and the nearer final-leg camera, which are off by default (Joel, 2026-12-18) and which a host turns on from the Deck (`finish` in `room.ts`, kept by the channel as the view is), `?photo=1` to show the photo of the finish (and its slowed replay, `replay` in `tuning.ts`; at sea a still taken over the line, `snapSea`)
   however wide the win, `?format=heats|endurance|relay` for a format
   on its own course, `?catchup=2` to try the steady push for the back of the field, `?wood=0.5` for that share of
   the field in wood, which floats, `?course=NAME` to race `courses/NAME.json` in place of a scenario,
   `?menu=1` for the way back, the result card and the visitor's own marked marble that the front page's races have,
   `?chat=fake` for a lobby filled from a stand-in chat, race after race, whose viewers also vote, cheer and play their cards (`?lobby=SECONDS` it is open, `?chatters=N` made-up viewers; with `?menu=1`, a chat box to join from), `?ui=1.2` to draw what the Stage puts over the race that much bigger, `?tower=left|off` for the list of the first ten down the left or not at all, `?look=kit` for
-  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?shots=fixed` for shots that go up without looking (rule 36), `?sides=0` to keep the race camera on the one side it used to stand, `?near=0` to have it stand as far from a small field as from a full one (rule 38), `?cutaway=0` to have it draw whatever stands close in front of it (rule 39), `?steep=0` to let it stand low beside a small field (rule 38), `?helix=0` to keep it out of the middle of a helix (rule 43), `?camera=auto|follow|high|free` for the view (rule 44; the keys 1 to 4 choose it too), `?through=0` for no discs where a small field's marbles are hidden (rule 41), `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?gravity=1` for the pace the simulation was made at, before the Stage played it as twice the gravity (rule 32), `?drawtime=1` to
+  the Kenney kit's own colours in place of the wood, `?shadows=0` for no shadows, `?light=0` for the light as it was, `?playroom=0` for the green sheet in place of the room, `?shots=0` for no shots of the showpieces, `?shots=fixed` for shots that go up without looking (rule 36), `?sides=0` to keep the race camera on the one side it used to stand, `?near=0` to have it stand as far from a small field as from a full one (rule 38), `?cutaway=0` to have it draw whatever stands close in front of it (rule 39), `?steep=0` to let it stand low beside a small field (rule 38), `?helix=0` to keep it out of the middle of a helix (rule 43), `?camera=auto|follow|high|free` for the view (rule 44; the keys 1 to 4 choose it too), `?through=0` for no discs where a small field's marbles are hidden (rule 41), `?grain=0` for the wood as flat paint, `?shake=all` for the shake as it was (rule 31), `?gravity=1` for the pace the simulation was made at, before the Stage played it as twice the gravity (rule 32), `?sound=0` for silence, `?volume=0.5` for half as loud and `?music=0` for no stingers (rule 45), `?pieces=0` for no shot of a sea set piece, `?seacam=0` for the sea's race camera as it was (stood at a corner over the boats), `?rivercam=0` for the boat river's race camera as it was (the marbles', from steep over the boats) and `?riverwater=0` for its water as the marble courses draw it, `?flyover=0` for no flyover of a sea course while its start is held (`?flyover=course` for the flight over the course, in place of the turn round the fleet), `?sea=NAME` for a regatta on a sea course from `src/core/sea-courses.ts` (lake, bay, shoals, isles, ocean) and `?waves=0` for the flat lake, `?geysers=0` for a sea course's geysers quiet, `?swell=2` for waves twice the course's own height, `?float=1` for a regatta's boats afloat, free bodies on the waves it draws (`docs/plan-physics-boats.md`; off by default and tacking kept, Joel's choice 2026-12-19), `?sailing=push` for toys pushed by the wind that never tack, `?drawtime=1` to
   time each frame's drawing and `?size=1920x1080` to draw at that many pixels whatever the
   window's size: see Debugging)
 - The course editor is http://localhost:5192/edit.html while `npm run dev` is up (`?course=NAME`
@@ -511,11 +755,17 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
   with `-cards` on the end when cards are played
 - `npm run rafts -- --rocks wide|mid|tight|none` the raft spike: 40 rafts down a channel with
   rocks, how many get home, stall, or go over. `--friction 0.3 --keel 1` is the hull that jams.
-  `--rush` races Raft Rush instead: 50 rafts of six on the raft course, with spills and the
+  `--stream` races the boat track (12 boats, one aboard each; `--drag`, `--nobends` to try the
+  others). `--rush` races Raft Rush instead: 50 rafts of six on the raft course, with spills and the
   catch-up current (`--catchup 0` turns it off). Writes `docs/spikes/rafts-latest-HOW.json`
 - `npm run regatta -- --boats 200` the Regatta: boats sail themselves round buoys in a wind that
   swings. Step time, when boats get home, lead changes. `--calm` holds the wind steady,
-  `--hull pointed` gives the boats bows. Writes `docs/spikes/regatta-latest.json`
+  `--hull pointed` gives the boats bows. `--float` floats them: free bodies held up by the water and pushed by forces (`docs/plan-physics-boats.md`), with `--flat` for no waves and `--swell 2` for waves twice the course's own height. `--push` has toys pushed by the wind, slowest into it and never stopped by it, in place of the polar's tacking. `--sea NAME` races a sea course; `--no-geysers` races a sea course with its geysers quiet. `--event NAME` calls one
+  sea event a third of the way round and sets each race beside the same seed without it (what it
+  cost the front and the back, how much of the order it kept); `--events` has a stand-in crowd
+  call them. `--feel` measures the boats as bodies: bumps, what a bump does to a boat, piles,
+  jams, how fast a boat gathers way and how tightly it turns (`Feel` in `src/core/regatta.ts`).
+  `window.game.call(NAME)` calls one on the Stage. Writes `docs/spikes/regatta-latest.json`
 - `npm run formats -- heats|endurance|relay` runs a format as a session: heats into a final on
   the wide course, the last marble circling a funnel, teams of four on the sprint course. Writes
   `docs/spikes/format-NAME.json`
@@ -525,8 +775,8 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
 - `npm run story -- --scenario NAME --races 5` (or `--course NAME`) what one marble's race is like:
   at the moments the leader is a quarter, half, three quarters and nine tenths of the way round,
   how close the field's order is to the finish, how many places a marble still moves, the share
-  of the back half that reach the front quarter, and where the winner was; and how close the
-  finish is. `--events tailwind` has a stand-in crowd call that event; `--catchup N` tries the
+  of the back half that reach the front quarter, and where the winner was; how close the
+  finish is; and suspense, dead air and calls a minute, as `npm run regatta` has them. `--events tailwind` has a stand-in crowd call that event; `--catchup N` tries the
   steady push for the back (and on `npm run race` too). `npm run race -- --shake all` races with
   the shake as it was before rule 31; the report's `nudges` are the shakes that sent a marble up
   and `shoves` the ones that did not. Writes

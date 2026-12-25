@@ -19,6 +19,10 @@
  *   fall         of the front tenth then, the share that finish in the back half
  * And of the finish: by how much it is won, how far back third and tenth are, how long nine in
  * ten take to come home after the first, and lead changes in each quarter of the leader's way.
+ * And as the regatta report has them (`tools/suspense.ts`, `src/caller.ts`): `suspense`, how far
+ * belief in who wins moves in a second, over the race and over its last third; `deadAir`, the
+ * longest stretch before the first is home with nothing for the Stage's caller to say; and
+ * `calls`, how many it said a minute.
  *
  * Writes docs/spikes/story-latest.json for the wide course and story-latest-NAME.json otherwise,
  * with the events and the catch-up on the end of the name when either is on.
@@ -31,6 +35,8 @@ import { buildScenario, SCENARIOS, type ScenarioName } from '../src/core/scenari
 import { TUNING } from '../src/core/tuning.ts';
 import { loadRapier, Race } from '../src/core/world.ts';
 import { courseTrack } from './course-file.ts';
+import { Caller } from '../src/caller.ts';
+import { beliefMoves } from './suspense.ts';
 
 const arg = (name: string, fallback: string): string => {
   const i = process.argv.indexOf(`--${name}`);
@@ -78,6 +84,10 @@ interface Row {
   tenthBehind: number;
   /** Lead changes while the leader was in each quarter of the course. */
   leadChanges: number[];
+  suspense: number;
+  suspenseLate: number;
+  deadAir: number;
+  calls: number;
   then: (Then | null)[];
 }
 const rows: Row[] = [];
@@ -89,12 +99,26 @@ for (let run = 0; run < races; run++) {
   const snapAt: number[] = SHARES.map(() => 0);
   let leader = -1;
   const leadChanges = [0, 0, 0, 0];
+  // What a viewer sees: the caller as the Stage has it, and each marble's progress once a second.
+  const caller = new Caller(-1);
+  const progress: Float64Array[] = [];
+  let lastCall = 0;
+  let deadAir = 0;
+  let calls = 0;
   for (let t = 0; t < 180 * HZ && race.finishOrder.length < marbles; t++) {
     crowd?.step();
     race.step();
     if (t % 6 !== 0 || race.finishOrder.length > 0) continue;
     const order = race.standings();
     const done = 1 - race.states[order[0]].remaining / track.length;
+    const seconds = race.tick / HZ;
+    const heard = caller.hear({ tick: race.tick, leaders: [order[0]], finished: 0, nudges: 0, whirls: [], nextMark: -1, share: done, event: race.event ? { name: race.event.name, running: race.tick >= race.event.starts } : null }, seconds);
+    if (heard.length > 0) {
+      deadAir = Math.max(deadAir, seconds - lastCall);
+      lastCall = seconds;
+      calls += heard.length;
+    }
+    if (t % HZ === 0) progress.push(Float64Array.from(race.states, (state) => track.length - state.remaining));
     if (leader >= 0 && order[0] !== leader) leadChanges[Math.min(3, Math.max(0, Math.floor(done * 4)))]++;
     leader = order[0];
     SHARES.forEach((share, k) => {
@@ -104,6 +128,9 @@ for (let run = 0; run < races; run++) {
     });
   }
   const final = race.standings();
+  const firstHome = race.finishOrder.length > 0 ? race.crossed[race.finishOrder[0]] / HZ : race.tick / HZ;
+  deadAir = Math.max(deadAir, firstHome - lastCall);
+  const [suspense, suspenseLate] = beliefMoves(progress, track.length);
   const placeOf = new Map(final.map((marble, place) => [marble, place] as const));
   const home = race.finishOrder.length;
   const crossed = (place: number): number => (place < home ? race.crossed[final[place]] / HZ : NaN);
@@ -118,6 +145,10 @@ for (let run = 0; run < races; run++) {
     thirdBehind: r2(crossed(2) - crossed(0)),
     tenthBehind: r2(crossed(9) - crossed(0)),
     leadChanges,
+    suspense,
+    suspenseLate,
+    deadAir: r1(deadAir),
+    calls: r1(calls / (firstHome / 60)),
     then: snaps.map((snap, k) => {
       if (!snap) return null;
       const back = snap.slice(Math.floor(marbles / 2));
@@ -162,9 +193,14 @@ const summary = {
   leadChanges: [0, 1, 2, 3].map((quarter) => r1(mean(rows.map((row) => row.leadChanges[quarter])))).join(' / '),
   unfinished: rows.reduce((n, row) => n + row.unfinished, 0),
   resets: r1(mean(rows.map((row) => row.resets))),
+  suspense: Math.round(mean(rows.map((row) => row.suspense)) * 10000) / 10000,
+  suspenseLate: Math.round(mean(rows.map((row) => row.suspenseLate)) * 10000) / 10000,
+  deadAir: r1(mean(rows.map((row) => row.deadAir))),
+  deadAirWorst: r1(Math.max(...rows.map((row) => row.deadAir))),
+  calls: r1(mean(rows.map((row) => row.calls))),
 };
 console.log(
-  `first home ${summary.first} s | 90% home ${summary.ninetyAfterFirst} s after | won by ${summary.winBy} s | third ${summary.thirdBehind} s back, tenth ${summary.tenthBehind} s | lead changes by quarter ${summary.leadChanges} | resets ${summary.resets} | unfinished ${summary.unfinished}`,
+  `first home ${summary.first} s | 90% home ${summary.ninetyAfterFirst} s after | won by ${summary.winBy} s | third ${summary.thirdBehind} s back, tenth ${summary.tenthBehind} s | lead changes by quarter ${summary.leadChanges} | resets ${summary.resets} | unfinished ${summary.unfinished}\nsuspense ${summary.suspense} (last third ${summary.suspenseLate}) | dead air ${summary.deadAir} s, worst ${summary.deadAirWorst} s | calls ${summary.calls} a minute`,
 );
 writeFileSync(
   new URL(`../docs/spikes/story-latest${scenario === 'wide' ? '' : `-${scenario}`}${eventKinds.length > 0 ? `-${eventKinds.join('-')}` : ''}${catchUp > 0 ? `-catchup${catchUp}` : ''}.json`, import.meta.url),

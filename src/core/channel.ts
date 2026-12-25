@@ -1,5 +1,5 @@
 import { parse, type ChatLine } from './chat.ts';
-import { EVENTS, PASSING, type EventName } from './events.ts';
+import { EVENTS, PASSING, RARE, type EventName } from './events.ts';
 import { Lobby, type Entrant, type LobbySnapshot } from './lobby.ts';
 import { PRNG } from './rng.ts';
 import { STAGE_VIEWS, type DeckMessage, type Phase, type StageReport, type StageState, type StageView, type ToStage } from './room.ts';
@@ -34,6 +34,8 @@ export interface ChannelSnapshot {
   lobbySeconds: number;
   /** How the host asked for the Stage's picture to be taken, if they have. Not in a channel written down before there were views. */
   view?: StageView | null;
+  /** Whether the host turned the close finish on, if they have said. Not in a channel written down before there was a choice. */
+  finish?: boolean | null;
 }
 
 const NO_HEALTH: StageState['health'] = { fps: 0, stepP95: 0, lateTicks: 0, ticks: 0, gpu: '', software: false, contextLost: false, audio: '' };
@@ -55,6 +57,8 @@ export class Channel {
    * Stage that arrives is told it; one never told keeps what its own address and keys say.
    */
   private view: StageView | null = null;
+  /** Whether the host turned the close finish on, or null if they never said: kept and told to a Stage that arrives, as the view is. */
+  private finish: boolean | null = null;
   /** The Stage's last word on its race. Not written down: a Stage says it again every second. */
   private report: StageReport | null = null;
   /** The vote that is open in the race being run, how many the race has had, and its hype meter. Not written down (vote.ts). */
@@ -77,7 +81,7 @@ export class Channel {
   }
 
   snapshot(): ChannelSnapshot {
-    return { lobby: this.lobby.snapshot(), phase: this.phase, auto: this.auto, closes: this.closes, restUntil: this.restUntil, round: this.round, roster: this.roster, lobbySeconds: this.lobbySeconds, view: this.view };
+    return { lobby: this.lobby.snapshot(), phase: this.phase, auto: this.auto, closes: this.closes, restUntil: this.restUntil, round: this.round, roster: this.roster, lobbySeconds: this.lobbySeconds, view: this.view, finish: this.finish };
   }
 
   static restore(from: ChannelSnapshot): Channel {
@@ -89,6 +93,7 @@ export class Channel {
     channel.round = from.round;
     channel.roster = from.roster;
     channel.view = from.view !== undefined && from.view !== null && STAGE_VIEWS.includes(from.view) ? from.view : null;
+    channel.finish = typeof from.finish === 'boolean' ? from.finish : null;
     return channel;
   }
 
@@ -163,9 +168,9 @@ export class Channel {
     return this.phase === 'race' && this.report !== null && this.report.round === this.round && !this.report.over ? this.report.callable : [];
   }
 
-  /** What a vote may offer: what can be called now and will still be there to call when the vote closes. */
+  /** What a vote may offer: what can be called now and will still be there to call when the vote closes, and nothing rare. */
   private votable(now: number): EventName[] {
-    return this.callable(now).filter((name) => !PASSING.includes(name));
+    return this.callable(now).filter((name) => !PASSING.includes(name) && !RARE.includes(name));
   }
 
   /** Luck for one thing in this race: the same room on the same race draws the same. */
@@ -222,7 +227,10 @@ export class Channel {
       if (can.length === 0) return [];
       hype.fired = true;
       const luck = this.luck('hype');
-      return [{ type: 'hype', ...hype.shown() }, this.call(can[Math.floor(luck.next() * can.length) % can.length], now)];
+      // A full meter calls a rare set piece when the Stage says one can be called: that is what keeps them rare.
+      const rare = can.filter((name) => RARE.includes(name));
+      const from = rare.length > 0 ? rare : can;
+      return [{ type: 'hype', ...hype.shown() }, this.call(from[Math.floor(luck.next() * from.length) % from.length], now)];
     }
     return this.openVote(now, false);
   }
@@ -356,6 +364,11 @@ export class Channel {
       this.dirty = true;
       return [{ type: 'view', view: msg.view }];
     }
+    if (msg.type === 'finish' && typeof msg.on === 'boolean') {
+      this.finish = msg.on;
+      this.dirty = true;
+      return [{ type: 'finish', on: msg.on }];
+    }
     return [];
   }
 
@@ -367,7 +380,7 @@ export class Channel {
   stageArrived(now: number): ToStage[] {
     this.report = null;
     // And how its picture is to be taken, if the host has said.
-    const view: ToStage[] = this.view === null ? [] : [{ type: 'view', view: this.view }];
+    const view: ToStage[] = [...(this.view === null ? [] : [{ type: 'view', view: this.view } as const]), ...(this.finish === null ? [] : [{ type: 'finish', on: this.finish } as const])];
     if (this.phase === 'lobby') return [this.lobbyAsItStands(now), ...view];
     if (this.phase === 'race') return [...this.run(), ...view];
     if (this.phase === 'result') return [...(this.auto ? this.open(now, this.lobbySeconds) : this.wait()), ...view];
@@ -425,6 +438,7 @@ export class Channel {
       can: this.callable(now),
       hype: racing && this.hype ? this.hype.shown() : null,
       view: this.view,
+      finish: this.finish,
       health: this.report?.health ?? NO_HEALTH,
     };
   }

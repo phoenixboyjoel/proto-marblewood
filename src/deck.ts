@@ -133,6 +133,9 @@ const events = el('div', { className: 'picks' }, ...EVENTS.map((name) => button(
 // The words are working ones (TODO(joel)).
 const VIEW_WORDS: Record<StageView, string> = { race: 'Auto', high: 'High', free: 'Free' };
 const views = el('div', { className: 'picks' }, ...STAGE_VIEWS.map((view) => button(VIEW_WORDS[view], () => send({ type: 'view', view }))));
+// A close finish's photo, slowed replay and nearer final-leg camera: off until the host turns them on.
+const finish = el('input', { type: 'checkbox' });
+finish.addEventListener('change', () => send({ type: 'finish', on: finish.checked }));
 const viewNote = el('p', { className: 'status' }, 'Free is worked on the Stage itself: drag to turn, wheel to come nearer, right-drag to move across. Press Free again to go back to the leaders.');
 // The crowd's own: a vote between events, which also opens by itself, and the hype meter.
 const crowd = el('p', { className: 'status' });
@@ -171,6 +174,7 @@ function render(): void {
     addressed();
   }
   if (s && document.activeElement !== auto) auto.checked = s.auto;
+  if (s && document.activeElement !== finish) finish.checked = s.finish === true;
   // What the room last said about its chat holds whether or not there is a Stage.
   const joined = linked === 'open' && state?.chat === 'twitch';
   chatLine.textContent = !ROOM_SERVER
@@ -315,6 +319,7 @@ page.append(
   el('h2', {}, 'Camera'),
   views,
   viewNote,
+  el('label', { className: 'line' }, finish, ' Show a close finish: the photo, a slowed replay, and the camera nearer on the final leg'),
   el('h2', {}, 'Crowd events'),
   events,
   el('div', { className: 'line' }, ballot),

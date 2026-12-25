@@ -67,6 +67,8 @@ interface Hooks {
   goto: (query: string) => void;
   /** Take the picture this way from now on: the host asked. */
   view: (view: StageView) => void;
+  /** The host turned the close finish on or off. */
+  finish: (on: boolean) => void;
   health: () => StageState['health'];
 }
 
@@ -103,6 +105,8 @@ export class Session {
   private chat: ReturnType<typeof chatBox> | null = null;
   /** Marbles pointed out, and until when by this page's clock: the newest last. */
   private readonly pinged = new Map<number, number>();
+  /** Who is in the lobby, oldest first, for the dock at sea (`Stage.setDock`). */
+  private docked: Entrant[] = [];
   /** Marbles pointed out because their viewer played a card, and when: such a one stays until the card has fired. */
   private readonly carded = new Map<number, number>();
 
@@ -249,6 +253,8 @@ export class Session {
         this.noCrowd();
         this.hooks.end();
         stage.reset(0);
+        this.docked = [];
+        stage.setDock(null);
         this.roster = [];
         this.pinged.clear();
         this.phase = 'idle';
@@ -270,6 +276,8 @@ export class Session {
         this.inLobby = msg.entrants.length;
         this.waiting = msg.waiting;
         this.chips.replaceChildren(...msg.entrants.map((e) => this.chip(e)).reverse());
+        this.docked = msg.entrants.slice();
+        this.dock();
         this.sign.hidden = false;
         this.chips.hidden = false;
       } else if (msg.type === 'joined') {
@@ -277,15 +285,25 @@ export class Session {
         this.inLobby += msg.entrants.length;
         this.waiting = msg.waiting;
         for (const entrant of msg.entrants) this.chips.prepend(this.chip(entrant));
+        this.docked.push(...msg.entrants);
+        this.dock();
       } else if (msg.type === 'look') {
         const dot = this.chips.querySelector<HTMLElement>(`[data-user="${login(msg.user)}"] i`);
         if (dot) dot.style.background = swatch(msg.look);
+        const at = this.docked.findIndex((e) => login(e.user) === login(msg.user));
+        if (at >= 0) {
+          // A new look is a new boat at the pier: the old one leaves and the new one comes in.
+          this.docked[at] = { ...this.docked[at], look: msg.look };
+          this.dock();
+        }
       } else if (msg.type === 'gone') {
         const chip = this.chips.querySelector(`[data-user="${login(msg.user)}"]`);
         if (chip) {
           chip.remove();
           this.inLobby--;
         }
+        this.docked = this.docked.filter((e) => login(e.user) !== login(msg.user));
+        this.dock();
       } else if (msg.type === 'run') {
         if (msg.roster.length === 0) continue;
         this.roster = msg.roster.slice(0, this.hooks.cap);
@@ -293,6 +311,7 @@ export class Session {
         this.toldOver = false;
         this.pinged.clear();
         this.noCrowd();
+        stage.setDock(null);
         stage.reset(this.roster.length);
         this.dress();
         const watch = this.roster.findIndex((e) => e.user === this.me);
@@ -350,6 +369,8 @@ export class Session {
         this.hooks.goto(msg.query);
       } else if (msg.type === 'view') {
         this.hooks.view(msg.view);
+      } else if (msg.type === 'finish') {
+        this.hooks.finish(msg.on);
       } else if (msg.type === 'source') {
         // A real chat: nothing made up here is said, and there is no box to say it in.
         this.standIn = !msg.twitch;
@@ -391,6 +412,12 @@ export class Session {
     } else {
       this.link?.send(report);
     }
+  }
+
+  /** The lobby at sea: who is in it, to the dock. Nothing where there is no sea. */
+  private dock(): void {
+    if (this.phase !== 'lobby') return;
+    this.hooks.stage.setDock(this.docked.map((e) => ({ key: `${login(e.user)}|${JSON.stringify(e.look)}`, look: e.look })));
   }
 
   /** What the sign says while there is no lobby: waiting, or why no host can reach this Stage. */
@@ -459,9 +486,17 @@ export class Session {
       // In a small field every marble still racing is named, in the order they stand; in a big one, the first few.
       const small = this.roster.length <= TUNING.nameAllUpTo && standing !== null;
       const leaders = small ? standing.order.slice(last.finished) : last.leaders.slice(0, TUNING.namedLeaders);
+      // And the first three home keep their names, with their places, where they are in the picture:
+      // the winner lost its name as it crossed, and a close shot of it showed a boat with none.
+      const home: number[] = standing ? [...standing.order.slice(0, Math.min(3, last.finished))] : [];
+      home.forEach((marble, k) => {
+        const name = this.name(marble);
+        if (name && this.hooks.stage.screenOf(marble, this.at)) this.shown.push({ marble, x: this.at.x, y: this.at.y, name, place: k + 1, card: '' });
+      });
       // No more than pingMax of those pointed out, the newest of them first.
       const pointed = [...this.pinged.keys()].slice(-TUNING.pingMax).reverse();
       for (const marble of new Set([...mine, ...leaders, ...pointed])) {
+        if (home.includes(marble)) continue;
         const name = this.name(marble);
         if (!name || !this.hooks.stage.screenOf(marble, this.at)) continue;
         // A leader's place is this tick's: the standings are a quarter of a second old, and a pack changes places faster.

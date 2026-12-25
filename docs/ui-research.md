@@ -123,11 +123,14 @@ any form other than their intended use in derivative works". Our reading: images
 the game's own page are the intended use; the files are not passed on, so they stay out of git.
 That is a reading and not legal advice.
 
-**Fonts** (SIL OFL, self-hosted in `public/fonts`): Fredoka for display (Joel's choice on
-2026-11-26, over Lilita One, which was tried beside it), Nunito
-for names (it has Cyrillic), Inter for figures. Measured in a browser afterwards: Inter's and
-Nunito's digits are all one width, Fredoka's are not. A Twitch login is letters, digits and
-underscore.
+**Fonts** (SIL OFL, self-hosted in `public/fonts`): Rubik for everything, 800 for the course's
+name and the signs, 700 for names, labels and figures (Joel's choice on 2026-12-24, from three
+single-face mock-ups; it replaced Fredoka for display, Nunito for names and Inter for figures,
+whose mix never read as one design). Latin, Latin Extended, Cyrillic and Cyrillic Extended, from
+`@fontsource/rubik` 5.3.1. Measured in a browser: its default digits are not all one width, and
+with `tabular-nums` they are (ten of each digit, 265.2 px at 40 px every one), so every figure
+that counts has it. It runs wider than Nunito: a 25-letter test name is cut short on the sheet, as
+it was before. A Twitch login is letters, digits and underscore.
 
 **No pack fills:** a list of ten built of blocks, a lower-third, a card the size of a playing card,
 swatch and pattern pickers, a frame for a QR code. Those are made.
