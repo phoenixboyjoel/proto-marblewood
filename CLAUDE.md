@@ -129,7 +129,9 @@ Stage 0, entered 2026-11-22. `TODO(joel):` set the kill review date.
     was another boat's, since the marbles are dealt to boats at random (`hullOf` in the tick).
     A real throw rises a median 1.9 boat lengths, 3.3 onto the lower deck, at most 6.4. It keeps
     its own clock: set off by the first boat, it threw the leaders and a skip won 14 races of
-    20. A boat that comes down on no water, or falls off, is put back where it was last afloat
+    20. **It goes off every 8 s** (Joel, 2026-12-25: "Erupt less often"): with the kraken by its
+    arms the field came to it closer together, and at 5 s a boat it threw won 11 races of 20. In
+    60 races at 8 s a thrown boat won 15 and it caught nobody in 6; all 720 finished. A boat that comes down on no water, or falls off, is put back where it was last afloat
     and upright; one that comes down upside down is righted where it is (`putBack`,
     `boatTrack.back`). **It stands near the edge of the deck over the lower deck** (`across` 2.4
     of the deck's 3.2; Joel, 2026-12-24: "Move the geyser"). In 20 races of 12 with the cannons
